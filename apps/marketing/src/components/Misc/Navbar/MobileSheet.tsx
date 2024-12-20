@@ -1,0 +1,44 @@
+"use client"
+
+import { useState } from "react"
+
+import { Button } from "@package/ui/button"
+import { Sheet, SheetContent, SheetTrigger } from "@package/ui/sheet"
+import { Menu } from "lucide-react"
+
+import type { PageTree } from "fumadocs-core/server"
+
+import { MobileLinks } from "./MobileLinks"
+
+type MobileSheetProps = {
+  docsPageTree: PageTree.Node[]
+}
+
+export function MobileSheet({ docsPageTree }: MobileSheetProps) {
+  const [open, setOpen] = useState(false)
+
+  function handleCloseSheet() {
+    if (open) {
+      setOpen(false)
+    }
+  }
+
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <Button className="shrink-0 lg:hidden" size="icon" variant="outline">
+          <Menu className="size-5" />
+          <span className="sr-only">Toggle navigation menu</span>
+        </Button>
+      </SheetTrigger>
+      <SheetContent className="h-full overflow-y-auto" side="top">
+        <header className="grid h-full gap-6 text-lg font-medium">
+          <MobileLinks
+            docsPageTree={docsPageTree}
+            onLinkClick={handleCloseSheet}
+          />
+        </header>
+      </SheetContent>
+    </Sheet>
+  )
+}

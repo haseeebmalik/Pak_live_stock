@@ -1,0 +1,41 @@
+{
+  "name": "nextjet",
+  "private": true,
+  "scripts": {
+    "build": "dotenv -- turbo build",
+    "start": "dotenv -- turbo start",
+    "dev": "dotenv -- turbo dev",
+    "stripe": "turbo stripe",
+    "db:generate": "turbo db:generate",
+    "db:push": "dotenv -- turbo db:push",
+    "db:migrate": "dotenv -- pnpm run --filter @package/db db:migrate",
+    "db:seed": "dotenv -- pnpm run --filter @package/db db:seed",
+    "db:deploy": "dotenv -- turbo db:deploy",
+    "db:pull": "dotenv -- turbo db:pull",
+    "db:reset": "dotenv -- turbo db:reset",
+    "lint": "turbo lint",
+    "format": "turbo format",
+    "prepare": "husky install"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^18.6.1",
+    "@commitlint/config-conventional": "^18.6.3",
+    "@package/eslint-config": "workspace:*",
+    "@package/prettier-config": "workspace:*",
+    "@package/typescript-config": "workspace:*",
+    "dotenv-cli": "^7.4.2",
+    "git-cz": "^4.9.0",
+    "husky": "^8.0.3",
+    "prettier": "^3.3.3",
+    "turbo": "~2.0.14"
+  },
+  "packageManager": "pnpm@8.9.0",
+  "engines": {
+    "node": ">=18"
+  },
+  "config": {
+    "commitizen": {
+      "path": "./node_modules/git-cz"
+    }
+  }
+}

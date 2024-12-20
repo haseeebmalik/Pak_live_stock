@@ -1,0 +1,30 @@
+{
+  "name": "@package/api",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts",
+    "./types": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint . --ext ts,tsx --report-unused-disable-directives",
+    "format": "eslint . --ext ts,tsx --fix"
+  },
+  "dependencies": {
+    "@package/auth": "workspace:*",
+    "@package/db": "workspace:*",
+    "@package/email": "workspace:*",
+    "@package/payments": "workspace:*",
+    "@package/utils": "workspace:*",
+    "@package/validations": "workspace:*",
+    "@trpc/server": "11.0.0-rc.364",
+    "date-fns": "^3.6.0",
+    "superjson": "2.2.1",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@package/eslint-config": "workspace:*",
+    "@package/prettier-config": "workspace:*",
+    "@package/typescript-config": "workspace:*"
+  }
+}
