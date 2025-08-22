@@ -5,8 +5,7 @@ aurion-cos-new/
 
 ├── .github/
 │   └── workflows/
-│       ├── deploy-peisma-staging.yml
-│       ├── deploy-prisma-dev.yml
+│       
 │       └── deploy-prisma.yml
 ├── apps/
 │   ├── dashboard/
