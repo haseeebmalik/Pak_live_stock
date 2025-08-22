@@ -14,7 +14,8 @@ aurion-cos-new/
 │   │   │   └── logo.svg
 │   │   ├── src/
 │   │   │   ├── app/
-│   │   │   │   ├── (auth)/
+│   │   │     │---[locale]  
+                    ├── (auth)/
 │   │   │   │   │   ├── _components/
 │   │   │   │   │   │   └── Auth/
 │   │   │   │   │   │       └── Auth.tsx
@@ -191,7 +192,7 @@ aurion-cos-new/
 │   │   │   │   │   ├── error.tsx
 │   │   │   │   │   ├── layout.tsx
 │   │   │   │   │   └── page.tsx
-│   │   │   │   ├── api/
+│   │   │   │ ├── api/
 │   │   │   │   │   ├── auth/
 │   │   │   │   │   │   └── [...nextauth]/
 │   │   │   │   │   │       └── route.ts
@@ -216,15 +217,15 @@ aurion-cos-new/
 │   │   │   │   │   └── trpc/
 │   │   │   │   │       └── [trpc]/
 │   │   │   │   │           └── route.ts
-│   │   │   │   ├── error.tsx
-│   │   │   │   ├── globals.css
-│   │   │   │   ├── icon.svg
-│   │   │   │   ├── layout.tsx
-│   │   │   │   ├── manifest.ts
-│   │   │   │   ├── not-found.tsx
-│   │   │   │   ├── providers.tsx
-│   │   │   │   ├── robots.ts
-│   │   │   │   └── sitemap.ts
+│   │   │   │ ├── error.tsx
+│   │   │   │ ├── globals.css
+│   │   │   │ ├── icon.svg
+│   │   │   │ ├── layout.tsx
+│   │   │   │ ├── manifest.ts
+│   │   │   │ ├── not-found.tsx
+│   │   │   │ ├── providers.tsx
+│   │   │   │ ├── robots.ts
+│   │   │   │ └── sitemap.ts
 │   │   │   ├── components/
 │   │   │   │   ├── Layouts/
 │   │   │   │   │   ├── DashboardLayout/
