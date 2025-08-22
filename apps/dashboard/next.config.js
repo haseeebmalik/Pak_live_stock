@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Remove i18n config for App Router - it's handled through dynamic routing
   /** Enables hot reloading for local packages without a build step */
   transpilePackages: [
     "@package/auth",

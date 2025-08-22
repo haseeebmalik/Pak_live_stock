@@ -30,7 +30,7 @@ const typographyVariants = cva("text-left text-foreground ", {
       h1: "font-archivoBlack text-2xl font-extrabold tracking-tight md:text-4xl",
       h2: "font-archivoBlack text-xl font-semibold tracking-tight md:text-3xl",
       h3: "font-archivoBlack text-lg font-semibold tracking-tight md:text-xl",
-      h4: "font-archivoBlack text-base font-semibold tracking-tight md:text-lg",
+      h4: "font-archivoBlack text-base tracking-tight md:text-lg",
       body: "leading-5",
       blockquote: "mt-6 border-l-2 pl-6 italic",
       code: "relative rounded bg-muted px-[0.3rem] py-[0.2rem] font-mono text-sm font-semibold",

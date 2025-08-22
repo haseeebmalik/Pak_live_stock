@@ -143,6 +143,10 @@ const authOptions: NextAuthOptions = {
         // Call the cloud Email provider API for sending emails
 
         try {
+          if (process.env.NEXT_PUBLIC_APP_ENV === "development") {
+            console.log("[DEV][Auth] Magic link for", email, "→", url)
+            return
+          }
           await sendEmail({
             email: [email],
             subject: "Magic Link Sign In/Register",
@@ -157,8 +161,10 @@ const authOptions: NextAuthOptions = {
       },
     }),
   ],
+  // Note: NextAuth pages config doesn't support dynamic values
+  // Middleware will handle locale-specific redirects
   pages: {
-    signIn: "/signin",
+    signIn: "/signin", // Will be redirected by middleware to /{locale}/signin
     signOut: "/signin",
   },
   callbacks: {

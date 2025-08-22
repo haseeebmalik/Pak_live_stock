@@ -24,6 +24,7 @@ export function useAuth({ initialUser }: UserInitializerProps = {}) {
     if (isAuthenticated) {
       await signOut()
     } else {
+      // await signIn(undefined, { callbackUrl: "/" })  // Always redirect to listings
       await signIn()
     }
   }, [isAuthenticated])

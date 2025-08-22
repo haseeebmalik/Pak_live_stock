@@ -1,3 +1,5 @@
 export * from "./subscriptionPlans"
 export * from "./entitlements"
 export * from "./featureFlags"
+export * from "./animals"
+export * from "./locale"

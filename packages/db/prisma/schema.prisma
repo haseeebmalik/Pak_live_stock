@@ -66,6 +66,26 @@ model User {
   accounts     Account[]
   sessions     Session[]
   subscription Subscription?
+  roles        UserRole[]
+  owner        Owner?
+  streakLikes  StreakLike[] @relation("UserToStreakLike")
+  streakViews  StreakView[] @relation("UserToStreakView")
+  animalLikes  AnimalLike[] @relation("UserToAnimalLike")
+  animalViews  AnimalView[] @relation("UserToAnimalView")
+  animalFollows AnimalFollow[] @relation("UserToAnimalFollow")
+  vetHealthChecks AnimalHealthCheck[] @relation("VetHealthChecks")
+  vetVaccinations AnimalVaccination[] @relation("VetVaccinations")
+  vetAvailability VetAvailability[] @relation("VetToAvailability")
+  bookedVetAvailability VetAvailability[] @relation("BookedByUser")
+  vetAppointmentsUser VetAppointment[] @relation("VetAppointmentsUser")
+  soldSales Sale[] @relation("SaleSeller")
+  boughtSales Sale[] @relation("SaleBuyer")
+  sellerStat SellerStat?
+  reviewedReviews Review[] @relation("ReviewReviewer")
+  receivedReviews Review[] @relation("ReviewReviewee")
+  sellerEarnings SellerEarning[] @relation("UserToSellerEarning")
+  payments      Payment[] @relation("UserToPayment")
+  notifications Notification[] @relation("UserToNotification")
 }
 
 model Ban {
@@ -102,7 +122,541 @@ model Subscription {
 
 enum Role {
   USER
+  BUYER
+  OWNER
+  SELLER
+  VET
   ADMIN
+}
+
+model UserRole {
+  id          String   @id @default(cuid())
+  userId      String
+  role        Role
+  isActive    Boolean  @default(true)
+  activatedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, role])
+}
+
+model Owner {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  animals   Animal[]
+  streaks   Streak[] @relation("OwnerToStreaks")
+  seller    Seller?
+  vetAppointmentsOwner VetAppointment[] @relation("VetAppointmentsOwner")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Seller {
+  // Enforce that a Seller must be an Owner by referencing Owner.userId
+  userId    String   @id
+  owner     Owner    @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  featuredListings FeaturedListing[] @relation("SellerToFeaturedListing")
+  country   String?
+  province  String?
+  city      String?
+  createdAt DateTime @default(now())
+
+  @@index([country])
+  @@index([province])
+  @@index([city])
+  @@index([country, province, city])
+}
+
+model Animal {
+  id          String   @id @default(cuid())
+  ownerUserId String
+  owner       Owner    @relation(fields: [ownerUserId], references: [userId], onDelete: Cascade)
+
+  // core fields
+  name             String?
+  category         AnimalCategory
+  subcategory      AnimalSubcategory
+  breed            String?
+  gender           Gender?
+  ageYears         Int?
+  color            String?
+  weightKg         Decimal?      @db.Decimal(8, 2)
+  price            Decimal?      @db.Decimal(12, 2)
+  status           AnimalStatus  @default(NOT_FOR_SALE)
+  priceCurrency    String        @default("PKR")
+  avatarUrl        String?
+  metadata         Json?
+  isFeatured       Boolean       @default(false)
+  isVetVerified    Boolean       @default(false)
+  lastHealthCheck  DateTime?
+  country          String?
+  province         String?
+  city             String?
+
+  // aggregated counters
+  likeCount        Int           @default(0)
+  viewCount        Int           @default(0)
+  followerCount    Int           @default(0)
+
+  // streak helpers
+  currentStreakCount Int         @default(0)
+  lastStreakDate     DateTime?
+
+  // relations
+  media            AnimalMedia[]
+  streaks          Streak[]
+  likes            AnimalLike[] @relation("AnimalToAnimalLike")
+  views            AnimalView[] @relation("AnimalToAnimalView")
+  follows          AnimalFollow[] @relation("AnimalToAnimalFollow")
+  healthChecks     AnimalHealthCheck[] @relation("AnimalHealthChecks")
+  vaccinations     AnimalVaccination[] @relation("AnimalVaccinations")
+  featuredListings FeaturedListing[] @relation("AnimalToFeaturedListing")
+  sales            Sale[]        @relation("AnimalSales")
+  vetAppointments  VetAppointment[] @relation("AnimalToVetAppointment")
+  notifications    Notification[] @relation("AnimalToNotification")
+  animalStat       AnimalStat?
+
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([ownerUserId])
+  @@index([status])
+  @@index([category])
+  @@index([subcategory])
+  @@index([category, subcategory])
+  @@index([country])
+  @@index([province])
+  @@index([city])
+  @@index([country, province, city])
+}
+
+enum AnimalStatus {
+  NOT_FOR_SALE
+  FOR_SALE
+  SOLD
+}
+
+enum AnimalCategory {
+  LIVESTOCK
+  PET
+  BIRD
+  AQUATIC
+}
+
+enum AnimalSubcategory {
+  // Livestock
+  COW
+  BUFFALO
+  GOAT
+  SHEEP
+  CAMEL
+  HORSE
+  DONKEY
+  MULE
+
+  // Pets
+  DOG
+  CAT
+  RABBIT
+  MONKEY
+  SQUIRREL
+  GUINEA_PIG
+  HAMSTER
+
+  // Aquatic
+  FISH
+  TURTLE_TORTOISE
+
+  // Birds
+  PARROT
+  PIGEON
+  CHICKEN_HEN
+  DUCK
+  GOOSE
+  TURKEY
+  PEACOCK
+  DOVE
+  LOVEBIRD
+  CANARY
+  BUDGIE
+  COCKATIEL
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  UNKNOWN
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+  OTHER
+}
+
+enum ContentType {
+  IMAGE
+  VIDEO
+  TEXT
+}
+
+enum HealthStatus {
+  EXCELLENT
+  GOOD
+  NEEDS_CARE
+}
+
+enum RevieweeType {
+  SELLER
+  VET
+}
+
+enum AppointmentStatus {
+  REQUESTED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+enum PaymentPurpose {
+  FEATURED
+  VET_FEE
+  SALE
+  WALLET_TOPUP
+}
+
+enum CommissionReferenceType {
+  SALE
+  VET_FEE
+}
+
+enum AdvertisementPlacement {
+  BANNER
+  SIDEBAR
+  NATIVE
+}
+
+enum AdvertisementStatus {
+  ACTIVE
+  PAUSED
+  EXPIRED
+}
+
+model AnimalMedia {
+  id        String   @id @default(cuid())
+  animalId  String
+  animal    Animal   @relation(fields: [animalId], references: [id], onDelete: Cascade)
+  url       String
+  mediaType MediaType
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([animalId])
+}
+
+model Streak {
+  id          String   @id @default(cuid())
+  animalId    String
+  animal      Animal   @relation(fields: [animalId], references: [id], onDelete: Cascade)
+  ownerUserId String?
+  owner       Owner?   @relation("OwnerToStreaks", fields: [ownerUserId], references: [userId], onDelete: SetNull)
+  streakDate  DateTime
+  contentType ContentType
+  contentUrl  String?
+  caption     String?
+  likeCount   Int      @default(0)
+  viewCount   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  likes StreakLike[]
+  views StreakView[]
+  @@unique([animalId, streakDate])
+  @@index([animalId])
+}
+
+model StreakLike {
+  id        String   @id @default(cuid())
+  streakId  String
+  streak    Streak   @relation(fields: [streakId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation("UserToStreakLike", fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([streakId, userId])
+  @@index([streakId])
+}
+
+model StreakView {
+  id        String   @id @default(cuid())
+  streakId  String
+  streak    Streak   @relation(fields: [streakId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?    @relation("UserToStreakView", fields: [userId], references: [id], onDelete: Cascade)
+  viewedAt  DateTime @default(now())
+
+  @@index([streakId])
+}
+
+model AnimalLike {
+  id        String   @id @default(cuid())
+  animalId  String
+  animal    Animal   @relation("AnimalToAnimalLike", fields: [animalId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation("UserToAnimalLike", fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([animalId, userId])
+  @@index([animalId])
+}
+
+model AnimalView {
+  id        String   @id @default(cuid())
+  animalId  String
+  animal    Animal   @relation("AnimalToAnimalView", fields: [animalId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?    @relation("UserToAnimalView", fields: [userId], references: [id], onDelete: Cascade)
+  viewedAt  DateTime @default(now())
+
+  @@index([animalId])
+}
+
+model AnimalFollow {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation("UserToAnimalFollow", fields: [userId], references: [id], onDelete: Cascade)
+  animalId  String
+  animal    Animal   @relation("AnimalToAnimalFollow", fields: [animalId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, animalId])
+  @@index([animalId])
+}
+
+model AnimalHealthCheck {
+  id             String        @id @default(cuid())
+  animalId       String
+  animal         Animal        @relation("AnimalHealthChecks", fields: [animalId], references: [id], onDelete: Cascade)
+  vetId          String
+  vet            User          @relation("VetHealthChecks", fields: [vetId], references: [id], onDelete: Restrict)
+  checkDate      DateTime
+  healthStatus   HealthStatus
+  notes          String?
+  validUntil     DateTime?
+  certificateUrl String?
+  createdAt      DateTime      @default(now())
+
+  @@index([animalId])
+}
+
+model AnimalVaccination {
+  id              String   @id @default(cuid())
+  animalId        String
+  animal          Animal   @relation("AnimalVaccinations", fields: [animalId], references: [id], onDelete: Cascade)
+  vetId           String
+  vet             User     @relation("VetVaccinations", fields: [vetId], references: [id], onDelete: Restrict)
+  vaccineName     String
+  vaccinationDate DateTime
+  validUntil      DateTime?
+  notes           String?
+  createdAt       DateTime @default(now())
+
+  @@index([animalId])
+}
+
+model VetAvailability {
+  id        String   @id @default(cuid())
+  vetId     String
+  vet       User     @relation("VetToAvailability", fields: [vetId], references: [id], onDelete: Cascade)
+  slotDate  DateTime
+  startTime DateTime
+  endTime   DateTime
+  isBooked  Boolean  @default(false)
+  bookedBy  String?
+  bookedByUser User? @relation("BookedByUser", fields: [bookedBy], references: [id])
+  vetAppointments VetAppointment[] @relation("VetAvailabilityToVetAppointment")
+  createdAt DateTime @default(now())
+
+  @@index([vetId])
+  @@index([slotDate])
+}
+
+model VetAppointment {
+  id                 String             @id @default(cuid())
+  vetId              String?
+  vet                User?              @relation("VetAppointmentsUser", fields: [vetId], references: [id], onDelete: SetNull)
+  ownerUserId        String?
+  owner              Owner?             @relation("VetAppointmentsOwner", fields: [ownerUserId], references: [userId], onDelete: SetNull)
+  animalId           String
+  animal             Animal             @relation("AnimalToVetAppointment", fields: [animalId], references: [id], onDelete: Cascade)
+  slotId             String?
+  slot               VetAvailability?   @relation("VetAvailabilityToVetAppointment", fields: [slotId], references: [id])
+  status             AppointmentStatus  @default(REQUESTED)
+  feeAmount          Decimal?           @db.Decimal(12, 2)
+  platformCommission Decimal?           @db.Decimal(12, 2)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([vetId])
+  @@index([ownerUserId])
+}
+
+model FeaturedListing {
+  id             String        @id @default(cuid())
+  animalId       String
+  animal         Animal        @relation("AnimalToFeaturedListing", fields: [animalId], references: [id], onDelete: Cascade)
+  sellerUserId   String
+  seller         Seller        @relation("SellerToFeaturedListing", fields: [sellerUserId], references: [userId], onDelete: Cascade)
+  durationDays   Int
+  startDate      DateTime?
+  endDate        DateTime?
+  amountPaid     Decimal?      @db.Decimal(12, 2)
+  paymentStatus  PaymentStatus @default(PENDING)
+  createdAt      DateTime      @default(now())
+
+  @@index([animalId])
+  @@index([sellerUserId])
+}
+
+model Sale {
+  id            String   @id @default(cuid())
+  animalId      String?
+  animal        Animal?  @relation("AnimalSales", fields: [animalId], references: [id], onDelete: SetNull)
+  sellerId      String
+  seller        User     @relation("SaleSeller", fields: [sellerId], references: [id])
+  buyerId       String
+  buyer         User     @relation("SaleBuyer", fields: [buyerId], references: [id])
+  salePrice     Decimal  @db.Decimal(12, 2)
+  platformFee   Decimal  @db.Decimal(12, 2)
+  sellerAmount  Decimal  @db.Decimal(12, 2)
+  saleDate      DateTime @default(now())
+  createdBySystem Boolean @default(true)
+  createdAt     DateTime @default(now())
+  reviews       Review[] @relation("SaleToReview")
+
+  @@index([animalId])
+  @@index([sellerId])
+}
+
+model SellerLevel {
+  id         Int      @id @default(autoincrement())
+  name       String
+  minSales   Int      @default(0)
+  minRating  Decimal  @db.Decimal(3, 2) @default(0)
+  benefits   Json?
+  sellerStats SellerStat[] @relation("LevelToSellerStat")
+}
+
+model SellerStat {
+  sellerId      String   @id
+  seller        User     @relation(fields: [sellerId], references: [id])
+  totalSales    Int      @default(0)
+  totalEarnings Decimal  @db.Decimal(14, 2) @default(0)
+  avgRating     Decimal  @db.Decimal(3, 2)  @default(0)
+  currentLevel  Int?
+  level         SellerLevel? @relation("LevelToSellerStat", fields: [currentLevel], references: [id])
+  lastUpdated   DateTime @default(now())
+}
+
+model Review {
+  id           String       @id @default(cuid())
+  reviewerId   String
+  reviewer     User         @relation("ReviewReviewer", fields: [reviewerId], references: [id])
+  revieweeId   String
+  reviewee     User         @relation("ReviewReviewee", fields: [revieweeId], references: [id])
+  revieweeType RevieweeType
+  rating       Int
+  comment      String?
+  saleId       String?
+  sale         Sale?        @relation("SaleToReview", fields: [saleId], references: [id])
+  createdAt    DateTime     @default(now())
+
+  @@index([revieweeId])
+}
+
+model SellerEarning {
+  id            String   @id @default(cuid())
+  sellerId      String
+  seller        User     @relation("UserToSellerEarning", fields: [sellerId], references: [id])
+  sourceType    String
+  sourceId      String?
+  grossAmount   Decimal  @db.Decimal(12, 2)
+  platformFee   Decimal  @db.Decimal(12, 2)
+  netAmount     Decimal  @db.Decimal(12, 2)
+  paidOut       Boolean  @default(false)
+  paidOutAt     DateTime?
+  createdAt     DateTime @default(now())
+
+  @@index([sellerId])
+}
+
+model Payment {
+  id           String         @id @default(cuid())
+  userId       String
+  user         User           @relation("UserToPayment", fields: [userId], references: [id])
+  amount       Decimal        @db.Decimal(14, 2)
+  currency     String         @default("PKR")
+  provider     String
+  providerTxn  String?
+  purpose      PaymentPurpose
+  status       PaymentStatus  @default(PENDING)
+  createdAt    DateTime       @default(now())
+
+  @@index([userId])
+}
+
+model PlatformCommission {
+  id             String                  @id @default(cuid())
+  referenceType  CommissionReferenceType
+  referenceId    String
+  amount         Decimal                 @db.Decimal(12, 2)
+  collectedAt    DateTime                @default(now())
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation("UserToNotification", fields: [userId], references: [id])
+  animalId  String?
+  animal    Animal?  @relation("AnimalToNotification", fields: [animalId], references: [id])
+  type      String
+  title     String
+  body      String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Advertisement {
+  id           String                  @id @default(cuid())
+  companyName  String
+  adTitle      String
+  adImage      String?
+  adUrl        String?
+  placement    AdvertisementPlacement
+  startDate    DateTime?
+  endDate      DateTime?
+  amountPaid   Decimal?                @db.Decimal(12, 2)
+  status       AdvertisementStatus     @default(ACTIVE)
+  createdAt    DateTime                @default(now())
+}
+
+model AnimalStat {
+  animalId       String   @id
+  animal         Animal   @relation(fields: [animalId], references: [id])
+  likeCount      Int      @default(0)
+  viewCount      Int      @default(0)
+  followerCount  Int      @default(0)
+  currentStreak  Int      @default(0)
+  lastStreakDate DateTime?
 }
 
 enum SubscriptionStatus {
