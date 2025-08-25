@@ -56,6 +56,7 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   role          Role      @default(USER)
+  password      String?
 
   isBanned Boolean @default(false)
 
@@ -63,15 +64,16 @@ model User {
   performedBans   Ban[] @relation("performedBans")
   performedUnbans Ban[] @relation("performedUnbans")
 
-  accounts     Account[]
-  sessions     Session[]
-  subscription Subscription?
-  roles        UserRole[]
-  owner        Owner?
-  streakLikes  StreakLike[] @relation("UserToStreakLike")
-  streakViews  StreakView[] @relation("UserToStreakView")
-  animalLikes  AnimalLike[] @relation("UserToAnimalLike")
-  animalViews  AnimalView[] @relation("UserToAnimalView")
+  accounts      Account[]
+  sessions      Session[]
+  subscription  Subscription?
+  roles         UserRole[]
+  owner         Owner?
+  passwordResets PasswordReset[]
+  streakLikes   StreakLike[] @relation("UserToStreakLike")
+  streakViews   StreakView[] @relation("UserToStreakView")
+  animalLikes   AnimalLike[] @relation("UserToAnimalLike")
+  animalViews   AnimalView[] @relation("UserToAnimalView")
   animalFollows AnimalFollow[] @relation("UserToAnimalFollow")
   vetHealthChecks AnimalHealthCheck[] @relation("VetHealthChecks")
   vetVaccinations AnimalVaccination[] @relation("VetVaccinations")
@@ -86,6 +88,20 @@ model User {
   sellerEarnings SellerEarning[] @relation("UserToSellerEarning")
   payments      Payment[] @relation("UserToPayment")
   notifications Notification[] @relation("UserToNotification")
+}
+
+// Added PasswordReset model
+model PasswordReset {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([token])
 }
 
 model Ban {

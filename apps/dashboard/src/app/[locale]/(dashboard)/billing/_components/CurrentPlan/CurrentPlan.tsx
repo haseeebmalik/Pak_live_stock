@@ -10,8 +10,8 @@ import {
 import { useAuth } from "@/hooks/useAuth"
 
 export function CurrentPlan() {
-  const { userQuery, isSubscribed } = useAuth()
-  const subscriptionData = userQuery.data?.subscription
+  const { user, userQuery, isSubscribed } = useAuth()
+  const subscriptionData = user?.subscription
 
   return (
     <section className="flex flex-col gap-2">
@@ -33,8 +33,7 @@ export function CurrentPlan() {
                     subscriptionData.lookupKey ?? ""
                   )?.name ?? "No plan found"}
                 </span>{" "}
-                {userQuery.data?.subscription?.status === "trialing" &&
-                  "free trial "}{" "}
+                {user.subscription?.status === "trialing" && "free trial "}{" "}
                 plan. Current billing cycle:{" "}
                 <span className="font-bold">
                   {formatDateToMonthDayYear(

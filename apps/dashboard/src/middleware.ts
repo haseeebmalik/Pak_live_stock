@@ -66,6 +66,9 @@ export default async function middleware(request: NextRequest) {
     /^\/[^/]+\/?$/, // Root routes: /en/, /ur/
     /^\/[^/]+\/signin$/, // Auth routes: /en/signin
     /^\/[^/]+\/signup$/, // Auth routes: /en/signup
+    /^\/[^/]+\/reset-password$/, // Password reset request: /en/reset-password
+    /^\/[^/]+\/reset-password\/[^/]+$/, // Password reset with token: /en/reset-password/[token]
+    /^\/[^/]+\/verify-email$/, // Email verification: /en/verify-email
     /^\/[^/]+\/error$/, // Error routes: /en/error
   ]
 

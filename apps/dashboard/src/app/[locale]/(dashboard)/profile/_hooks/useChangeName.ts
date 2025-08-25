@@ -13,22 +13,22 @@ import { useAuth } from "@/hooks/useAuth"
 import { api } from "@/lib/trpc/react"
 
 export function useChangeName() {
-  const { userQuery } = useAuth()
+  const { user } = useAuth()
   const { toast } = useToast()
   const utils = api.useUtils()
 
   const form = useForm<Name>({
     resolver: zodResolver(nameSchema),
     defaultValues: {
-      name: userQuery.data?.name || "",
+      name: user?.name || "",
     },
   })
 
   useEffect(() => {
-    if (userQuery.isSuccess) {
-      form.setValue("name", userQuery.data?.name || "")
+    if (user?.name) {
+      form.setValue("name", user.name)
     }
-  }, [form, userQuery.data?.name, userQuery.isSuccess])
+  }, [form, user?.name])
 
   const changeNameMutation = api.user.changeName.useMutation({
     onSuccess: async () => {
@@ -44,13 +44,13 @@ export function useChangeName() {
 
   const onChangeName = useCallback(
     async (values: Name) => {
-      if (userQuery.data?.id) {
+      if (user?.id) {
         await changeNameMutation.mutateAsync({
           ...values,
         })
       }
     },
-    [changeNameMutation, userQuery.data?.id]
+    [changeNameMutation, user?.id]
   )
 
   return { form, onChangeName, changeNameMutation }

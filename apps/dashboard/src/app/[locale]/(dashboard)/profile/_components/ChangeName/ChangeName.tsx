@@ -24,7 +24,7 @@ import { useAuth } from "@/hooks/useAuth"
 import { useChangeName } from "../../_hooks/useChangeName"
 
 export function ChangeName() {
-  const { userQuery } = useAuth()
+  const { user, userQuery } = useAuth()
   const { form, onChangeName, changeNameMutation } = useChangeName()
 
   return (
@@ -45,7 +45,7 @@ export function ChangeName() {
                   <FormControl>
                     <Input
                       disabled={userQuery.isPending}
-                      placeholder="Name"
+                      placeholder={user?.name || "Name"}
                       {...field}
                     />
                   </FormControl>

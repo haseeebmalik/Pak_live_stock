@@ -1,12 +1,6 @@
 "use client"
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@package/ui/select"
+import { Button } from "@package/ui/button"
 import { type Locale, SUPPORTED_LOCALES } from "@package/utils"
 
 import { useLocale } from "@/hooks/useLocale"
@@ -14,22 +8,21 @@ import { useLocale } from "@/hooks/useLocale"
 export function LanguageSwitcher() {
   const { locale, changeLocale } = useLocale()
 
-  const handleLanguageChange = async (newLocale: string) => {
-    await changeLocale(newLocale as Locale)
+  const alternateLocale = locale === "en" ? "ur" : "en"
+  const alternateName = SUPPORTED_LOCALES[alternateLocale]
+
+  const handleLanguageChange = async () => {
+    await changeLocale(alternateLocale as Locale)
   }
 
   return (
-    <Select value={locale} onValueChange={handleLanguageChange}>
-      <SelectTrigger className="w-32">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {Object.entries(SUPPORTED_LOCALES).map(([code, name]) => (
-          <SelectItem key={code} value={code}>
-            {name}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <Button
+      className="min-w-24 font-medium"
+      size="sm"
+      variant="ghost"
+      onClick={handleLanguageChange}
+    >
+      {alternateName}
+    </Button>
   )
 }

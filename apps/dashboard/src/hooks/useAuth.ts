@@ -16,8 +16,12 @@ export function useAuth({ initialUser }: UserInitializerProps = {}) {
   const isAuthenticated = status === "authenticated"
 
   const userQuery = api.user.getMe.useQuery(undefined, {
-    enabled: !!session,
+    enabled: !!session && isAuthenticated,
     initialData: initialUser,
+    retry: 1,
+    refetchOnWindowFocus: false,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes
   })
 
   const handleAuth = useCallback(async () => {
@@ -29,11 +33,21 @@ export function useAuth({ initialUser }: UserInitializerProps = {}) {
     }
   }, [isAuthenticated])
 
+  // Merge session data with query data for immediate availability
+  const user =
+    userQuery.data ||
+    (session?.user
+      ? {
+          ...session.user,
+          subscription: undefined, // Will be loaded by query
+        }
+      : undefined)
+
   return {
     isAuthenticated,
     isSubscribed: isSubscribed(userQuery.data?.subscription),
     userQuery,
-    user: userQuery.data,
+    user,
     handleAuth,
     signIn,
     signOut,

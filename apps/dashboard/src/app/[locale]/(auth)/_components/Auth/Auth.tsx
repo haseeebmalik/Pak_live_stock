@@ -1,5 +1,7 @@
 "use client"
 
+import { useState } from "react"
+
 import { Button } from "@package/ui/button"
 import {
   Card,
@@ -15,11 +17,90 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@package/ui/dialog"
-import { Input } from "@package/ui/input"
-import { Label } from "@package/ui/label"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@package/ui/tabs"
 import Link from "next/link"
 
+import { EmailPasswordForm } from "./EmailPasswordForm"
+import { EmailSignupForm } from "./EmailSignupForm"
 import { useSignIn } from "../../_hooks/useSignIn"
+
+function ProviderButtons({
+  isSignUp,
+  loading,
+  onProviderLogin,
+}: {
+  isSignUp: boolean
+  loading: boolean
+  onProviderLogin: (provider: "google" | "github") => Promise<void>
+}) {
+  return (
+    <>
+      <section className="flex items-center gap-4">
+        <hr className="flex-1 border-foregroundGrey" />
+        <p className="text-center text-foregroundGrey">or</p>
+        <hr className="flex-1 border-foregroundGrey" />
+      </section>
+      <Button
+        className="w-full"
+        disabled={loading}
+        isLoading={loading}
+        variant="outline"
+        onClick={() => void onProviderLogin("google")}
+      >
+        {isSignUp ? "Sign up" : "Sign in"} with Google
+      </Button>
+      <Button
+        className="w-full"
+        disabled={loading}
+        isLoading={loading}
+        variant="outline"
+        onClick={() => void onProviderLogin("github")}
+      >
+        {isSignUp ? "Sign up" : "Sign in"} with Github
+      </Button>
+    </>
+  )
+}
+
+function MagicLinkForm({
+  isSignUp,
+  email,
+  setEmail,
+  error,
+  loading,
+  onSubmit,
+}: {
+  isSignUp: boolean
+  email: string
+  setEmail: (email: string) => void
+  error: string
+  loading: boolean
+  onSubmit: (e: React.FormEvent<HTMLFormElement>) => Promise<void>
+}) {
+  return (
+    <form className="space-y-4" onSubmit={onSubmit}>
+      <div className="grid gap-2">
+        <div className="grid gap-1">
+          <p className="mb-2 text-sm text-muted-foreground">
+            We&apos;ll email you a magic link for password-free sign{" "}
+            {isSignUp ? "up" : "in"}.
+          </p>
+          <EmailPasswordForm
+            email={email}
+            error={error}
+            isSignUp={isSignUp}
+            loading={loading}
+            setEmail={setEmail}
+            onSubmit={(e) => {
+              e.preventDefault()
+              void onSubmit(e)
+            }}
+          />
+        </div>
+      </div>
+    </form>
+  )
+}
 
 type AuthProps = {
   isSignUp?: boolean
@@ -33,9 +114,15 @@ export function Auth({ isSignUp = false }: AuthProps) {
     showModal,
     setshowModal,
     handleLoginWithEmail,
+    handleEmailPasswordSignIn,
+    handleEmailPasswordSignUp,
     handleLoginWithProvider,
     loading,
   } = useSignIn({ isSignUp })
+
+  const [authMethod, setAuthMethod] = useState<"magic-link" | "password">(
+    "password"
+  )
 
   return (
     <>
@@ -45,58 +132,67 @@ export function Auth({ isSignUp = false }: AuthProps) {
             {isSignUp ? "Sign Up" : "Sign In"}
           </CardTitle>
           <CardDescription>
-            {`Enter your email below to ${isSignUp ? "sign up" : "login to your account"}`}
+            {`Enter your details below to ${isSignUp ? "create an account" : "login to your account"}`}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-4">
-            <form className="space-y-4" onSubmit={handleLoginWithEmail}>
-              <div className="grid gap-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  required
-                  id="email"
-                  placeholder="m@example.com"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+          <Tabs
+            className="w-full"
+            value={authMethod}
+            onValueChange={(v) => setAuthMethod(v as "magic-link" | "password")}
+          >
+            <TabsList className="mb-4 grid w-full grid-cols-2">
+              <TabsTrigger value="password">Password</TabsTrigger>
+              <TabsTrigger value="magic-link">Magic Link</TabsTrigger>
+            </TabsList>
+
+            <TabsContent className="mt-0" value="password">
+              <div className="grid gap-4">
+                {isSignUp ? (
+                  <EmailSignupForm
+                    email={email}
+                    error={error}
+                    loading={loading}
+                    setEmail={setEmail}
+                    onSubmit={handleEmailPasswordSignUp}
+                  />
+                ) : (
+                  <EmailPasswordForm
+                    email={email}
+                    error={error}
+                    isSignUp={false}
+                    loading={loading}
+                    setEmail={setEmail}
+                    onSubmit={handleEmailPasswordSignIn}
+                  />
+                )}
+                <ProviderButtons
+                  isSignUp={isSignUp}
+                  loading={loading}
+                  onProviderLogin={handleLoginWithProvider}
                 />
-                {error && <p className="text-destructive">{error}</p>}
               </div>
-              <div className="grid gap-2" />
-              <Button
-                className="w-full"
-                disabled={loading}
-                isLoading={loading}
-                type="submit"
-              >
-                {isSignUp ? "Sign up" : "Sign in"}
-              </Button>
-            </form>
-            <section className="flex items-center gap-4">
-              <hr className="flex-1 border-foregroundGrey" />
-              <p className="text-center text-foregroundGrey">or</p>
-              <hr className="flex-1 border-foregroundGrey" />
-            </section>
-            <Button
-              className="w-full"
-              disabled={loading}
-              isLoading={loading}
-              variant="outline"
-              onClick={() => handleLoginWithProvider("google")}
-            >
-              {isSignUp ? "Sign up" : "Sign in"} with Google
-            </Button>
-            <Button
-              className="w-full"
-              disabled={loading}
-              isLoading={loading}
-              variant="outline"
-              onClick={() => handleLoginWithProvider("github")}
-            >
-              {isSignUp ? "Sign up" : "Sign in"} with Github
-            </Button>
-          </div>
+            </TabsContent>
+
+            <TabsContent className="mt-0" value="magic-link">
+              <div className="grid gap-4">
+                <MagicLinkForm
+                  email={email}
+                  error={error}
+                  isSignUp={isSignUp}
+                  loading={loading}
+                  setEmail={setEmail}
+                  onSubmit={handleLoginWithEmail}
+                />
+                <ProviderButtons
+                  isSignUp={isSignUp}
+                  loading={loading}
+                  onProviderLogin={handleLoginWithProvider}
+                />
+              </div>
+            </TabsContent>
+          </Tabs>
+
           <div className="mt-4 text-center text-sm">
             {isSignUp ? "Already" : "Don't"} have an account?{" "}
             <Link className="underline" href={isSignUp ? "/signin" : "/signup"}>
@@ -110,9 +206,28 @@ export function Auth({ isSignUp = false }: AuthProps) {
           <DialogHeader>
             <DialogTitle>Check your email</DialogTitle>
             <DialogDescription>
-              A sign {isSignUp ? "up" : "in"} link has been sent to your email
-              address, {email}. Click the link to{" "}
-              {isSignUp ? "sign up" : "sign in"}.
+              {authMethod === "magic-link" ? (
+                <>
+                  A sign {isSignUp ? "up" : "in"} link has been sent to your
+                  email address, {email}. Click the link to{" "}
+                  {isSignUp ? "sign up" : "sign in"}.
+                </>
+              ) : (
+                <>
+                  {isSignUp ? (
+                    <>
+                      A verification link has been sent to your email address,{" "}
+                      {email}. Please click the link to verify your account and
+                      complete the registration process.
+                    </>
+                  ) : (
+                    <>
+                      A sign in link has been sent to your email address,{" "}
+                      {email}. Click the link to sign in.
+                    </>
+                  )}
+                </>
+              )}
             </DialogDescription>
           </DialogHeader>
         </DialogContent>

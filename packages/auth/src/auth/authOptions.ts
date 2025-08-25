@@ -5,7 +5,9 @@ import { db } from "@package/db"
 // eslint-disable-next-line import/order
 import { MagicLinkSignIn, sendEmail } from "@package/email"
 
+// Import EmailProvider as default export
 // eslint-disable-next-line import/no-named-as-default
+import CredentialsProvider from "next-auth/providers/credentials"
 import EmailProvider from "next-auth/providers/email"
 import GitHubProvider from "next-auth/providers/github"
 import GoogleProvider from "next-auth/providers/google"
@@ -21,6 +23,8 @@ import type {
 } from "next-auth"
 import type { Adapter } from "next-auth/adapters"
 import type { DefaultJWT } from "next-auth/jwt"
+
+import { verifyPassword } from "./password"
 
 export type ExtendedSession = {
   id: string
@@ -60,6 +64,7 @@ async function updateRefreshToken(account: AuthAccount) {
       },
     })
   } catch (error) {
+    // eslint-disable-next-line no-console
     console.error("Error updating refresh token", error)
   }
 }
@@ -104,6 +109,7 @@ async function refreshAccessToken(dbAccount: Account, session: Session) {
       },
     })
   } catch (error) {
+    // eslint-disable-next-line no-console
     console.error("Error refreshing access token", error)
     // The error property will be used client-side to handle the refresh token error
     session.error = "RefreshAccessTokenError"
@@ -122,6 +128,53 @@ const authOptions: NextAuthOptions = {
     strategy: "jwt",
   },
   providers: [
+    CredentialsProvider({
+      name: "credentials",
+      credentials: {
+        email: { label: "Email", type: "email" },
+        password: { label: "Password", type: "password" },
+      },
+      async authorize(credentials) {
+        if (!credentials?.email || !credentials.password) {
+          return null
+        }
+
+        try {
+          const user = await db.user.findUnique({
+            where: { email: credentials.email },
+          })
+
+          if (!user?.password) {
+            return null
+          }
+
+          // Check if email is verified (uncomment if you want to enforce email verification)
+          // if (!user.emailVerified) {
+          //   throw new Error("Please verify your email address before signing in")
+          // }
+
+          const isValid = await verifyPassword(
+            credentials.password,
+            user.password
+          )
+
+          if (!isValid) {
+            return null
+          }
+
+          return {
+            id: user.id,
+            email: user.email,
+            name: user.name,
+            image: user.image,
+          }
+        } catch (error) {
+          // eslint-disable-next-line no-console
+          console.error("Authentication error:", error)
+          return null
+        }
+      },
+    }),
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID!,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
@@ -144,6 +197,7 @@ const authOptions: NextAuthOptions = {
 
         try {
           if (process.env.NEXT_PUBLIC_APP_ENV === "development") {
+            // eslint-disable-next-line no-console
             console.log("[DEV][Auth] Magic link for", email, "→", url)
             return
           }
@@ -172,33 +226,58 @@ const authOptions: NextAuthOptions = {
       // User and account is only returned on sign in
       // Token is returned for every authentication session
 
-      const dbUser = await db.user.findFirst({
-        where: {
-          email: token.email,
-        },
-      })
+      // On initial sign in, populate token with user data
+      if (user) {
+        // For credentials provider, fetch complete user data from database
+        if (account?.provider === "credentials") {
+          const dbUser = await db.user.findUnique({
+            where: { id: user.id },
+          })
 
-      if (!dbUser) {
-        if (user) {
-          token.id = user.id
+          if (dbUser) {
+            return {
+              id: dbUser.id,
+              name: dbUser.name,
+              email: dbUser.email,
+              picture: dbUser.image,
+              role: dbUser.role,
+              hasOnboarded: dbUser.hasOnboarded,
+              isBanned: dbUser.isBanned,
+            }
+          }
         }
-        return token
+
+        // For other providers (email, google, github), fetch from database
+        const dbUser = await db.user.findFirst({
+          where: {
+            email: user.email,
+          },
+        })
+
+        if (!dbUser) {
+          if (user) {
+            token.id = user.id
+          }
+          return token
+        }
+
+        if (account?.provider === "google") {
+          await updateRefreshToken(account)
+        }
+
+        return {
+          id: dbUser.id,
+          name: dbUser.name,
+          email: dbUser.email,
+          picture: dbUser.image,
+          role: dbUser.role,
+          hasOnboarded: dbUser.hasOnboarded,
+          isBanned: dbUser.isBanned,
+        }
       }
 
-      if (account?.provider === "google") {
-        await updateRefreshToken(account)
-      }
-
-      // These are forwarded to the session in the token object
-      return {
-        id: dbUser.id,
-        name: dbUser.name,
-        email: dbUser.email,
-        picture: dbUser.image,
-        role: dbUser.role,
-        hasOnboarded: dbUser.hasOnboarded,
-        isBanned: dbUser.isBanned,
-      }
+      // For subsequent requests, return existing token
+      return token
     },
     async session({ token, session }) {
       const dbAccount = await db.account.findFirst({

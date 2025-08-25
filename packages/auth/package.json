@@ -15,6 +15,7 @@
     "@package/db": "workspace:*",
     "@package/email": "workspace:*",
     "@package/utils": "workspace:*",
+    "bcryptjs": "^3.0.2",
     "next": "^14.2.13",
     "next-auth": "^4.24.8"
   },

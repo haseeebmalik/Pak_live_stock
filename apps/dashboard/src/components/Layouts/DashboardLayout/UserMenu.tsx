@@ -20,7 +20,7 @@ import { Authorization } from "@/components/Misc/Authorization/Authorization"
 import { useAuth } from "@/hooks/useAuth"
 
 export function UserMenu() {
-  const { user } = useAuth()
+  const { user, userQuery } = useAuth()
   const router = useRouter()
 
   function capitalizeFirstLetter(string: string) {
@@ -48,10 +48,12 @@ export function UserMenu() {
       <DropdownMenuContent align="end">
         <DropdownMenuLabel className="flex flex-col">
           <Typography className="text-muted-foreground" variant="body">
-            {capitalizeFirstLetter(user?.name || "")}
+            {userQuery.isLoading
+              ? "Loading..."
+              : capitalizeFirstLetter(user?.name || "")}
           </Typography>
           <Typography className="text-muted-foreground" variant="body">
-            {user?.email}
+            {userQuery.isLoading ? "Loading..." : user?.email}
           </Typography>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />

@@ -1,3 +1,5 @@
+"use client"
+
 import { Button } from "@package/ui/button"
 import {
   DropdownMenu,
@@ -20,9 +22,11 @@ import {
   BarChart3Icon,
   BookOpenIcon,
   ChevronDownIcon,
+  LogInIcon,
   NewspaperIcon,
   ShoppingCartIcon,
   SparklesIcon,
+  UserPlusIcon,
   UsersIcon,
 } from "lucide-react"
 import Link from "next/link"
@@ -30,6 +34,8 @@ import Link from "next/link"
 import type { AnimalCategory, AnimalSubcategory } from "@package/utils"
 
 import { LanguageSwitcher } from "@/components/LanguageSwitcher"
+import { useAuth } from "@/hooks/useAuth"
+import { useLocale } from "@/hooks/useLocale"
 
 import { DashboardMobileSidebar } from "./DashboardMobileSidebar"
 import { UserMenu } from "./UserMenu"
@@ -89,6 +95,9 @@ function PostAdButton() {
 }
 
 export function DashboardHeader() {
+  const { user } = useAuth()
+  const { locale } = useLocale()
+
   return (
     <header className="sticky top-0 z-40 border-b bg-background">
       <div className="container flex h-16 items-center justify-between py-2">
@@ -135,7 +144,30 @@ export function DashboardHeader() {
           <PostAdButton />
           <LanguageSwitcher />
           {featureFlags.themeToggle && <ThemeToggle />}
-          <UserMenu />
+          {user ? (
+            <UserMenu />
+          ) : (
+            <div className="flex items-center gap-2">
+              <Button asChild size="sm" variant="ghost">
+                <Link
+                  className="flex items-center gap-1"
+                  href={`/${locale}/signin`}
+                >
+                  <LogInIcon className="size-4" />
+                  Sign In
+                </Link>
+              </Button>
+              <Button asChild size="sm" variant="default">
+                <Link
+                  className="flex items-center gap-1"
+                  href={`/${locale}/signup`}
+                >
+                  <UserPlusIcon className="size-4" />
+                  Sign Up
+                </Link>
+              </Button>
+            </div>
+          )}
         </aside>
       </div>
     </header>
