@@ -1,5 +1,6 @@
 import { authOptions, hashPassword, verifyPassword } from "@package/auth"
 import { db } from "@package/db"
+import { updatePasswordSchema } from "@package/validations"
 import { NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
 
@@ -15,7 +16,12 @@ export async function POST(req: Request) {
       )
     }
 
-    const { currentPassword, newPassword } = await req.json()
+    const body = await req.json()
+    const parsed = updatePasswordSchema.safeParse(body)
+    if (!parsed.success) {
+      return NextResponse.json({ message: "Invalid input" }, { status: 400 })
+    }
+    const { currentPassword, newPassword } = parsed.data
 
     // Validate input
     if (!currentPassword || !newPassword) {

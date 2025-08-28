@@ -7,6 +7,7 @@ import { MagicLinkSignIn, sendEmail } from "@package/email"
 
 // Import EmailProvider as default export
 // eslint-disable-next-line import/no-named-as-default
+import { signinSchema } from "@package/validations"
 import CredentialsProvider from "next-auth/providers/credentials"
 import EmailProvider from "next-auth/providers/email"
 import GitHubProvider from "next-auth/providers/github"
@@ -25,6 +26,7 @@ import type { Adapter } from "next-auth/adapters"
 import type { DefaultJWT } from "next-auth/jwt"
 
 import { verifyPassword } from "./password"
+import { verifyTurnstileToken } from "../utils/turnstile"
 
 export type ExtendedSession = {
   id: string
@@ -133,15 +135,34 @@ const authOptions: NextAuthOptions = {
       credentials: {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
+        turnstileToken: { label: "Turnstile Token", type: "text" },
       },
       async authorize(credentials) {
-        if (!credentials?.email || !credentials.password) {
+        if (!credentials) {
+          return null
+        }
+
+        // Validate and normalize input
+        const parsed = signinSchema.safeParse({
+          email: credentials.email,
+          password: credentials.password,
+          turnstileToken: credentials.turnstileToken,
+        })
+        if (!parsed.success) {
           return null
         }
 
         try {
+          // Verify Turnstile token when enabled
+          const verifyResult = await verifyTurnstileToken({
+            token: parsed.data.turnstileToken,
+          })
+          if (!verifyResult.success) {
+            return null
+          }
+
           const user = await db.user.findUnique({
-            where: { email: credentials.email },
+            where: { email: parsed.data.email },
           })
 
           if (!user?.password) {
@@ -154,7 +175,7 @@ const authOptions: NextAuthOptions = {
           // }
 
           const isValid = await verifyPassword(
-            credentials.password,
+            parsed.data.password,
             user.password
           )
 

@@ -1,6 +1,12 @@
 import type { FormEvent } from "react"
 import { useCallback, useState } from "react"
 
+import {
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  signinSchema,
+  signupSchema,
+} from "@package/validations"
 import { useRouter } from "next/navigation"
 import { getSession, signIn } from "next-auth/react"
 
@@ -53,23 +59,34 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
 
   // For email/password authentication
   const handleEmailPasswordSignIn = useCallback(
-    async (e: FormEvent<HTMLFormElement>, password: string) => {
-      e.preventDefault()
-
+    async (email: string, password: string, turnstileToken?: string) => {
       try {
         setError("")
         setLoading(true)
+
+        // Validate client-side
+        const parsed = signinSchema.safeParse({
+          email,
+          password,
+          turnstileToken,
+        })
+        if (!parsed.success) {
+          setError("Please check your email and password format.")
+          throw new Error("Invalid input.")
+        }
 
         const signInResponse = await signIn("credentials", {
           redirect: false,
           callbackUrl: "/",
           email,
           password,
+          // Turnstile token (if enabled)
+          turnstileToken,
         })
 
         if (signInResponse?.error) {
           setError("Invalid email or password. Please try again.")
-          return
+          throw new Error("Invalid credentials.")
         }
 
         // Handle successful login - wait for session to be ready before redirect
@@ -83,21 +100,37 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
         }
       } catch (error) {
         setError("An error occurred. Please try again.")
+        throw error
       } finally {
         setLoading(false)
       }
     },
-    [email, router]
+    [router]
   )
 
   // For email/password registration
   const handleEmailPasswordSignUp = useCallback(
-    async (e: FormEvent<HTMLFormElement>, password: string, name: string) => {
-      e.preventDefault()
-
+    async (signUpData: {
+      email: string
+      password: string
+      name: string
+      turnstileToken?: string
+    }) => {
       try {
         setError("")
         setLoading(true)
+
+        // Client-side validation
+        const parsed = signupSchema.safeParse({
+          email: signUpData.email,
+          password: signUpData.password,
+          name: signUpData.name,
+          "cf-turnstile-response": signUpData.turnstileToken,
+        })
+        if (!parsed.success) {
+          setError("Please check your name, email, and password requirements.")
+          throw new Error("Invalid input.")
+        }
 
         // First register the user
         const response = await fetch("/api/auth/register", {
@@ -105,7 +138,13 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ email, password, name }),
+          body: JSON.stringify({
+            email: signUpData.email,
+            password: signUpData.password,
+            name: signUpData.name,
+            // REST field name per plan
+            "cf-turnstile-response": signUpData.turnstileToken,
+          }),
         })
 
         const data = await response.json()
@@ -122,11 +161,17 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
             ? error.message
             : "An error occurred during registration. Please try again."
         )
+        // Re-throw so the calling form can display the error message
+        throw error instanceof Error
+          ? error
+          : new Error(
+              "An error occurred during registration. Please try again."
+            )
       } finally {
         setLoading(false)
       }
     },
-    [email]
+    []
   )
 
   // For OAuth providers
@@ -144,41 +189,70 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
   )
 
   // For password reset request
-  const handlePasswordResetRequest = useCallback(async (email: string) => {
-    try {
-      setLoading(true)
+  const handlePasswordResetRequest = useCallback(
+    async (email: string, turnstileToken?: string) => {
+      try {
+        setLoading(true)
 
-      const response = await fetch("/api/auth/password/reset", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ email }),
-      })
+        const parsed = forgotPasswordSchema.safeParse({
+          email,
+          "cf-turnstile-response": turnstileToken,
+        })
+        if (!parsed.success) {
+          setError("Please enter a valid email address.")
+          return
+        }
 
-      if (!response.ok) {
-        const data = await response.json()
-        throw new Error(data.message || "Failed to send reset email")
+        const response = await fetch("/api/auth/password/reset", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            email,
+            "cf-turnstile-response": turnstileToken,
+          }),
+        })
+
+        if (!response.ok) {
+          const data = await response.json()
+          throw new Error(data.message || "Failed to send reset email")
+        }
+
+        // Success is handled by the component
+      } finally {
+        setLoading(false)
       }
-
-      // Success is handled by the component
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+    },
+    []
+  )
 
   // For password reset verification
   const handlePasswordReset = useCallback(
-    async (password: string, token: string) => {
+    async (password: string, token: string, turnstileToken?: string) => {
       try {
         setLoading(true)
+
+        const parsed = resetPasswordSchema.safeParse({
+          password,
+          token,
+          "cf-turnstile-response": turnstileToken,
+        })
+        if (!parsed.success) {
+          setError("Please meet the password requirements.")
+          throw new Error("Invalid input.")
+        }
 
         const response = await fetch("/api/auth/password/verify", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ password, token }),
+          body: JSON.stringify({
+            password,
+            token,
+            "cf-turnstile-response": turnstileToken,
+          }),
         })
 
         if (!response.ok) {
@@ -187,6 +261,11 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
         }
 
         // Success is handled by the component
+      } catch (e) {
+        if (e instanceof Error) {
+          throw e
+        }
+        throw new Error("An unknown error occurred")
       } finally {
         setLoading(false)
       }

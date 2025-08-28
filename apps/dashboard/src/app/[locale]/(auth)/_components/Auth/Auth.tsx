@@ -17,6 +17,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@package/ui/dialog"
+import { Input } from "@package/ui/input"
+import { Label } from "@package/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@package/ui/tabs"
 import Link from "next/link"
 
@@ -79,25 +81,31 @@ function MagicLinkForm({
 }) {
   return (
     <form className="space-y-4" onSubmit={onSubmit}>
+      <p className="mb-2 text-sm text-muted-foreground">
+        We&apos;ll email you a magic link for password-free sign{" "}
+        {isSignUp ? "up" : "in"}.
+      </p>
       <div className="grid gap-2">
-        <div className="grid gap-1">
-          <p className="mb-2 text-sm text-muted-foreground">
-            We&apos;ll email you a magic link for password-free sign{" "}
-            {isSignUp ? "up" : "in"}.
-          </p>
-          <EmailPasswordForm
-            email={email}
-            error={error}
-            isSignUp={isSignUp}
-            loading={loading}
-            setEmail={setEmail}
-            onSubmit={(e) => {
-              e.preventDefault()
-              void onSubmit(e)
-            }}
-          />
-        </div>
+        <Label htmlFor="email-magic">Email</Label>
+        <Input
+          required
+          disabled={loading}
+          id="email-magic"
+          placeholder="m@example.com"
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
       </div>
+      {error && <p className="text-sm text-destructive">{error}</p>}
+      <Button
+        className="w-full"
+        disabled={loading}
+        isLoading={loading}
+        type="submit"
+      >
+        Send Magic Link
+      </Button>
     </form>
   )
 }
@@ -142,8 +150,12 @@ export function Auth({ isSignUp = false }: AuthProps) {
             onValueChange={(v) => setAuthMethod(v as "magic-link" | "password")}
           >
             <TabsList className="mb-4 grid w-full grid-cols-2">
-              <TabsTrigger value="password">Password</TabsTrigger>
-              <TabsTrigger value="magic-link">Magic Link</TabsTrigger>
+              <TabsTrigger disabled={loading} value="password">
+                Password
+              </TabsTrigger>
+              <TabsTrigger disabled={loading} value="magic-link">
+                Magic Link
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent className="mt-0" value="password">
@@ -151,17 +163,13 @@ export function Auth({ isSignUp = false }: AuthProps) {
                 {isSignUp ? (
                   <EmailSignupForm
                     email={email}
-                    error={error}
-                    loading={loading}
                     setEmail={setEmail}
                     onSubmit={handleEmailPasswordSignUp}
                   />
                 ) : (
                   <EmailPasswordForm
                     email={email}
-                    error={error}
                     isSignUp={false}
-                    loading={loading}
                     setEmail={setEmail}
                     onSubmit={handleEmailPasswordSignIn}
                   />

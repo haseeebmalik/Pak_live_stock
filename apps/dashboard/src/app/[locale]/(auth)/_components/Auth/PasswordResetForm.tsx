@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 
 import { Button } from "@package/ui/button"
 import {
@@ -16,29 +16,59 @@ import { Label } from "@package/ui/label"
 import { ArrowLeft, EyeIcon, EyeOffIcon } from "lucide-react"
 import Link from "next/link"
 
+import type { TurnstileStatus } from "@/hooks/useTurnstile"
+
+import { TurnstileWidget } from "@/components/Security/Turnstile/TurnstileWidget"
+import { isTurnstileEnabled } from "@/lib/turnstile.client"
+
 type PasswordResetRequestProps = {
-  onSubmit: (email: string) => Promise<void>
+  onSubmit: (email: string, turnstileToken?: string) => Promise<void>
 }
 
 export function PasswordResetRequest({ onSubmit }: PasswordResetRequestProps) {
   const [email, setEmail] = useState("")
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState("")
   const [success, setSuccess] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
+  const [turnstileStatus, setTurnstileStatus] =
+    useState<TurnstileStatus>("idle")
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    setLoading(true)
-    setError("")
+  const executeTurnstile = useRef<() => void>()
+  const enabled = isTurnstileEnabled()
 
+  const handleSubmit = async (token?: string) => {
+    setIsLoading(true)
+    setError(null)
     try {
-      await onSubmit(email)
+      await onSubmit(email, token)
       setSuccess(true)
-    } catch (err) {
-      setError("Failed to send reset email. Please try again.")
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "An unexpected error occurred.")
     } finally {
-      setLoading(false)
+      setIsLoading(false)
     }
+  }
+
+  const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (enabled) {
+      executeTurnstile.current?.()
+    } else {
+      await handleSubmit()
+    }
+  }
+
+  const isVerifying = turnstileStatus === "verifying"
+  const isWidgetLoading =
+    enabled && (turnstileStatus === "loading" || turnstileStatus === "idle")
+  const isWidgetInError = enabled && turnstileStatus === "error"
+  const isSubmitDisabled =
+    isLoading || isVerifying || isWidgetLoading || isWidgetInError
+
+  const getButtonText = () => {
+    if (isVerifying) return "Verifying..."
+    if (isLoading) return "Sending..."
+    return "Send reset link"
   }
 
   return (
@@ -80,11 +110,12 @@ export function PasswordResetRequest({ onSubmit }: PasswordResetRequestProps) {
             </Button>
           </div>
         ) : (
-          <form className="space-y-4" onSubmit={handleSubmit}>
+          <form className="space-y-4" onSubmit={handleFormSubmit}>
             <div className="grid gap-2">
               <Label htmlFor="email">Email</Label>
               <Input
                 required
+                disabled={isLoading || isVerifying}
                 id="email"
                 placeholder="m@example.com"
                 type="email"
@@ -95,13 +126,22 @@ export function PasswordResetRequest({ onSubmit }: PasswordResetRequestProps) {
 
             {error && <p className="text-sm text-destructive">{error}</p>}
 
+            {enabled && (
+              <TurnstileWidget
+                className="pt-2"
+                execute={executeTurnstile}
+                onStatusChange={setTurnstileStatus}
+                onToken={async (token) => await handleSubmit(token)}
+              />
+            )}
+
             <Button
               className="w-full"
-              disabled={loading}
-              isLoading={loading}
+              disabled={isSubmitDisabled}
+              isLoading={isLoading || isVerifying}
               type="submit"
             >
-              Send reset link
+              {getButtonText()}
             </Button>
           </form>
         )}
@@ -121,7 +161,11 @@ export function PasswordResetRequest({ onSubmit }: PasswordResetRequestProps) {
 
 type PasswordResetVerifyProps = {
   token: string
-  onSubmit: (password: string, token: string) => Promise<void>
+  onSubmit: (
+    password: string,
+    token: string,
+    turnstileToken?: string
+  ) => Promise<void>
 }
 
 export function PasswordResetVerify({
@@ -132,44 +176,61 @@ export function PasswordResetVerify({
   const [confirmPassword, setConfirmPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState("")
   const [success, setSuccess] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
+  const [turnstileStatus, setTurnstileStatus] =
+    useState<TurnstileStatus>("idle")
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
+  const executeTurnstile = useRef<() => void>()
+  const enabled = isTurnstileEnabled()
 
-    // Validate passwords match
+  const handleSubmit = async (turnstileToken?: string) => {
+    // Basic validation
     if (password !== confirmPassword) {
-      setError("Passwords do not match")
+      setError("Passwords do not match.")
       return
     }
-
-    // Validate password strength
     const passwordRegex = /^(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*])(?=.{8,})/
     if (!passwordRegex.test(password)) {
       setError(
-        "Password must contain at least 8 characters, including an uppercase letter, a number, and a special character"
+        "Password needs 8+ characters, one uppercase, one number, and one special character."
       )
       return
     }
 
-    setLoading(true)
-    setError("")
-
+    setIsLoading(true)
+    setError(null)
     try {
-      await onSubmit(password, token)
+      await onSubmit(password, token, turnstileToken)
       setSuccess(true)
-    } catch (err) {
-      // Handle specific error for same password
-      if (err instanceof Error && err.message.includes("must be different")) {
-        setError("New password must be different from your current password")
-      } else {
-        setError("Failed to reset password. This link may have expired.")
-      }
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "An unexpected error occurred.")
     } finally {
-      setLoading(false)
+      setIsLoading(false)
     }
+  }
+
+  const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (enabled) {
+      executeTurnstile.current?.()
+    } else {
+      await handleSubmit()
+    }
+  }
+
+  const isVerifying = turnstileStatus === "verifying"
+  const isWidgetLoading =
+    enabled && (turnstileStatus === "loading" || turnstileStatus === "idle")
+  const isWidgetInError = enabled && turnstileStatus === "error"
+  const isSubmitDisabled =
+    isLoading || isVerifying || isWidgetLoading || isWidgetInError
+
+  const getButtonText = () => {
+    if (isVerifying) return "Verifying..."
+    if (isLoading) return "Resetting..."
+    return "Reset password"
   }
 
   return (
@@ -210,13 +271,14 @@ export function PasswordResetVerify({
             </Button>
           </div>
         ) : (
-          <form className="space-y-4" onSubmit={handleSubmit}>
+          <form className="space-y-4" onSubmit={handleFormSubmit}>
             <div className="grid gap-2">
               <Label htmlFor="password">New Password</Label>
               <div className="relative">
                 <Input
                   required
                   className="pr-10"
+                  disabled={isLoading || isVerifying}
                   id="password"
                   minLength={8}
                   placeholder="Create a new password"
@@ -226,6 +288,7 @@ export function PasswordResetVerify({
                 />
                 <Button
                   className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                  disabled={isLoading || isVerifying}
                   size="icon"
                   type="button"
                   variant="ghost"
@@ -239,8 +302,7 @@ export function PasswordResetVerify({
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                Password must be at least 8 characters long with an uppercase
-                letter, a number, and a special character
+                Use 8+ characters with a mix of letters, numbers & symbols
               </p>
             </div>
 
@@ -250,6 +312,7 @@ export function PasswordResetVerify({
                 <Input
                   required
                   className="pr-10"
+                  disabled={isLoading || isVerifying}
                   id="confirmPassword"
                   placeholder="Confirm your new password"
                   type={showConfirmPassword ? "text" : "password"}
@@ -258,6 +321,7 @@ export function PasswordResetVerify({
                 />
                 <Button
                   className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                  disabled={isLoading || isVerifying}
                   size="icon"
                   type="button"
                   variant="ghost"
@@ -275,22 +339,25 @@ export function PasswordResetVerify({
             {error && (
               <div className="rounded-md bg-destructive/10 p-3">
                 <p className="text-sm font-medium text-destructive">{error}</p>
-                {error.includes("must be different") && (
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Please choose a new password that you haven&apos;t used
-                    before.
-                  </p>
-                )}
               </div>
+            )}
+
+            {enabled && (
+              <TurnstileWidget
+                className="mt-2"
+                execute={executeTurnstile}
+                onStatusChange={setTurnstileStatus}
+                onToken={async (token) => await handleSubmit(token)}
+              />
             )}
 
             <Button
               className="w-full"
-              disabled={loading}
-              isLoading={loading}
+              disabled={isSubmitDisabled}
+              isLoading={isLoading || isVerifying}
               type="submit"
             >
-              Reset password
+              {getButtonText()}
             </Button>
           </form>
         )}

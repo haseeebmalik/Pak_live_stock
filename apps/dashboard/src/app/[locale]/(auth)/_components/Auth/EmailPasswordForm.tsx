@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 
 import { Button } from "@package/ui/button"
 import { Input } from "@package/ui/input"
@@ -8,37 +8,79 @@ import { Label } from "@package/ui/label"
 import { EyeIcon, EyeOffIcon } from "lucide-react"
 import Link from "next/link"
 
+import type { TurnstileStatus } from "@/hooks/useTurnstile"
+
+import { TurnstileWidget } from "@/components/Security/Turnstile/TurnstileWidget"
+import { isTurnstileEnabled } from "@/lib/turnstile.client"
+
 type EmailPasswordFormProps = {
   isSignUp?: boolean
   email: string
   setEmail: (email: string) => void
-  error?: string
-  loading: boolean
-  onSubmit: (e: React.FormEvent<HTMLFormElement>, password: string) => void
+  onSubmit: (
+    email: string,
+    password: string,
+    token?: string
+  ) => Promise<unknown>
 }
 
 export function EmailPasswordForm({
   isSignUp = false,
   email,
   setEmail,
-  error,
-  loading,
   onSubmit,
 }: EmailPasswordFormProps) {
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
+  const [turnstileStatus, setTurnstileStatus] =
+    useState<TurnstileStatus>("idle")
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const executeTurnstile = useRef<() => void>()
+  const enabled = isTurnstileEnabled()
+
+  const handleSubmit = async (token?: string) => {
+    setIsLoading(true)
+    setError(null)
+    try {
+      await onSubmit(email, password, token)
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "An unexpected error occurred.")
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    onSubmit(e, password)
+    if (enabled) {
+      executeTurnstile.current?.()
+    } else {
+      await handleSubmit()
+    }
+  }
+
+  const isVerifying = turnstileStatus === "verifying"
+  const isWidgetLoading =
+    enabled && (turnstileStatus === "loading" || turnstileStatus === "idle")
+  const isWidgetInError = enabled && turnstileStatus === "error"
+  const isSubmitDisabled =
+    isLoading || isVerifying || isWidgetLoading || isWidgetInError
+
+  const getButtonText = () => {
+    if (isVerifying) return "Verifying..."
+    if (isLoading) return isSignUp ? "Signing up..." : "Signing in..."
+    return isSignUp ? "Sign up" : "Sign in"
   }
 
   return (
-    <form className="space-y-4" onSubmit={handleSubmit}>
+    <form className="space-y-4" onSubmit={handleFormSubmit}>
       <div className="grid gap-2">
         <Label htmlFor="email">Email</Label>
         <Input
           required
+          disabled={isLoading || isVerifying}
           id="email"
           placeholder="m@example.com"
           type="email"
@@ -63,6 +105,7 @@ export function EmailPasswordForm({
           <Input
             required
             className="pr-10"
+            disabled={isLoading || isVerifying}
             id="password"
             minLength={8}
             placeholder={isSignUp ? "Create a password" : "Enter your password"}
@@ -72,6 +115,7 @@ export function EmailPasswordForm({
           />
           <Button
             className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+            disabled={isLoading || isVerifying}
             size="icon"
             type="button"
             variant="ghost"
@@ -93,13 +137,22 @@ export function EmailPasswordForm({
 
       {error && <p className="text-sm text-destructive">{error}</p>}
 
+      {enabled && (
+        <TurnstileWidget
+          className="pt-1"
+          execute={executeTurnstile}
+          onStatusChange={setTurnstileStatus}
+          onToken={async (token) => await handleSubmit(token)}
+        />
+      )}
+
       <Button
         className="w-full"
-        disabled={loading}
-        isLoading={loading}
+        disabled={isSubmitDisabled}
+        isLoading={isLoading || isVerifying}
         type="submit"
       >
-        {isSignUp ? "Sign up" : "Sign in"}
+        {getButtonText()}
       </Button>
     </form>
   )

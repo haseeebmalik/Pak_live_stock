@@ -1,12 +1,35 @@
 import { createHash, randomUUID } from "crypto"
 
+import { verifyTurnstileToken } from "@package/auth"
 import { db } from "@package/db"
 import { PasswordResetEmail, sendEmail } from "@package/email"
+import { forgotPasswordSchema } from "@package/validations"
 import { NextResponse } from "next/server"
 
 export async function POST(req: Request) {
   try {
-    const { email } = await req.json()
+    const body = await req.json()
+    const parsed = forgotPasswordSchema.safeParse(body)
+    if (!parsed.success) {
+      return NextResponse.json({ message: "Invalid input" }, { status: 400 })
+    }
+
+    // Safely extract data with proper type handling
+    const { email, "cf-turnstile-response": turnstileToken } = parsed.data as {
+      email: string
+      "cf-turnstile-response"?: string | null
+    }
+
+    // Verify Turnstile token early
+    const verify = await verifyTurnstileToken({
+      token: turnstileToken || undefined,
+    })
+    if (!verify.success) {
+      return NextResponse.json(
+        { message: "Verification failed. Please try again." },
+        { status: 400 }
+      )
+    }
 
     // Validate input
     if (!email) {

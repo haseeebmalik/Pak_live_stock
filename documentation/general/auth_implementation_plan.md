@@ -540,7 +540,7 @@ apps/dashboard/
    }
    ```
 
-2. **✅ Sign-In Hook** (`(auth)/_hooks/useSignIn.ts`)
+2. **✅ Sign-In Hook and Form** (`(auth)/_hooks/useSignIn.ts`, `(auth)/_components/Auth/EmailPasswordForm.tsx`)
    ```typescript
    import { signIn, getSession } from "next-auth/react"
    import { useRouter } from "next/navigation"
@@ -614,6 +614,16 @@ apps/dashboard/
      }
    }
    ```
+
+3. **✅ Turnstile Integration** (`EmailPasswordForm.tsx`, `EmailSignupForm.tsx`, etc.)
+   - All forms (`signin`, `signup`, `reset-password`) are now self-contained components.
+   - They manage their own internal state for loading, verification, and errors.
+   - A single-click on the submit button triggers a robust flow:
+     1. The form calls the `execute()` function on the `TurnstileWidget`.
+     2. The submit button and inputs enter the correct loading/disabled state.
+     3. Upon receiving a token, the form automatically proceeds with the API call.
+     4. The UI gracefully handles both API errors and widget failures (e.g., providing a "Retry" option).
+   - This architecture ensures a smooth, reliable user experience and is highly maintainable.
 
 2. **Auth Components** (`src/app/[locale]/(auth)/_components/`)
    ```typescript
@@ -766,6 +776,12 @@ apps/dashboard/
 - ✅ **XSS protection** (React + CSP)
 - ✅ **CSRF protection** (NextAuth built-in)
 - ✅ **Input sanitization** (all API routes validated)
+- ✅ **Zod validation for auth flows (client + server)**
+  - Sign in: `signinSchema` (email, password length, optional `turnstileToken`)
+  - Sign up: `signupSchema` (name length, email format, strong password, `cf-turnstile-response`)
+  - Forgot password: `forgotPasswordSchema` (email, `cf-turnstile-response`)
+  - Reset password: `resetPasswordSchema` (token, strong password, `cf-turnstile-response`)
+  - Client handlers use `safeParse` pre-submit; server routes validate again
 
 ## 6. Migration Strategy
 

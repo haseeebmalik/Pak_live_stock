@@ -65,6 +65,7 @@ packages/
   - Modular schema organization
   - Domain-specific validation rules
   - TypeScript type generation
+  - Auth schemas in place: `signinSchema`, `signupSchema`, `forgotPasswordSchema`, `resetPasswordSchema`
 
 #### Validation Structure Example
 ```typescript
@@ -76,13 +77,8 @@ export const userUpdateSchema = z.object({
   email: z.string().email().optional(),
 })
 
-export const userOnboardingSchema = z.object({
-  name: z.string().min(2).max(50),
-  role: z.enum(['USER', 'ADMIN']).optional(),
-})
-
-// packages/validations/src/index.ts
-export { userUpdateSchema, userOnboardingSchema } from './schemas/user/user.schema'
+// Auth examples
+export { signinSchema, signupSchema } from '../auth'
 ```
 
 ### 3. Repository Layer

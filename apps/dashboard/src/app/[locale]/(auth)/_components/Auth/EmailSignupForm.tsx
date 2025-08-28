@@ -1,29 +1,31 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 
 import { Button } from "@package/ui/button"
 import { Input } from "@package/ui/input"
 import { Label } from "@package/ui/label"
 import { EyeIcon, EyeOffIcon } from "lucide-react"
 
+import type { TurnstileStatus } from "@/hooks/useTurnstile"
+
+import { TurnstileWidget } from "@/components/Security/Turnstile/TurnstileWidget"
+import { isTurnstileEnabled } from "@/lib/turnstile.client"
+
 type EmailSignupFormProps = {
   email: string
   setEmail: (email: string) => void
-  error?: string
-  loading: boolean
-  onSubmit: (
-    e: React.FormEvent<HTMLFormElement>,
-    password: string,
+  onSubmit: (signUpData: {
+    email: string
+    password: string
     name: string
-  ) => void
+    turnstileToken?: string
+  }) => Promise<void>
 }
 
 export function EmailSignupForm({
   email,
   setEmail,
-  error,
-  loading,
   onSubmit,
 }: EmailSignupFormProps) {
   const [password, setPassword] = useState("")
@@ -31,36 +33,73 @@ export function EmailSignupForm({
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [name, setName] = useState("")
-  const [passwordError, setPasswordError] = useState("")
+  const [error, setError] = useState<string | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
+  const [turnstileStatus, setTurnstileStatus] =
+    useState<TurnstileStatus>("idle")
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
+  const executeTurnstile = useRef<() => void>()
+  const enabled = isTurnstileEnabled()
 
-    // Validate passwords match
+  const handleSubmit = async (token?: string) => {
+    // Basic validation
     if (password !== confirmPassword) {
-      setPasswordError("Passwords do not match")
+      setError("Passwords do not match.")
       return
     }
-
-    // Validate password strength
     const passwordRegex = /^(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*])(?=.{8,})/
     if (!passwordRegex.test(password)) {
-      setPasswordError(
-        "Password must contain at least 8 characters, including an uppercase letter, a number, and a special character"
+      setError(
+        "Password needs 8+ characters, one uppercase, one number, and one special character."
       )
       return
     }
 
-    setPasswordError("")
-    onSubmit(e, password, name)
+    setIsLoading(true)
+    setError(null)
+    try {
+      await onSubmit({
+        email,
+        password,
+        name,
+        turnstileToken: token,
+      })
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "An unexpected error occurred.")
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (enabled) {
+      executeTurnstile.current?.()
+    } else {
+      await handleSubmit()
+    }
+  }
+
+  const isVerifying = turnstileStatus === "verifying"
+  const isWidgetLoading =
+    enabled && (turnstileStatus === "loading" || turnstileStatus === "idle")
+  const isWidgetInError = enabled && turnstileStatus === "error"
+  const isSubmitDisabled =
+    isLoading || isVerifying || isWidgetLoading || isWidgetInError
+
+  const getButtonText = () => {
+    if (isVerifying) return "Verifying..."
+    if (isLoading) return "Creating account..."
+    return "Create account"
   }
 
   return (
-    <form className="space-y-4" onSubmit={handleSubmit}>
+    <form className="space-y-4" onSubmit={handleFormSubmit}>
       <div className="grid gap-2">
         <Label htmlFor="name">Full Name</Label>
         <Input
           required
+          disabled={isLoading || isVerifying}
           id="name"
           placeholder="John Doe"
           type="text"
@@ -73,6 +112,7 @@ export function EmailSignupForm({
         <Label htmlFor="email">Email</Label>
         <Input
           required
+          disabled={isLoading || isVerifying}
           id="email"
           placeholder="m@example.com"
           type="email"
@@ -87,6 +127,7 @@ export function EmailSignupForm({
           <Input
             required
             className="pr-10"
+            disabled={isLoading || isVerifying}
             id="password"
             minLength={8}
             placeholder="Create a password"
@@ -96,6 +137,7 @@ export function EmailSignupForm({
           />
           <Button
             className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+            disabled={isLoading || isVerifying}
             size="icon"
             type="button"
             variant="ghost"
@@ -109,8 +151,7 @@ export function EmailSignupForm({
           </Button>
         </div>
         <p className="text-xs text-muted-foreground">
-          Password must be at least 8 characters long with an uppercase letter,
-          a number, and a special character
+          Use 8+ characters with a mix of letters, numbers & symbols
         </p>
       </div>
 
@@ -120,6 +161,7 @@ export function EmailSignupForm({
           <Input
             required
             className="pr-10"
+            disabled={isLoading || isVerifying}
             id="confirmPassword"
             placeholder="Confirm your password"
             type={showConfirmPassword ? "text" : "password"}
@@ -128,6 +170,7 @@ export function EmailSignupForm({
           />
           <Button
             className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+            disabled={isLoading || isVerifying}
             size="icon"
             type="button"
             variant="ghost"
@@ -142,18 +185,24 @@ export function EmailSignupForm({
         </div>
       </div>
 
-      {passwordError && (
-        <p className="text-sm text-destructive">{passwordError}</p>
-      )}
       {error && <p className="text-sm text-destructive">{error}</p>}
+
+      {enabled && (
+        <TurnstileWidget
+          className="pt-2"
+          execute={executeTurnstile}
+          onStatusChange={setTurnstileStatus}
+          onToken={async (token) => await handleSubmit(token)}
+        />
+      )}
 
       <Button
         className="w-full"
-        disabled={loading}
-        isLoading={loading}
+        disabled={isSubmitDisabled}
+        isLoading={isLoading || isVerifying}
         type="submit"
       >
-        Create account
+        {getButtonText()}
       </Button>
     </form>
   )

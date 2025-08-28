@@ -1,8 +1,9 @@
 import { createHash, randomUUID } from "crypto"
 
-import { hashPassword } from "@package/auth"
+import { hashPassword, verifyTurnstileToken } from "@package/auth"
 import { db } from "@package/db"
 import { EmailVerificationEmail, sendEmail } from "@package/email"
+import { signupSchema } from "@package/validations"
 import { NextResponse } from "next/server"
 
 // Hash the token to match NextAuth's format
@@ -14,7 +15,35 @@ function hashToken(token: string) {
 
 export async function POST(req: Request) {
   try {
-    const { email, password, name } = await req.json()
+    const body = await req.json()
+    const parsed = signupSchema.safeParse(body)
+    if (!parsed.success) {
+      return NextResponse.json({ message: "Invalid input" }, { status: 400 })
+    }
+
+    // Safely extract data with proper type handling
+    const {
+      email,
+      password,
+      name,
+      "cf-turnstile-response": turnstileToken,
+    } = parsed.data as {
+      email: string
+      password: string
+      name?: string
+      "cf-turnstile-response"?: string | null
+    }
+
+    // Verify Turnstile token
+    const verify = await verifyTurnstileToken({
+      token: turnstileToken || undefined,
+    })
+    if (!verify.success) {
+      return NextResponse.json(
+        { message: "Verification failed. Please try again." },
+        { status: 400 }
+      )
+    }
 
     if (!email || !password) {
       return NextResponse.json(

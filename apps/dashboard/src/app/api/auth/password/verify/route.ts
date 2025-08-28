@@ -1,12 +1,43 @@
 import { createHash } from "crypto"
 
-import { hashPassword, verifyPassword } from "@package/auth"
+import {
+  hashPassword,
+  verifyPassword,
+  verifyTurnstileToken,
+} from "@package/auth"
 import { db } from "@package/db"
+import { resetPasswordSchema } from "@package/validations"
 import { NextResponse } from "next/server"
 
 export async function POST(req: Request) {
   try {
-    const { token, password } = await req.json()
+    const body = await req.json()
+    const parsed = resetPasswordSchema.safeParse(body)
+    if (!parsed.success) {
+      return NextResponse.json({ message: "Invalid input" }, { status: 400 })
+    }
+
+    // Safely extract data with proper type handling
+    const {
+      token,
+      password,
+      "cf-turnstile-response": turnstileToken,
+    } = parsed.data as {
+      token: string
+      password: string
+      "cf-turnstile-response"?: string | null
+    }
+
+    // Optional: verify Turnstile for final step as well
+    const verify = await verifyTurnstileToken({
+      token: turnstileToken || undefined,
+    })
+    if (!verify.success) {
+      return NextResponse.json(
+        { message: "Verification failed. Please try again." },
+        { status: 400 }
+      )
+    }
 
     // Validate input
     if (!token || !password) {
