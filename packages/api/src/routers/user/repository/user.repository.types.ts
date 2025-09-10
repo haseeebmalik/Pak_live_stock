@@ -7,5 +7,7 @@ export type ChangeNameByIdData = ChangeNameArgs["input"] & {
 
 export type UpdateUserOnboardingByIdData = {
   userId: string
-  onboardingData: Omit<OnboardingData, "lookupKey">
+  // THIS IS COMMENTED: allow role (and keep lookupKey optional for future Stripe re-enable)
+  // onboardingData: Omit<OnboardingData, "lookupKey">
+  onboardingData: OnboardingData
 }

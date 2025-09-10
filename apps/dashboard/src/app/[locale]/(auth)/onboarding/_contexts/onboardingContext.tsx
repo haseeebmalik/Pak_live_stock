@@ -3,6 +3,8 @@
 import type { Dispatch } from "react"
 import { createContext, useContext, useReducer } from "react"
 
+import { useSession } from "next-auth/react"
+
 import type {
   OnboardingActions,
   OnboardingState,
@@ -27,9 +29,17 @@ const OnboardingContext = createContext<OnboardingContext | null>(null)
 export function OnboardingContextProvider({
   children,
 }: OnboardingContextProviderProps) {
+  const { data: session } = useSession()
+
+  // Pre-populate name from session if available
+  const initialState = {
+    ...initialOnboardingState,
+    name: session?.user.name || "",
+  }
+
   const [onboardingState, dispatchOnboarding] = useReducer(
     onboardingReducer,
-    initialOnboardingState
+    initialState
   )
 
   return (

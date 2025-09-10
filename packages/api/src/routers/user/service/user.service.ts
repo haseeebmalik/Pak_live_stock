@@ -7,7 +7,7 @@ import type {
 import type { UserSession } from "@package/auth/types"
 
 import { adminUserRepository } from "../../admin/sub-routers/adminUser/repository/adminUser.repository"
-import { paymentsService } from "../../payments/service/payments.service"
+// import { paymentsService } from "../../payments/service/payments.service"
 import { userRepository } from "../repository/user.repository"
 
 class UserService {
@@ -26,11 +26,12 @@ class UserService {
       })
     }
 
-    // Give free trial
-    await paymentsService.giveFreeTrial({
-      input: args.input,
-      session: args.session,
-    })
+    // THIS IS COMMENTED: Stripe free trial is disabled for single-step onboarding.
+    // Keep for future re-enable.
+    // await paymentsService.giveFreeTrial({
+    //   input: args.input,
+    //   session: args.session,
+    // })
 
     // update user with onboarding data
     await userRepository.updateUserOnboardingById({

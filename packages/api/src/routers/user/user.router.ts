@@ -5,6 +5,7 @@ import { createTRPCRouter, protectedProcedure } from "../../trpc"
 
 export const userRouter = createTRPCRouter({
   updateUserOnboarding: protectedProcedure
+    // THIS IS COMMENTED: onboardingSchema now supports single-step (name + role), lookupKey optional
     .input(onboardingSchema)
     .mutation(({ input, ctx }) => {
       return userService.updateUserOnboarding({

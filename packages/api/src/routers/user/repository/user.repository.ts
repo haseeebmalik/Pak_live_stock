@@ -4,6 +4,7 @@ import type {
   ChangeNameByIdData,
   UpdateUserOnboardingByIdData,
 } from "./user.repository.types"
+import type { Role } from "@package/db"
 
 class UserRepository {
   public getUserById(userId: string) {
@@ -38,6 +39,8 @@ class UserRepository {
       data: {
         hasOnboarded: true,
         name: data.onboardingData.name,
+        // THIS IS COMMENTED: Persist selected role if provided during single-step onboarding
+        role: data.onboardingData.role as Role,
       },
     })
   }

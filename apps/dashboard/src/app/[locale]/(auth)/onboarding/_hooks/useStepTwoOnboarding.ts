@@ -13,6 +13,7 @@ import type { OnboardingData, PlanAndInterval } from "@package/validations"
 import { useFinishOnboarding } from "./useFinishOnboarding"
 import { useOnboardingContext } from "../_contexts/onboardingContext"
 
+// THIS IS COMMENTED: Step Two onboarding is disabled for single-step flow
 export function useStepTwoOnboarding() {
   const {
     dispatchOnboarding,
@@ -49,6 +50,7 @@ export function useStepTwoOnboarding() {
         const data: OnboardingData = {
           lookupKey,
           name,
+          role: "BUYER", // THIS IS COMMENTED: Default role for Step Two (disabled)
         }
 
         await onboardingMutation.mutateAsync(data)

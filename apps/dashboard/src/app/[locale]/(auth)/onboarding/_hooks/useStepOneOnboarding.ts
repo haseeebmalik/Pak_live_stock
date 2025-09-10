@@ -1,31 +1,43 @@
-import { useCallback } from "react"
+import { useCallback, useEffect } from "react"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import { nameSchema } from "@package/validations"
+import { onboardingSingleStepSchema } from "@package/validations"
+import { useSession } from "next-auth/react"
 import { useForm } from "react-hook-form"
 import { useWizard } from "react-use-wizard"
 
-import type { Name } from "@package/validations"
+import type { OnboardingData } from "@package/validations"
 
+import { useFinishOnboarding } from "./useFinishOnboarding"
 import { useOnboardingContext } from "../_contexts/onboardingContext"
 
 export function useStepOneOnboarding() {
   const {
-    onboardingState: { name },
+    // onboardingState: { name },
     dispatchOnboarding,
   } = useOnboardingContext()
-  const { previousStep, nextStep } = useWizard()
+  const { previousStep } = useWizard()
+  const finishOnboarding = useFinishOnboarding()
+  const { data: session } = useSession()
 
-  const form = useForm<Name>({
-    resolver: zodResolver(nameSchema),
+  const form = useForm<OnboardingData>({
+    resolver: zodResolver(onboardingSingleStepSchema),
     defaultValues: {
-      name,
+      name: session?.user.name || "",
+      role: "BUYER",
     },
   })
 
+  // Update form when session changes (e.g., after auth token refresh)
+  useEffect(() => {
+    if (session?.user.name) {
+      form.setValue("name", session.user.name)
+    }
+  }, [session?.user.name, form])
+
   const onSubmit = useCallback(
-    (values: Name, back: boolean = false) => {
-      const { name } = values
+    async (values: OnboardingData, back: boolean = false) => {
+      const { name, role } = values
 
       dispatchOnboarding({
         type: "CHANGE_NAME",
@@ -35,9 +47,10 @@ export function useStepOneOnboarding() {
       if (back) {
         return previousStep()
       }
-      return nextStep()
+      // Single-step onboarding: finish immediately with name and role
+      await finishOnboarding.mutateAsync({ name, role })
     },
-    [dispatchOnboarding, nextStep, previousStep]
+    [dispatchOnboarding, finishOnboarding, previousStep]
   )
 
   return { form, onSubmit }

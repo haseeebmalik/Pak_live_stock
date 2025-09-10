@@ -63,7 +63,6 @@ export default async function middleware(request: NextRequest) {
 
   // Define route categories for security
   const publicRoutePatterns = [
-    /^\/[^/]+\/?$/, // Root routes: /en/, /ur/
     /^\/[^/]+\/signin$/, // Auth routes: /en/signin
     /^\/[^/]+\/signup$/, // Auth routes: /en/signup
     /^\/[^/]+\/reset-password$/, // Password reset request: /en/reset-password
@@ -73,6 +72,7 @@ export default async function middleware(request: NextRequest) {
   ]
 
   const protectedRoutePatterns = [
+    /^\/[^/]+\/?$/, // Locale root routes: /en/, /ur/ (Dashboard home)
     /^\/[^/]+\/onboarding$/, // Onboarding routes: /en/onboarding
     /^\/[^/]+\/banned$/, // Banned routes: /en/banned
     /^\/[^/]+\/dashboard$/, // Dashboard routes: /en/dashboard
@@ -210,5 +210,5 @@ export const config = {
    * - signin, signup (auth routes) - for all locales
    * - Root routes (/) - for all locales
    */
-  matcher: ["/((?!favicon.ico|_next/static|_next/image/|api/|.*/$|^/$).*)"],
+  matcher: ["/((?!favicon.ico|_next/static|_next/image/|api/|^/$).*)"],
 }

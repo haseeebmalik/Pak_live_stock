@@ -9,7 +9,8 @@ import { OnboardingContextProvider } from "../../_contexts/onboardingContext"
 import { AnimatedStep } from "../AnimatedStep/AnimatedStep"
 import { StepOne } from "../StepOne/StepOne"
 import { StepStatus } from "../StepStatus/StepStatus"
-import { StepTwo } from "../StepTwo/StepTwo"
+// THIS IS COMMENTED: StepTwo import is commented to switch to single-step onboarding
+// import { StepTwo } from "../StepTwo/StepTwo"
 
 export function OnboardingProvider() {
   const previousStep = useRef<number>(0)
@@ -23,9 +24,10 @@ export function OnboardingProvider() {
         <AnimatedStep previousStep={previousStep}>
           <StepOne />
         </AnimatedStep>
-        <AnimatedStep previousStep={previousStep}>
+        {/** THIS IS COMMENTED: StepTwo is disabled for single-step onboarding. */}
+        {/** <AnimatedStep previousStep={previousStep}>
           <StepTwo />
-        </AnimatedStep>
+        </AnimatedStep> */}
       </Wizard>
     </OnboardingContextProvider>
   )

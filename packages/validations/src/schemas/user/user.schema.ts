@@ -25,12 +25,22 @@ export type PlanAndInterval = z.infer<typeof planAndIntervalSchema>
 export type Plan = Pick<PlanAndInterval, "plan">
 export type Interval = Pick<PlanAndInterval, "interval">
 
+// Role schema aligned with current Role enum in Prisma.
+export const roleSchema = z.enum(["BUYER", "SELLER", "ADMIN"])
+
+// THIS IS COMMENTED: Stripe plan `lookupKey` made optional to support single-step onboarding.
+// Keep it here for future re-enablement of plan selection.
 export const onboardingSchema = z
   .object({
-    lookupKey: z.string({
-      required_error: "Lookup key is required.",
-    }),
+    // THIS IS COMMENTED: lookupKey remains optional for future Stripe plan selection.
+    lookupKey: z.string().optional(),
+    role: roleSchema,
   })
   .merge(nameSchema)
 
 export type OnboardingData = z.infer<typeof onboardingSchema>
+
+// Convenience schema for single-step onboarding UI
+export const onboardingSingleStepSchema = nameSchema.merge(
+  z.object({ role: roleSchema })
+)

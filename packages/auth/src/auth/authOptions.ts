@@ -297,7 +297,17 @@ const authOptions: NextAuthOptions = {
         }
       }
 
-      // For subsequent requests, return existing token
+      // For subsequent requests, refresh critical fields from DB to avoid stale token
+      if (token?.id) {
+        const dbUser = await db.user.findUnique({ where: { id: token.id } })
+        if (dbUser) {
+          token.name = dbUser.name ?? token.name
+          token.role = dbUser.role
+          token.hasOnboarded = dbUser.hasOnboarded
+          token.isBanned = dbUser.isBanned
+        }
+      }
+
       return token
     },
     async session({ token, session }) {
