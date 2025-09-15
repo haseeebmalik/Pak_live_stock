@@ -13,6 +13,8 @@ import { useRouter } from "next/navigation"
 
 import type { FullUser } from "@package/auth/types"
 
+import { useLocale } from "@/hooks/useLocale"
+
 import { useImpersonateUser } from "../../_hooks/useImpersonateUser"
 
 type UserTableActionsProps = {
@@ -27,6 +29,7 @@ export function UserTableActions({
   onDeleteUserActionClick,
 }: UserTableActionsProps) {
   const router = useRouter()
+  const { locale } = useLocale()
   const { copyMagicLink } = useImpersonateUser(user.id)
 
   return (
@@ -39,7 +42,7 @@ export function UserTableActions({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem
-          onClick={() => router.push(`/admin/users/${user.id}`)}
+          onClick={() => router.push(`/${locale}/admin/users/${user.id}`)}
         >
           View user
         </DropdownMenuItem>

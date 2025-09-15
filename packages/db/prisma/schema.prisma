@@ -55,7 +55,7 @@ model User {
   hasOnboarded  Boolean   @default(false)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
-  role          Role      @default(USER)
+  role          Role      @default(CLIENT)
   password      String?
 
   isBanned Boolean @default(false)
@@ -76,6 +76,12 @@ model User {
   roleHistory   UserRoleHistory[] @relation("UserRoleHistoryUser")
   // Opposite side for changedByUser relation
   roleChangesPerformed UserRoleHistory[] @relation("RoleChangedBy")
+  // Bid responses relation
+  bidResponses  BidResponse[]
+  // Order cancellations relation
+  orderCancellations OrderCancellation[]
+  // Order activities relation
+  orderActivities OrderActivity[]
  
   passwordResets PasswordReset[]
 
@@ -128,11 +134,8 @@ model Subscription {
 }
 
 enum Role {
-  USER
-  BUYER
-  OWNER
-  SELLER
-  VET
+  CLIENT
+  SUPPLIER
   ADMIN
 }
 
@@ -147,66 +150,6 @@ model UserRole {
 
   @@unique([userId, role])
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 enum SubscriptionStatus {
@@ -259,7 +202,7 @@ model Farm {
 
   owner                   User     @relation(name: "FarmOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   orders                  Order[]
-  offers                  Offer[]
+  bids                    Bid[]
   reviews                 Review[]
   capacityUpdates         FarmCapacityUpdate[]
 }
@@ -279,126 +222,98 @@ model FarmCapacityUpdate {
 
 enum OrderStatus {
   PENDING
-  OFFERS_RECEIVED
-  NEGOTIATING
+  EXPIRED   // if no bid received or accepted within 5 hrs of order creation
   CONFIRMED
-  IN_PREPARATION
   DISPATCHED
-  IN_TRANSIT
+  ARRIVED
   DELIVERED
   CANCELLED
+  REVIEWED
 }
 
 model Order {
-  id                 String       @id @default(cuid())
-  buyerId            String
-  farmId             String?
-  productType        FarmType
-  quantity           Json
-  pricePerUnit       Decimal?     @db.Decimal(18, 2)
-  totalAmount        Decimal?     @db.Decimal(18, 2)
-  status             OrderStatus  @default(PENDING)
-  deliveryAddress    Json?
-  deliveryDate       DateTime?
+  id                  String       @id @default(cuid())
+  buyerId             String
+  farmId              String?
+  productType         FarmType
+  quantity            Json
+  pricePerUnit        Decimal?     @db.Decimal(18, 2)
+  totalAmount         Decimal?     @db.Decimal(18, 2)
+  status              OrderStatus  @default(PENDING)
+  deliveryAddress     Json         // { coordinates: {lat, lng}, googleMapsUrl: string, fullAddress: string }
+  deliveryDate        DateTime
+  hasOwnVehicle       Boolean      @default(false)
   specialRequirements String?
-  createdAt          DateTime     @default(now())
-  updatedAt          DateTime     @updatedAt
+  marketRateReference Decimal      @db.Decimal(18, 2)
+  expiresAt           DateTime?
+  hasReview           Boolean      @default(false)
+  reviewedAt          DateTime?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
 
-  buyer              User         @relation(name: "OrderBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
-  farm               Farm?        @relation(fields: [farmId], references: [id])
-  offers             Offer[]
-  tracking           Tracking[]
-  payments           Payment[]
-  reviews            Review[]
+  buyer               User         @relation(name: "OrderBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
+  farm                Farm?        @relation(fields: [farmId], references: [id])
+  bids                Bid[]
+  payments            Payment[]
+  reviews             Review[]
   transportAssignment TransportAssignment?
+  cancellation        OrderCancellation?
+  activities          OrderActivity[]
 }
 
-enum OfferStatus {
+enum BidStatus {
   PENDING
   ACCEPTED
   REJECTED
-  NEGOTIATING
+  COUNTERED
   EXPIRED
   WITHDRAWN
 }
 
-enum TransportOption {
-  SELLER_VEHICLE
-  BUYER_VEHICLE
+enum BidAction {
+  ACCEPT
+  REJECT
+  COUNTER
 }
 
-model Offer {
-  id                String          @id @default(cuid())
-  orderId           String
-  farmId            String
-  pricePerUnit      Decimal         @db.Decimal(18, 2)
-  totalAmount       Decimal         @db.Decimal(18, 2)
-  transportOption   TransportOption
-  fuelContribution  Decimal         @db.Decimal(5, 2)
-  estimatedDelivery DateTime?
-  notes             String?
-  status            OfferStatus     @default(PENDING)
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
+model Bid {
+  id                      String      @id @default(cuid())
+  orderId                 String
+  farmId                  String
+  pricePerUnit            Decimal     @db.Decimal(18, 2)
+  totalAmount             Decimal     @db.Decimal(18, 2)
+  proposedDeliveryDate    DateTime
+  offersTransport         Boolean     @default(false)
+  fuelContributionRequest Decimal     @db.Decimal(5, 2)
+  status                  BidStatus   @default(PENDING)
+  bidAttemptNumber        Int         @default(1)
+  expiresAt               DateTime
+  createdAt               DateTime    @default(now())
+  updatedAt               DateTime    @updatedAt
 
-  order             Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  farm              Farm            @relation(fields: [farmId], references: [id], onDelete: Cascade)
-  negotiations      Negotiation[]
+  order                   Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  farm                    Farm        @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  bidResponses            BidResponse[]
+
+  @@index([orderId, farmId])
 }
 
-enum InitiatorType {
-  BUYER
-  SELLER
+model BidResponse {
+  id                      String    @id @default(cuid())
+  bidId                   String
+  buyerId                 String
+  action                  BidAction
+  counterPricePerUnit     Decimal?  @db.Decimal(18, 2)
+  counterDeliveryDate     DateTime?
+  counterTransportOffer   Boolean?  // Counter-offer on transport arrangement
+  counterFuelContribution Decimal?  @db.Decimal(5, 2)
+  createdAt               DateTime  @default(now())
+
+  bid                     Bid       @relation(fields: [bidId], references: [id], onDelete: Cascade)
+  buyer                   User      @relation(fields: [buyerId], references: [id], onDelete: Cascade)
 }
 
-enum NegotiationType {
-  PRICE_ADJUSTMENT
-  FUEL_COST
-  TRANSPORT_OPTION
-  DELIVERY_TIME
-}
 
-enum NegotiationStatus {
-  PENDING
-  ACCEPTED
-  REJECTED
-  EXPIRED
-  COUNTER_OFFER
-}
-
-model Negotiation {
-  id               String            @id @default(cuid())
-  offerId          String
-  initiatorType    InitiatorType
-  negotiationType  NegotiationType
-  proposedValue    Decimal           @db.Decimal(18, 2)
-  message          String?
-  status           NegotiationStatus @default(PENDING)
-  expiresAt        DateTime?
-  createdAt        DateTime          @default(now())
-
-  offer            Offer             @relation(fields: [offerId], references: [id], onDelete: Cascade)
-}
-
-enum TrackingStatus {
-  ORDER_CONFIRMED
-  PREPARATION_STARTED
-  DISPATCHED
-  IN_TRANSIT
-  NEAR_DELIVERY
-  DELIVERED
-}
-
-model Tracking {
-  id         String         @id @default(cuid())
-  orderId    String
-  status     TrackingStatus
-  location   Json?
-  timestamp  DateTime       @default(now())
-  notes      String?
-
-  order      Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
-}
 
 model Review {
   id        String   @id @default(cuid())
@@ -413,6 +328,8 @@ model Review {
   order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   farm      Farm    @relation(fields: [farmId], references: [id], onDelete: Cascade)
   buyer     User    @relation(name: "ReviewBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, buyerId]) // Prevent duplicate reviews from same buyer for same order
 }
 
 enum PaymentStatus {
@@ -437,43 +354,62 @@ model Payment {
   order         Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
 }
 
-enum TransportStatus {
-  PENDING
-  ASSIGNED
-  PICKUP_SCHEDULED
-  PICKED_UP
-  IN_TRANSIT
-  NEAR_DELIVERY
-  DELIVERED
-  FAILED
-}
-
 model TransportAssignment {
-  id                  String          @id @default(cuid())
-  orderId             String          @unique
-  vehicleNumber       String?
-  driverName          String?
-  driverPhone         String?
-  estimatedPickup     DateTime?
-  estimatedDelivery   DateTime?
-  status              TransportStatus @default(PENDING)
-  createdAt           DateTime        @default(now())
-  updatedAt           DateTime        @updatedAt
+  id                   String   @id @default(cuid())
+  orderId              String   @unique
+  driverName           String?
+  driverPhone          String?
+  vehicleNumber        String?
+  whatsappLocationLink String?  // Pre-generated WhatsApp link for live location sharing
+  dropOffMapLink       String?  // Google Maps link to buyer's location
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
 
-  order               Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  locationUpdates     LocationUpdate[]
+  order                Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
 }
 
-model LocationUpdate {
-  id                     String   @id @default(cuid())
-  transportAssignmentId  String
-  location               Json
-  address                String?
-  status                 String?
-  notes                  String?
-  timestamp              DateTime @default(now())
+model OrderCancellation {
+  id              String   @id @default(cuid())
+  orderId         String   @unique
+  cancelledBy     String   // User ID who cancelled
+  reasonCategory  String   // e.g., "BUYER_REQUEST", "FARM_UNAVAILABLE", "PAYMENT_FAILED"
+  isAutomatic     Boolean  @default(false)
+  cancelledAt     DateTime @default(now())
+  
+  order           Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  cancelledByUser User     @relation(fields: [cancelledBy], references: [id])
+}
 
-  transportAssignment    TransportAssignment @relation(fields: [transportAssignmentId], references: [id], onDelete: Cascade)
+enum ActivityType {
+  ORDER_CREATED
+  BID_SUBMITTED
+  BID_ACCEPTED
+  BID_REJECTED
+  BID_COUNTERED
+  TRANSPORT_ASSIGNED
+  ORDER_DISPATCHED
+  ORDER_ARRIVED
+  ORDER_DELIVERED
+  ORDER_CANCELLED
+  REVIEW_SUBMITTED
+  
+}
+
+model OrderActivity {
+  id          String       @id @default(cuid())
+  orderId     String
+  activityType ActivityType
+  description String       // Human-readable description
+  metadata    Json?        // Additional data (old/new values, etc.)
+  performedBy String?      // User ID who performed the action (null for system actions)
+  createdAt   DateTime     @default(now())
+  
+  order       Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  user        User?        @relation(fields: [performedBy], references: [id])
+  
+  @@index([orderId, createdAt])
+  @@index([activityType, createdAt])
+  @@index([performedBy, createdAt])
 }
 
 // Optional: Track role change history without altering existing role system
@@ -488,4 +424,22 @@ model UserRoleHistory {
 
   user          User     @relation(name: "UserRoleHistoryUser", fields: [userId], references: [id], onDelete: Cascade)
   changedByUser User?    @relation(name: "RoleChangedBy", fields: [changedBy], references: [id])
+}
+
+// ======================
+// Price Tracking Models
+// ======================
+
+model PriceHistory {
+  id          String   @id @default(cuid())
+  productType FarmType
+  subType     String   // e.g., "DESI", "POULTRY", "LAYER" for eggs
+  size        String?  // e.g., "SMALL", "MEDIUM", "LARGE" for eggs (grams)
+  pricePerUnit Decimal @db.Decimal(10, 2)
+  unit        String   // "kg", "dozen", "liter"
+  region      String?  // Optional region-specific pricing
+  recordedAt  DateTime @default(now())
+  recordedBy  String?  // Admin who updated the price
+
+  @@index([productType, subType, recordedAt])
 }

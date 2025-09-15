@@ -68,8 +68,8 @@ export function StepOne() {
                       </SelectTrigger>
                       <SelectContent>
                         {/** Keep role names as-is */}
-                        <SelectItem value="BUYER">Buyer</SelectItem>
-                        <SelectItem value="SELLER">Seller</SelectItem>
+                        <SelectItem value="CLIENT">Buyer</SelectItem>
+                        <SelectItem value="SUPPLIER">Seller</SelectItem>
                       </SelectContent>
                     </Select>
                   </FormControl>

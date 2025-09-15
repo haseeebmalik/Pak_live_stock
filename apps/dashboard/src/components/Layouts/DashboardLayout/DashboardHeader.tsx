@@ -13,29 +13,25 @@ import {
 import { Logo } from "@package/ui/logo"
 import { ThemeToggle } from "@package/ui/theme-toggle"
 import {
-  ANIMAL_CATEGORIES,
-  CATEGORY_TO_SUBCATEGORIES,
   cn,
+  FARM_PRODUCT_TYPES,
   featureFlags,
+  getSubtypesFor,
 } from "@package/utils"
 import {
   BarChart3Icon,
   BookOpenIcon,
   ChevronDownIcon,
-  LogInIcon,
   NewspaperIcon,
   ShoppingCartIcon,
   SparklesIcon,
-  UserPlusIcon,
   UsersIcon,
 } from "lucide-react"
 import Link from "next/link"
 
-import type { AnimalCategory, AnimalSubcategory } from "@package/utils"
+import type { FarmProductType } from "@package/utils"
 
 import { LanguageSwitcher } from "@/components/LanguageSwitcher"
-import { useAuth } from "@/hooks/useAuth"
-import { useLocale } from "@/hooks/useLocale"
 
 import { DashboardMobileSidebar } from "./DashboardMobileSidebar"
 import { UserMenu } from "./UserMenu"
@@ -64,10 +60,10 @@ function MoreMenu() {
       </DropdownMenuTrigger>
       <DropdownMenuContent>
         <MenuLinkItem href="#">
-          <ShoppingCartIcon className="mr-2 size-4" /> Sell Animal
+          <ShoppingCartIcon className="mr-2 size-4" /> Sell Products
         </MenuLinkItem>
         <MenuLinkItem href="#">
-          <SparklesIcon className="mr-2 size-4" /> Animal Prices
+          <SparklesIcon className="mr-2 size-4" /> Market Prices
         </MenuLinkItem>
         <MenuLinkItem href="#">
           <UsersIcon className="mr-2 size-4" /> Community
@@ -95,9 +91,6 @@ function PostAdButton() {
 }
 
 export function DashboardHeader() {
-  const { user } = useAuth()
-  const { locale } = useLocale()
-
   return (
     <header className="sticky top-0 z-40 border-b bg-background">
       <div className="container flex h-16 items-center justify-between py-2">
@@ -108,26 +101,24 @@ export function DashboardHeader() {
         <nav className="hidden flex-col gap-6 text-lg font-medium lg:flex lg:flex-row lg:items-center lg:gap-6 lg:text-sm">
           <DropdownMenu>
             <DropdownMenuTrigger className="flex items-center gap-1 transition-colors hover:text-primary">
-              Categories <ChevronDownIcon className="size-4" />
+              Products <ChevronDownIcon className="size-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent>
-              {ANIMAL_CATEGORIES.map((category: AnimalCategory) => (
-                <DropdownMenuSub key={category}>
+              {FARM_PRODUCT_TYPES.map((productType: FarmProductType) => (
+                <DropdownMenuSub key={productType}>
                   <DropdownMenuSubTrigger>
-                    {category.toLowerCase()}
+                    {productType.toLowerCase()}
                   </DropdownMenuSubTrigger>
                   <DropdownMenuSubContent>
-                    {CATEGORY_TO_SUBCATEGORIES[category].map(
-                      (subcategory: AnimalSubcategory) => (
-                        <DropdownMenuItem key={subcategory}>
-                          <Link
-                            href={`/category/${category.toLowerCase()}/subcategory/${subcategory.toLowerCase().replace(/_/g, "-")}`}
-                          >
-                            {subcategory.toLowerCase().replace(/_/g, " ")}
-                          </Link>
-                        </DropdownMenuItem>
-                      )
-                    )}
+                    {getSubtypesFor(productType).map((subtype: string) => (
+                      <DropdownMenuItem key={subtype}>
+                        <Link
+                          href={`/products/${productType.toLowerCase()}/${subtype.toLowerCase()}`}
+                        >
+                          {subtype.toLowerCase().replace(/_/g, " ")}
+                        </Link>
+                      </DropdownMenuItem>
+                    ))}
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
               ))}
@@ -144,30 +135,7 @@ export function DashboardHeader() {
           <PostAdButton />
           <LanguageSwitcher />
           {featureFlags.themeToggle && <ThemeToggle />}
-          {user ? (
-            <UserMenu />
-          ) : (
-            <div className="flex items-center gap-2">
-              <Button asChild size="sm" variant="ghost">
-                <Link
-                  className="flex items-center gap-1"
-                  href={`/${locale}/signin`}
-                >
-                  <LogInIcon className="size-4" />
-                  Sign In
-                </Link>
-              </Button>
-              <Button asChild size="sm" variant="default">
-                <Link
-                  className="flex items-center gap-1"
-                  href={`/${locale}/signup`}
-                >
-                  <UserPlusIcon className="size-4" />
-                  Sign Up
-                </Link>
-              </Button>
-            </div>
-          )}
+          <UserMenu />
         </aside>
       </div>
     </header>

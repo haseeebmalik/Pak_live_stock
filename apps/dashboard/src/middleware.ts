@@ -26,20 +26,19 @@ function getLocaleFromPath(pathname: string): string {
 export default async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
-  // Get auth token
-  const token = await getToken({ req: request })
+  // Get auth token with error handling
+  let token
+  try {
+    token = await getToken({ req: request })
+  } catch (_error) {
+    // If token verification fails, treat as unauthenticated
+    token = null
+  }
 
-  // eslint-disable-next-line no-console
-  console.log("🔄 MIDDLEWARE:", {
-    pathname,
-    hasToken: !!token,
-    userAgent: request.headers.get("user-agent")?.substring(0, 50),
-  })
+  // production diagnostics removed
 
   // Handle locale redirection for root path
   if (pathname === "/") {
-    // eslint-disable-next-line no-console
-    console.log("📍 ROOT REDIRECT: / → /${defaultLocale}/")
     return NextResponse.redirect(
       createRedirectUrl(request, `/${defaultLocale}/`)
     )
@@ -54,8 +53,6 @@ export default async function middleware(request: NextRequest) {
     !segments[0] ||
     !(locales as ReadonlyArray<string>).includes(segments[0])
   ) {
-    // eslint-disable-next-line no-console
-    console.log("🌐 LOCALE REDIRECT:", `${pathname} → /${locale}${pathname}`)
     return NextResponse.redirect(
       createRedirectUrl(request, `/${locale}${pathname}`)
     )
@@ -75,11 +72,13 @@ export default async function middleware(request: NextRequest) {
     /^\/[^/]+\/?$/, // Locale root routes: /en/, /ur/ (Dashboard home)
     /^\/[^/]+\/onboarding$/, // Onboarding routes: /en/onboarding
     /^\/[^/]+\/banned$/, // Banned routes: /en/banned
-    /^\/[^/]+\/dashboard$/, // Dashboard routes: /en/dashboard
+    /^\/[^/]+\/dashboard/, // Dashboard routes: /en/dashboard/*
     /^\/[^/]+\/profile$/, // Profile routes: /en/profile
     /^\/[^/]+\/billing$/, // Billing routes: /en/billing
     /^\/[^/]+\/admin/, // Admin routes: /en/admin/*
     /^\/[^/]+\/feedback$/, // Feedback routes: /en/feedback
+    /^\/[^/]+\/client/, // Buyer-specific routes: /en/client/*
+    /^\/[^/]+\/supplier/, // Seller-specific routes: /en/supplier/*
   ]
 
   const isPublicRoutePattern = publicRoutePatterns.some((pattern) =>
@@ -91,26 +90,18 @@ export default async function middleware(request: NextRequest) {
 
   // SECURITY: If route doesn't match any known pattern, treat as invalid
   if (!isPublicRoutePattern && !isProtectedRoutePattern) {
-    // eslint-disable-next-line no-console
-    console.log(
-      "🚫 INVALID ROUTE - SECURITY REDIRECT:",
-      `${pathname} → /${locale}/`
-    )
     return NextResponse.redirect(createRedirectUrl(request, `/${locale}/`))
   }
 
   // Handle public routes
   if (isPublicRoutePattern) {
-    // eslint-disable-next-line no-console
-    console.log("✅ PUBLIC ROUTE:", pathname)
+    // public route
 
     // If authenticated user visits signin/signup, redirect to listings
     if (
       token &&
       (pathname === `/${locale}/signin` || pathname === `/${locale}/signup`)
     ) {
-      // eslint-disable-next-line no-console
-      console.log("🔑 AUTH USER ON AUTH PAGE:", `${pathname} → /${locale}/`)
       return NextResponse.redirect(createRedirectUrl(request, `/${locale}/`))
     }
 
@@ -120,11 +111,6 @@ export default async function middleware(request: NextRequest) {
   // SECURITY: For protected routes, ALWAYS check authentication first
   if (isProtectedRoutePattern) {
     if (!token) {
-      // eslint-disable-next-line no-console
-      console.log(
-        "🔒 SECURITY: UNAUTH ACCESS TO PROTECTED ROUTE:",
-        `${pathname} → /${locale}/signin`
-      )
       return NextResponse.redirect(
         createRedirectUrl(request, `/${locale}/signin`)
       )
@@ -136,35 +122,32 @@ export default async function middleware(request: NextRequest) {
   const hasOnboarded = featureFlags.onboardingFlow ? token?.hasOnboarded : true
   const userRole = token?.role
 
-  // eslint-disable-next-line no-console
-  console.log("👤 USER STATE:", {
-    pathname,
-    hasToken: !!token,
-    isBanned,
-    hasOnboarded,
-    role: userRole,
-  })
+  // user state diagnostics removed in production
 
   // SECURITY: Banned users can only access banned page
   if (isBanned && pathname !== `/${locale}/banned`) {
-    // eslint-disable-next-line no-console
-    console.log(
-      "🔒 SECURITY: BANNED USER BLOCKED:",
-      `${pathname} → /${locale}/banned`
-    )
     return NextResponse.redirect(
       createRedirectUrl(request, `/${locale}/banned`)
     )
   }
 
-  // SECURITY: Admin route protection
+  // SECURITY: Role-based route protection
   if (pathname.match(/^\/[^/]+\/admin/)) {
     if (userRole !== "ADMIN") {
-      // eslint-disable-next-line no-console
-      console.log(
-        "🔒 SECURITY: NON-ADMIN BLOCKED FROM ADMIN ROUTE:",
-        `${pathname} → /${locale}/`
-      )
+      return NextResponse.redirect(createRedirectUrl(request, `/${locale}/`))
+    }
+  }
+
+  // SECURITY: Buyer-only route protection
+  if (pathname.match(/^\/[^/]+\/client/)) {
+    if (userRole !== "CLIENT") {
+      return NextResponse.redirect(createRedirectUrl(request, `/${locale}/`))
+    }
+  }
+
+  // SECURITY: Seller-only route protection
+  if (pathname.match(/^\/[^/]+\/supplier/)) {
+    if (userRole !== "SUPPLIER") {
       return NextResponse.redirect(createRedirectUrl(request, `/${locale}/`))
     }
   }
@@ -175,11 +158,6 @@ export default async function middleware(request: NextRequest) {
     pathname !== `/${locale}/onboarding` &&
     pathname !== `/${locale}/banned`
   ) {
-    // eslint-disable-next-line no-console
-    console.log(
-      "🔒 SECURITY: NON-ONBOARDED USER REDIRECT:",
-      `${pathname} → /${locale}/onboarding`
-    )
     return NextResponse.redirect(
       createRedirectUrl(request, `/${locale}/onboarding`)
     )
@@ -187,13 +165,10 @@ export default async function middleware(request: NextRequest) {
 
   // Redirect onboarded users from onboarding page
   if (hasOnboarded && pathname === `/${locale}/onboarding`) {
-    // eslint-disable-next-line no-console
-    console.log("✅ ONBOARDED REDIRECT:", `${pathname} → /${locale}/`)
     return NextResponse.redirect(createRedirectUrl(request, `/${locale}/`))
   }
 
-  // eslint-disable-next-line no-console
-  console.log("✅ MIDDLEWARE PASS:", pathname)
+  // middleware pass
   return NextResponse.next()
 }
 

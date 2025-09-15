@@ -8,8 +8,8 @@ import { MagicLinkSignIn, sendEmail } from "@package/email"
 // Import EmailProvider as default export
 // eslint-disable-next-line import/no-named-as-default
 import { signinSchema } from "@package/validations"
-import CredentialsProvider from "next-auth/providers/credentials"
-import EmailProvider from "next-auth/providers/email"
+import Credentials from "next-auth/providers/credentials"
+import Email from "next-auth/providers/email"
 import GitHubProvider from "next-auth/providers/github"
 import GoogleProvider from "next-auth/providers/google"
 
@@ -128,9 +128,14 @@ const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(db) as Adapter,
   session: {
     strategy: "jwt",
+    maxAge: 30 * 24 * 60 * 60, // 30 days
+  },
+  jwt: {
+    maxAge: 30 * 24 * 60 * 60, // 30 days
+    secret: process.env.NEXTAUTH_SECRET, // Ensure JWT secret is properly set
   },
   providers: [
-    CredentialsProvider({
+    Credentials({
       name: "credentials",
       credentials: {
         email: { label: "Email", type: "email" },
@@ -190,8 +195,7 @@ const authOptions: NextAuthOptions = {
             image: user.image,
           }
         } catch (error) {
-          // eslint-disable-next-line no-console
-          console.error("Authentication error:", error)
+          // Authentication error
           return null
         }
       },
@@ -211,7 +215,7 @@ const authOptions: NextAuthOptions = {
       clientId: process.env.GITHUB_CLIENT_ID!,
       clientSecret: process.env.GITHUB_CLIENT_SECRET!,
     }),
-    EmailProvider({
+    Email({
       type: "email",
       sendVerificationRequest: async ({ identifier: email, url }) => {
         // Call the cloud Email provider API for sending emails
@@ -243,9 +247,38 @@ const authOptions: NextAuthOptions = {
     signOut: "/signin",
   },
   callbacks: {
-    async jwt({ token, user, account }) {
+    async jwt({ token, user, account, trigger }) {
       // User and account is only returned on sign in
       // Token is returned for every authentication session
+
+      // Handle session update trigger immediately - this is the key for instant updates
+      if (trigger === "update" && token?.id) {
+        try {
+          // Session update triggered, fetching fresh user data
+          const dbUser = await db.user.findUnique({
+            where: { id: token.id },
+            select: {
+              name: true,
+              role: true,
+              hasOnboarded: true,
+              isBanned: true,
+            },
+          })
+          if (dbUser) {
+            token.name = dbUser.name ?? token.name
+            token.role = dbUser.role
+            token.hasOnboarded = dbUser.hasOnboarded
+            token.isBanned = dbUser.isBanned
+
+            // Onboarding status updated
+          }
+          // Return immediately - no further processing needed
+          return token
+        } catch (error) {
+          // Error refreshing user data on session update
+          return token
+        }
+      }
 
       // On initial sign in, populate token with user data
       if (user) {
@@ -297,32 +330,62 @@ const authOptions: NextAuthOptions = {
         }
       }
 
-      // For subsequent requests, refresh critical fields from DB to avoid stale token
-      if (token?.id) {
-        const dbUser = await db.user.findUnique({ where: { id: token.id } })
-        if (dbUser) {
-          token.name = dbUser.name ?? token.name
-          token.role = dbUser.role
-          token.hasOnboarded = dbUser.hasOnboarded
-          token.isBanned = dbUser.isBanned
+      // For subsequent requests, refresh critical fields from DB occasionally
+      // Only refresh every 5 minutes to reduce DB load (session updates are handled above)
+      const shouldRefresh =
+        !token.iat || Date.now() - (token.iat as number) * 1000 > 5 * 60 * 1000
+
+      if (token?.id && shouldRefresh) {
+        try {
+          const dbUser = await db.user.findUnique({
+            where: { id: token.id },
+            select: {
+              name: true,
+              role: true,
+              hasOnboarded: true,
+              isBanned: true,
+            },
+          })
+          if (dbUser) {
+            token.name = dbUser.name ?? token.name
+            token.role = dbUser.role
+            token.hasOnboarded = dbUser.hasOnboarded
+            token.isBanned = dbUser.isBanned
+
+            // Onboarding status updated
+          }
+        } catch (error) {
+          // Log error but don't fail the token - use cached values
         }
       }
 
       return token
     },
     async session({ token, session }) {
-      const dbAccount = await db.account.findFirst({
-        where: {
-          userId: token.id,
-        },
-      })
+      // Only check for token refresh for OAuth providers, not for credentials
+      try {
+        const dbAccount = await db.account.findFirst({
+          where: {
+            userId: token.id,
+          },
+          select: {
+            expires_at: true,
+            provider: true,
+            refresh_token: true,
+            providerAccountId: true,
+          },
+        })
 
-      if (
-        dbAccount?.expires_at &&
-        dbAccount.expires_at * 1000 < Date.now() &&
-        dbAccount.provider === "google"
-      ) {
-        await refreshAccessToken(dbAccount, session)
+        if (
+          dbAccount?.expires_at &&
+          dbAccount.expires_at * 1000 < Date.now() &&
+          dbAccount.provider === "google" &&
+          dbAccount.refresh_token
+        ) {
+          await refreshAccessToken(dbAccount as Account, session)
+        }
+      } catch (error) {
+        // Log error but don't fail the session
       }
 
       // Forward the content of the token to the session so it's available client-side
@@ -334,6 +397,8 @@ const authOptions: NextAuthOptions = {
         session.user.role = token.role
         session.user.hasOnboarded = token.hasOnboarded
         session.user.isBanned = token.isBanned
+
+        // Session updated
       }
 
       return session

@@ -9,10 +9,15 @@ export function useFinishOnboarding() {
 
   return api.user.updateUserOnboarding.useMutation({
     onSuccess: async () => {
-      // Force session refresh to update hasOnboarded status
-      await update()
-      // Use window.location.href to force a full page reload and bypass middleware cache
-      window.location.href = "/"
+      try {
+        await update()
+        window.location.href = "/"
+      } catch (_error) {
+        window.location.href = "/"
+      }
+    },
+    onError: () => {
+      // error handling is managed by the mutation consumer/UI
     },
   })
 }

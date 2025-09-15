@@ -8,10 +8,10 @@ This document outlines the implementation plan for transforming the existing app
 
 ### Marketplace Type
 - **B2B Marketplace** for farm products
-- **Direct seller-buyer negotiation system** (Pool system to be added later when audience grows)
+- **Direct supplier-client negotiation system** (Pool system to be added later when audience grows)
 - **Commission-based revenue model**
 - **Transparent tracking and delivery system**
-- **Roles**: Seller, Buyer (Transport handled via order-specific details)
+- **Roles**: Supplier, Client (Transport handled via order-specific details)
 
 ### Product Categories
 1. **Chicken Farms** (Broiler, Desi, Layer)
@@ -22,21 +22,26 @@ This document outlines the implementation plan for transforming the existing app
 
 ### 1. User Roles & Registration
 
+Note on terminology alignment with implementation:
+- Throughout this document, "Client" maps to the end-buyer role in the codebase (enum `CLIENT`).
+- "Supplier" maps to the selling farm-owner role in the codebase (enum `SUPPLIER`).
+- The Admin role remains `ADMIN`.
+
 #### User Role System
 The platform supports three main user roles with conversion capabilities:
 
 **Core Roles:**
-- **Seller** - Farm owners who sell products
-- **Buyer** - Large consumers who purchase products  
+- **Supplier** - Farm owners who sell products
+- **Client** - Large consumers who purchase products  
 - **Admin** - Platform administrators (non-convertible)
 
 **Role Conversion System:**
-- Users can convert between Seller and Buyer roles
+- Users can convert between Supplier and Client roles
 - All role changes are tracked with timestamps and reasons
 - At a time user can have only single role and we keep record with each role so that when user switch in between we can get his records regarding to his role and his previous record cant get disappear
 - Admin role remains fixed and cannot be converted
 
-#### Farm Owners (Sellers)
+#### Farm Owners (Suppliers)
 - **Registration Requirements:**
   - Farm capacity verification (Total capacity vs Current selling capacity)
   - Farm type and location details
@@ -44,7 +49,7 @@ The platform supports three main user roles with conversion capabilities:
   - Bank account details
   - Daily capacity update capability
 
-#### Buyers (Large Consumers)
+#### Clients (Large Consumers)
 - **Registration Requirements:**
   - Business verification
   - Minimum order requirements
@@ -105,14 +110,15 @@ ROLE_CHANGE_TRACKING_ENABLED=true
 # Order Management
 DIRECT_ORDER_ENABLED=true
 POOL_SYSTEM_ENABLED=false          # Disabled initially, enable when audience grows
-NEGOTIATION_ENABLED=true
+STREAMLINED_NEGOTIATION_ENABLED=true
 COUNTER_OFFER_ENABLED=true
 
-# Negotiation Settings
-NEGOTIATION_TIMEOUT_HOURS=24
-MAX_NEGOTIATION_ROUNDS=5
-FARE_ADJUSTMENT_STEP_PERCENTAGE=5
-MAX_FARE_ADJUSTMENT_PERCENTAGE=50
+# Streamlined Negotiation Settings
+BID_EXPIRY_HOURS=1                 # Each bid expires after 1 hour
+MAX_BIDS_PER_SELLER_PER_ORDER=3    # Max 3 bids per seller per order
+ORDER_EXPIRY_DAYS=7                # Orders expire after 7 days if no bids
+AUTO_LOCATION_TO_MAPS_URL=true     # Convert live location to Google Maps URL
+STORE_MARKET_RATE_REFERENCE=true   # Store current market rate with each order
 
 # ===========================================
 # TRANSPORT & LOGISTICS
@@ -161,75 +167,99 @@ QUANTITY_DISCOUNT_MULTIPLIER=0.9
 DISTANCE_PREMIUM_MULTIPLIER=1.3
 ```
 
-### Direct Order & Negotiation Business Logic
+### Streamlined Order & Negotiation Business Logic
 
-#### 1. Order Creation Flow
+#### 1. Order Creation Flow (Simplified)
 ```typescript
 interface OrderCreation {
-  // Buyer places order with specific requirements
+  // Client places order with comprehensive requirements
   createOrder(orderData: OrderData): Order;
   
   // System validates minimum order requirements
   validateOrderRequirements(order: Order): ValidationResult;
   
-  // Notify available sellers about new order
-  notifySellers(order: Order): void;
+  // Get current market rate for reference
+  getCurrentMarketRate(productType: string, location: string): MarketRate;
+  
+  // Auto-expire orders after set time if no offers received
+  scheduleOrderExpiration(orderId: string): void;
 }
 
 interface OrderData {
   productType: 'CHICKEN' | 'EGG' | 'MILK';
   quantity: number;
   unit: 'kg' | 'dozen' | 'liters';
-  deliveryAddress: Address;
+  deliveryAddress: {
+    coordinates: { lat: number, lng: number };
+    googleMapsUrl: string; // Auto-generated from live location
+    fullAddress: string;
+  };
   deliveryDate: DateTime;
+  hasOwnVehicle: boolean; // Checkbox for transport preference
   specialRequirements?: string;
+  marketRateReference: number; // Current market rate stored for reference
 }
 ```
 
-#### 2. Seller Offer System
+#### 2. Simplified Supplier Bidding System
 ```typescript
-interface SellerOffer {
-  // Sellers view available orders and create offers
-  createOffer(orderId: string, offerData: OfferData): Offer;
+interface SupplierBidding {
+  // Suppliers view available orders and place bids (max 3 per order)
+  placeBid(orderId: string, bidData: BidData): Bid;
   
-  // Offer includes pricing, transport, and fuel arrangements
-  calculateOfferPrice(order: Order, farm: Farm): OfferPrice;
+  // Check remaining bid attempts for supplier on specific order
+  getRemainingBids(supplierId: string, orderId: string): number;
+  
+  // Auto-expire bids after 1 hour
+  scheduleBidExpiration(bidId: string): void;
 }
 
-interface OfferData {
+interface BidData {
   farmId: string;
-  pricePerUnit: number;
-  transportOption: 'SELLER_VEHICLE' | 'BUYER_VEHICLE';
-  fuelContribution: number; // Percentage
-  estimatedDelivery: DateTime;
-  notes?: string;
+  pricePerUnit: number; // Supplier's proposed price
+  totalAmount: number; // Auto-calculated
+  deliveryDate: DateTime; // Supplier's proposed delivery date
+  offersTransport: boolean; // Whether supplier provides vehicle
+  fuelContributionRequest: number; // Percentage client should contribute (0-100)
+  // NO TEXT FIELDS - Pure data-driven bidding only
 }
 ```
 
-#### 3. Negotiation System
+#### 3. Three-Phase Negotiation System
 ```typescript
-interface NegotiationSystem {
-  // Buyer can counter-offer on seller's offer
-  createCounterOffer(offerId: string, counterData: CounterOfferData): CounterOffer;
+interface StreamlinedNegotiation {
+  // Client responds to each bid with one of three actions
+  respondToBid(bidId: string, response: BidResponse): BidResponse;
   
-  // Seller can respond to counter-offers
-  respondToCounterOffer(counterOfferId: string, response: NegotiationResponse): void;
+  // System tracks all bid responses and negotiations
+  trackBidHistory(orderId: string): BidHistory[];
   
-  // System tracks negotiation rounds
-  trackNegotiationRounds(offerId: string): NegotiationHistory;
+  // Auto-accept best bid if criteria met
+  autoAcceptBid(bidId: string): void;
 }
 
-interface CounterOfferData {
-  proposedPrice: number;
-  fuelContribution: number;
-  transportOption: 'SELLER_VEHICLE' | 'BUYER_VEHICLE';
-  message?: string;
-}
-
-interface NegotiationResponse {
+interface BidResponse {
   action: 'ACCEPT' | 'REJECT' | 'COUNTER';
-  newOffer?: CounterOfferData;
-  message?: string;
+  
+  // Only required if action is 'COUNTER'
+  counterOffer?: {
+    proposedPricePerUnit: number;
+    proposedDeliveryDate: DateTime;
+    proposedTransportOffer: boolean;  // Counter-offer on transport arrangement
+    proposedFuelContribution: number;
+  };
+  
+  // NO TEXT FIELDS - Pure data-driven negotiation only
+}
+
+interface BidHistory {
+  bidId: string;
+  farmName: string;
+  originalBid: BidData;
+  clientResponse: BidResponse;
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'COUNTERED' | 'EXPIRED';
+  expiresAt: DateTime;
+  createdAt: DateTime;
 }
 ```
 
@@ -254,58 +284,102 @@ interface FuelResponsibility {
 }
 ```
 
-#### 5. Live Tracking System
+#### 5. Simplified WhatsApp Live Tracking System
 ```typescript
-interface LiveTracking {
-  // Driver shares location updates
-  updateDriverLocation(orderId: string, location: Location): void;
+interface WhatsAppTracking {
+  // Generate WhatsApp live location sharing link for driver
+  generateWhatsAppLocationLink(clientPhone: string, driverName: string): string;
   
-  // System sends location updates to buyer and seller
-  notifyLocationUpdate(orderId: string, location: Location): void;
+  // Generate Google Maps link for driver to see drop-off point
+  generateDropOffMapLink(deliveryLocation: Location): string;
   
-  // Track delivery progress
-  trackDeliveryProgress(orderId: string): DeliveryProgress;
+  // Simple manual status updates
+  updateOrderStatus(orderId: string, status: OrderStatus): void;
 }
 
-interface DeliveryProgress {
-  currentLocation: Location;
-  estimatedArrival: DateTime;
-  deliveryStatus: 'PREPARING' | 'DISPATCHED' | 'IN_TRANSIT' | 'NEAR_DELIVERY' | 'DELIVERED';
-  lastUpdate: DateTime;
+interface TrackingLinks {
+  whatsappLocationLink: string; // Opens WhatsApp to share live location
+  dropOffMapLink: string;       // Opens Google Maps to delivery location
 }
 ```
 
 ### System Flow Summary
 
-#### Complete Order Flow:
+#### Streamlined Order Flow:
 ```
-1. Buyer places order with specific quantity and delivery requirements
-2. System validates order meets minimum requirements
-3. Available sellers receive notification about new order
-4. Sellers create offers with pricing, transport, and fuel arrangements
-5. Buyer reviews offers and can:
-   - Accept an offer directly
-   - Create counter-offers with different terms
-   - Reject offers
-6. Negotiation continues until agreement or timeout
-7. Once offer is accepted:
-   - Order moves to "PREPARING" status
-   - Transport arrangement is finalized
-   - Transporter is assigned (if needed)
-8. When ready, order is dispatched with:
-   - Vehicle details
-   - Driver information
-   - Tracking information
-9. Live tracking begins with regular location updates
-10. Delivery confirmation and payment processing
+1. Client creates order with:
+   - Product type, quantity, delivery date
+   - Live location (auto-converted to Google Maps URL)
+   - Transport preference (own vehicle checkbox)
+   - System stores current market rate for reference
+
+2. System validates order and notifies available sellers
+
+3. Suppliers place bids (max 3 per order, 1-hour expiry each):
+   - Price per unit, delivery date
+   - Transport offer (yes/no)
+   - Fuel contribution request (0-100%)
+   - Optional notes
+
+4. Client reviews each bid and responds with one of three actions:
+   - ACCEPT: Bid is accepted, order confirmed
+   - REJECT: Bid rejected with optional reason
+   - COUNTER: Buyer proposes different terms (price, date, fuel)
+
+5. For COUNTER responses:
+   - Supplier can accept the counter-offer
+   - Supplier can reject and the bid closes
+   - Supplier can make a new bid (if attempts remaining)
+
+6. Once any bid is ACCEPTED:
+   - Order status: CONFIRMED
+   - Transport details finalized
+   - Preparation begins
+
+7. Simplified delivery tracking with WhatsApp integration:
+   - Driver gets WhatsApp link to share live location with client
+   - Driver gets Google Maps link to client's location
+   - Manual status updates: DISPATCHED → DELIVERED
 ```
 
 #### Key Benefits:
-1. **Direct Communication**: Buyers and sellers negotiate directly
-2. **Flexible Negotiation**: Multiple rounds of counter-offers
-3. **Transparent Tracking**: Real-time location updates
-4. **Role Flexibility**: Users can be buyers or sellers (transport is order-level)
+1. **Pure Data Negotiation**: No text fields, only numerical values and dates
+2. **Fast Decision Making**: 3-phase response system (Accept/Reject/Counter)
+3. **Simple WhatsApp Tracking**: Driver shares live location directly via WhatsApp
+4. **Role Flexibility**: Users can be clients or suppliers (transport is order-level)
 5. **Environment Control**: All features controlled by environment variables
+6. **No Confusion**: Eliminates miscommunication through text messages
+7. **Status Flow**: PENDING → CONFIRMED → DISPATCHED → ARRIVED → DELIVERED → CANCELLED (system may also use EXPIRED and REVIEWED)
+
+### WhatsApp Live Location Integration
+
+#### Implementation Steps:
+1. **Order Placement**: Capture buyer's phone number and delivery coordinates
+2. **Driver Assignment**: Generate WhatsApp and Google Maps links
+3. **Driver Interface**: Show two buttons:
+   - "Share Live Location with Buyer" (opens WhatsApp)
+   - "View Drop-off Point" (opens Google Maps)
+
+#### Example Links Generated:
+```typescript
+// WhatsApp Live Location Link
+const whatsappLink = `https://wa.me/${clientPhone}?text=Hello! I am your delivery driver for order ${orderId}. I am sharing my live location so you can track me.`
+
+// Google Maps Drop-off Link  
+const dropOffLink = `https://www.google.com/maps?q=${deliveryLat},${deliveryLng}`
+```
+
+#### Driver UI Example:
+```
+Order #12345  
+Customer: Ali Khan  
+Phone: +92 300 1234567  
+Drop-off: 24.8607, 67.0011  
+
+[ Share Live Location with Buyer ]  (WhatsApp button)  
+[ View Drop-off Point on Maps ]     (Google Maps button)  
+[ Mark as Delivered ] ✅            (Status update)
+```
 
 ## Database Schema Design
 
@@ -350,11 +424,9 @@ model UserRoleHistory {
 }
 
 enum Role {
-  
+  CLIENT
+  SUPPLIER
   ADMIN
-  SELLER
-  BUYER
-
 }
 ```
 
@@ -402,169 +474,124 @@ enum FarmType {
 }
 ```
 
-#### Orders & Offers System
+#### Streamlined Orders & Bids System
 ```prisma
 model Order {
-  id                String    @id @default(cuid())
-  buyerId           String
-  farmId            String?   // Assigned after offer acceptance
-  productType       FarmType
-  quantity          Json      // { unit: "kg"|"dozen"|"liters", value: number }
-  pricePerUnit      Decimal?  @db.Decimal(18, 2) // Final price after negotiation
-  totalAmount       Decimal?  @db.Decimal(18, 2) // Final total after negotiation
-  status            OrderStatus @default(PENDING)
-  deliveryAddress   Json?
-  deliveryDate      DateTime?
+  id                  String    @id @default(cuid())
+  buyerId             String
+  farmId              String?   // Assigned after bid acceptance
+  productType         FarmType
+  quantity            Json      // { unit: "kg"|"dozen"|"liters", value: number }
+  pricePerUnit        Decimal?  @db.Decimal(18, 2) // Final price after bid acceptance
+  totalAmount         Decimal?  @db.Decimal(18, 2) // Final total after bid acceptance
+  status              OrderStatus @default(PENDING)
+  deliveryAddress     Json      // { coordinates: {lat, lng}, googleMapsUrl: string, fullAddress: string }
+  deliveryDate        DateTime
+  hasOwnVehicle       Boolean   @default(false) // Buyer's transport preference
   specialRequirements String?
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  marketRateReference Decimal   @db.Decimal(18, 2) // Market rate at order creation
+  expiresAt           DateTime? // Order expiry (7 days default)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
   
-  buyer             User      @relation(fields: [buyerId], references: [id])
-  farm              Farm?     @relation(fields: [farmId], references: [id])
-  offers            Offer[]
-  tracking          Tracking[]
-  payments          Payment[]
-  reviews           Review[]
+  buyer               User      @relation(fields: [buyerId], references: [id])
+  farm                Farm?     @relation(fields: [farmId], references: [id])
+  bids                Bid[]     // Changed from offers to bids
+  payments            Payment[]
+  reviews             Review[]
   transportAssignment TransportAssignment?
 }
 
-model Offer {
-  id                String    @id @default(cuid())
-  orderId           String
-  farmId            String
-  pricePerUnit      Decimal   @db.Decimal(18, 2)
-  totalAmount       Decimal   @db.Decimal(18, 2)
-  transportOption   TransportOption
-  fuelContribution  Decimal   @db.Decimal(5, 2) // Percentage
-  estimatedDelivery DateTime?
-  notes             String?
-  status            OfferStatus @default(PENDING)
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+model Bid {
+  id                    String      @id @default(cuid())
+  orderId               String
+  farmId                String
+  pricePerUnit          Decimal     @db.Decimal(18, 2)
+  totalAmount           Decimal     @db.Decimal(18, 2)
+  proposedDeliveryDate  DateTime    // Seller's proposed delivery date
+  offersTransport       Boolean     @default(false) // Whether seller provides vehicle
+  fuelContributionRequest Decimal   @db.Decimal(5, 2) // Percentage buyer should contribute
+  status                BidStatus   @default(PENDING)
+  bidAttemptNumber      Int         @default(1) // Track bid attempts (max 3)
+  expiresAt             DateTime    // 1 hour expiry
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
   
-  order             Order     @relation(fields: [orderId], references: [id])
-  farm              Farm      @relation(fields: [farmId], references: [id])
-  negotiations      Negotiation[]
+  order                 Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  farm                  Farm        @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  bidResponses          BidResponse[] // Buyer's responses to this bid
+  
+  @@index([orderId, farmId]) // Index for checking bid count per farm per order
 }
 
-model Negotiation {
-  id                String            @id @default(cuid())
-  offerId           String
-  initiatorType     InitiatorType
-  negotiationType   NegotiationType
-  proposedValue     Decimal           @db.Decimal(18, 2)
-  message           String?
-  status            NegotiationStatus @default(PENDING)
-  expiresAt         DateTime?
-  createdAt         DateTime          @default(now())
+model BidResponse {
+  id                      String    @id @default(cuid())
+  bidId                   String
+  buyerId                 String
+  action                  BidAction // ACCEPT, REJECT, COUNTER
   
-  offer             Offer     @relation(fields: [offerId], references: [id])
+  // Counter offer details (only if action = COUNTER)
+  counterPricePerUnit     Decimal?  @db.Decimal(18, 2)
+  counterDeliveryDate     DateTime?
+  counterTransportOffer   Boolean?  // Counter-offer on transport arrangement
+  counterFuelContribution Decimal?  @db.Decimal(5, 2)
+  
+  // NO TEXT FIELDS - Pure data-driven responses only
+  
+  createdAt               DateTime  @default(now())
+  
+  bid                     Bid       @relation(fields: [bidId], references: [id], onDelete: Cascade)
+  buyer                   User      @relation(fields: [buyerId], references: [id], onDelete: Cascade)
 }
 
 enum OrderStatus {
-  PENDING           // Order created, waiting for offers
-  OFFERS_RECEIVED   // Offers received, buyer reviewing
-  NEGOTIATING       // In negotiation phase
-  CONFIRMED         // Offer accepted, preparing
-  IN_PREPARATION    // Farm preparing the order
+  PENDING           // Order created, waiting for bids (includes bidding & negotiation)
+  EXPIRED           // Bid/order expiry per system rules
+  CONFIRMED         // Bid accepted, order confirmed, farm preparing
   DISPATCHED        // Order dispatched for delivery
-  IN_TRANSIT        // Order in transit
-  DELIVERED         // Order delivered
+  ARRIVED           // Order arrived at destination
+  DELIVERED         // Order delivered successfully
   CANCELLED         // Order cancelled
+  REVIEWED          // Review submitted
 }
 
-enum OfferStatus {
-  PENDING           // Offer submitted, waiting for response
-  ACCEPTED          // Offer accepted by buyer
-  REJECTED          // Offer rejected by buyer
-  NEGOTIATING       // In negotiation
-  EXPIRED           // Offer expired
-  WITHDRAWN         // Offer withdrawn by seller
+enum BidStatus {
+  PENDING           // Bid submitted, waiting for buyer response
+  ACCEPTED          // Bid accepted by buyer
+  REJECTED          // Bid rejected by buyer
+  COUNTERED         // Buyer sent counter-offer
+  EXPIRED           // Bid expired (1 hour timeout)
+  WITHDRAWN         // Bid withdrawn by seller
 }
 
-enum TransportOption {
-  SELLER_VEHICLE
-  BUYER_VEHICLE
-}
-
-enum InitiatorType {
-  BUYER
-  SELLER
-}
-
-enum NegotiationType {
-  PRICE_ADJUSTMENT
-  FUEL_COST
-  TRANSPORT_OPTION
-  DELIVERY_TIME
-}
-
-enum NegotiationStatus {
-  PENDING
-  ACCEPTED
-  REJECTED
-  EXPIRED
-  COUNTER_OFFER
+enum BidAction {
+  ACCEPT            // Buyer accepts the bid
+  REJECT            // Buyer rejects the bid
+  COUNTER           // Buyer sends counter-offer
 }
 ```
 
-#### Transport Management (MVP)
+#### Simplified Transport Management (MVP)
 ```prisma
-// No standalone Transporter entity in MVP. We only store
-// order-specific transport details for tracking purposes.
-
+// Simplified transport - just store driver details and WhatsApp tracking links
 model TransportAssignment {
   id                String    @id @default(cuid())
   orderId           String    @unique
-  vehicleNumber     String?
   driverName        String?
   driverPhone       String?
-  estimatedPickup   DateTime?
-  estimatedDelivery DateTime?
-  status            TransportStatus @default(PENDING)
+  vehicleNumber     String?
+  whatsappLocationLink String? // Pre-generated WhatsApp link for live location sharing
+  dropOffMapLink    String?   // Google Maps link to buyer's location
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
   
   order             Order     @relation(fields: [orderId], references: [id])
-  locationUpdates   LocationUpdate[]
-}
-
-model LocationUpdate {
-  id                String    @id @default(cuid())
-  transportAssignmentId String
-  location          Json      // GPS coordinates
-  address           String?
-  status            String?   // Current delivery status
-  notes             String?
-  timestamp         DateTime  @default(now())
-  
-  transportAssignment TransportAssignment @relation(fields: [transportAssignmentId], references: [id])
-}
-
-enum TransportStatus {
-  PENDING           // Waiting for transporter assignment
-  ASSIGNED          // Transporter assigned
-  PICKUP_SCHEDULED  // Pickup scheduled
-  PICKED_UP         // Order picked up
-  IN_TRANSIT        // Order in transit
-  NEAR_DELIVERY     // Near delivery location
-  DELIVERED         // Order delivered
-  FAILED            // Delivery failed
 }
 ```
 
-#### Tracking & Reviews
+#### Reviews & Payments (Tracking Removed)
 ```prisma
-model Tracking {
-  id                String    @id @default(cuid())
-  orderId           String
-  status            TrackingStatus
-  location          Json?     // GPS coordinates
-  timestamp         DateTime  @default(now())
-  notes             String?
-  
-  order             Order     @relation(fields: [orderId], references: [id])
-}
+// No separate Tracking model - order status is sufficient
 
 model Review {
   id                String    @id @default(cuid())
@@ -593,15 +620,6 @@ model Payment {
   createdAt         DateTime  @default(now())
   
   order             Order     @relation(fields: [orderId], references: [id])
-}
-
-enum TrackingStatus {
-  ORDER_CONFIRMED
-  PREPARATION_STARTED
-  DISPATCHED
-  IN_TRANSIT
-  NEAR_DELIVERY
-  DELIVERED
 }
 
 enum PaymentStatus {

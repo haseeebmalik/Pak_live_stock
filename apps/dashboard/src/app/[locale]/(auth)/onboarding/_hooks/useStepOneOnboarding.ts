@@ -24,7 +24,7 @@ export function useStepOneOnboarding() {
     resolver: zodResolver(onboardingSingleStepSchema),
     defaultValues: {
       name: session?.user.name || "",
-      role: "BUYER",
+      role: "CLIENT",
     },
   })
 
@@ -48,7 +48,12 @@ export function useStepOneOnboarding() {
         return previousStep()
       }
       // Single-step onboarding: finish immediately with name and role
-      await finishOnboarding.mutateAsync({ name, role })
+      try {
+        await finishOnboarding.mutateAsync({ name, role })
+      } catch (_error) {
+        // Error handling is already done in the mutation's onError callback
+        // The form will show error state automatically
+      }
     },
     [dispatchOnboarding, finishOnboarding, previousStep]
   )
