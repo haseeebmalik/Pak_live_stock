@@ -50,7 +50,7 @@ export function useStepTwoOnboarding() {
         const data: OnboardingData = {
           lookupKey,
           name,
-          role: "BUYER", // THIS IS COMMENTED: Default role for Step Two (disabled)
+          role: "CLIENT", // THIS IS COMMENTED: Default role for Step Two (disabled)
         }
 
         await onboardingMutation.mutateAsync(data)
