@@ -20,32 +20,51 @@ class PaymentsService {
 
   public async createCheckoutSession(args: CreateCheckoutsessionArgs) {
     const { session, input } = args
-
+    if (!session.id) {
+      throw new Error("Missing session id")
+    }
+    const userId = session.id as string
     return this.paymentProvider.createCheckoutSession({
       lookupKey: input.lookupKey,
-      userId: session.id,
+      userId,
     })
   }
 
   public async createBillingPortalSession(
     args: CreateBillingPortalSessionArgs
   ) {
+    if (!args.session.id) {
+      throw new Error("Missing session id")
+    }
+    const userId = args.session.id as string
     return this.paymentProvider.createBillingPortalSession({
-      userId: args.session.id,
+      userId,
     })
   }
 
   public async upgradeSubscriptionPlan(args: UpgradeSubscriptionPlanArgs) {
+    if (!args.session.id) {
+      throw new Error("Missing session id")
+    }
+    const userId = args.session.id as string
     return this.paymentProvider.upgradeSubscriptionPlan({
       lookupKey: args.input.lookupKey,
-      userId: args.session.id,
+      userId,
     })
   }
 
   public async giveFreeTrial(args: GiveFreeTrialArgs) {
+    if (!args.session.id) {
+      throw new Error("Missing session id")
+    }
+    if (!args.input.lookupKey) {
+      throw new Error("Missing lookup key")
+    }
+    const userId = args.session.id as string
+    const lookupKey = args.input.lookupKey as string
     return this.paymentProvider.giveFreeTrial({
-      lookupKey: args.input.lookupKey,
-      userId: args.session.id,
+      lookupKey,
+      userId,
     })
   }
 }
