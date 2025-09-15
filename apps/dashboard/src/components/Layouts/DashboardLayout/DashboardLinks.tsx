@@ -2,7 +2,14 @@ import { Accordion } from "@package/ui/accordion"
 import { Logo } from "@package/ui/logo"
 import { Separator } from "@package/ui/separator"
 import { Typography } from "@package/ui/typography"
-import { Home, Receipt, Shield, User } from "lucide-react"
+import {
+  BarChart3Icon,
+  Home,
+  PackageIcon,
+  Receipt,
+  Shield,
+  User,
+} from "lucide-react"
 import Link from "next/link"
 
 import { Authorization } from "@/components/Misc"
@@ -25,21 +32,36 @@ export function DashboardLinks({ onLinkClick }: LinksProps) {
       </Link>
       <Accordion
         collapsible
-        className="flex size-full flex-col gap-12"
+        className="flex size-full flex-col gap-8"
         type="single"
       >
         <section className="flex flex-col gap-2">
-          <Typography className="text-muted-foreground">Menu</Typography>
+          <Typography className="text-muted-foreground">Main</Typography>
           <Separator />
           <DashboardLink
             icon={<Home className="size-5" />}
             links={[{ href: "/", text: "Dashboard" }]}
             onClick={onLinkClick}
           />
+          <DashboardLink
+            icon={<PackageIcon className="size-5" />}
+            iconTitle="Orders"
+            itemNumber={2}
+            links={[
+              { href: "/client/orders/all", text: "All Orders" },
+              { href: "/", text: "Place New Order" },
+            ]}
+            onClick={onLinkClick}
+          />
+          <DashboardLink
+            icon={<BarChart3Icon className="size-5" />}
+            links={[{ href: "/", text: "Analytics" }]}
+            onClick={onLinkClick}
+          />
         </section>
 
         <section className="flex flex-col gap-2">
-          <Typography className="text-muted-foreground">Preferences</Typography>
+          <Typography className="text-muted-foreground">Account</Typography>
           <Separator />
           <Authorization allowedRoles={["ADMIN"]}>
             <DashboardLink

@@ -1,35 +1,21 @@
 "use client"
 
-import { Button } from "@package/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@package/ui/dropdown-menu"
 import { Logo } from "@package/ui/logo"
 import { ThemeToggle } from "@package/ui/theme-toggle"
-import {
-  cn,
-  FARM_PRODUCT_TYPES,
-  featureFlags,
-  getSubtypesFor,
-} from "@package/utils"
+import { featureFlags } from "@package/utils"
 import {
   BarChart3Icon,
-  BookOpenIcon,
   ChevronDownIcon,
-  NewspaperIcon,
+  PackageIcon,
   ShoppingCartIcon,
-  SparklesIcon,
-  UsersIcon,
 } from "lucide-react"
 import Link from "next/link"
-
-import type { FarmProductType } from "@package/utils"
 
 import { LanguageSwitcher } from "@/components/LanguageSwitcher"
 
@@ -44,7 +30,7 @@ function MenuLinkItem({
   children: React.ReactNode
 }) {
   return (
-    <DropdownMenuItem>
+    <DropdownMenuItem asChild>
       <Link className="flex items-center" href={href}>
         {children}
       </Link>
@@ -52,41 +38,21 @@ function MenuLinkItem({
   )
 }
 
-function MoreMenu() {
+function OrdersMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="flex items-center gap-1 transition-colors hover:text-primary">
-        More <ChevronDownIcon className="size-4" />
+        Orders <ChevronDownIcon className="size-4" />
       </DropdownMenuTrigger>
       <DropdownMenuContent>
-        <MenuLinkItem href="#">
-          <ShoppingCartIcon className="mr-2 size-4" /> Sell Products
+        <MenuLinkItem href="/client/orders/all">
+          <PackageIcon className="mr-2 size-4" /> All Orders
         </MenuLinkItem>
-        <MenuLinkItem href="#">
-          <SparklesIcon className="mr-2 size-4" /> Market Prices
-        </MenuLinkItem>
-        <MenuLinkItem href="#">
-          <UsersIcon className="mr-2 size-4" /> Community
-        </MenuLinkItem>
-        <MenuLinkItem href="#">
-          <BarChart3Icon className="mr-2 size-4" /> Research
-        </MenuLinkItem>
-        <MenuLinkItem href="#">
-          <BookOpenIcon className="mr-2 size-4" /> Blog
-        </MenuLinkItem>
-        <MenuLinkItem href="#">
-          <NewspaperIcon className="mr-2 size-4" /> News
+        <MenuLinkItem href="/">
+          <ShoppingCartIcon className="mr-2 size-4" /> Place New Order
         </MenuLinkItem>
       </DropdownMenuContent>
     </DropdownMenu>
-  )
-}
-
-function PostAdButton() {
-  return (
-    <Button className={cn("w-fit lg:block bg-red-600 hover:bg-red-700")}>
-      <Link href="#">Post an Ad</Link>
-    </Button>
   )
 }
 
@@ -98,45 +64,28 @@ export function DashboardHeader() {
           <Logo className="w-[100px]" color="currentColor" />
         </Link>
 
-        <nav className="hidden flex-col gap-6 text-lg font-medium lg:flex lg:flex-row lg:items-center lg:gap-6 lg:text-sm">
-          <DropdownMenu>
-            <DropdownMenuTrigger className="flex items-center gap-1 transition-colors hover:text-primary">
-              Products <ChevronDownIcon className="size-4" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              {FARM_PRODUCT_TYPES.map((productType: FarmProductType) => (
-                <DropdownMenuSub key={productType}>
-                  <DropdownMenuSubTrigger>
-                    {productType.toLowerCase()}
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent>
-                    {getSubtypesFor(productType).map((subtype: string) => (
-                      <DropdownMenuItem key={subtype}>
-                        <Link
-                          href={`/products/${productType.toLowerCase()}/${subtype.toLowerCase()}`}
-                        >
-                          {subtype.toLowerCase().replace(/_/g, " ")}
-                        </Link>
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <Link className="transition-colors hover:text-primary" href="#">
-            Streaks
+        {/* Desktop Navigation */}
+        <nav className="hidden items-center gap-6 text-sm font-medium lg:flex">
+          <Link className="transition-colors hover:text-primary" href="/">
+            Dashboard
           </Link>
-          <MoreMenu />
+          <OrdersMenu />
+          <Link
+            className="flex items-center gap-1 transition-colors hover:text-primary"
+            href="/"
+          >
+            <BarChart3Icon className="size-4" />
+            Analytics
+          </Link>
         </nav>
 
-        <DashboardMobileSidebar />
-        <aside className="flex items-center gap-4">
-          <PostAdButton />
+        {/* Mobile and Desktop Actions */}
+        <div className="flex items-center gap-2">
           <LanguageSwitcher />
           {featureFlags.themeToggle && <ThemeToggle />}
+          <DashboardMobileSidebar />
           <UserMenu />
-        </aside>
+        </div>
       </div>
     </header>
   )
