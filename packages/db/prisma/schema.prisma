@@ -307,8 +307,9 @@ model BidResponse {
   counterDeliveryDate     DateTime?
   counterTransportOffer   Boolean?  // Counter-offer on transport arrangement
   counterFuelContribution Decimal?  @db.Decimal(5, 2)
+  counterOfferAccepted    Boolean   @default(false) // Whether seller accepted this counter offer
   createdAt               DateTime  @default(now())
-
+  
   bid                     Bid       @relation(fields: [bidId], references: [id], onDelete: Cascade)
   buyer                   User      @relation(fields: [buyerId], references: [id], onDelete: Cascade)
 }

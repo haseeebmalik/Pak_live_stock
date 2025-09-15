@@ -231,6 +231,9 @@ interface StreamlinedNegotiation {
   // Client responds to each bid with one of three actions
   respondToBid(bidId: string, response: BidResponse): BidResponse;
   
+  // Supplier can accept buyer's counter offer
+  acceptCounterOffer(bidResponseId: string): BidResponse;
+  
   // System tracks all bid responses and negotiations
   trackBidHistory(orderId: string): BidHistory[];
   
@@ -254,12 +257,14 @@ interface BidResponse {
 
 interface BidHistory {
   bidId: string;
+  bidResponseId: string;
   farmName: string;
   originalBid: BidData;
   clientResponse: BidResponse;
-  status: 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'COUNTERED' | 'EXPIRED';
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'COUNTERED' | 'COUNTER_ACCEPTED' | 'EXPIRED';
   expiresAt: DateTime;
   createdAt: DateTime;
+  counterOfferAccepted: boolean; // Whether seller accepted this specific counter offer
 }
 ```
 
@@ -327,9 +332,10 @@ interface TrackingLinks {
    - COUNTER: Buyer proposes different terms (price, date, fuel)
 
 5. For COUNTER responses:
-   - Supplier can accept the counter-offer
-   - Supplier can reject and the bid closes
+   - Supplier can accept the counter-offer (sets counterOfferAccepted = true)
+   - Supplier can reject the counter-offer and the bid closes
    - Supplier can make a new bid (if attempts remaining)
+   - When supplier accepts counter-offer, order status becomes CONFIRMED
 
 6. Once any bid is ACCEPTED:
    - Order status: CONFIRMED
@@ -342,14 +348,36 @@ interface TrackingLinks {
    - Manual status updates: DISPATCHED → DELIVERED
 ```
 
+#### Counter Offer Acceptance Flow:
+```
+1. Buyer places order with requirements
+2. Supplier submits bid with their terms
+3. Buyer responds with COUNTER action, proposing different terms:
+   - Different price per unit
+   - Different delivery date
+   - Different transport arrangement
+   - Different fuel contribution percentage
+4. Supplier receives counter offer and can:
+   - ACCEPT: Sets counterOfferAccepted = true on the specific BidResponse, order becomes CONFIRMED
+   - REJECT: Counter offer rejected, bid remains COUNTERED status
+   - SUBMIT NEW BID: If bid attempts remaining, can submit new bid
+5. When counter offer is accepted:
+   - BidResponse.counterOfferAccepted becomes true
+   - Bid status becomes ACCEPTED
+   - Order status becomes CONFIRMED
+   - Final terms are the counter offer terms (not original bid)
+   - Order proceeds to preparation and delivery phase
+```
+
 #### Key Benefits:
 1. **Pure Data Negotiation**: No text fields, only numerical values and dates
 2. **Fast Decision Making**: 3-phase response system (Accept/Reject/Counter)
-3. **Simple WhatsApp Tracking**: Driver shares live location directly via WhatsApp
-4. **Role Flexibility**: Users can be clients or suppliers (transport is order-level)
-5. **Environment Control**: All features controlled by environment variables
-6. **No Confusion**: Eliminates miscommunication through text messages
-7. **Status Flow**: PENDING → CONFIRMED → DISPATCHED → ARRIVED → DELIVERED → CANCELLED (system may also use EXPIRED and REVIEWED)
+3. **Bidirectional Negotiation**: Both buyers and suppliers can accept counter offers
+4. **Simple WhatsApp Tracking**: Driver shares live location directly via WhatsApp
+5. **Role Flexibility**: Users can be clients or suppliers (transport is order-level)
+6. **Environment Control**: All features controlled by environment variables
+7. **No Confusion**: Eliminates miscommunication through text messages
+8. **Status Flow**: PENDING → CONFIRMED → DISPATCHED → ARRIVED → DELIVERED → CANCELLED (system may also use EXPIRED and REVIEWED)
 
 ### WhatsApp Live Location Integration
 
@@ -535,6 +563,7 @@ model BidResponse {
   counterDeliveryDate     DateTime?
   counterTransportOffer   Boolean?  // Counter-offer on transport arrangement
   counterFuelContribution Decimal?  @db.Decimal(5, 2)
+  counterOfferAccepted    Boolean   @default(false) // Whether seller accepted this counter offer
   
   // NO TEXT FIELDS - Pure data-driven responses only
   
