@@ -16,7 +16,7 @@ import type { $Enums } from "@package/db"
 type QuantitySelectionProps = {
   productType: $Enums.FarmType
   subtype: string
-  size?: string
+  size?: keyof typeof EGG_SIZE_WEIGHTS
   quantity: number
   minQuantity: number
   onQuantityChange: (quantity: number) => void
