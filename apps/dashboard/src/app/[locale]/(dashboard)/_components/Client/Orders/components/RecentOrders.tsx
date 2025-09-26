@@ -35,7 +35,6 @@ export function RecentOrders() {
             .map((order) => (
               <OrderListItem
                 key={order.id}
-                bidsCount={order.bidsCount}
                 deliveryDate={order.deliveryDate}
                 deliveryTimeSlot={order.deliveryTimeSlot}
                 expiresAt={order.expiresAt}
