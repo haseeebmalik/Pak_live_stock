@@ -136,7 +136,7 @@ export function OrderListItem({
             <Badge
               className={getOrderBadgeClass(effectiveStatus, activeBidsCount)}
             >
-              {getOrderStatusText(effectiveStatus, activeBidsCount)}
+              {getOrderStatusText(effectiveStatus)}
             </Badge>
             {renderBidsIndicator()}
           </div>
@@ -159,7 +159,7 @@ export function OrderListItem({
         </div>
         <div>
           <span className="font-medium">Status:</span>{" "}
-          {getOrderStatusText(effectiveStatus, activeBidsCount)}
+          {getOrderStatusText(effectiveStatus)}
         </div>
         {/* removed inline expires display to avoid duplication */}
       </div>
