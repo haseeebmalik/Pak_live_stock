@@ -93,13 +93,8 @@ export function ContractListItem({
             <p className="text-lg font-bold">{totalContractValue}</p>
           ) : null}
           <div className="flex items-center justify-end gap-2">
-            <Badge
-              className={getContractBadgeClass(
-                effectiveStatus,
-                activeBidsCount
-              )}
-            >
-              {getContractStatusText(effectiveStatus, activeBidsCount)}
+            <Badge className={getContractBadgeClass(effectiveStatus)}>
+              {getContractStatusText(effectiveStatus)}
             </Badge>
             {effectiveStatus === "CONTRACT_PENDING" && activeBidsCount > 0 ? (
               <span className="inline-flex items-center gap-1.5 rounded bg-green-200 px-2.5 py-0.5 text-[12px] font-semibold text-green-900 ring-1 ring-green-300">
@@ -130,7 +125,7 @@ export function ContractListItem({
         </div>
         <div>
           <span className="font-medium">Status:</span>{" "}
-          {getContractStatusText(effectiveStatus, activeBidsCount)}
+          {getContractStatusText(effectiveStatus)}
         </div>
       </div>
 
