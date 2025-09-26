@@ -3,6 +3,7 @@ import { Logo } from "@package/ui/logo"
 import { Separator } from "@package/ui/separator"
 import { Typography } from "@package/ui/typography"
 import {
+  AlertTriangle,
   BarChart3Icon,
   Home,
   PackageIcon,
@@ -49,8 +50,13 @@ export function DashboardLinks({ onLinkClick }: LinksProps) {
             itemNumber={2}
             links={[
               { href: "/client/orders/all", text: "All Orders" },
-              { href: "/", text: "Place New Order" },
+              { href: "/client/orders/new", text: "Create Order" },
             ]}
+            onClick={onLinkClick}
+          />
+          <DashboardLink
+            icon={<AlertTriangle className="size-5" />}
+            links={[{ href: "/client/reports", text: "Reports" }]}
             onClick={onLinkClick}
           />
           <DashboardLink

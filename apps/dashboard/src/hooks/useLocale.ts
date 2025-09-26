@@ -31,7 +31,6 @@ export function useLocale() {
       segments[0] = newLocale
       router.push("/" + segments.join("/"))
     } catch (error) {
-      console.error("Error changing locale:", error)
       // Still navigate even if i18n fails
       const segments = pathname.split("/").filter(Boolean)
       segments[0] = newLocale

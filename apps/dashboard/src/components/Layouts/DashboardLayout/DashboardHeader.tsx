@@ -48,8 +48,8 @@ function OrdersMenu() {
         <MenuLinkItem href="/client/orders/all">
           <PackageIcon className="mr-2 size-4" /> All Orders
         </MenuLinkItem>
-        <MenuLinkItem href="/">
-          <ShoppingCartIcon className="mr-2 size-4" /> Place New Order
+        <MenuLinkItem href="/client/orders/new">
+          <ShoppingCartIcon className="mr-2 size-4" /> Create Order
         </MenuLinkItem>
       </DropdownMenuContent>
     </DropdownMenu>

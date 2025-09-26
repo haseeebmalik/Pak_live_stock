@@ -78,10 +78,32 @@ model User {
   roleChangesPerformed UserRoleHistory[] @relation("RoleChangedBy")
   // Bid responses relation
   bidResponses  BidResponse[]
+  contractBidResponses ContractBidResponse[]
   // Order cancellations relation
   orderCancellations OrderCancellation[]
-  // Order activities relation
-  orderActivities OrderActivity[]
+  // Contract cancellations relation
+  contractCancellations ContractCancellation[]
+  // Unified activities performed by this user
+  activitiesPerformed Activity[] @relation("ActivityPerformedBy")
+  
+  // Order reports relations
+  orderReportsReportedBy     OrderReport[]              @relation("OrderReportReportedBy")
+  orderReportsAgainstMe      OrderReport[]              @relation("OrderReportReportedAgainst")
+  orderReportsAssignedToMe   OrderReport[]              @relation("OrderReportAssignedTo")
+  orderReportStatusChanges   OrderReportStatusHistory[] @relation("OrderReportStatusChangedBy")
+  
+  // Contract relations
+  contractsAsBuyer     Contract[] @relation("ContractBuyer")
+  contractExtensionsRequested ContractExtension[] @relation("ContractExtensionRequestedBy")
+  contractExtensionsResponded ContractExtension[] @relation("ContractExtensionRespondedBy")
+  // Unified activities handled by Activity model
+
+  
+  
+
+  // Removed delivery schedule specific relations in favor of unified Activity
+  
+  // Daily cancellation tracking removed in favor of extended OrderCancellation and analytics
  
   passwordResets PasswordReset[]
 
@@ -203,8 +225,10 @@ model Farm {
   owner                   User     @relation(name: "FarmOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   orders                  Order[]
   bids                    Bid[]
+  contractBids            ContractBid[]
   reviews                 Review[]
   capacityUpdates         FarmCapacityUpdate[]
+  contracts               Contract[]
 }
 
 model FarmCapacityUpdate {
@@ -221,53 +245,199 @@ model FarmCapacityUpdate {
 }
 
 enum OrderStatus {
-  PENDING
-  EXPIRED   // if no bid received or accepted within 5 hrs of order creation
-  CONFIRMED
-  DISPATCHED
-  ARRIVED
-  DELIVERED
-  CANCELLED
-  REVIEWED
+  ORDER_PENDING           // Order created, waiting for bids (also used for contract orders opened for bidding)
+  ORDER_CANCELLED
+  ORDER_CONFIRMED         // Order confirmed, ready for preparation
+  ORDER_DISPATCHED        // Order dispatched for delivery
+  ORDER_ARRIVED           // Order arrived at destination
+  ORDER_DELIVERED         // Order delivered successfully
+  ORDER_EXPIRED           // Order expired if not confirmed and expiresAt is reached or passed
+  
+  
+  
+  // Contract-specific statuses
+  ORDER_SCHEDULED         // For contracts we mark the order as scheduled when the contract is confirmed and the delivery time is set and auto confirmed before 24 hrs from delivery time
+  
 }
 
 model Order {
   id                  String       @id @default(cuid())
   buyerId             String
   farmId              String?
+  contractId          String?      // Link to contract if this is a recurring order
   productType         FarmType
   quantity            Json
   pricePerUnit        Decimal?     @db.Decimal(18, 2)
   totalAmount         Decimal?     @db.Decimal(18, 2)
-  status              OrderStatus  @default(PENDING)
+  status              OrderStatus  @default(ORDER_PENDING)
   deliveryAddress     Json         // { coordinates: {lat, lng}, googleMapsUrl: string, fullAddress: string }
-  deliveryDate        DateTime
+  deliveryDate        DateTime     // Date of delivery
+  deliveryTimeSlot    Json        // { startTime: "08:00", endTime: "10:00", timezone: "PKT" }
   hasOwnVehicle       Boolean      @default(false)
-  specialRequirements String?
-  marketRateReference Decimal      @db.Decimal(18, 2)
-  expiresAt           DateTime?
-  hasReview           Boolean      @default(false)
-  reviewedAt          DateTime?
+ 
+  expiresAt           DateTime?     // 24hr after creation if not confirmed
+ 
+  
+  // Contract-specific fields (with better abbreviations)
+  isRecurringOrder    Boolean      @default(false) // True if generated from contract
+  contractOrderSeq    Int?         // Sequence number within the contract (1, 2, 3...)
+  autoConfirm         Boolean      @default(false) // Whether order should auto confirm in case of contrcat orders
+  autoConfirmAt       DateTime?    // Date and time at which order should consider as confirmed, we use it at the creation of contract order in general cases that value should be 24hrs before delivery, and if there is some order which has less the 24hrs from delivery during contract creation it is given imediate data at that time
+  
+  
+
+ 
+  
+
+  // Contract order lifecycle management
+  
+  
+  // Admin audit trail
+  adminNotes          String?      // Admin notes for tracking
+  
   createdAt           DateTime     @default(now())
   updatedAt           DateTime     @updatedAt
 
   buyer               User         @relation(name: "OrderBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
   farm                Farm?        @relation(fields: [farmId], references: [id])
+  contract            Contract?    @relation(name: "ContractOrders", fields: [contractId], references: [id])
+  
+  
+  
   bids                Bid[]
   payments            Payment[]
   reviews             Review[]
   transportAssignment TransportAssignment?
   cancellation        OrderCancellation?
-  activities          OrderActivity[]
+  activities          Activity[]	@relation("OrderActivities")
+  
+  reports             OrderReport[]
+  
+  @@index([contractId, contractOrderSeq])
+  @@index([buyerId, isRecurringOrder])
+  @@index([deliveryDate, status])
+  
+
+ 
 }
 
+
+
+enum ReportCategory {
+  // Product/Service Issues
+  QUALITY_ISSUE        // Damaged/defective products
+  DELIVERY_ISSUE       // Late delivery, wrong address, etc.
+  QUANTITY_ISSUE       // Incorrect quantity delivered
+  PRICING_DISPUTE     // Price disagreement, overcharging
+  
+  // Behavioral Issues (can apply to both buyer/seller)
+  COMMUNICATION       // Poor communication, unresponsive
+  UNPROFESSIONAL      // Rude behavior, inappropriate conduct
+  FRAUD_CONCERN       // Suspected fraudulent activity
+  POLICY_VIOLATION    // Terms of service violations
+  
+  // Buyer-specific Issues (when seller reports buyer)
+  PAYMENT_ISSUE       // Late payment, payment disputes
+  FALSE_CLAIMS        // Buyer making false damage/quality claims
+  HARASSMENT          // Buyer harassing seller
+  
+  // Seller-specific Issues (when buyer reports seller)  
+  NON_DELIVERY        // Seller didn't deliver as promised
+  MISREPRESENTATION   // Product not as described
+  CONTRACT_BREACH     // Violating agreed terms
+  
+  OTHER              // General issues not covered above
+}
+
+enum ReportType {
+  BUYER_REPORTS_SELLER    // Buyer reporting issues with seller
+  SELLER_REPORTS_BUYER    // Seller reporting issues with buyer
+  MUTUAL_DISPUTE          // Both parties have issues (admin handled)
+}
+
+model OrderReport {
+  id              String         @id @default(cuid())
+  orderId         String
+  reportedById    String         // Who is making the report
+  reportedAgainstId String       // Who is being reported
+  reportType      ReportType     // Type of report (buyer vs seller)
+  
+  reason          String
+  additionalInfo  String?
+  category        ReportCategory @default(OTHER)
+  
+  
+  // Status management
+  status          ReportStatus   @default(OPEN)
+  assignedToId    String?        // Support agent assigned to handle this
+  
+  // Timestamps for SLA tracking
+  createdAt       DateTime       @default(now())
+  
+  // Resolution details
+  resolutionNote  String?        // Internal resolution notes
+  customerNote    String?        // Response sent to customer
+  
+  // Relations
+  order           Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  reportedBy      User           @relation(name: "OrderReportReportedBy", fields: [reportedById], references: [id])
+  reportedAgainst User           @relation(name: "OrderReportReportedAgainst", fields: [reportedAgainstId], references: [id])
+  assignedTo      User?          @relation(name: "OrderReportAssignedTo", fields: [assignedToId], references: [id])
+
+  statusHistory   OrderReportStatusHistory[]
+  
+  @@index([reportType, status])
+  @@index([category, createdAt])
+  @@index([orderId, status])
+  @@index([reportedById, status])
+  @@index([reportedAgainstId, status])
+
+  
+  // Prevent duplicate reports from same user against same user on same order
+  @@unique([orderId, reportedById, reportedAgainstId])
+}
+enum ReportStatus {
+  // Initial states
+  OPEN              // Report submitted, waiting for initial review
+  ACKNOWLEDGED      // Report received and acknowledged by support team
+  
+  // Processing states  
+  UNDER_REVIEW      // Actively being investigated
+  PENDING_INFO      // Waiting for additional information from reporter
+  ESCALATED         // Escalated to higher level support or management
+  
+  // Resolution states
+  RESOLVED          // Issue resolved successfully
+  CLOSED            // Report closed (may be resolved or dismissed)
+  REJECTED          // Report rejected as invalid/spam
+  
+  // Special states
+  REOPENED          // Previously closed report that was reopened
+  ON_HOLD           // Temporarily paused (waiting for external factors)
+}
+
+model OrderReportStatusHistory {
+  id             String        @id @default(cuid())
+  orderReportId  String
+  changedById    String
+  fromStatus     ReportStatus?
+  toStatus       ReportStatus
+  note           String?
+  createdAt      DateTime      @default(now())
+
+  orderReport    OrderReport   @relation(fields: [orderReportId], references: [id], onDelete: Cascade)
+  changedBy      User          @relation(name: "OrderReportStatusChangedBy", fields: [changedById], references: [id])
+
+  @@index([orderReportId, createdAt])
+}
 enum BidStatus {
-  PENDING
-  ACCEPTED
-  REJECTED
-  COUNTERED
-  EXPIRED
-  WITHDRAWN
+  BID_PENDING
+  BID_ACCEPTED
+  BID_REJECTED
+  BID_COUNTERED
+  
+  BID_WITHDRAWN
+  BID_EXPIRED   //if expiresAt date pass and still the bid is not accepted it considered as expired
 }
 
 enum BidAction {
@@ -276,18 +446,70 @@ enum BidAction {
   COUNTER
 }
 
+enum ContractBidStatus {
+  CONTRACT_BID_PENDING
+  CONTRACT_BID_ACCEPTED
+  CONTRACT_BID_REJECTED
+  CONTRACT_BID_COUNTERED
+  CONTRACT_BID_WITHDRAWN
+  CONTRACT_BID_EXPIRED
+}
+
+model ContractBid {
+  id                      String      @id @default(cuid())
+  contractId              String
+  farmId                  String
+  pricePerUnit            Decimal     @db.Decimal(18, 2)
+  totalContractValue      Decimal     @db.Decimal(18, 2)
+  // proposedStartDate       DateTime
+  // proposedEndDate         DateTime
+  // proposedDeliveryTimeSlot        Json     // { startTime: "08:00", endTime: "10:00", timezone: "PKT" }
+  offersTransport         Boolean     @default(false)
+  // fuelContributionRequest Decimal     @db.Decimal(5, 2)
+  status                  ContractBidStatus   @default(CONTRACT_BID_PENDING)
+  bidAttemptNumber        Int         @default(1)
+  expiresAt               DateTime    // if expiresAt date pass and still the bid is not accepted it considered as expired
+  createdAt               DateTime    @default(now())
+  updatedAt               DateTime    @updatedAt
+
+  contract                Contract    @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  farm                    Farm        @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  contractBidResponses    ContractBidResponse[]
+
+  @@index([contractId, farmId])
+}
+
+model ContractBidResponse {
+  id                          String      @id @default(cuid())
+  contractBidId               String
+  buyerId                     String
+  action                      BidAction
+  counterPricePerUnit         Decimal?    @db.Decimal(18, 2)
+  counterTotalContractValue   Decimal?    @db.Decimal(18, 2)
+  // counterStartDate            DateTime?
+  // counterEndDate              DateTime?
+  // counterDeliveryTimeSlot     Json?     // { startTime: "08:00", endTime: "10:00", timezone: "PKT" }
+  counterTransportOffer       Boolean?
+  // counterFuelContribution     Decimal?    @db.Decimal(5, 2)
+  counterOfferAccepted        Boolean     @default(false) // Whether seller accepted this counter offer
+  createdAt                   DateTime    @default(now())
+
+  contractBid                 ContractBid @relation(fields: [contractBidId], references: [id], onDelete: Cascade)
+  buyer                       User        @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+}
+
 model Bid {
   id                      String      @id @default(cuid())
   orderId                 String
   farmId                  String
   pricePerUnit            Decimal     @db.Decimal(18, 2)
   totalAmount             Decimal     @db.Decimal(18, 2)
-  proposedDeliveryDate    DateTime
+  // proposedDeliveryDate    DateTime
   offersTransport         Boolean     @default(false)
-  fuelContributionRequest Decimal     @db.Decimal(5, 2)
-  status                  BidStatus   @default(PENDING)
+  // fuelContributionRequest Decimal     @db.Decimal(5, 2)
+  status                  BidStatus   @default(BID_PENDING)
   bidAttemptNumber        Int         @default(1)
-  expiresAt               DateTime
+  expiresAt               DateTime     // if expiresAt date pass and still the bid is not accepted it considered as expired
   createdAt               DateTime    @default(now())
   updatedAt               DateTime    @updatedAt
 
@@ -306,7 +528,7 @@ model BidResponse {
   counterPricePerUnit     Decimal?  @db.Decimal(18, 2)
   counterDeliveryDate     DateTime?
   counterTransportOffer   Boolean?  // Counter-offer on transport arrangement
-  counterFuelContribution Decimal?  @db.Decimal(5, 2)
+  // counterFuelContribution Decimal?  @db.Decimal(5, 2)
   counterOfferAccepted    Boolean   @default(false) // Whether seller accepted this counter offer
   createdAt               DateTime  @default(now())
   
@@ -372,45 +594,119 @@ model TransportAssignment {
 model OrderCancellation {
   id              String   @id @default(cuid())
   orderId         String   @unique
-  cancelledBy     String   // User ID who cancelled
+  contractId      String?
+  cancelledByID     String   // User ID who cancelled
   reasonCategory  String   // e.g., "BUYER_REQUEST", "FARM_UNAVAILABLE", "PAYMENT_FAILED"
   isAutomatic     Boolean  @default(false)
   cancelledAt     DateTime @default(now())
-  
+      
   order           Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  cancelledByUser User     @relation(fields: [cancelledBy], references: [id])
+  cancelledByUser User     @relation(fields: [cancelledByID], references: [id])
+  contract        Contract? @relation(fields: [contractId], references: [id])
+
+  @@index([orderId, cancelledAt])
+  @@index([contractId])
+  @@index([cancelledByID, cancelledAt])
+  @@index([reasonCategory])
 }
 
+model ContractCancellation {
+  id              String   @id @default(cuid())
+  contractId      String   @unique
+  cancelledByID   String   // User ID who cancelled
+  reasonCategory  String   // e.g., "BUYER_REQUEST", "FARM_UNAVAILABLE", "MUTUAL_AGREEMENT", "ADMIN_ACTION"
+  isAutomatic     Boolean  @default(false)
+  cancelledAt     DateTime @default(now())
+  cancelledByRole Role?
+  contract        Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  cancelledByUser User     @relation(fields: [cancelledByID], references: [id])
+
+  @@index([contractId, cancelledAt])
+  @@index([cancelledByID, cancelledAt])
+  @@index([reasonCategory])
+}
+
+// Unified activity types covering both Orders and Contracts
 enum ActivityType {
-  ORDER_CREATED
-  BID_SUBMITTED
-  BID_ACCEPTED
-  BID_REJECTED
-  BID_COUNTERED
-  TRANSPORT_ASSIGNED
-  ORDER_DISPATCHED
-  ORDER_ARRIVED
-  ORDER_DELIVERED
+  // These are the status that need to be recorded as activity and shown to user in their activities
+  // ORDER_PENDING           // Order created, waiting for bids (also used for contract orders opened for bidding)
   ORDER_CANCELLED
-  REVIEW_SUBMITTED
+  ORDER_CONFIRMED         // Order confirmed, ready for preparation
+  ORDER_DISPATCHED        // Order dispatched for delivery
+  ORDER_ARRIVED           // Order arrived at destination
+  ORDER_DELIVERED         // Order delivered successfully
+  // ORDER_EXPIRED           // Order expired if not confirmed and expiresAt is reached or passed
   
+  
+  
+  // Contract-specific statuses
+  // ORDER_SCHEDULED   // In ideal case this is the time contract order is being creted
+  
+ 
+
+  // BID_SUBMITTED
+  // BID_ACCEPTED
+  // BID_REJECTED
+  // BID_COUNTERED
+  // BID_WITHDRAWN
+  // BID_EXPIRED  // expired if not accepted and expiresAt is reached or passed
+
+  // CONTRACT_BID_SUBMITTED
+  // CONTRACT_BID_ACCEPTED
+  // CONTRACT_BID_REJECTED
+  // CONTRACT_BID_COUNTERED
+  // CONTRACT_BID_WITHDRAWN
+  // CONTRACT_BID_EXPIRED  // expired if not accepted within specific time we mostly assume that if the bid is not accepted within specific time it is expired 
+
+  // CONTRACT_PENDING         // Contract submitted, waiting for acceptance
+  CONTRACT_CONFIRMED       // Contract confirmed by buyer or seller
+  // CONTRACT_ACTIVE          // Contract active, generating orders
+  CONTRACT_PAUSED          // Contract temporarily paused, only handeled by admin not from buyer or seller
+  // CONTRACT_EXPIRED      // Contrcat expired if not confirmed and expiresAt is reached or passed
+  CONTRACT_CANCELLED       // Contract cancelled by either party
+  CONTRACT_TERMINATED      // Contract terminated due to breach
+  // CONTRACT_ENDED           // Contract ended
+
+  // CONTRACT_EXTENSION_REQUEST_WITHDRAWN
+  // CONTRACT_EXTENSION_REQUEST_EXPIRED  // expired if not accepted within specific time we mostly assume that if the extension is not accepted within specific time it is expired 
+  CONTRACT_EXTENSION_REQUESTED
+  CONTRACT_EXTENSION_ACCEPTED
+  CONTRACT_EXTENSION_REJECTED
 }
 
-model OrderActivity {
-  id          String       @id @default(cuid())
-  orderId     String
-  activityType ActivityType
-  description String       // Human-readable description
-  metadata    Json?        // Additional data (old/new values, etc.)
-  performedBy String?      // User ID who performed the action (null for system actions)
-  createdAt   DateTime     @default(now())
+enum ActivitySubjectType {
+  ORDER
+  CONTRACT
+}
+
+// Unified Activity model supporting both Orders and Contracts
+model Activity {
+  id            String              @id @default(cuid())
+  subjectType   ActivitySubjectType
+  performedById String
+  activityType  ActivityType
+  description   String
+  metadata      Json?
   
-  order       Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  user        User?        @relation(fields: [performedBy], references: [id])
+  // Link to exactly one subject (enforce XOR in application layer)
+  orderId       String?   @map("order_id")
+  contractId    String?   @map("contract_id")
+ 
   
-  @@index([orderId, createdAt])
+  createdAt     DateTime            @default(now())
+
+  // Optional relation to user who performed the activity
+  
+ 
+  
+  order            Order?    @relation("OrderActivities", fields: [orderId], references: [id], onDelete: Cascade)
+  contract         Contract? @relation("ContractActivities", fields: [contractId], references: [id], onDelete: Cascade)
+  performedByUser User? @relation("ActivityPerformedBy", fields: [performedById], references: [id])
+  @@index([subjectType, createdAt])
   @@index([activityType, createdAt])
-  @@index([performedBy, createdAt])
+  @@index([performedById, createdAt])
+  @@index([orderId, createdAt])
+  @@index([contractId, createdAt])
 }
 
 // Optional: Track role change history without altering existing role system
@@ -428,19 +724,132 @@ model UserRoleHistory {
 }
 
 // ======================
-// Price Tracking Models
+// Contract & Recurring Orders System
 // ======================
 
-model PriceHistory {
-  id          String   @id @default(cuid())
-  productType FarmType
-  subType     String   // e.g., "DESI", "POULTRY", "LAYER" for eggs
-  size        String?  // e.g., "SMALL", "MEDIUM", "LARGE" for eggs (grams)
-  pricePerUnit Decimal @db.Decimal(10, 2)
-  unit        String   // "kg", "dozen", "liter"
-  region      String?  // Optional region-specific pricing
-  recordedAt  DateTime @default(now())
-  recordedBy  String?  // Admin who updated the price
-
-  @@index([productType, subType, recordedAt])
+enum ContractStatus {
+          
+  CONTRACT_PENDING         // Contract submitted, waiting for acceptance
+  CONTRACT_CONFIRMED       // Contract confirmed by buyer or seller
+  CONTRACT_ACTIVE          // Contract active, generating orders
+  CONTRACT_PAUSED          // Contract temporarily paused, only handeled by admin not from buyer or seller
+  CONTRACT_EXPIRED        // Contract cant be confirmend before expiresAt it considered as expires
+  CONTRACT_CANCELLED       // Contract cancelled by either party
+  CONTRACT_TERMINATED      // Contract terminated due to breach
+  CONTRACT_ENDED           // Contract ended
 }
+
+enum DeliveryFrequency {
+  DAILY           // Every day
+  EVERY_2_DAYS    // Every 2 days
+  EVERY_3_DAYS    // Every 3 days
+  WEEKLY          // Once per week
+}
+
+enum ContractExtensionStatus {
+  CONTRACT_EXTENSION_REQUEST_WITHDRAWN
+  CONTRACT_EXTENSION_REQUEST_EXPIRED  // expired if not accepted within specific time we mostly assume that if the extension is not accepted within specific time it is expired 
+  CONTRACT_EXTENSION_REQUESTED
+  CONTRACT_EXTENSION_ACCEPTED
+  CONTRACT_EXTENSION_REJECTED
+ 
+}
+
+model Contract {
+  id                    String                @id @default(cuid())
+  buyerId               String
+  farmId                String?
+  sellerId              String?
+  productType           FarmType
+  quantity              Json                  // { unit: "kg"|"dozen"|"liters", value: number }
+  pricePerUnit          Decimal?              @db.Decimal(18, 2) // Final price after negotiation
+  totalContractValue    Decimal?              @db.Decimal(18, 2) // Estimated total value
+  status                ContractStatus        @default(CONTRACT_PENDING)
+  
+  // Delivery Configuration (with better abbreviations)
+  deliveryAddress       Json                  // { coordinates: {lat, lng}, googleMapsUrl: string, fullAddress: string }
+  deliveryFrequency     DeliveryFrequency
+  startDate             DateTime
+  endDate               DateTime  // end date of the original contrcat
+  extensionEndDate      DateTime?             // Extension end date if contract is extended
+  hasOwnVehicle         Boolean               @default(false)
+
+  
+  // Delivery Time Configuration
+  deliveryTimeSlot      Json                  // { startTime: "08:00", endTime: "10:00", timezone: "PKT" }
+ 
+  
+  // Contract Terms
+  expiresAt             DateTime              // 24hr after creation if not confirmed
+  
+  
+  
+  // Enhanced Extension Management (with 24-hour advance notice)
+  isExtendable          Boolean               @default(true)
+  maxExtensionDays      Int?                  // Maximum days contract can be extended
+  autoRenewal           Boolean               @default(false)
+  autoRenewalDays       Int?                  // Auto-renew for X days if not cancelled
+              // Delivery date of last order in contract
+  
+  
+  // Tracking & Analytics (with better abbreviations)
+  totalOrdersGenerated  Int                   @default(0)
+  totalOrdersCompleted   Int                   @default(0)
+ 
+  avgOrderValue         Decimal               @default(0) @db.Decimal(18, 2)
+  
+              
+  
+  // Timestamps
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+  activatedAt           DateTime?             // When contract became active
+  
+  
+  // Relations
+  buyer                 User                  @relation(name: "ContractBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
+  farm                  Farm?                 @relation(fields: [farmId], references: [id])
+
+  orders                Order[]               @relation(name: "ContractOrders")
+  contractBids          ContractBid[]
+  extensions            ContractExtension[]
+  // Use unified Activity model for contract activities
+  // No separate delivery schedule table; scheduled deliveries are represented as Orders
+  orderCancellations    OrderCancellation[]
+  cancellation          ContractCancellation?
+  activities            Activity[] @relation("ContractActivities")
+  
+  @@index([buyerId, status])
+  @@index([farmId, status])
+  @@index([productType, status])
+  @@index([startDate, endDate])
+ 
+}
+
+model ContractExtension {
+  id                    String                      @id @default(cuid())
+  contractId            String
+  requestedBy           String                      // User ID who requested extension
+  extensionDays         Int                         // Number of days to extend
+  extensionStartDate            DateTime                    // Proposed new end date
+  extensionEndDate            DateTime                    // Proposed new end date
+  reason                String?                     // Reason for extension
+  status                ContractExtensionStatus     @default(CONTRACT_EXTENSION_REQUESTED)
+  respondedBy           String?                     // User ID who responded
+  responseReason        String?                     // Reason for acceptance/rejection
+  createdAt             DateTime                    @default(now())
+  respondedAt           DateTime?
+  expiresAt             DateTime                    // Extension request expires after 24 hrs if not accepted
+  
+  
+  contract              Contract                    @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  requestedByUser       User                        @relation(name: "ContractExtensionRequestedBy", fields: [requestedBy], references: [id])
+  respondedByUser       User?                       @relation(name: "ContractExtensionRespondedBy", fields: [respondedBy], references: [id])
+  
+  @@index([contractId, status])
+  @@index([requestedBy, status])
+  @@index([status, expiresAt])
+}
+
+
+//

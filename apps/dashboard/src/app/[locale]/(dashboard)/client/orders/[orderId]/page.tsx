@@ -1,160 +1,30 @@
 "use client"
 
-import { useState } from "react"
-import type { ComponentProps, ReactNode } from "react"
+import { useEffect, useMemo, useState } from "react"
+import type { ComponentProps } from "react"
 
-import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import { Separator } from "@package/ui/separator"
-import {
-  ArrowLeft,
-  MapPin,
-  MessageSquare,
-  Package,
-  Star,
-  X,
-} from "lucide-react"
+import { ArrowLeft } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 import type { $Enums } from "@package/db"
 
-import { useLocale } from "@/hooks/useLocale"
+import {
+  getActivitiesForOrder,
+  getBidsForOrder,
+  getOrderById,
+} from "@/lib/mock/orders"
 
-import { CancellationDetails } from "./components/CancellationDetails"
-import { OrderStatusCard } from "./components/OrderStatusCard"
-import { OrderTimelineCard } from "./components/OrderTimelineCard"
-import { ReviewModal } from "./components/ReviewModal"
-import { OrderTrackingHistory } from "../../../_components/Client/OrderManagement/OrderTrackingHistory"
-
-type OrderStatus = $Enums.OrderStatus
-
-type OrderDetails = {
-  id: string
-  productType: $Enums.FarmType
-  subtype: string
-  quantity: string
-  totalAmount: string
-  status: OrderStatus
-  deliveryDate?: string
-  deliveryAddress: string
-  createdAt: string
-  specialRequirements?: string
-  offersCount?: number
-  negotiationsCount?: number
-  bidsCount?: number
-  hasBids?: boolean
-  cancellationReason?: string
-  cancelledBy?: "BUYER" | "SELLER" | "SYSTEM"
-  cancelledAtStage?: OrderStatus
-  whatsappLocationLink?: string
-  driverName?: string
-  driverPhone?: string
-  vehicleNumber?: string
-  deliveredAt?: string
-  hasReview?: boolean
-}
-
-// Mock order details (in real app, this would be fetched based on orderId)
-const getOrderDetails = (orderId: string): OrderDetails => {
-  // Return different order details based on orderId for testing
-  switch (orderId) {
-    case "ORD-1018":
-      return {
-        id: orderId,
-        productType: "EGG",
-        subtype: "FRESH",
-        quantity: "500 dozen",
-        totalAmount: "PKR 275,000",
-        status: "CANCELLED",
-        deliveryDate: "2025-09-15",
-        deliveryAddress: "123 Main Street, Lahore, Punjab, Pakistan",
-        createdAt: "2025-09-08T10:00:00Z",
-        specialRequirements: "Fresh eggs, grade A quality required.",
-        cancellationReason:
-          "Seller was unable to fulfill the order due to supply chain issues. The farm experienced unexpected production delays and could not meet the required quantity and quality standards within the specified timeframe.",
-        cancelledBy: "SELLER",
-        cancelledAtStage: "CONFIRMED",
-      }
-    case "ORD-1021":
-      return {
-        id: orderId,
-        productType: "CHICKEN",
-        subtype: "BROILER",
-        quantity: "600 kg",
-        totalAmount: "PKR 324,000",
-        status: "DISPATCHED",
-        deliveryDate: "2025-09-13",
-        deliveryAddress: "456 Business Ave, Karachi, Sindh, Pakistan",
-        createdAt: "2025-09-07T09:00:00Z",
-        specialRequirements:
-          "Fresh chickens, weight range 1.5-2.5 kg each. Halal certification required.",
-        whatsappLocationLink: "https://wa.me/923001234567",
-        driverName: "Ahmad Ali",
-        driverPhone: "+92-300-1234567",
-        vehicleNumber: "LEA-1234",
-      }
-    case "ORD-1019":
-      return {
-        id: orderId,
-        productType: "CHICKEN",
-        subtype: "BROILER",
-        quantity: "800 kg",
-        totalAmount: "PKR 432,000",
-        status: "DELIVERED",
-        deliveryDate: "2025-09-10",
-        deliveryAddress: "789 Market St, Islamabad, Pakistan",
-        createdAt: "2025-09-05T08:00:00Z",
-        specialRequirements: "Fresh chickens, weight range 1.5-2.5 kg each.",
-        deliveredAt: "2025-09-12T15:30:00Z",
-        hasReview: false,
-      }
-    default:
-      return {
-        id: orderId,
-        productType: "CHICKEN",
-        subtype: "BROILER",
-        quantity: "1,200 kg",
-        totalAmount: "PKR 648,000",
-        status: "PENDING",
-        deliveryDate: "2025-09-12",
-        deliveryAddress: "123 Main Street, Lahore, Punjab, Pakistan",
-        createdAt: "2025-09-08T10:00:00Z",
-        specialRequirements:
-          "Fresh chickens, weight range 1.5-2.5 kg each. Halal certification required.",
-        bidsCount: 4,
-        hasBids: true,
-      }
-  }
-}
-
-type RightSidebarProps = {
-  status: OrderStatus
-  bidsCount?: number
-  createdAt: string
-  showBids: boolean
-  formatDate: (iso?: string) => string
-}
-
-function RightSidebar({
-  status,
-  bidsCount,
-  createdAt,
-  showBids,
-  formatDate,
-}: RightSidebarProps) {
-  return (
-    <div className="space-y-6">
-      <OrderStatusCard bidsCount={bidsCount} status={status} />
-      <OrderTimelineCard
-        bidsCount={bidsCount}
-        createdAt={createdAt}
-        formatDate={formatDate}
-        showBids={showBids}
-      />
-    </div>
-  )
-}
+import { DeliveryDetailsCard } from "./components/DeliveryDetailsCard"
+import { OrderDetailsHeader } from "./components/OrderDetailsHeader"
+import { ProductDetailsCard } from "./components/ProductDetailsCard"
+import { TransportDetailsCard } from "./components/TransportDetailsCard"
+import { formatDate } from "./utils/orderUtils"
+import { CancellationDetails } from "../../../_components/Client/Orders/components/CancellationDetails"
+import { OrderCancellationSection } from "../../../_components/Client/Orders/components/OrderCancellationSection"
+import { OrderTrackingHistory } from "../../../_components/Client/Orders/components/OrderTrackingHistory"
+import { ReviewModal } from "../../../_components/Client/Orders/components/ReviewModal"
+import { SimpleReportDialog } from "../../../_components/Client/Orders/components/SimpleReportDialog"
 
 type TrackingSectionProps = ComponentProps<typeof OrderTrackingHistory>
 
@@ -166,19 +36,13 @@ function TrackingSection(props: TrackingSectionProps) {
   )
 }
 
-type DetailItemProps = {
-  label: string
-  value: ReactNode
-  valueClassName?: string
-}
-
-function DetailItem({ label, value, valueClassName }: DetailItemProps) {
-  return (
-    <>
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className={valueClassName ?? "font-semibold"}>{value}</p>
-    </>
-  )
+type ReportData = {
+  id: string
+  orderId: string
+  reportedById: string
+  reason: string
+  status: $Enums.ReportStatus
+  createdAt: string
 }
 
 export default function OrderDetailsPage({
@@ -187,27 +51,79 @@ export default function OrderDetailsPage({
   params: { orderId: string }
 }) {
   const router = useRouter()
-  const { locale } = useLocale()
   const { orderId } = params
   const [showReviewModal, setShowReviewModal] = useState(false)
   const [rating, setRating] = useState(0)
   const [comment, setComment] = useState("")
+  const [openSimpleReport, setOpenSimpleReport] = useState(false)
+  const [reports, setReports] = useState<ReportData[]>([])
 
-  // In real app, fetch order details based on orderId
-  const orderDetails = getOrderDetails(orderId)
+  // Avoid hydration mismatch by deferring time-based checks to client
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
 
-  // Check if review is allowed (within 7 days of delivery)
-  const canReview = () => {
-    if (orderDetails.status !== "DELIVERED" || orderDetails.hasReview)
+  // Fetch order details from centralized mock
+  const orderDetails = getOrderById(orderId)
+
+  // Check if review is allowed (within 7 days of delivery) - client-only
+  const canReview = useMemo(() => {
+    if (!mounted || !orderDetails) return false
+    if (orderDetails.status !== "ORDER_DELIVERED" || orderDetails.hasReview)
       return false
     if (!orderDetails.deliveredAt) return false
-
     const deliveredDate = new Date(orderDetails.deliveredAt)
     const now = new Date()
     const daysDiff =
       (now.getTime() - deliveredDate.getTime()) / (1000 * 60 * 60 * 24)
-
     return daysDiff <= 7
+  }, [mounted, orderDetails])
+
+  // Derive active bids count based on real-time created/expires and status
+  // Defer calculation to client-side to avoid hydration mismatch
+  const activeBidsCount = useMemo(() => {
+    if (!mounted || !orderDetails) return 0
+    try {
+      const bids = getBidsForOrder(orderId)
+      const now = Date.now()
+
+      // Also check if the order itself has expired
+      const orderExpired = orderDetails.expiresAt
+        ? new Date(orderDetails.expiresAt).getTime() <= now
+        : false
+
+      if (orderExpired) return 0
+
+      return bids.filter((b) => {
+        const isPending = b.status === "BID_PENDING"
+        const created = new Date(b.createdAt).getTime()
+        const expires = new Date(b.expiresAt).getTime()
+        const hasValidWindow = created < expires && now < expires
+        return isPending && hasValidWindow
+      }).length
+    } catch {
+      return 0
+    }
+  }, [mounted, orderId, orderDetails])
+
+  if (!orderDetails) {
+    return (
+      <div className="container mx-auto space-y-6 p-4">
+        <div className="flex items-center gap-4">
+          <Button variant="outline" onClick={() => router.back()}>
+            <ArrowLeft className="mr-2 size-4" />
+            Back
+          </Button>
+          <div className="flex-1">
+            <div className="flex items-center gap-3">
+              <h1 className="text-2xl font-bold">Order not found</h1>
+            </div>
+            <p className="text-muted-foreground">
+              The requested order does not exist in mock data.
+            </p>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   const handleSubmitReview = () => {
@@ -237,233 +153,99 @@ export default function OrderDetailsPage({
     // 4. Refresh the page or update the UI state
   }
 
-  // Deterministic date formatting helpers to avoid hydration mismatches
-  const formatDate = (iso?: string) => {
-    if (!iso) return "Not specified"
-    try {
-      return new Intl.DateTimeFormat("en-US", {
-        timeZone: "UTC",
-        year: "numeric",
-        month: "long",
-        day: "2-digit",
-      }).format(new Date(iso))
-    } catch {
-      return iso
-    }
-  }
-
-  // Create tracking info for the OrderTrackingHistory component
+  // Build tracking info from centralized activities and order details
+  const activities = getActivitiesForOrder(orderDetails.id)
+  const findAt = (type: $Enums.ActivityType) =>
+    activities.find((a) => a.activityType === type)?.createdAt
   const trackingInfo = {
     orderId: orderDetails.id,
     status: orderDetails.status,
+    isRecurringOrder: orderDetails.isRecurringOrder,
     whatsappLocationLink: orderDetails.whatsappLocationLink,
     driverName: orderDetails.driverName,
     driverPhone: orderDetails.driverPhone,
     vehicleNumber: orderDetails.vehicleNumber,
     timeline: {
       placedAt: orderDetails.createdAt,
-      confirmedAt:
-        orderDetails.status === "CONFIRMED" ||
-        orderDetails.status === "DISPATCHED" ||
-        orderDetails.status === "DELIVERED"
-          ? "2025-09-09T12:30:00Z"
+      // For scheduled orders, surface delivery date + time slot info
+      scheduledFor:
+        orderDetails.status === "ORDER_SCHEDULED"
+          ? orderDetails.deliveryDate
           : undefined,
-      dispatchedAt:
-        orderDetails.status === "DISPATCHED" ||
-        orderDetails.status === "DELIVERED"
-          ? "2025-09-10T08:30:00Z"
+      scheduledWindow:
+        orderDetails.status === "ORDER_SCHEDULED"
+          ? "08:00–10:00 PKT"
           : undefined,
-      deliveredAt:
-        orderDetails.status === "DELIVERED"
-          ? "2025-09-12T15:30:00Z"
-          : undefined,
-      cancelledAt:
-        orderDetails.status === "CANCELLED"
-          ? "2025-09-11T10:00:00Z"
-          : undefined,
+      // For independent orders, mark explicit pending time (use createdAt as proxy in mock)
+      pendingAt: !orderDetails.isRecurringOrder
+        ? orderDetails.createdAt
+        : undefined,
+      confirmedAt: findAt("ORDER_CONFIRMED"),
+      dispatchedAt: findAt("ORDER_DISPATCHED"),
+      arrivedAt: findAt("ORDER_ARRIVED"),
+      deliveredAt: findAt("ORDER_DELIVERED"),
+      cancelledAt: findAt("ORDER_CANCELLED"),
     },
     cancellationReason: orderDetails.cancellationReason,
     cancelledBy: orderDetails.cancelledBy,
     cancelledAtStage: orderDetails.cancelledAtStage,
   }
 
-  // Get status styling
-  const getStatusBadge = (status: OrderStatus) => {
-    const styles: Record<string, string> = {
-      PENDING: "bg-gray-100 text-gray-800",
-      EXPIRED: "bg-orange-100 text-orange-800",
-      CONFIRMED: "bg-green-100 text-green-800",
-      DISPATCHED: "bg-indigo-100 text-indigo-800",
-      ARRIVED: "bg-purple-100 text-purple-800",
-      DELIVERED: "bg-green-100 text-green-800",
-      CANCELLED: "bg-red-100 text-red-800",
-      REVIEWED: "bg-green-100 text-green-800",
-    }
-    return styles[status] || styles.PENDING
-  }
-
   return (
     <div className="container mx-auto space-y-6 p-4">
-      {/* Header */}
-      <div className="flex items-center gap-4">
-        <Button variant="outline" onClick={() => router.back()}>
-          <ArrowLeft className="mr-2 size-4" />
-          Back
-        </Button>
+      <OrderDetailsHeader
+        activeBidsCount={activeBidsCount}
+        canReview={canReview}
+        createdAt={orderDetails.createdAt}
+        formatDate={formatDate}
+        orderId={orderDetails.id}
+        status={orderDetails.status}
+        onOpenSimpleReport={() => setOpenSimpleReport(true)}
+        onShowReviewModal={() => setShowReviewModal(true)}
+      />
 
-        <div className="flex-1">
-          {/* flattened inner structure slightly to reduce depth */}
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold">{orderDetails.id}</h1>
-            <Badge className={getStatusBadge(orderDetails.status)}>
-              {orderDetails.status.replace("_", " ")}
-            </Badge>
-          </div>
-          <p className="text-muted-foreground">
-            Order placed on {formatDate(orderDetails.createdAt)}
-          </p>
-        </div>
-      </div>
-
-      {/* Quick Actions - Only show non-view-details buttons */}
-      <div className="flex gap-2">
-        {orderDetails.status === "PENDING" &&
-          orderDetails.bidsCount &&
-          orderDetails.bidsCount > 0 && (
-            <Button
-              onClick={() =>
-                router.push(`/${locale}/client/orders/${orderId}/negotiate`)
-              }
-            >
-              <MessageSquare className="mr-2 size-4" />
-              Review {orderDetails.bidsCount} Bid
-              {orderDetails.bidsCount > 1 ? "s" : ""}
-            </Button>
-          )}
-
-        {orderDetails.status === "PENDING" && (
-          <Button
-            variant="destructive"
-            onClick={() => handleCancelOrder(orderId, "Direct cancellation")}
-          >
-            <X className="mr-2 size-4" />
-            Cancel Order
-          </Button>
-        )}
-
-        {(orderDetails.status === "CONFIRMED" ||
-          orderDetails.status === "DISPATCHED") && (
-          <Button
-            variant="outline"
-            onClick={() => (window.location.hash = "#tracking")}
-          >
-            <Package className="mr-2 size-4" />
-            Track Order
-          </Button>
-        )}
-
-        {orderDetails.status === "DELIVERED" && (
-          <>
-            <Button
-              variant="outline"
-              onClick={() => (window.location.hash = "#tracking")}
-            >
-              <Package className="mr-2 size-4" />
-              View Delivery Details
-            </Button>
-            {canReview() && (
-              <Button onClick={() => setShowReviewModal(true)}>
-                <Star className="mr-2 size-4" />
-                Write Review
-              </Button>
-            )}
-          </>
-        )}
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6">
         {/* Order Information */}
-        <div className="space-y-6 lg:col-span-2">
-          {/* Product Details */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Product Details</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {/* Flattened: removed extra wrapper divs around each pair */}
-              <div className="grid grid-cols-2 gap-4">
-                <DetailItem
-                  label="Product Type"
-                  value={orderDetails.productType}
-                />
-                <DetailItem label="Subtype" value={orderDetails.subtype} />
-                <DetailItem label="Quantity" value={orderDetails.quantity} />
-                <DetailItem
-                  label="Total Amount"
-                  value={orderDetails.totalAmount}
-                  valueClassName="font-semibold text-lg"
-                />
-              </div>
-
-              {orderDetails.specialRequirements && (
-                <>
-                  <Separator />
-                  <div>
-                    <p className="mb-2 text-sm text-muted-foreground">
-                      Special Requirements
-                    </p>
-                    <p className="text-sm">
-                      {orderDetails.specialRequirements}
-                    </p>
-                  </div>
-                </>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Delivery Information */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <MapPin className="mr-2 size-5" />
-                Delivery Information
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {/* Flattened pairs to reduce nesting depth */}
-              <div className="grid grid-cols-2 gap-4">
-                <DetailItem
-                  label="Delivery Date"
-                  value={
-                    orderDetails.deliveryDate
-                      ? formatDate(orderDetails.deliveryDate)
-                      : "Not specified"
-                  }
-                />
-                <DetailItem
-                  label="Delivery Address"
-                  value={orderDetails.deliveryAddress}
-                  valueClassName="font-medium"
-                />
-              </div>
-            </CardContent>
-          </Card>
+        <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
+          <ProductDetailsCard
+            pricePerUnit={orderDetails.pricePerUnit}
+            productType={orderDetails.productType}
+            quantity={orderDetails.quantity}
+            status={orderDetails.status}
+            subtype={orderDetails.subtype}
+            totalAmount={orderDetails.totalAmount}
+          />
+          <DeliveryDetailsCard
+            deliveryAddress={orderDetails.deliveryAddress}
+            deliveryDate={orderDetails.deliveryDate}
+            deliveryTimeSlot={orderDetails.deliveryTimeSlot}
+            formatDate={formatDate}
+          />
         </div>
-
-        {/* Order Status & Actions */}
-        <RightSidebar
-          bidsCount={orderDetails.bidsCount}
-          createdAt={orderDetails.createdAt}
-          formatDate={formatDate}
-          showBids={orderDetails.status === "PENDING"}
-          status={orderDetails.status}
-        />
       </div>
 
-      {/* Order Tracking History */}
+      {/* Transport/Tracking details surfaced automatically when dispatched */}
+      {orderDetails.status === "ORDER_DISPATCHED" && (
+        <TransportDetailsCard
+          driverName={orderDetails.driverName}
+          driverPhone={orderDetails.driverPhone}
+          vehicleNumber={orderDetails.vehicleNumber}
+        />
+      )}
+
+      {/* Order Tracking History section remains on page without a separate button */}
       <TrackingSection tracking={trackingInfo} />
 
-      {orderDetails.status === "CANCELLED" && (
+      {/* Removed buyer-side report identification list */}
+
+      {/* Cancellation section always at the end; button disabled unless PENDING */}
+      <OrderCancellationSection
+        orderId={orderDetails.id}
+        status={orderDetails.status}
+        onCancel={handleCancelOrder}
+      />
+
+      {orderDetails.status === "ORDER_CANCELLED" && (
         <CancellationDetails
           cancellationReason={orderDetails.cancellationReason}
           cancelledAt={trackingInfo.timeline.cancelledAt}
@@ -471,7 +253,7 @@ export default function OrderDetailsPage({
           cancelledBy={orderDetails.cancelledBy}
           formatDate={formatDate}
           onContactSupport={() => router.push("/support")}
-          onPlaceNewOrder={() => router.push("/orders/new")}
+          onPlaceNewOrder={() => router.push("/client/orders/new")}
         />
       )}
 
@@ -483,6 +265,26 @@ export default function OrderDetailsPage({
         onSetComment={setComment}
         onSetRating={setRating}
         onSubmit={handleSubmitReview}
+      />
+
+      {/* Simple Report Dialog */}
+      <SimpleReportDialog
+        open={openSimpleReport}
+        orderId={orderDetails.id}
+        onOpenChange={setOpenSimpleReport}
+        onSubmit={({ category, additionalInfo }) => {
+          const newReport: ReportData = {
+            id: `REP-${orderDetails.id}-${reports.length + 1}`,
+            orderId: orderDetails.id,
+            reportedById: "CURRENT_USER",
+            reason: additionalInfo
+              ? `${category}: ${additionalInfo}`
+              : `${category}`,
+            status: "OPEN" as $Enums.ReportStatus,
+            createdAt: new Date().toISOString(),
+          }
+          setReports((prev) => [newReport, ...prev])
+        }}
       />
     </div>
   )

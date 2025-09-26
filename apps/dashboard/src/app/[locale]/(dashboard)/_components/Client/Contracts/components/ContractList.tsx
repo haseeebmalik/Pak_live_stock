@@ -1,0 +1,186 @@
+"use client"
+
+import { useMemo, useState } from "react"
+
+import { Badge } from "@package/ui/badge"
+import { Button } from "@package/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
+import { Input } from "@package/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@package/ui/select"
+import { Separator } from "@package/ui/separator"
+import { Activity, Bell, Calendar, Filter, Plus } from "lucide-react"
+import { useRouter } from "next/navigation"
+
+import { useLocale } from "@/hooks/useLocale"
+import { getAllContracts } from "@/lib/mock/contracts"
+import {
+  CONTRACT_STATUS_FILTER_OPTIONS,
+  getContractBadgeClass,
+} from "@/lib/statusUtils"
+
+import { ContractActionButtons } from "./ContractActionButtons"
+
+const mockContracts = getAllContracts()
+
+export function ContractList() {
+  const router = useRouter()
+  const { locale } = useLocale()
+  const [statusFilter, setStatusFilter] = useState<string>("all")
+  const [searchQuery, setSearchQuery] = useState("")
+
+  const filtered = useMemo(() => {
+    return mockContracts.filter((c) => {
+      const matchesStatus = statusFilter === "all" || c.status === statusFilter
+      const q = searchQuery.trim().toLowerCase()
+      const matchesSearch =
+        q.length === 0 ||
+        c.id.toLowerCase().includes(q) ||
+        c.productType.toLowerCase().includes(q)
+      return matchesStatus && matchesSearch
+    })
+  }, [statusFilter, searchQuery])
+
+  // Removed getStatusBadge function - now using utility functions
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-2xl font-bold">Contracts</h1>
+          <p className="text-muted-foreground">
+            Manage your long-term supply agreements and recurring deliveries
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            onClick={() =>
+              router.push(`/${locale}/client/contracts/activities`)
+            }
+          >
+            <Activity className="mr-2 size-4" /> View Activities
+          </Button>
+          <Button
+            onClick={() => router.push(`/${locale}/client/contracts/new`)}
+          >
+            <Plus className="mr-2 size-4" /> New Contract
+          </Button>
+        </div>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Filter className="size-5" /> Filters
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <Input
+              className="max-w-sm"
+              placeholder="Search by contract ID or product type..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-48">
+                <SelectValue placeholder="Filter by status" />
+              </SelectTrigger>
+              <SelectContent>
+                {CONTRACT_STATUS_FILTER_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <Separator />
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Calendar className="size-4" />
+            Showing {filtered.length} of {mockContracts.length} contracts
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>All Contracts</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {filtered.map((c) => (
+              <div key={c.id} className="rounded-lg border p-4">
+                <div className="mb-3 flex items-start justify-between">
+                  <div>
+                    <h4 className="text-lg font-semibold">{c.id}</h4>
+                    <p className="text-sm text-muted-foreground">
+                      {c.productType} • {c.quantity}
+                    </p>
+                    {c.pricePerUnit &&
+                      c.status !== "CONTRACT_PENDING" &&
+                      c.status !== "CONTRACT_EXPIRED" && (
+                        <p className="text-xs text-blue-600">
+                          {c.pricePerUnit}
+                        </p>
+                      )}
+                  </div>
+                  <div className="text-right">
+                    {c.totalContractValue &&
+                      c.status !== "CONTRACT_PENDING" &&
+                      c.status !== "CONTRACT_EXPIRED" && (
+                        <p className="text-lg font-bold">
+                          {c.totalContractValue}
+                        </p>
+                      )}
+                    <div className="flex items-center justify-end gap-2">
+                      <Badge className={getContractBadgeClass(c.status)} />
+                      {c.status === "CONTRACT_PENDING" &&
+                      (c.bidsCount ?? 0) > 0 ? (
+                        <span className="inline-flex items-center gap-1.5 rounded bg-green-200 px-2.5 py-0.5 text-[12px] font-semibold text-green-900 ring-1 ring-green-300">
+                          <Bell className="size-3" />
+                          {c.bidsCount} Bid{(c.bidsCount ?? 0) > 1 ? "s" : ""}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4 text-sm text-muted-foreground">
+                  <div>
+                    <span className="font-medium">Frequency:</span>{" "}
+                    {c.deliveryFrequency}
+                  </div>
+                  <div>
+                    <span className="font-medium">Time Slot:</span> {c.timeSlot}
+                  </div>
+                  <div>
+                    <span className="font-medium">Period:</span> {c.period}
+                  </div>
+                  <div>
+                    <span className="font-medium">Next Delivery:</span>{" "}
+                    {c.nextDelivery}
+                  </div>
+                  {c.expiresAt && (
+                    <div className="text-red-600">
+                      <span className="font-medium">Expires at:</span>{" "}
+                      {c.expiresAt}
+                    </div>
+                  )}
+                </div>
+                <div className="mt-4">
+                  <ContractActionButtons contractId={c.id} size="sm" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}

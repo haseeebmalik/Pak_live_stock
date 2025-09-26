@@ -1,9 +1,7 @@
-/* eslint-disable @typescript-eslint/no-unnecessary-condition */
 "use client"
 
 import { useEffect, useState } from "react"
 
-import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Input } from "@package/ui/input"
@@ -18,123 +16,10 @@ import { Separator } from "@package/ui/separator"
 import { ArrowLeft, Calendar, Filter } from "lucide-react"
 import { useRouter } from "next/navigation"
 
-import type { $Enums } from "@package/db"
+import { getAllOrders } from "@/lib/mock/orders"
+import { ORDER_STATUS_FILTER_OPTIONS } from "@/lib/statusUtils"
 
-import { OrderActionButtons } from "../../../_components/Client/OrderManagement/OrderActionButtons"
-
-type OrderStatus = $Enums.OrderStatus
-
-type Order = {
-  id: string
-  productType: $Enums.FarmType
-  subtype: string
-  quantity: string
-  totalAmount: string
-  status: OrderStatus
-  deliveryDate?: string
-  createdAt: string
-  hasOwnVehicle?: boolean
-  marketRate?: string
-  bidsCount?: number
-  expiresAt?: string
-}
-
-// Mock data with more orders for pagination
-const allOrders: Order[] = [
-  {
-    id: "ORD-1023",
-    productType: "CHICKEN",
-    subtype: "BROILER",
-    quantity: "1,200 kg",
-    totalAmount: "PKR 648,000",
-    status: "PENDING",
-    deliveryDate: "2025-09-12",
-    createdAt: "2025-09-08",
-    hasOwnVehicle: false,
-    marketRate: "PKR 550/kg",
-    bidsCount: 3,
-    expiresAt: "2025-09-11 18:30",
-  },
-  {
-    id: "ORD-1022",
-    productType: "EGG",
-    subtype: "DESI",
-    quantity: "800 dozen",
-    totalAmount: "PKR 440,000",
-    status: "PENDING",
-    deliveryDate: "2025-09-11",
-    createdAt: "2025-09-07",
-    hasOwnVehicle: true,
-    marketRate: "PKR 550/dozen",
-    bidsCount: 2,
-    expiresAt: "2025-09-12 10:00",
-  },
-  {
-    id: "ORD-1021",
-    productType: "CHICKEN",
-    subtype: "BROILER",
-    quantity: "600 kg",
-    totalAmount: "PKR 324,000",
-    status: "CONFIRMED",
-    deliveryDate: "2025-09-13",
-    createdAt: "2025-09-06",
-    hasOwnVehicle: false,
-    marketRate: "PKR 540/kg",
-  },
-  {
-    id: "ORD-1020",
-    productType: "MILK",
-    subtype: "BUFFALO",
-    quantity: "500 liters",
-    totalAmount: "PKR 90,000",
-    status: "DISPATCHED",
-    deliveryDate: "2025-09-10",
-    createdAt: "2025-09-05",
-    hasOwnVehicle: true,
-    marketRate: "PKR 180/liter",
-  },
-  {
-    id: "ORD-1019",
-    productType: "EGG",
-    subtype: "POULTRY",
-    quantity: "1,000 dozen",
-    totalAmount: "PKR 200,000",
-    status: "DELIVERED",
-    deliveryDate: "2025-09-09",
-    createdAt: "2025-09-04",
-    hasOwnVehicle: false,
-    marketRate: "PKR 200/dozen",
-  },
-  {
-    id: "ORD-1018",
-    productType: "CHICKEN",
-    subtype: "DESI",
-    quantity: "800 kg",
-    totalAmount: "PKR 576,000",
-    status: "DELIVERED",
-    deliveryDate: "2025-09-08",
-    createdAt: "2025-09-03",
-    hasOwnVehicle: true,
-    marketRate: "PKR 720/kg",
-  },
-  // Add more orders for pagination demo
-  ...Array.from({ length: 20 }, (_, i) => ({
-    id: `ORD-${1000 + i}`,
-    productType: ["CHICKEN", "EGG", "MILK"][i % 3] as $Enums.FarmType,
-    subtype: ["BROILER", "DESI", "LAYER"][i % 3],
-    quantity: `${500 + i * 10} ${["kg", "dozen", "liters"][i % 3]}`,
-    totalAmount: `PKR ${(200000 + i * 10000).toLocaleString()}`,
-    status: ["PENDING", "CONFIRMED", "DISPATCHED", "DELIVERED", "CANCELLED"][
-      i % 5
-    ] as OrderStatus,
-    deliveryDate: `2025-09-${10 + (i % 20)}`,
-    createdAt: `2025-09-${1 + (i % 8)}`,
-    hasOwnVehicle: i % 2 === 0,
-    marketRate: `PKR ${500 + i * 10}/${["kg", "dozen", "liters"][i % 3]}`,
-    bidsCount: Math.floor(Math.random() * 5),
-    expiresAt: `2025-09-${10 + (i % 20)} ${12 + (i % 12)}:${(i * 5) % 60}`,
-  })),
-]
+import { OrderListItem } from "../../../_components/Client/Orders/components/OrderListItem"
 
 export default function AllOrdersPage() {
   const router = useRouter()
@@ -160,65 +45,70 @@ export default function AllOrdersPage() {
   }
 
   // Filter orders
-  const filteredOrders = allOrders.filter((order) => {
-    const matchesStatus =
-      statusFilter === "all" || order.status === statusFilter
-    const matchesSearch =
-      searchQuery === "" ||
-      order.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      order.productType.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      order.subtype.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredOrders = getAllOrders()
+    // Exclude contract-related orders from this view
+    .filter((order) => order.isRecurringOrder === false)
+    .filter((order) => {
+      const matchesStatus =
+        statusFilter === "all" || order.status === statusFilter
+      const matchesSearch =
+        searchQuery === "" ||
+        order.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        order.productType.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        order.subtype.toLowerCase().includes(searchQuery.toLowerCase())
 
-    // Date filtering - only run on client side to prevent hydration issues
-    let matchesDate = true
-    if (
-      isClient &&
-      dateFilter === "custom" &&
-      (startDate.length > 0 || endDate.length > 0)
-    ) {
-      const orderDate = createConsistentDate(order.createdAt)
-      if (startDate.length > 0) {
-        const start = createConsistentDate(startDate)
-        matchesDate = matchesDate && orderDate >= start
+      // Date filtering - only run on client side to prevent hydration issues
+      let matchesDate = true
+      if (
+        isClient &&
+        dateFilter === "custom" &&
+        (startDate.length > 0 || endDate.length > 0)
+      ) {
+        const orderDate = createConsistentDate(order.createdAt)
+        if (startDate.length > 0) {
+          const start = createConsistentDate(startDate)
+          matchesDate = orderDate >= start
+        }
+        if (endDate.length > 0) {
+          const end = createConsistentDate(endDate)
+          end.setHours(23, 59, 59, 999) // Include the entire end date
+          matchesDate = orderDate <= end
+        }
+      } else if (isClient && dateFilter && dateFilter !== "all") {
+        const today = new Date()
+        switch (dateFilter) {
+          case "today": {
+            const todayStr = today.toISOString().split("T")[0]
+            matchesDate = order.createdAt === todayStr
+            break
+          }
+          case "week": {
+            const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000)
+            const weekAgoStr = weekAgo.toISOString().split("T")[0]
+            matchesDate = order.createdAt >= weekAgoStr
+            break
+          }
+          case "month": {
+            const monthAgo = new Date(
+              today.getTime() - 30 * 24 * 60 * 60 * 1000
+            )
+            const monthAgoStr = monthAgo.toISOString().split("T")[0]
+            matchesDate = order.createdAt >= monthAgoStr
+            break
+          }
+          case "last3months": {
+            const threeMonthsAgo = new Date(
+              today.getTime() - 90 * 24 * 60 * 60 * 1000
+            )
+            const threeMonthsAgoStr = threeMonthsAgo.toISOString().split("T")[0]
+            matchesDate = order.createdAt >= threeMonthsAgoStr
+            break
+          }
+        }
       }
-      if (endDate.length > 0) {
-        const end = createConsistentDate(endDate)
-        end.setHours(23, 59, 59, 999) // Include the entire end date
-        matchesDate = matchesDate && orderDate <= end
-      }
-    } else if (isClient && dateFilter !== "all") {
-      const today = new Date()
-      switch (dateFilter) {
-        case "today": {
-          const todayStr = today.toISOString().split("T")[0]
-          matchesDate = order.createdAt === todayStr
-          break
-        }
-        case "week": {
-          const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000)
-          const weekAgoStr = weekAgo.toISOString().split("T")[0]
-          matchesDate = order.createdAt >= weekAgoStr
-          break
-        }
-        case "month": {
-          const monthAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000)
-          const monthAgoStr = monthAgo.toISOString().split("T")[0]
-          matchesDate = order.createdAt >= monthAgoStr
-          break
-        }
-        case "last3months": {
-          const threeMonthsAgo = new Date(
-            today.getTime() - 90 * 24 * 60 * 60 * 1000
-          )
-          const threeMonthsAgoStr = threeMonthsAgo.toISOString().split("T")[0]
-          matchesDate = order.createdAt >= threeMonthsAgoStr
-          break
-        }
-      }
-    }
 
-    return matchesStatus && matchesSearch && matchesDate
-  })
+      return matchesStatus && matchesSearch && matchesDate
+    })
 
   // Pagination
   const totalPages = Math.ceil(filteredOrders.length / ordersPerPage)
@@ -228,32 +118,7 @@ export default function AllOrdersPage() {
     startIndex + ordersPerPage
   )
 
-  // Get status badge styling (matching BuyerDashboard)
-  const getStatusBadge = (order: Order) => {
-    if (order.status === "PENDING" && (order.bidsCount ?? 0) > 0) {
-      return "bg-orange-100 text-orange-800"
-    } else if (order.status === "PENDING") {
-      return "bg-gray-100 text-gray-800"
-    } else if (order.status === "CONFIRMED") {
-      return "bg-green-100 text-green-800"
-    } else if (order.status === "DISPATCHED") {
-      return "bg-blue-100 text-blue-800"
-    } else if (order.status === "DELIVERED") {
-      return "bg-green-100 text-green-800"
-    } else if (order.status === "CANCELLED") {
-      return "bg-red-100 text-red-800"
-    }
-    return "bg-gray-100 text-gray-800"
-  }
-
-  const getStatusText = (order: Order) => {
-    if (order.status === "PENDING" && (order.bidsCount ?? 0) > 0) {
-      return "Bids Awaiting Response"
-    } else if (order.status === "PENDING") {
-      return "Waiting for Bids"
-    }
-    return order.status
-  }
+  // Removed getStatusBadge and getStatusText functions - now using utility functions
 
   // Show loading state during hydration
   if (!isClient) {
@@ -290,7 +155,8 @@ export default function AllOrdersPage() {
         <div>
           <h1 className="text-2xl font-bold">All Orders</h1>
           <p className="text-muted-foreground">
-            Manage and track all your orders
+            Independent orders only. Contract-generated scheduled orders are
+            listed under My Contracts.
           </p>
         </div>
       </div>
@@ -317,12 +183,11 @@ export default function AllOrdersPage() {
                 <SelectValue placeholder="Filter by status" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="PENDING">Pending</SelectItem>
-                <SelectItem value="CONFIRMED">Confirmed</SelectItem>
-                <SelectItem value="DISPATCHED">Dispatched</SelectItem>
-                <SelectItem value="DELIVERED">Delivered</SelectItem>
-                <SelectItem value="CANCELLED">Cancelled</SelectItem>
+                {ORDER_STATUS_FILTER_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -385,83 +250,24 @@ export default function AllOrdersPage() {
         <CardHeader>
           <CardTitle className="flex items-center justify-between">
             <span>All Orders</span>
-            <Badge variant="secondary">{filteredOrders.length} total</Badge>
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
             {currentOrders.map((order) => (
-              <div
+              <OrderListItem
                 key={order.id}
-                className="rounded-lg border p-4 transition-colors hover:bg-gray-50/50"
-              >
-                <div className="mb-3 flex items-start justify-between">
-                  <div>
-                    <h4 className="text-lg font-semibold">{order.id}</h4>
-                    <p className="text-sm text-muted-foreground">
-                      {order.productType} • {order.quantity}
-                    </p>
-                    {order.marketRate && (
-                      <p className="text-xs text-blue-600">
-                        Market Rate: {order.marketRate}
-                      </p>
-                    )}
-                  </div>
-                  <div className="text-right">
-                    <p className="text-lg font-bold">{order.totalAmount}</p>
-                    <Badge className={getStatusBadge(order)}>
-                      {getStatusText(order)}
-                    </Badge>
-                  </div>
-                </div>
-
-                <div className="mb-3 grid grid-cols-2 gap-4 text-sm text-muted-foreground">
-                  <div>
-                    <span className="font-medium">Delivery:</span>{" "}
-                    {order.deliveryDate}
-                  </div>
-                  <div>
-                    <span className="font-medium">Transport:</span>{" "}
-                    {order.hasOwnVehicle ? "Own Vehicle" : "Need Transport"}
-                  </div>
-                  <div>
-                    <span className="font-medium">Status:</span>{" "}
-                    {(() => {
-                      if (
-                        order.status === "PENDING" &&
-                        (order.bidsCount ?? 0) > 0
-                      ) {
-                        return `${order.bidsCount} bids awaiting response`
-                      }
-                      if (order.status === "PENDING") {
-                        return "Waiting for seller bids"
-                      }
-                      return order.status.toLowerCase()
-                    })()}
-                  </div>
-                  {order.expiresAt && (
-                    <div
-                      className={
-                        order.status === "PENDING" &&
-                        (!order.bidsCount || order.bidsCount === 0)
-                          ? "text-orange-600"
-                          : ""
-                      }
-                    >
-                      <span className="font-medium">Expires:</span>{" "}
-                      {order.expiresAt}
-                    </div>
-                  )}
-                </div>
-
-                <OrderActionButtons
-                  bidsCount={order.bidsCount}
-                  hasBids={(order.bidsCount ?? 0) > 0}
-                  orderId={order.id}
-                  size="sm"
-                  status={order.status}
-                />
-              </div>
+                deliveryDate={order.deliveryDate}
+                deliveryTimeSlot={order.deliveryTimeSlot}
+                expiresAt={order.expiresAt}
+                expiresAtIso={order.expiresAtIso}
+                hasOwnVehicle={order.hasOwnVehicle}
+                id={order.id}
+                productType={order.productType}
+                quantity={order.quantity}
+                status={order.status}
+                totalAmount={order.totalAmount}
+              />
             ))}
           </div>
 

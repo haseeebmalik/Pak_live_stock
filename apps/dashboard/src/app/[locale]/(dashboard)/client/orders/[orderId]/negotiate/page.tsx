@@ -4,7 +4,7 @@ import { Button } from "@package/ui/button"
 import { ArrowLeft } from "lucide-react"
 import { useRouter } from "next/navigation"
 
-import { NegotiationPanel } from "@/app/[locale]/(dashboard)/_components/Client/OrderManagement/NegotiationPanel"
+import { NegotiationPanel } from "@/app/[locale]/(dashboard)/_components/Client/Orders/components/NegotiationPanel"
 
 export default function NegotiatePage({
   params,

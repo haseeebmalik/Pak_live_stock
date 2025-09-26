@@ -6,7 +6,7 @@ export type FarmProductType = (typeof FARM_PRODUCT_TYPES)[number]
 export const CHICKEN_SUBTYPES = ["BROILER", "DESI", "LAYER"] as const
 export type ChickenSubtype = (typeof CHICKEN_SUBTYPES)[number]
 
-export const EGG_SUBTYPES = ["DESI", "POULTRY", "LAYER"] as const
+export const EGG_SUBTYPES = ["DESI", "POULTRY"] as const
 export type EggSubtype = (typeof EGG_SUBTYPES)[number]
 
 export const MILK_SUBTYPES = ["COW", "BUFFALO"] as const
@@ -64,26 +64,6 @@ export function formatProductDisplay(
       : `${productType} - ${subtype}`
   }
   return `${productType} - ${subtype}`
-}
-
-// Current market rates (PKR) - Updated daily
-export const CURRENT_MARKET_RATES = {
-  "CHICKEN-BROILER": 540,
-  "CHICKEN-DESI": 720,
-  "CHICKEN-LAYER": 600,
-  "EGG-DESI": 22,
-  "EGG-POULTRY": 20,
-  "EGG-LAYER": 18,
-  "MILK-COW": 160,
-  "MILK-BUFFALO": 180,
-} as const
-
-export function getCurrentRate(
-  productType: FarmProductType,
-  subtype: string
-): number {
-  const key = `${productType}-${subtype}` as keyof typeof CURRENT_MARKET_RATES
-  return CURRENT_MARKET_RATES[key]
 }
 
 export function formatCurrency(amount: number): string {

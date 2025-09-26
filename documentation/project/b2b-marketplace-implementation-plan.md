@@ -103,68 +103,6 @@ ROLE_CONVERSION_ENABLED=true
 MULTIPLE_ROLES_ENABLED=true
 ROLE_CHANGE_TRACKING_ENABLED=true
 
-# ===========================================
-# ORDER & NEGOTIATION SYSTEM
-# ===========================================
-
-# Order Management
-DIRECT_ORDER_ENABLED=true
-POOL_SYSTEM_ENABLED=false          # Disabled initially, enable when audience grows
-STREAMLINED_NEGOTIATION_ENABLED=true
-COUNTER_OFFER_ENABLED=true
-
-# Streamlined Negotiation Settings
-BID_EXPIRY_HOURS=1                 # Each bid expires after 1 hour
-MAX_BIDS_PER_SELLER_PER_ORDER=3    # Max 3 bids per seller per order
-ORDER_EXPIRY_DAYS=7                # Orders expire after 7 days if no bids
-AUTO_LOCATION_TO_MAPS_URL=true     # Convert live location to Google Maps URL
-STORE_MARKET_RATE_REFERENCE=true   # Store current market rate with each order
-
-# ===========================================
-# TRANSPORT & LOGISTICS
-# ===========================================
-
-# Vehicle Capacity (Standard vehicle capacity for calculations)
-VEHICLE_CHICKEN_CAPACITY_KG=3000     # kg
-VEHICLE_EGG_CAPACITY_DOZEN=1000      # dozen  
-VEHICLE_MILK_CAPACITY_LITERS=200     # liters
-
-# Transport Options
-SELLER_TRANSPORT_ENABLED=true
-BUYER_TRANSPORT_ENABLED=true
-TRANSPORTER_SYSTEM_ENABLED=false
-
-# Fuel Responsibility
-FARMER_FUEL_BASE_PERCENTAGE=70       # 70% = Farmer pays fuel, below 70% = Buyer pays difference
-
-# ===========================================
-# TRACKING & NOTIFICATIONS
-# ===========================================
-
-# Live Tracking
-LIVE_TRACKING_ENABLED=true
-LOCATION_UPDATE_INTERVAL_HOURS=2
-DRIVER_LOCATION_SHARING_ENABLED=true
-
-# Notification Settings
-ORDER_NOTIFICATION_ENABLED=true
-CAPACITY_UPDATE_NOTIFICATION_ENABLED=true
-NEGOTIATION_NOTIFICATION_ENABLED=true
-
-# ===========================================
-# DYNAMIC PRICING & CALCULATIONS
-# ===========================================
-
-# Fuel Cost Calculation
-BASE_FUEL_COST_PER_KM=50
-FUEL_COST_DISTANCE_MULTIPLIER=1.2
-FUEL_COST_QUANTITY_MULTIPLIER=1.1
-
-# Fare Calculation
-BASE_FARE_MULTIPLIER=1.0
-DEMAND_SURGE_MULTIPLIER=1.5
-QUANTITY_DISCOUNT_MULTIPLIER=0.9
-DISTANCE_PREMIUM_MULTIPLIER=1.3
 ```
 
 ### Streamlined Order & Negotiation Business Logic
@@ -379,6 +317,478 @@ interface TrackingLinks {
 7. **No Confusion**: Eliminates miscommunication through text messages
 8. **Status Flow**: PENDING → CONFIRMED → DISPATCHED → ARRIVED → DELIVERED → CANCELLED (system may also use EXPIRED and REVIEWED)
 
+### Contract & Recurring Orders System
+
+#### Real-World Scenarios & Use Cases
+
+**Primary Use Cases:**
+1. **Daily Milk Supply**: Restaurants, hotels, dairy shops requiring consistent daily milk delivery
+2. **Regular Egg Supply**: Bakeries, restaurants needing scheduled egg deliveries
+3. **Flexible Intervals**: Businesses with storage constraints requiring every 2-3 day deliveries
+4. **Long-term Partnerships**: Establishing reliable supply chains between farms and large consumers
+
+**Business Benefits:**
+- **Predictable Revenue**: Farms can plan production based on contract commitments
+- **Reduced Transaction Costs**: Eliminates repeated bidding for regular customers
+- **Supply Chain Stability**: Ensures consistent product availability for buyers
+- **Relationship Building**: Fosters long-term partnerships between farms and buyers
+
+#### Contract System Architecture
+
+##### 1. Contract Creation & Negotiation Flow
+```typescript
+interface ContractCreation {
+  // Buyer creates contract with comprehensive requirements
+  createContract(contractData: ContractData): Contract;
+  
+  // System validates contract requirements
+  validateContractRequirements(contract: Contract): ValidationResult;
+  
+  // Get current market rate for reference
+  getCurrentMarketRate(productType: string, location: string): MarketRate;
+  
+  // Submit contract for supplier bidding
+  submitContractForBidding(contractId: string): void;
+}
+
+interface ContractData {
+  productType: 'CHICKEN' | 'EGG' | 'MILK';
+  quantity: number;
+  unit: 'kg' | 'dozen' | 'liters';
+  deliveryAddress: {
+    coordinates: { lat: number, lng: number };
+    googleMapsUrl: string;
+    fullAddress: string;
+  };
+  deliveryFrequency: 'DAILY' | 'EVERY_2_DAYS' | 'EVERY_3_DAYS' | 'WEEKLY' | 'CUSTOM';
+  customIntervalDays?: number; // For CUSTOM frequency
+  startDate: DateTime;
+  endDate: DateTime;
+  hasOwnVehicle: boolean;
+  specialRequirements?: string;
+  marketRateReference: number;
+  priceAdjustmentClause?: string;
+  cancellationPolicy?: string;
+  minimumNoticeDays: number;
+  
+  // Enhanced Delivery Scheduling
+  deliveryTimeSlot: {
+    startTime: string;    // "08:00"
+    endTime: string;      // "10:00"
+    timezone: string;     // "PKT"
+  };
+  includeWeekends: boolean;     // Whether to include weekend deliveries
+  includeHolidays: boolean;     // Whether to include holiday deliveries
+  preferredDeliveryDays?: number[]; // [1,2,3,4,5] for Mon-Fri, [0,6] for weekends
+}
+```
+
+##### 2. Contract Bidding & Acceptance System
+```typescript
+interface ContractBidding {
+  // Suppliers bid on contracts (similar to regular orders)
+  placeContractBid(contractId: string, bidData: ContractBidData): ContractBid;
+  
+  // Buyer accepts/rejects/counters contract bids
+  respondToContractBid(bidId: string, response: ContractBidResponse): ContractBidResponse;
+  
+  // Contract becomes active after bid acceptance
+  activateContract(contractId: string): Contract;
+}
+
+interface ContractBidData {
+  farmId: string;
+  pricePerUnit: number;
+  totalContractValue: number;
+  offersTransport: boolean;
+  fuelContributionRequest: number;
+  priceAdjustmentTerms?: string;
+  additionalTerms?: string;
+}
+```
+
+##### 3. Enhanced Contract Order Generation & Lifecycle Management System
+```typescript
+interface ContractOrderGeneration {
+  // Calculate next delivery dates based on frequency and preferences
+  calculateNextDeliveryDates(contract: Contract, fromDate: DateTime): DateTime[];
+  
+  // Handle special cases (weekends, holidays, custom intervals)
+  adjustDeliveryDates(dates: DateTime[], contract: Contract): DateTime[];
+  
+  // Create individual orders from contract with proper scheduling
+  createOrderFromContract(contract: Contract, deliveryDate: DateTime, timeSlot: TimeSlot): Order;
+}
+
+interface ContractOrderLifecycle {
+  // Order status management with 24-hour timing controls
+  updateOrderStatus(orderId: string, newStatus: OrderStatus, reason?: string): Order;
+  
+  // Auto-confirm orders 24 hours before delivery (SCHEDULED → CONFIRMED)
+  autoConfirmOrder(orderId: string): Order;
+  
+  // Seller cancels order in SCHEDULED status
+  sellerCancelScheduledOrder(orderId: string, reason: string, cancelledBy: string): Order;
+  
+  // Buyer chooses to open cancelled order for bidding (SCHEDULED → PENDING)
+  openOrderForBidding(orderId: string, openedBy: string, reason: string): Order;
+  
+  // Buyer chooses to cancel order completely (SCHEDULED → CONTRACT_CANCELLED)
+  cancelOrderCompletely(orderId: string, reason: string, cancelledBy: string): Order;
+  
+  // Check if order can be cancelled by seller (only in SCHEDULED status)
+  canSellerCancelOrder(orderId: string): boolean;
+  
+  // Get order lifecycle status
+  getOrderLifecycleStatus(orderId: string): OrderLifecycleStatus;
+  
+  // Track cancellation for pattern detection
+  trackCancellationForPattern(orderId: string, cancellationData: CancellationTrackingData): void;
+}
+
+interface OrderLifecycleStatus {
+  orderId: string;
+  currentStatus: OrderStatus;
+  contractOrderStatus: string; // "SCHEDULED", "CONFIRMED", "CONTRACT_CANCELLED"
+  canSellerCancel: boolean;    // Only true if status is SCHEDULED
+  canBuyerOpenForBids: boolean; // True if seller cancelled and buyer can choose
+  autoConfirmedAt?: DateTime;   // When order was auto-confirmed (24 hours before delivery)
+  openedForBidsAt?: DateTime;   // When order was opened for bidding
+  cancellationReason?: string;
+  adminNotes?: string;
+}
+
+interface CancellationTrackingData {
+  userId: string;
+  userRole: 'BUYER' | 'SUPPLIER';
+  contractId?: string;
+  orderId: string;
+  cancellationReason: string;
+  cancellationType: 'CONTRACT_ORDER' | 'REGULAR_ORDER' | 'CONTRACT_CANCELLATION';
+}
+
+// Removed ContractDeliverySchedule in favor of representing scheduled deliveries directly as Orders
+
+interface TimeSlot {
+  startTime: string;    // "08:00"
+  endTime: string;      // "10:00"
+  timezone: string;     // "PKT"
+}
+
+interface OrderGenerationConfig {
+  advanceDays: number;        // Generate orders X days in advance
+  expiryHours: number;        // Contract orders expire after X hours
+  skipWeekends: boolean;      // Skip weekend deliveries
+  skipHolidays: boolean;      // Skip holiday deliveries
+  maxPendingOrders: number;   // Maximum pending orders per contract
+  cancellationNoticeHours: number; // Minimum notice for cancellation (24 hours = 1 day)
+}
+```
+
+##### 4. Enhanced Contract Extension & Renewal System (With 24-Hour Advance Notice)
+```typescript
+interface ContractExtension {
+  // Either party can request contract extension (only before contract expiry)
+  requestContractExtension(contractId: string, extensionData: ExtensionData): ContractExtension;
+  
+  // Validate if extension request is allowed (must be 24 hours before last order)
+  validateExtensionRequest(contractId: string): ValidationResult;
+  
+  // Other party responds to extension request
+  respondToExtensionRequest(extensionId: string, response: ExtensionResponse): ContractExtension;
+  
+  // Auto-renewal if enabled
+  processAutoRenewal(contractId: string): Contract;
+  
+  // Check if contract is eligible for extension requests (24 hours before last order)
+  isEligibleForExtension(contractId: string): boolean;
+  
+  // Calculate extension request deadline (24 hours before last order delivery)
+  calculateExtensionDeadline(contractId: string): DateTime;
+  
+  // Check if extension request is within allowed timeframe
+  isWithinExtensionWindow(contractId: string): boolean;
+}
+
+interface ExtensionData {
+  extensionDays: number;
+  newEndDate: DateTime;
+  reason: string;
+  proposedTerms?: {
+    priceAdjustment?: number;
+    quantityAdjustment?: number;
+    frequencyAdjustment?: DeliveryFrequency;
+  };
+}
+
+interface ExtensionResponse {
+  action: 'ACCEPT' | 'REJECT' | 'COUNTER';
+  counterProposal?: ExtensionData;
+  reason?: string;
+}
+```
+
+##### 5. Contract Cancellation & Management System
+```typescript
+interface ContractCancellation {
+  // Cancel contract with proper tracking
+  cancelContract(contractId: string, cancellationData: CancellationData): Contract;
+  
+  // Validate if contract can be cancelled
+  validateContractCancellation(contractId: string): ValidationResult;
+  
+  // Handle contract cancellation consequences
+  handleContractCancellation(contractId: string): void;
+  
+  // Get contract cancellation history
+  getContractCancellationHistory(contractId: string): CancellationHistory[];
+}
+
+interface CancellationData {
+  reason: string;
+  cancelledBy: string;
+  cancellationType: 'BUYER_REQUEST' | 'FARM_UNAVAILABLE' | 'MUTUAL_AGREEMENT' | 'ADMIN_ACTION';
+  adminNotes?: string;
+}
+
+interface CancellationHistory {
+  contractId: string;
+  cancelledBy: string;
+  cancellationType: string;
+  reason: string;
+  cancelledAt: DateTime;
+  adminNotes?: string;
+}
+
+##### 6. Daily Cancellation Monitoring & Pattern Detection
+```typescript
+interface DailyCancellationMonitoring {
+  // Track daily cancellations for pattern detection
+  trackDailyCancellation(cancellationData: CancellationTrackingData): void;
+  
+  // Detect cancellation patterns
+  detectCancellationPatterns(userId: string, dateRange: DateRange): PatternDetectionResult;
+  
+  // Get cancellation statistics for user
+  getCancellationStatistics(userId: string, period: string): CancellationStats;
+  
+  // Flag users with suspicious cancellation patterns
+  flagSuspiciousUsers(): SuspiciousUser[];
+  
+  // Admin review of cancellation patterns
+  reviewCancellationPattern(userId: string): CancellationReview;
+}
+
+interface PatternDetectionResult {
+  userId: string;
+  patternType: 'DAILY_CANCELLATIONS' | 'FREQUENT_CANCELLATIONS' | 'SUSPICIOUS_ACTIVITY';
+  patternDetails: string;
+  cancellationCount: number;
+  dateRange: DateRange;
+  requiresAdminAction: boolean;
+}
+
+interface CancellationStats {
+  userId: string;
+  totalCancellations: number;
+  contractOrderCancellations: number;
+  regularOrderCancellations: number;
+  contractCancellations: number;
+  averageCancellationsPerDay: number;
+  mostCommonReasons: string[];
+  lastCancellationDate: DateTime;
+}
+
+##### 7. Contract Performance Tracking & Analytics
+```typescript
+interface ContractAnalytics {
+  // Track contract performance metrics
+  updateContractMetrics(contractId: string, orderId: string): void;
+  
+  // Calculate performance indicators
+  calculatePerformanceMetrics(contractId: string): ContractMetrics;
+  
+  // Generate contract reports
+  generateContractReport(contractId: string): ContractReport;
+  
+  // Admin audit trail for contract orders
+  getContractAuditTrail(contractId: string): ContractAuditEntry[];
+}
+
+interface ContractMetrics {
+  totalOrdersGenerated: number;
+  totalValueDelivered: number;
+  averageOrderValue: number;
+  onTimeDeliveryRate: number;      // Percentage
+  customerSatisfaction: number;    // Average rating
+  contractUtilizationRate: number; // Percentage of contract value utilized
+  extensionRequests: number;
+  cancellationRate: number;
+}
+```
+
+#### Contract System Flow Summary
+
+##### Contract Creation & Activation Flow:
+```
+1. Buyer creates contract with:
+   - Product type, quantity, delivery frequency
+   - Start/end dates, delivery address
+   - Delivery time slot (e.g., 8:00 AM - 10:00 AM)
+   - Weekend/holiday preferences
+   - Special requirements and terms
+   - System stores current market rate for reference
+
+2. System validates contract and makes it available for bidding
+
+3. Suppliers place bids on contract:
+   - Price per unit, transport offer
+   - Additional terms and conditions
+   - Price adjustment clauses
+
+4. Buyer reviews bids and responds:
+   - ACCEPT: Contract becomes active
+   - REJECT: Bid rejected
+   - COUNTER: Negotiate terms
+
+5. Once bid is accepted:
+   - Contract status: ACTIVE
+   - System calculates delivery dates for the entire contract period
+   - System begins generating orders for upcoming delivery dates (no separate schedule table)
+```
+
+##### Corrected Contract Order Generation & Lifecycle Flow:
+```
+1. When contract becomes active:
+   - Calculate all delivery dates for the contract period
+   - Apply frequency rules (daily, every 2 days, etc.)
+   - Respect weekend/holiday preferences
+
+2. System checks active contracts daily for order generation:
+   - Find scheduled deliveries within advance period (e.g., 1 day ahead)
+   - Generate individual orders for upcoming deliveries
+
+3. Each generated order includes:
+   - Contract ID reference
+   - isRecurringOrder = true
+   - contractOrderSeq number
+   - Scheduled delivery date and time slot
+   - canCancelUntil timestamp (24 hours before delivery)
+   - All contract terms (price, quantity, address)
+
+4. Corrected Order Lifecycle Management:
+   - SCHEDULED: Order created, 24+ hours before delivery (seller can cancel)
+   - CONFIRMED: Order auto-confirmed 24 hours before delivery (no one can cancel)
+   - PENDING: Order opened for bidding after seller cancellation (normal order flow)
+   - CONTRACT_CANCELLED: Order cancelled completely (buyer chose not to open for bidding)
+
+5. Seller Cancellation & Buyer Choice Flow:
+   - Seller can cancel order only in SCHEDULED status (24+ hours before delivery)
+   - Seller must provide cancellation reason
+   - System tracks cancellation for pattern detection
+   - Buyer gets choice: Open for bidding (SCHEDULED → PENDING) or Cancel completely (SCHEDULED → CONTRACT_CANCELLED)
+   - If opened for bidding, order follows normal order flow with contract tracking
+
+6. Auto-Confirmation Process:
+   - 24 hours before delivery: SCHEDULED → CONFIRMED (automatic)
+   - Once CONFIRMED: No one can cancel, both parties responsible
+   - Order follows normal flow: CONFIRMED → DISPATCHED → DELIVERED
+
+7. Daily Cancellation Monitoring:
+   - System tracks all cancellations with reasons
+   - Detects patterns (daily cancellations, frequent cancellations)
+   - Flags suspicious users for admin review
+   - Admin can take action based on patterns
+
+8. System updates contract metrics after each delivery
+```
+
+##### Enhanced Contract Extension Flow (With 24-Hour Advance Notice):
+```
+1. Extension request validation:
+   - Extension requests can only be made before contract expiry
+   - Must be requested at least 7 days before contract end date
+   - Must be requested at least 24 hours before last order delivery
+   - System validates eligibility before allowing request
+
+2. Either party requests extension:
+   - Specifies extension period
+   - Provides reason for extension
+   - Can propose new terms (price, quantity, frequency)
+   - System sets extensionRequestDeadline (24 hours before last order)
+
+3. Other party receives notification and can:
+   - ACCEPT: Extension approved, contract extended
+   - REJECT: Extension denied with reason
+   - COUNTER: Propose different extension terms
+
+4. If extension accepted:
+   - Contract endDate updated
+   - System generates additional delivery schedule for extended period
+   - Extension tracked in contract history
+   - Both parties can view updated calendar
+
+5. If auto-renewal enabled:
+   - System automatically extends contract
+   - Notifies both parties
+   - Continues order generation
+   - Generates new delivery schedule
+
+6. Extension deadline enforcement:
+   - Once last order is within 24 hours, no more extension requests allowed
+   - System automatically locks extension requests
+   - Clear notification to both parties about deadline
+```
+
+##### Contract Cancellation Flow:
+```
+1. Contract cancellation request:
+   - Either party can request contract cancellation
+   - Must provide reason and cancellation type
+   - Admin can also cancel contracts with proper justification
+
+2. Cancellation validation:
+   - System checks if contract can be cancelled
+   - Validates cancellation type and reason
+   - Checks for pending orders and deliveries
+
+3. Cancellation processing:
+   - Updates contract status to CANCELLED
+   - Records cancellation details (reason, type, timestamp)
+   - Handles pending orders (cancel or open for bidding)
+   - Notifies both parties
+
+4. Post-cancellation actions:
+   - Cancelled orders can be opened for bidding
+   - System maintains complete audit trail
+   - Admin can view all cancellation details
+   - Contract metrics updated with cancellation data
+```
+
+#### Key Benefits of Enhanced Contract System:
+1. **Automated Operations**: Reduces manual order placement for regular customers
+2. **Predictable Supply**: Ensures consistent product availability with scheduled deliveries
+3. **Relationship Building**: Fosters long-term partnerships
+4. **Performance Tracking**: Comprehensive analytics on contract performance
+5. **Flexible Terms**: Supports various delivery frequencies and custom intervals
+6. **Extension Management**: Easy contract renewal and extension process with timing controls
+7. **Scalable Architecture**: Can handle multiple contracts per farm/buyer
+8. **Integration**: Seamlessly works with existing order and payment systems
+9. **Google Calendar-like Scheduling**: Complete delivery schedule visibility for both parties
+10. **Time Slot Management**: Precise delivery time windows (e.g., 8:00 AM - 10:00 AM)
+11. **24-Hour Auto-Confirmation**: Orders auto-confirm 24 hours before delivery, ensuring commitment
+12. **Weekend/Holiday Control**: Configurable weekend and holiday delivery preferences
+13. **Centralized Order Management**: Contract orders follow same flow as regular orders
+14. **Extension Timing Control**: Extension requests restricted to 24 hours before last order
+15. **Corrected Order Lifecycle**: Clear status progression (SCHEDULED → CONFIRMED → normal flow)
+16. **Seller Cancellation with Buyer Choice**: Seller can cancel in SCHEDULED status, buyer chooses to open for bidding or cancel completely
+17. **Normal Order Flow for Bidding**: Cancelled orders become PENDING and follow normal order flow with contract tracking
+18. **Daily Cancellation Monitoring**: System tracks cancellation patterns and flags suspicious users
+19. **Admin Pattern Detection**: Admin can review and take action on frequent cancellations
+20. **Comprehensive Audit Trail**: Every action tracked with timestamps, reasons, and user attribution
+21. **Better Field Abbreviations**: Easy-to-understand field names (contractOrderSeq, scheduledDelDate, etc.)
+24. **Contract Relationship Tracking**: Orders opened for bidding maintain contract relationship for admin visibility
+
 ### WhatsApp Live Location Integration
 
 #### Implementation Steps:
@@ -407,6 +817,39 @@ Drop-off: 24.8607, 67.0011
 [ Share Live Location with Buyer ]  (WhatsApp button)  
 [ View Drop-off Point on Maps ]     (Google Maps button)  
 [ Mark as Delivered ] ✅            (Status update)
+```
+
+### Activity Display Rules (Dashboard)
+
+To keep the dashboard concise and consistent, only the following activity types are displayed. These can be adjusted centrally if needed.
+
+- Order Activities (independent orders only; isRecurringOrder = false):
+  - ORDER_CONFIRMED
+  - ORDER_DISPATCHED
+  - ORDER_ARRIVED
+  - ORDER_DELIVERED
+  - ORDER_CANCELLED
+  - ORDER_REPORTED
+
+- Contract Activities (includes both contract events and their generated order activities):
+  - Contract: CONTRACT_CONFIRMED, CONTRACT_PAUSED, CONTRACT_CANCELLED, CONTRACT_TERMINATED
+  - Order-in-Contract: ORDER_CONFIRMED, ORDER_DISPATCHED, ORDER_ARRIVED, ORDER_DELIVERED, ORDER_CANCELLED
+
+Rationale:
+- Reduces noise by focusing on the most relevant lifecycle events.
+- Avoids duplication by hiding contract-generated orders from the independent order activity list.
+
+Control Surface:
+- These rules are currently configured in UI components and can be promoted to environment variables later, e.g.:
+
+```env
+# Dashboard Activity Visibility (comma-separated allowed types)
+DASHBOARD_ALLOWED_ORDER_ACTIVITIES=ORDER_CONFIRMED,ORDER_DISPATCHED,ORDER_ARRIVED,ORDER_DELIVERED,ORDER_CANCELLED,ORDER_REPORTED
+DASHBOARD_ALLOWED_CONTRACT_ACTIVITIES=CONTRACT_CONFIRMED,CONTRACT_PAUSED,CONTRACT_CANCELLED,CONTRACT_TERMINATED
+DASHBOARD_ALLOWED_CONTRACT_ORDER_ACTIVITIES=ORDER_CONFIRMED,ORDER_DISPATCHED,ORDER_ARRIVED,ORDER_DELIVERED,ORDER_CANCELLED
+
+# Orders list scope
+DASHBOARD_ORDER_ACTIVITIES_EXCLUDE_RECURRING=true
 ```
 
 ## Database Schema Design
@@ -597,6 +1040,171 @@ enum BidAction {
   ACCEPT            // Buyer accepts the bid
   REJECT            // Buyer rejects the bid
   COUNTER           // Buyer sends counter-offer
+}
+```
+
+#### Enhanced Contract & Recurring Orders System
+```prisma
+enum ContractStatus {
+  PENDING         // Contract submitted, waiting for acceptance
+  CONFIRMED       // Contract confirmed by buyer or seller
+  ACTIVE          // Contract active, generating orders
+  PAUSED          // Contract temporarily paused
+  EXPIRED         // Contract expired naturally
+  CANCELLED       // Contract cancelled by either party
+  TERMINATED      // Contract terminated due to breach
+}
+
+enum DeliveryFrequency {
+  DAILY           // Every day
+  EVERY_2_DAYS    // Every 2 days
+  EVERY_3_DAYS    // Every 3 days
+  WEEKLY          // Once per week
+  CUSTOM          // Custom interval (stored in customIntervalDays)
+}
+
+enum ContractExtensionStatus {
+  PENDING         // Extension request pending
+  ACCEPTED        // Extension accepted by other party
+  REJECTED        // Extension rejected
+  EXPIRED         // Extension request expired
+}
+
+model Contract {
+  id                    String                @id @default(cuid())
+  buyerId               String
+  farmId                String?
+  productType           FarmType
+  quantity              Json                  // { unit: "kg"|"dozen"|"liters", value: number }
+  pricePerUnit          Decimal?              @db.Decimal(18, 2) // Final price after negotiation
+  totalContractValue    Decimal?              @db.Decimal(18, 2) // Estimated total value
+  status                ContractStatus        @default(PENDING)
+  
+  // Delivery Configuration
+  deliveryAddress       Json                  // { coordinates: {lat, lng}, googleMapsUrl: string, fullAddress: string }
+  deliveryFrequency     DeliveryFrequency
+  customIntervalDays    Int?                  // For CUSTOM frequency (e.g., every 5 days)
+  startDate             DateTime
+  endDate               DateTime
+  hasOwnVehicle         Boolean               @default(false)
+  
+  // Delivery Time Configuration
+  deliveryTimeSlot      Json                  // { startTime: "08:00", endTime: "10:00", timezone: "PKT" }
+  includeWeekends       Boolean               @default(false) // Whether to include weekend deliveries
+  includeHolidays       Boolean               @default(false) // Whether to include holiday deliveries
+  preferredDeliveryDays Json?                 // [1,2,3,4,5] for Mon-Fri, [0,6] for weekends
+  
+  // Contract Terms
+  marketRateReference   Decimal               @db.Decimal(18, 2) // Market rate at contract creation
+  minimumNoticeDays     Int                   @default(1) // Minimum notice for cancellation (1 day before delivery)
+  
+  // Extension Management
+  isExtendable          Boolean               @default(true)
+  maxExtensionDays      Int?                  // Maximum days contract can be extended
+  autoRenewal           Boolean               @default(false)
+  autoRenewalDays       Int?                  // Auto-renew for X days if not cancelled
+  extensionRequestDeadline DateTime?          // Last date when extension can be requested (24 hours before last order)
+  lastOrderDeliveryDate DateTime?             // Delivery date of last order in contract
+  
+  // Tracking & Analytics
+  totalOrdersGenerated  Int                   @default(0)
+  totalValueDelivered   Decimal               @default(0) @db.Decimal(18, 2)
+  avgOrderValue         Decimal               @default(0) @db.Decimal(18, 2)
+  
+  // Timestamps
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+  activatedAt           DateTime?
+  lastOrderGeneratedAt  DateTime?
+  
+  // Relations
+  buyer                 User                  @relation(name: "ContractBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
+  farm                  Farm?                 @relation(fields: [farmId], references: [id])
+  orders                Order[]               @relation(name: "ContractOrders")
+  contractBids          ContractBid[]
+  extensions            ContractExtension[]
+  orderCancellations    OrderCancellation[]
+  cancellation          ContractCancellation?
+  activities            Activity[]            @relation("ContractActivities")
+}
+
+model ContractExtension {
+  id                    String                      @id @default(cuid())
+  contractId            String
+  requestedBy           String                      // User ID who requested extension
+  extensionDays         Int                         // Number of days to extend
+  newEndDate            DateTime                    // Proposed new end date
+  reason                String?                     // Reason for extension
+  status                ContractExtensionStatus     @default(PENDING)
+  respondedBy           String?                     // User ID who responded
+  responseReason        String?                     // Reason for acceptance/rejection
+  createdAt             DateTime                    @default(now())
+  respondedAt           DateTime?
+  expiresAt             DateTime                    // Extension request expires after 7 days
+  
+  // Optional renegotiation of existing contract terms
+  proposedPricePerUnit        Decimal?              @db.Decimal(18, 2)
+  proposedTotalContractValue  Decimal?              @db.Decimal(18, 2)
+  proposedStartDate           DateTime?
+  proposedEndDate             DateTime?
+  proposedDeliveryFrequency   DeliveryFrequency?
+  proposedCustomIntervalDays  Int?
+  proposedDeliveryTimeSlot    Json?                 // { startTime, endTime, timezone }
+  proposedIncludeWeekends     Boolean?
+  proposedIncludeHolidays     Boolean?
+  proposedPreferredDeliveryDays Json?               // array of weekday ints
+  
+  contract              Contract                    @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  requestedByUser       User                        @relation(name: "ContractExtensionRequestedBy", fields: [requestedBy], references: [id])
+  respondedByUser       User?                       @relation(name: "ContractExtensionRespondedBy", fields: [respondedBy], references: [id])
+}
+```
+
+#### Enhanced Order Model for Contract Support
+```prisma
+model Order {
+  id                  String       @id @default(cuid())
+  buyerId             String
+  farmId              String?
+  contractId          String?      // Link to contract if this is a recurring order
+  productType         FarmType
+  quantity            Json
+  pricePerUnit        Decimal?     @db.Decimal(18, 2)
+  totalAmount         Decimal?     @db.Decimal(18, 2)
+  status              OrderStatus  @default(PENDING)
+  deliveryAddress     Json
+  deliveryDate        DateTime     // Date of delivery
+  deliveryTimeSlot    Json?        // { startTime: "08:00", endTime: "10:00", timezone: "PKT" }
+  hasOwnVehicle       Boolean      @default(false)
+  specialRequirements String?
+  marketRateReference Decimal      @db.Decimal(18, 2)
+  expiresAt           DateTime?
+  hasReview           Boolean      @default(false)
+  reviewedAt          DateTime?
+  
+  // Enhanced Contract-specific fields
+  isRecurringOrder    Boolean      @default(false) // True if generated from contract
+  contractOrderSequence Int?       // Sequence number within the contract (1, 2, 3...)
+  scheduledDeliveryDate DateTime?  // Original scheduled date from contract
+  scheduledDeliveryTimeSlot Json?  // Original scheduled time slot from contract
+  
+  // Cancellation policy
+  canCancelUntil      DateTime?    // Last date/time when order can be cancelled (usually 1 day before delivery)
+  cancellationReason  String?      // Reason for cancellation if cancelled
+  
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  buyer               User         @relation(fields: [buyerId], references: [id])
+  farm                Farm?        @relation(fields: [farmId], references: [id])
+  contract            Contract?    @relation(name: "ContractOrders", fields: [contractId], references: [id])
+  contractDeliverySchedule ContractDeliverySchedule?
+  bids                Bid[]
+  payments            Payment[]
+  reviews             Review[]
+  transportAssignment TransportAssignment?
+  cancellation        OrderCancellation?
+  activities          OrderActivity[]
 }
 ```
 
