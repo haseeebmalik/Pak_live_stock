@@ -10,7 +10,6 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useLocale } from "@/hooks/useLocale"
 
 import { GovernmentPortals } from "./components/GovernmentPortals"
-import { KpiCards } from "./components/KpiCards"
 import { ContractActivityCard, RecentContracts } from "./Contracts"
 import { RecentOrders } from "./Orders"
 import { OrderActivities } from "./Orders/components/OrderActivities"
@@ -33,9 +32,6 @@ export function BuyerDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Priority KPI Cards */}
-      <KpiCards />
-
       {/* Government Price Portals */}
       <GovernmentPortals />
 
