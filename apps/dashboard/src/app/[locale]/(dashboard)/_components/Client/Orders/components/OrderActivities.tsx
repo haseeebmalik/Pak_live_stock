@@ -2,18 +2,25 @@
 
 import { useState } from "react"
 
-import { OrderStatus } from "@package/db"
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Separator } from "@package/ui/separator"
-import { formatRelativeCompact } from "@package/utils"
+// Removed old import - using centralized time formatting
 import { Package } from "lucide-react"
 import { useRouter } from "next/navigation"
 
+import type { OrderStatus } from "@package/db"
+
 import { useLocale } from "@/hooks/useLocale"
 import { getActivitiesForOrder, getRecentOrders } from "@/lib/mock/orders"
-import { getOrderBadgeClass, getOrderStatusText } from "@/lib/statusUtils"
+import {
+  formatDateTime,
+  formatRelativeTime,
+  getOrderActivityPillColor,
+  getOrderBadgeClass,
+  getOrderStatusText,
+} from "@statusAndDateUtils"
 
 interface ActivityItem {
   id: string
@@ -80,40 +87,9 @@ export function OrderActivities() {
   const { locale } = useLocale()
   const [visibleOrderActivityCount, setVisibleOrderActivityCount] = useState(5)
 
-  const formatDateTime = (date: Date) => {
-    try {
-      return new Intl.DateTimeFormat(locale, {
-        year: "numeric",
-        month: "short",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: true,
-      }).format(date)
-    } catch {
-      return date.toLocaleString()
-    }
-  }
+  // Using centralized TimeDisplay component for consistent formatting
 
-  const formatRelativeTime = (iso: string) => formatRelativeCompact(iso)
-
-  const getActivityPillColor = (status: OrderStatus) => {
-    if (status === OrderStatus.ORDER_DELIVERED)
-      return "text-green-600 bg-green-50"
-    if (
-      status === OrderStatus.ORDER_CONFIRMED ||
-      status === OrderStatus.ORDER_SCHEDULED
-    )
-      return "text-blue-600 bg-blue-50"
-    if (status === OrderStatus.ORDER_DISPATCHED)
-      return "text-orange-600 bg-orange-50"
-    if (
-      status === OrderStatus.ORDER_CANCELLED ||
-      status === OrderStatus.ORDER_EXPIRED
-    )
-      return "text-red-600 bg-red-50"
-    return "text-gray-600 bg-gray-50"
-  }
+  // Using centralized status utilities - no need for custom color logic
 
   return (
     <Card>
@@ -138,7 +114,7 @@ export function OrderActivities() {
             >
               <div className="flex items-start gap-3">
                 <div
-                  className={`rounded-full p-2 ${getActivityPillColor(track.status)}`}
+                  className={`rounded-full p-2 ${getOrderActivityPillColor(track.status)}`}
                 >
                   <Package className="size-4" />
                 </div>
@@ -149,12 +125,14 @@ export function OrderActivities() {
                       <p className="mt-1 text-xs text-muted-foreground">
                         {track.lastUpdate}
                       </p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {formatDateTime(new Date(track.createdAt))}
-                      </p>
+                      <span className="mt-0.5 block text-xs text-muted-foreground">
+                        {formatDateTime(track.createdAt)}
+                      </span>
                     </div>
                     <div className="text-right text-xs text-muted-foreground">
-                      <div>{formatRelativeTime(track.createdAt)}</div>
+                      <span className="block">
+                        {formatRelativeTime(track.createdAt)}
+                      </span>
                       <Badge
                         className={`mt-1 text-xs ${getOrderBadgeClass(track.status)}`}
                       >

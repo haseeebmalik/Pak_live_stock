@@ -3,10 +3,11 @@
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { type EggSize, formatProductDisplay, getUnitFor } from "@package/utils"
-import { format } from "date-fns"
 import { CalendarDays, Save } from "lucide-react"
 
 import type { $Enums } from "@package/db"
+
+import { formatDate } from "@/lib/statusAndDateUtils"
 
 type ContractSummaryProps = {
   productType: $Enums.FarmType
@@ -59,11 +60,11 @@ export function ContractSummary({
           </div>
           <div>
             <span className="font-medium">Start Date:</span>{" "}
-            {startDate ? format(startDate, "PPP") : "Not selected"}
+            {startDate ? formatDate(startDate) : "Not selected"}
           </div>
           <div>
             <span className="font-medium">End Date:</span>{" "}
-            {endDate ? format(endDate, "PPP") : "Not selected"}
+            {endDate ? formatDate(endDate) : "Not selected"}
           </div>
           <div>
             <span className="font-medium">Transport:</span>{" "}

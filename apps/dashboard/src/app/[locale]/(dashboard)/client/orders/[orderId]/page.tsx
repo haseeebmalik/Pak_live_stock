@@ -14,17 +14,20 @@ import {
   getBidsForOrder,
   getOrderById,
 } from "@/lib/mock/orders"
+import { getEffectiveOrderStatus } from "@/lib/statusAndDateUtils"
 
-import { DeliveryDetailsCard } from "./components/DeliveryDetailsCard"
-import { OrderDetailsHeader } from "./components/OrderDetailsHeader"
-import { ProductDetailsCard } from "./components/ProductDetailsCard"
-import { TransportDetailsCard } from "./components/TransportDetailsCard"
-import { formatDate } from "./utils/orderUtils"
-import { CancellationDetails } from "../../../_components/Client/Orders/components/CancellationDetails"
-import { OrderCancellationSection } from "../../../_components/Client/Orders/components/OrderCancellationSection"
-import { OrderTrackingHistory } from "../../../_components/Client/Orders/components/OrderTrackingHistory"
-import { ReviewModal } from "../../../_components/Client/Orders/components/ReviewModal"
-import { SimpleReportDialog } from "../../../_components/Client/Orders/components/SimpleReportDialog"
+import {
+  CancellationDetails,
+  DeliveryDetailsCard,
+  OrderCancellationSection,
+  OrderDetailsHeader,
+  OrderTrackingHistory,
+  ProductDetailsCard,
+  ReviewModal,
+  SimpleReportDialog,
+  TransportDetailsCard,
+} from "../../../_components/Client/Orders"
+// Removed custom formatDate - using centralized time formatting
 
 type TrackingSectionProps = ComponentProps<typeof OrderTrackingHistory>
 
@@ -159,7 +162,19 @@ export default function OrderDetailsPage({
     activities.find((a) => a.activityType === type)?.createdAt
   const trackingInfo = {
     orderId: orderDetails.id,
-    status: orderDetails.status,
+    status: getEffectiveOrderStatus(
+      orderDetails.status,
+      orderDetails.expiresAt,
+      {
+        isRecurringOrder: orderDetails.isRecurringOrder,
+        autoConfirmAtIso: (() => {
+          const v = (orderDetails as { autoConfirmAt?: string | Date })
+            .autoConfirmAt
+          if (!v) return undefined
+          return typeof v === "string" ? v : v.toISOString()
+        })(),
+      }
+    ),
     isRecurringOrder: orderDetails.isRecurringOrder,
     whatsappLocationLink: orderDetails.whatsappLocationLink,
     driverName: orderDetails.driverName,
@@ -197,9 +212,20 @@ export default function OrderDetailsPage({
         activeBidsCount={activeBidsCount}
         canReview={canReview}
         createdAt={orderDetails.createdAt}
-        formatDate={formatDate}
         orderId={orderDetails.id}
-        status={orderDetails.status}
+        status={getEffectiveOrderStatus(
+          orderDetails.status,
+          orderDetails.expiresAt,
+          {
+            isRecurringOrder: orderDetails.isRecurringOrder,
+            autoConfirmAtIso: (() => {
+              const v = (orderDetails as { autoConfirmAt?: string | Date })
+                .autoConfirmAt
+              if (!v) return undefined
+              return typeof v === "string" ? v : v.toISOString()
+            })(),
+          }
+        )}
         onOpenSimpleReport={() => setOpenSimpleReport(true)}
         onShowReviewModal={() => setShowReviewModal(true)}
       />
@@ -219,7 +245,6 @@ export default function OrderDetailsPage({
             deliveryAddress={orderDetails.deliveryAddress}
             deliveryDate={orderDetails.deliveryDate}
             deliveryTimeSlot={orderDetails.deliveryTimeSlot}
-            formatDate={formatDate}
           />
         </div>
       </div>
@@ -251,7 +276,6 @@ export default function OrderDetailsPage({
           cancelledAt={trackingInfo.timeline.cancelledAt}
           cancelledAtStage={orderDetails.cancelledAtStage}
           cancelledBy={orderDetails.cancelledBy}
-          formatDate={formatDate}
           onContactSupport={() => router.push("/support")}
           onPlaceNewOrder={() => router.push("/client/orders/new")}
         />

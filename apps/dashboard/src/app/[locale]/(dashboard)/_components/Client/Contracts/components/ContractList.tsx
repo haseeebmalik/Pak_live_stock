@@ -21,8 +21,14 @@ import { useLocale } from "@/hooks/useLocale"
 import { getAllContracts } from "@/lib/mock/contracts"
 import {
   CONTRACT_STATUS_FILTER_OPTIONS,
+  formatDate,
+  formatPeriodRangeString,
+  formatTimeSlotString,
   getContractBadgeClass,
-} from "@/lib/statusUtils"
+  getContractExpirationBanner,
+  getContractStatusText,
+  getEffectiveContractStatus,
+} from "@/lib/statusAndDateUtils"
 
 import { ContractActionButtons } from "./ContractActionButtons"
 
@@ -140,7 +146,9 @@ export function ContractList() {
                         </p>
                       )}
                     <div className="flex items-center justify-end gap-2">
-                      <Badge className={getContractBadgeClass(c.status)} />
+                      <Badge className={getContractBadgeClass(c.status)}>
+                        {getContractStatusText(c.status)}
+                      </Badge>
                       {c.status === "CONTRACT_PENDING" &&
                       (c.bidsCount ?? 0) > 0 ? (
                         <span className="inline-flex items-center gap-1.5 rounded bg-green-200 px-2.5 py-0.5 text-[12px] font-semibold text-green-900 ring-1 ring-green-300">
@@ -152,26 +160,60 @@ export function ContractList() {
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4 text-sm text-muted-foreground">
-                  <div>
-                    <span className="font-medium">Frequency:</span>{" "}
-                    {c.deliveryFrequency}
-                  </div>
-                  <div>
-                    <span className="font-medium">Time Slot:</span> {c.timeSlot}
-                  </div>
-                  <div>
-                    <span className="font-medium">Period:</span> {c.period}
-                  </div>
-                  <div>
-                    <span className="font-medium">Next Delivery:</span>{" "}
-                    {c.nextDelivery}
-                  </div>
-                  {c.expiresAt && (
-                    <div className="text-red-600">
-                      <span className="font-medium">Expires at:</span>{" "}
-                      {c.expiresAt}
-                    </div>
-                  )}
+                  {(() => {
+                    const effectiveStatus = getEffectiveContractStatus(
+                      c.status,
+                      c.expiresAtIso
+                    )
+                    let nextDeliveryDisplay = c.nextDelivery
+                    if (effectiveStatus === "CONTRACT_EXPIRED") {
+                      nextDeliveryDisplay = "N/A"
+                    } else if (effectiveStatus === "CONTRACT_PENDING") {
+                      nextDeliveryDisplay = "Awaiting confirmation"
+                    }
+                    return (
+                      <>
+                        <div>
+                          <span className="font-medium">Frequency:</span>{" "}
+                          {c.deliveryFrequency}
+                        </div>
+                        <div>
+                          <span className="font-medium">Time Slot:</span>{" "}
+                          {formatTimeSlotString(c.timeSlot)}
+                        </div>
+                        <div>
+                          <span className="font-medium">Period:</span>{" "}
+                          {formatPeriodRangeString(c.period)}
+                        </div>
+                        <div>
+                          <span className="font-medium">Next Delivery:</span>{" "}
+                          {(() => {
+                            if (
+                              /^\d{4}-\d{2}-\d{2}$/.test(nextDeliveryDisplay)
+                            ) {
+                              return formatDate(nextDeliveryDisplay)
+                            }
+                            return nextDeliveryDisplay
+                          })()}
+                        </div>
+                      </>
+                    )
+                  })()}
+                  {(() => {
+                    const banner = getContractExpirationBanner(
+                      c.status,
+                      c.expiresAt,
+                      c.expiresAtIso
+                    )
+                    if (!banner) return null
+                    return (
+                      <div
+                        className={`mt-3 rounded-md border px-3 py-2 text-xs ${banner.bannerClass}`}
+                      >
+                        {banner.label} {banner.timeText}.
+                      </div>
+                    )
+                  })()}
                 </div>
                 <div className="mt-4">
                   <ContractActionButtons contractId={c.id} size="sm" />

@@ -8,7 +8,15 @@ import { Bell } from "lucide-react"
 import type { $Enums } from "@package/db"
 
 import { getBidsForContract } from "@/lib/mock/contracts"
-import { getContractBadgeClass, getContractStatusText } from "@/lib/statusUtils"
+import {
+  formatDate,
+  formatPeriodRangeString,
+  formatTimeSlotString,
+  getContractBadgeClass,
+  getContractExpirationBanner,
+  getContractStatusText,
+  getEffectiveContractStatus,
+} from "@/lib/statusAndDateUtils"
 
 import { ContractActionButtons } from "./ContractActionButtons"
 
@@ -27,6 +35,9 @@ export type ContractListItemProps = {
   bidsCount?: number
   expiresAt?: string
   expiresAtIso?: string
+  // Dates for effective end detection
+  endDateIso?: string
+  extensionEndDateIso?: string
 }
 
 export function ContractListItem({
@@ -43,14 +54,23 @@ export function ContractListItem({
   ordersGenerated,
   expiresAt,
   expiresAtIso,
+  endDateIso,
+  extensionEndDateIso,
 }: ContractListItemProps) {
-  const isExpired = (() => {
-    if (!expiresAtIso) return false
-    const exp = new Date(expiresAtIso).getTime()
-    return Date.now() >= exp
-  })()
-  const effectiveStatus: $Enums.ContractStatus =
-    status === "CONTRACT_PENDING" && isExpired ? "CONTRACT_EXPIRED" : status
+  const effectiveStatus = getEffectiveContractStatus(status, expiresAtIso, {
+    currentEndDateIso: endDateIso,
+    extensionEndDateIso,
+  })
+
+  const nextDeliveryDisplay = useMemo(() => {
+    if (effectiveStatus === "CONTRACT_EXPIRED") return "N/A"
+    if (effectiveStatus === "CONTRACT_PENDING") return "Awaiting confirmation"
+    // If nextDelivery looks like YYYY-MM-DD, format it to MM/dd/yyyy
+    if (/^\d{4}-\d{2}-\d{2}$/.test(nextDelivery)) {
+      return formatDate(nextDelivery)
+    }
+    return nextDelivery
+  }, [effectiveStatus, nextDelivery])
 
   // Compute active bids count dynamically from mock, matching KPI logic
   const activeBidsCount = useMemo(() => {
@@ -72,6 +92,18 @@ export function ContractListItem({
       return 0
     }
   }, [id, expiresAtIso])
+
+  // Centralized time slot formatting to show AM/PM consistently
+  const formattedTimeSlot = useMemo(
+    () => formatTimeSlotString(timeSlot),
+    [timeSlot]
+  )
+
+  // Centralized period formatting (YYYY-MM-DD → YYYY-MM-DD to MM/dd/yyyy → MM/dd/yyyy)
+  const formattedPeriod = useMemo(
+    () => formatPeriodRangeString(period),
+    [period]
+  )
   return (
     <div className="rounded-lg border p-4 transition-colors hover:bg-gray-50/50">
       <div className="mb-3 flex items-start justify-between">
@@ -111,13 +143,14 @@ export function ContractListItem({
           <span className="font-medium">Frequency:</span> {deliveryFrequency}
         </div>
         <div>
-          <span className="font-medium">Time Slot:</span> {timeSlot}
+          <span className="font-medium">Time Slot:</span> {formattedTimeSlot}
         </div>
         <div>
-          <span className="font-medium">Period:</span> {period}
+          <span className="font-medium">Period:</span> {formattedPeriod}
         </div>
         <div>
-          <span className="font-medium">Next Delivery:</span> {nextDelivery}
+          <span className="font-medium">Next Delivery:</span>{" "}
+          {nextDeliveryDisplay}
         </div>
         <div>
           <span className="font-medium">Orders Generated:</span>{" "}
@@ -131,19 +164,19 @@ export function ContractListItem({
 
       <ContractActionButtons contractId={id} size="sm" />
 
-      {status === "CONTRACT_PENDING" && expiresAt
+      {status === "CONTRACT_PENDING" && expiresAtIso
         ? (() => {
-            const bannerClass = isExpired
-              ? "border-red-200 bg-red-50 text-red-700"
-              : "border-orange-200 bg-orange-50 text-orange-700"
-            const label = isExpired
-              ? "Expired: Contract was not confirmed by"
-              : "Urgent: Contract will expire if not confirmed by"
+            const banner = getContractExpirationBanner(
+              effectiveStatus,
+              expiresAt,
+              expiresAtIso
+            )
+            if (!banner) return null
             return (
               <div
-                className={`mt-3 rounded-md border px-3 py-2 text-xs ${bannerClass}`}
+                className={`mt-3 rounded-md border px-3 py-2 text-xs ${banner.bannerClass}`}
               >
-                {label} {expiresAt}.
+                {banner.label} {banner.timeText}.
               </div>
             )
           })()

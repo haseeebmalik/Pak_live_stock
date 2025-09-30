@@ -4,12 +4,13 @@ import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { AlertTriangle } from "lucide-react"
 
+import { formatDate } from "@statusAndDateUtils"
+
 type Props = {
   cancelledBy?: "BUYER" | "SELLER" | "SYSTEM"
   cancelledAtStage?: string
   cancelledAt?: string
   cancellationReason?: string
-  formatDate: (iso?: string) => string
   onPlaceNewOrder: () => void
   onContactSupport: () => void
 }
@@ -19,7 +20,6 @@ export function CancellationDetails({
   cancelledAtStage,
   cancelledAt,
   cancellationReason,
-  formatDate,
   onPlaceNewOrder,
   onContactSupport,
 }: Props) {

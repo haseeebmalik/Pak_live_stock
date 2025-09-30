@@ -1,8 +1,17 @@
 "use client"
 
+import { Badge } from "@package/ui/badge"
 import { Card, CardContent } from "@package/ui/card"
 
 import type { Bid as MockBid } from "@/lib/mock/orders"
+
+import {
+  getBidBadgeClass,
+  getBidExpirationBanner,
+  getBidStatusText,
+  getEffectiveBidStatus,
+} from "@statusAndDateUtils"
+// Using native locale formatting for currency; central currency util not required
 
 type Bid = MockBid
 
@@ -10,33 +19,15 @@ type BidCardProps = {
   bid: Bid
   isSelected: boolean
   onSelect: (bid: Bid) => void
+  unitLabel?: string
 }
 
-function BidExpiryBanner({ bid }: { bid: Bid }) {
-  const isExpired = (() => {
-    const iso = bid.expiresAt as string | undefined
-    if (!iso) return false
-    const exp = new Date(iso).getTime()
-    return Date.now() >= exp
-  })()
-
-  const bannerClass = isExpired
-    ? "border-red-200 bg-red-50 text-red-700"
-    : "border-orange-200 bg-orange-50 text-orange-700"
-  const label = isExpired
-    ? "Expired: Bid was not accepted by"
-    : "Urgent: Bid will expire if not accepted by"
-
-  return (
-    <div className="px-4 pb-3 text-xs">
-      <div className={`rounded-md border px-3 py-2 ${bannerClass}`}>
-        {label} {bid.expiresAt}.
-      </div>
-    </div>
-  )
-}
-
-export function BidCard({ bid, isSelected, onSelect }: BidCardProps) {
+export function BidCard({
+  bid,
+  isSelected,
+  onSelect,
+  unitLabel = "unit",
+}: BidCardProps) {
   return (
     <Card
       className={`cursor-pointer transition-colors ${
@@ -48,22 +39,34 @@ export function BidCard({ bid, isSelected, onSelect }: BidCardProps) {
         <div className="mb-2 flex items-start justify-between">
           <h4 className="font-semibold">{bid.farmName}</h4>
           <div className="text-right">
-            <p className="mt-1 text-xs text-muted-foreground">
-              Attempt #{bid.bidAttemptNumber}/3
-            </p>
+            {(() => {
+              const effective = getEffectiveBidStatus(
+                bid.status,
+                bid.expiresAt,
+                bid.createdAt
+              )
+              return (
+                <Badge className={`${getBidBadgeClass(effective)} text-xs`}>
+                  {getBidStatusText(effective)}
+                </Badge>
+              )
+            })()}
           </div>
         </div>
 
         <div className="space-y-2">
-          {/* Seller Price */}
+          {/* Seller Offer */}
           {typeof bid.pricePerUnit === "number" &&
             Number.isFinite(bid.pricePerUnit) && (
               <div className="rounded bg-gray-50 p-2 text-center">
                 <p className="text-xs text-muted-foreground">
-                  Seller&apos;s Price
+                  Seller&apos;s Offer
                 </p>
                 <p className="text-sm font-bold text-blue-600">
                   PKR {bid.pricePerUnit}
+                </p>
+                <p className="text-[10px] text-muted-foreground">
+                  /{unitLabel}
                 </p>
               </div>
             )}
@@ -83,7 +86,27 @@ export function BidCard({ bid, isSelected, onSelect }: BidCardProps) {
           </div>
         </div>
       </CardContent>
-      {bid.status === "BID_PENDING" && <BidExpiryBanner bid={bid} />}
+      {bid.status === "BID_PENDING" && (
+        <div className="px-4 pb-3">
+          <div className="mb-1 text-center text-xs text-muted-foreground">
+            ⭐ {bid.farmRating.toFixed(1)}
+          </div>
+          {(() => {
+            const banner = getBidExpirationBanner(bid.status, bid.expiresAt, {
+              expiresAtIso: bid.expiresAt,
+              createdAtIso: bid.createdAt,
+            })
+            if (!banner) return null
+            return (
+              <div
+                className={`rounded-md border px-3 py-2 text-xs ${banner.bannerClass}`}
+              >
+                {banner.label}
+              </div>
+            )
+          })()}
+        </div>
+      )}
     </Card>
   )
 }

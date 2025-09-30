@@ -15,6 +15,8 @@ import { Textarea } from "@package/ui/textarea"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
+import { formatDate } from "@/lib/statusAndDateUtils"
+
 const extensionFormSchema = z.object({
   extensionDays: z
     .number()
@@ -51,15 +53,8 @@ export function ExtensionForm({
     },
   })
 
-  const formatDateOnly = (dateString: string) => {
-    const date = new Date(dateString)
-    return new Intl.DateTimeFormat("en-US", {
-      timeZone: "UTC",
-      year: "numeric",
-      month: "short",
-      day: "2-digit",
-    }).format(date)
-  }
+  // Centralized date formatting (date-only)
+  const formatDateOnly = (dateString: string) => formatDate(dateString)
 
   const calculateExtensionStartDate = (extensionDays: number) => {
     if (!lastOrderDeliveryDate) return null

@@ -1,5 +1,6 @@
 "use client"
 
+import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Label } from "@package/ui/label"
@@ -7,6 +8,13 @@ import { Separator } from "@package/ui/separator"
 import { CheckCircle, XCircle } from "lucide-react"
 
 import type { $Enums } from "@package/db"
+
+import {
+  getBidBadgeClass,
+  getBidStatusText,
+  getEffectiveBidStatus,
+} from "@statusAndDateUtils"
+// Using native locale formatting for currency; central currency util not required
 
 type BidStatus = $Enums.BidStatus
 
@@ -57,6 +65,18 @@ export function BidDetails({
       <CardHeader>
         <CardTitle className="flex items-center justify-between">
           <span>{bid.farmName}</span>
+          {(() => {
+            const effective = getEffectiveBidStatus(
+              bid.status,
+              bid.expiresAt,
+              bid.createdAt
+            )
+            return (
+              <Badge className={`${getBidBadgeClass(effective)} text-xs`}>
+                {getBidStatusText(effective)}
+              </Badge>
+            )
+          })()}
         </CardTitle>
       </CardHeader>
 
@@ -74,7 +94,7 @@ export function BidDetails({
                   PKR {bid.pricePerUnit}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  per {orderContext.unit}
+                  /{orderContext.unit}
                 </p>
               </div>
             ) : (

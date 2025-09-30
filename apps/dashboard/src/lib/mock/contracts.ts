@@ -487,6 +487,48 @@ export type ContractExtension = {
 export function getExtensionsForContract(
   contractId: string
 ): ContractExtension[] {
+  // Special-case: return exactly two extension requests for CON-3002
+  // One expired (expiresAt in the past) and one active (expiresAt in the future)
+  if (contractId === "CON-3002") {
+    const start1 = addDays(MOCK_ANCHOR_DATE, 20)
+    const end1 = addDays(start1, 15)
+    const start2 = addDays(MOCK_ANCHOR_DATE, 25)
+    const end2 = addDays(start2, 20)
+
+    return [
+      {
+        id: `EXT-${contractId}-EXPIRED`,
+        contractId,
+        extensionDays: 15,
+        extensionStartDate: start1.toISOString(),
+        extensionEndDate: end1.toISOString(),
+        reason: "Testing expired extension",
+        status: "CONTRACT_EXTENSION_REQUESTED",
+        requestedBy: "USER-401",
+        respondedBy: undefined,
+        responseReason: undefined,
+        createdAt: addDays(MOCK_ANCHOR_DATE, -2).toISOString(),
+        respondedAt: undefined,
+        expiresAt: addDays(MOCK_ANCHOR_DATE, -1).toISOString(),
+      },
+      {
+        id: `EXT-${contractId}-ACTIVE`,
+        contractId,
+        extensionDays: 20,
+        extensionStartDate: start2.toISOString(),
+        extensionEndDate: end2.toISOString(),
+        reason: "Testing active extension",
+        status: "CONTRACT_EXTENSION_REQUESTED",
+        requestedBy: "USER-402",
+        respondedBy: undefined,
+        responseReason: undefined,
+        createdAt: addDays(MOCK_ANCHOR_DATE, 0).toISOString(),
+        respondedAt: undefined,
+        expiresAt: addDays(MOCK_ANCHOR_DATE, 1).toISOString(),
+      },
+    ]
+  }
+
   const statuses: $Enums.ContractExtensionStatus[] = [
     "CONTRACT_EXTENSION_REQUEST_WITHDRAWN",
     "CONTRACT_EXTENSION_REQUEST_EXPIRED",

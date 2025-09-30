@@ -14,9 +14,10 @@ import {
   SelectValue,
 } from "@package/ui/select"
 import { cn } from "@package/utils"
-import { format } from "date-fns"
 
 import type { $Enums } from "@package/db"
+
+import { formatDate } from "@/lib/statusAndDateUtils"
 
 type DeliveryFrequency = $Enums.DeliveryFrequency
 
@@ -72,11 +73,7 @@ export function DeliveryScheduleSection({
                     !startDate && "text-muted-foreground"
                   )}
                 >
-                  {startDate ? (
-                    format(startDate, "PPP")
-                  ) : (
-                    <span>Pick a date</span>
-                  )}
+                  {startDate ? formatDate(startDate) : <span>Pick a date</span>}
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0">
@@ -101,7 +98,7 @@ export function DeliveryScheduleSection({
                     !endDate && "text-muted-foreground"
                   )}
                 >
-                  {endDate ? format(endDate, "PPP") : <span>Pick a date</span>}
+                  {endDate ? formatDate(endDate) : <span>Pick a date</span>}
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0">

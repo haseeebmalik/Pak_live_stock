@@ -16,15 +16,20 @@ import { Separator } from "@package/ui/separator"
 import { ArrowLeft, Calendar, Filter } from "lucide-react"
 import { useRouter } from "next/navigation"
 
+import type { OrderStatus } from "@package/db"
+
 import { getAllOrders } from "@/lib/mock/orders"
-import { ORDER_STATUS_FILTER_OPTIONS } from "@/lib/statusUtils"
+import {
+  getEffectiveOrderStatus,
+  ORDER_STATUS_FILTER_OPTIONS,
+} from "@/lib/statusAndDateUtils"
 
 import { OrderListItem } from "../../../_components/Client/Orders/components/OrderListItem"
 
 export default function AllOrdersPage() {
   const router = useRouter()
   const [currentPage, setCurrentPage] = useState(1)
-  const [statusFilter, setStatusFilter] = useState<string>("all")
+  const [statusFilter, setStatusFilter] = useState<"all" | OrderStatus>("all")
   const [searchQuery, setSearchQuery] = useState("")
   const [dateFilter, setDateFilter] = useState<string>("all")
   const [startDate, setStartDate] = useState("")
@@ -46,11 +51,20 @@ export default function AllOrdersPage() {
 
   // Filter orders
   const filteredOrders = getAllOrders()
-    // Exclude contract-related orders from this view
-    .filter((order) => order.isRecurringOrder === false)
+    // Exclude contract-related orders from this view (treat undefined as non-recurring)
+    .filter((order) => order.isRecurringOrder !== true)
     .filter((order) => {
+      // Use effective status so expired PENDING orders show as EXPIRED
+      const statusToCheck: OrderStatus = isClient
+        ? getEffectiveOrderStatus(order.status, order.expiresAtIso, {
+            isRecurringOrder: order.isRecurringOrder,
+            // In this list we excluded recurring orders, so this won't affect; kept for completeness if logic changes
+            autoConfirmAtIso: (order as { autoConfirmAt?: string })
+              .autoConfirmAt,
+          })
+        : order.status
       const matchesStatus =
-        statusFilter === "all" || order.status === statusFilter
+        statusFilter === "all" || statusToCheck === statusFilter
       const matchesSearch =
         searchQuery === "" ||
         order.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -109,6 +123,8 @@ export default function AllOrdersPage() {
 
       return matchesStatus && matchesSearch && matchesDate
     })
+    // Ensure most recent orders first
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 
   // Pagination
   const totalPages = Math.ceil(filteredOrders.length / ordersPerPage)
@@ -178,7 +194,10 @@ export default function AllOrdersPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <Select
+              value={statusFilter}
+              onValueChange={(v) => setStatusFilter(v as "all" | OrderStatus)}
+            >
               <SelectTrigger className="w-48">
                 <SelectValue placeholder="Filter by status" />
               </SelectTrigger>

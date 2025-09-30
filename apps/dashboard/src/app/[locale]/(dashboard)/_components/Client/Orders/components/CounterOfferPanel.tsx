@@ -112,7 +112,7 @@ export function CounterOfferPanel({
           Send Counter Offer
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          Propose different terms for this bid (pure data - no text messages)
+          Propose different terms for this bid
         </p>
       </CardHeader>
 
@@ -132,7 +132,7 @@ export function CounterOfferPanel({
               <p className="mt-1 text-xl font-bold text-blue-800">
                 PKR {bid.pricePerUnit}
               </p>
-              <p className="text-xs text-blue-600">per {orderContext.unit}</p>
+              <p className="text-xs text-blue-600">/{orderContext.unit}</p>
             </div>
 
             <div className="rounded-lg border border-yellow-200 bg-yellow-100 p-3 text-center">
@@ -142,7 +142,7 @@ export function CounterOfferPanel({
               <p className="mt-1 text-xl font-bold text-yellow-800">
                 PKR {counterPrice[0]}
               </p>
-              <p className="text-xs text-yellow-600">per {orderContext.unit}</p>
+              <p className="text-xs text-yellow-600">/{orderContext.unit}</p>
             </div>
           </div>
 

@@ -8,6 +8,12 @@ import { Card, CardHeader, CardTitle } from "@package/ui/card"
 import { useParams } from "next/navigation"
 
 import { getBidsForOrder, getOrderById } from "@/lib/mock/orders"
+import {
+  getActiveBidsCount,
+  getEffectiveOrderStatus,
+  getOrderStatusText,
+  isBidExpired,
+} from "@statusAndDateUtils"
 
 //
 import { BidCard } from "./BidCard"
@@ -60,25 +66,37 @@ export function NegotiationPanel() {
     setMounted(true)
   }, [])
 
-  const activeBids = useMemo(() => {
-    if (!mounted) return []
-    const now = Date.now()
+  const { effectiveStatus, activeBids } = useMemo(() => {
+    if (!mounted || !order)
+      return {
+        effectiveStatus: null as null | $Enums.OrderStatus,
+        activeBids: [] as Bid[],
+      }
 
-    // Check if the order itself has expired
-    const orderDetails = order ? getOrderById(order.id) : null
-    const orderExpired = orderDetails?.expiresAt
-      ? new Date(orderDetails.expiresAt).getTime() <= now
-      : false
+    const orderDetails = getOrderById(order.id)
+    const status = orderDetails?.status ?? $Enums.OrderStatus.ORDER_PENDING
+    const expiresAtIso = orderDetails?.expiresAt
+    const eff = getEffectiveOrderStatus(status, expiresAtIso)
 
-    if (orderExpired) return []
+    // Bids are only shown for pending and non-expired orders
+    if (eff !== $Enums.OrderStatus.ORDER_PENDING) {
+      return { effectiveStatus: eff, activeBids: [] }
+    }
 
-    return bids.filter((b) => {
+    const activeBidsCount = getActiveBidsCount(
+      order.id,
+      expiresAtIso,
+      getBidsForOrder
+    )
+    if (activeBidsCount === 0) return { effectiveStatus: eff, activeBids: [] }
+
+    const filtered = bids.filter((b) => {
       const isPending = b.status === $Enums.BidStatus.BID_PENDING
-      const created = new Date(b.createdAt).getTime()
-      const expires = new Date(b.expiresAt).getTime()
-      const inWindow = created < expires && now < expires
-      return isPending && inWindow
+      const notExpired = !isBidExpired(b.expiresAt, b.createdAt)
+      return isPending && notExpired
     })
+
+    return { effectiveStatus: eff, activeBids: filtered }
   }, [mounted, bids, order])
   const [selectedBid, setSelectedBid] = useState<Bid | null>(null)
 
@@ -92,7 +110,7 @@ export function NegotiationPanel() {
   const [counterTransport, setCounterTransport] = useState<boolean>(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  if (!order || !selectedBid) return null
+  if (!order) return null
 
   // Handle counter offer submission
   const handleSubmitCounterOffer = async () => {
@@ -102,7 +120,9 @@ export function NegotiationPanel() {
     await new Promise((resolve) => setTimeout(resolve, 1500))
 
     // Reset form
-    setCounterPrice([selectedBid.pricePerUnit])
+    if (selectedBid) {
+      setCounterPrice([selectedBid.pricePerUnit])
+    }
     setIsSubmitting(false)
 
     // TODO: Replace with toast notification
@@ -120,35 +140,48 @@ export function NegotiationPanel() {
 
   return (
     <div className="space-y-6">
-      <NegotiationHeaderCard orderContext={order} />
+      <NegotiationHeaderCard
+        effectiveStatus={effectiveStatus ?? $Enums.OrderStatus.ORDER_PENDING}
+        orderContext={order}
+      />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <BidsList
           bids={activeBids}
-          selectedBidId={selectedBid.id}
+          selectedBidId={selectedBid?.id ?? null}
+          unitLabel={order.unit}
           onSelect={setSelectedBid}
         />
 
         <div className="space-y-6 lg:col-span-2">
-          <BidDetails
-            bid={selectedBid}
-            isSubmitting={isSubmitting}
-            orderContext={order}
-            onBidAction={handleBidAction}
-          />
-
-          {selectedBid.status === $Enums.BidStatus.BID_PENDING && (
-            <CounterOfferPanel
+          {selectedBid ? (
+            <BidDetails
               bid={selectedBid}
-              counterPrice={counterPrice}
-              counterTransport={counterTransport}
               isSubmitting={isSubmitting}
               orderContext={order}
-              onPriceChange={setCounterPrice}
-              onSubmit={handleSubmitCounterOffer}
-              onTransportChange={setCounterTransport}
+              onBidAction={handleBidAction}
             />
+          ) : (
+            <Card>
+              <CardHeader>
+                <CardTitle>No active bids</CardTitle>
+              </CardHeader>
+            </Card>
           )}
+
+          {selectedBid &&
+            selectedBid.status === $Enums.BidStatus.BID_PENDING && (
+              <CounterOfferPanel
+                bid={selectedBid}
+                counterPrice={counterPrice}
+                counterTransport={counterTransport}
+                isSubmitting={isSubmitting}
+                orderContext={order}
+                onPriceChange={setCounterPrice}
+                onSubmit={handleSubmitCounterOffer}
+                onTransportChange={setCounterTransport}
+              />
+            )}
         </div>
       </div>
     </div>
@@ -157,9 +190,13 @@ export function NegotiationPanel() {
 
 type NegotiationHeaderCardProps = {
   orderContext: OrderContext
+  effectiveStatus: $Enums.OrderStatus
 }
 
-function NegotiationHeaderCard({ orderContext }: NegotiationHeaderCardProps) {
+function NegotiationHeaderCard({
+  orderContext,
+  effectiveStatus,
+}: NegotiationHeaderCardProps) {
   return (
     <Card className="border-blue-200 bg-blue-50/30">
       <CardHeader>
@@ -171,7 +208,8 @@ function NegotiationHeaderCard({ orderContext }: NegotiationHeaderCardProps) {
           </Badge>
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          Order Status: PENDING - Review and respond to seller bids below
+          Order Status: {getOrderStatusText(effectiveStatus)} - Review and
+          respond to seller bids below
         </p>
       </CardHeader>
     </Card>
@@ -182,9 +220,10 @@ type BidsListProps = {
   bids: Bid[]
   selectedBidId: string | null
   onSelect: (bid: Bid) => void
+  unitLabel: string
 }
 
-function BidsList({ bids, selectedBidId, onSelect }: BidsListProps) {
+function BidsList({ bids, selectedBidId, onSelect, unitLabel }: BidsListProps) {
   return (
     <div className="space-y-4">
       <h3 className="text-lg font-semibold">Bids Awaiting Response</h3>
@@ -193,6 +232,7 @@ function BidsList({ bids, selectedBidId, onSelect }: BidsListProps) {
           key={bid.id}
           bid={bid}
           isSelected={selectedBidId === bid.id}
+          unitLabel={unitLabel}
           onSelect={onSelect}
         />
       ))}

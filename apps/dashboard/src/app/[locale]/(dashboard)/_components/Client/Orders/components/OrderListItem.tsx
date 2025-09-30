@@ -8,7 +8,16 @@ import { Bell } from "lucide-react"
 import type { $Enums } from "@package/db"
 
 import { getBidsForOrder } from "@/lib/mock/orders"
-import { getOrderBadgeClass, getOrderStatusText } from "@/lib/statusUtils"
+import {
+  formatDeliverySchedule,
+  getActiveBidsCount,
+  getEffectiveOrderStatus,
+  getOrderBadgeClass,
+  getOrderExpirationBanner,
+  getOrderStatusText,
+  isOrderPendingWithBids,
+  shouldShowPriceInfo,
+} from "@statusAndDateUtils"
 
 import { OrderActionButtons } from "./OrderActionButtons"
 
@@ -23,6 +32,8 @@ export type OrderListItemProps = {
   hasOwnVehicle?: boolean
   expiresAt?: string
   expiresAtIso?: string
+  isRecurringOrder?: boolean
+  autoConfirmAtIso?: string
 }
 
 export function OrderListItem({
@@ -36,87 +47,25 @@ export function OrderListItem({
   hasOwnVehicle,
   expiresAt,
   expiresAtIso,
+  isRecurringOrder,
+  autoConfirmAtIso,
 }: OrderListItemProps) {
-  const isExpired = (() => {
-    if (typeof window === "undefined" || !expiresAtIso) return false
-    const exp = new Date(expiresAtIso).getTime()
-    const now = Date.now()
-    return now >= exp
-  })()
+  // Use centralized status resolution
+  const effectiveStatus = getEffectiveOrderStatus(status, expiresAtIso, {
+    isRecurringOrder,
+    autoConfirmAtIso,
+  })
 
-  const effectiveStatus: $Enums.OrderStatus =
-    status === "ORDER_PENDING" && isExpired ? "ORDER_EXPIRED" : status
-  // Compute active bids count dynamically
+  // Use centralized active bids count calculation
   const activeBidsCount = useMemo(() => {
-    try {
-      if (typeof window === "undefined") return 0
-      const bids = getBidsForOrder(id)
-      const now = Date.now()
-
-      // Check if the order itself has expired
-      const orderExpired = expiresAtIso
-        ? new Date(expiresAtIso).getTime() <= now
-        : false
-
-      if (orderExpired) return 0
-
-      return bids.filter((b) => {
-        const isPending = b.status === "BID_PENDING"
-        const created = new Date(b.createdAt).getTime()
-        const expires = new Date(b.expiresAt).getTime()
-        const hasValidWindow = created < expires && now < expires
-        return isPending && hasValidWindow
-      }).length
-    } catch {
-      return 0
-    }
+    return getActiveBidsCount(id, expiresAtIso, getBidsForOrder)
   }, [id, expiresAtIso])
 
   const renderTotalAmount = () => {
-    if (
-      effectiveStatus !== "ORDER_PENDING" &&
-      effectiveStatus !== "ORDER_EXPIRED"
-    ) {
+    if (shouldShowPriceInfo(effectiveStatus)) {
       return <p className="text-lg font-bold">{totalAmount}</p>
     }
     return null
-  }
-
-  const renderBidsIndicator = () => {
-    if (effectiveStatus === "ORDER_PENDING" && activeBidsCount > 0) {
-      return (
-        <span className="inline-flex items-center gap-1.5 rounded bg-green-200 px-2.5 py-0.5 text-[12px] font-semibold text-green-900 ring-1 ring-green-300">
-          <Bell className="size-3" />
-          {activeBidsCount} Bid{activeBidsCount > 1 ? "s" : ""}
-        </span>
-      )
-    }
-    return null
-  }
-
-  const renderExpirationBanner = () => {
-    if (status !== "ORDER_PENDING" || !expiresAt) return null
-
-    const isExpired = (() => {
-      if (typeof window === "undefined" || !expiresAtIso) return false
-      const exp = new Date(expiresAtIso).getTime()
-      return Date.now() >= exp
-    })()
-
-    const bannerClass = isExpired
-      ? "border-red-200 bg-red-50 text-red-700"
-      : "border-orange-200 bg-orange-50 text-orange-700"
-    const label = isExpired
-      ? "Expired: Order was not confirmed by"
-      : "Urgent: Order will expire if not confirmed by"
-
-    return (
-      <div
-        className={`mt-3 rounded-md border px-3 py-2 text-xs ${bannerClass}`}
-      >
-        {label} {expiresAt}.
-      </div>
-    )
   }
 
   return (
@@ -133,25 +82,26 @@ export function OrderListItem({
         <div className="text-right">
           {renderTotalAmount()}
           <div className="flex items-center justify-end gap-2">
+            {isOrderPendingWithBids(effectiveStatus, activeBidsCount) && (
+              <span className="inline-flex items-center gap-1.5 rounded bg-green-200 px-2.5 py-0.5 text-[12px] font-semibold text-green-900 ring-1 ring-green-300">
+                <Bell className="size-3" />
+                {activeBidsCount} Bid{activeBidsCount > 1 ? "s" : ""}
+              </span>
+            )}
             <Badge
               className={getOrderBadgeClass(effectiveStatus, activeBidsCount)}
             >
               {getOrderStatusText(effectiveStatus)}
             </Badge>
-            {renderBidsIndicator()}
           </div>
         </div>
       </div>
 
       <div className="mb-3 grid grid-cols-2 gap-4 text-sm text-muted-foreground">
         <div>
-          <span className="font-medium">Delivery:</span> {deliveryDate}
-        </div>
-        <div>
-          <span className="font-medium">Time Slot:</span>{" "}
-          {deliveryTimeSlot
-            ? `${deliveryTimeSlot.startTime}–${deliveryTimeSlot.endTime} ${deliveryTimeSlot.timezone}`
-            : "N/A"}
+          <span className="font-medium">Delivery:</span>{" "}
+          {formatDeliverySchedule(deliveryDate, deliveryTimeSlot) ||
+            "Not scheduled"}
         </div>
         <div>
           <span className="font-medium">Transport:</span>{" "}
@@ -168,7 +118,23 @@ export function OrderListItem({
         <OrderActionButtons orderId={id} size="sm" />
       </div>
 
-      {renderExpirationBanner()}
+      <div className="mt-3">
+        {(() => {
+          const banner = getOrderExpirationBanner(
+            status,
+            expiresAt,
+            expiresAtIso
+          )
+          if (!banner) return null
+          return (
+            <div
+              className={`rounded-md border px-3 py-2 text-xs ${banner.bannerClass}`}
+            >
+              {banner.label}
+            </div>
+          )
+        })()}
+      </div>
     </div>
   )
 }

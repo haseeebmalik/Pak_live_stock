@@ -1,8 +1,16 @@
 "use client"
 
+import { Badge } from "@package/ui/badge"
 import { Card, CardContent } from "@package/ui/card"
+import { Star } from "lucide-react"
 
 import type { ContractBid as MockContractBid } from "@/lib/mock/contracts"
+
+import {
+  getContractBidBadgeClass,
+  getContractBidExpirationBanner,
+  getContractBidStatusText,
+} from "@/lib/statusAndDateUtils"
 
 type ContractBid = MockContractBid
 
@@ -10,12 +18,14 @@ type ContractBidCardProps = {
   bid: ContractBid
   isSelected: boolean
   onSelect: (bid: ContractBid) => void
+  unitLabel?: string
 }
 
 export function ContractBidCard({
   bid,
   isSelected,
   onSelect,
+  unitLabel = "unit",
 }: ContractBidCardProps): JSX.Element {
   const extra = bid as unknown as {
     agreesWithBuyerDates?: boolean
@@ -37,9 +47,9 @@ export function ContractBidCard({
         <div className="mb-2 flex items-start justify-between">
           <h4 className="font-semibold">{bid.farmName}</h4>
           <div className="text-right">
-            <p className="mt-1 text-xs text-muted-foreground">
-              Attempt #{bid.bidAttemptNumber}/3
-            </p>
+            <Badge className={getContractBidBadgeClass(bid.status)}>
+              {getContractBidStatusText(bid.status)}
+            </Badge>
           </div>
         </div>
 
@@ -48,10 +58,13 @@ export function ContractBidCard({
             <div className="grid grid-cols-1 gap-2 rounded bg-gray-50 p-2">
               <div className="text-center">
                 <p className="text-xs text-muted-foreground">
-                  Seller&apos;s Price
+                  Seller&apos;s Offer
                 </p>
                 <p className="text-sm font-bold text-blue-600">
                   PKR {bid.pricePerUnit}
+                </p>
+                <p className="text-[10px] text-muted-foreground">
+                  /{unitLabel}
                 </p>
               </div>
             </div>
@@ -103,15 +116,32 @@ export function ContractBidCard({
                 )}
               </>
             )}
-            <div className="flex justify-between">
-              <span>Expires:</span>
-              <span className="font-medium text-orange-600">
-                {bid.expiresAt}
-              </span>
-            </div>
           </div>
         </div>
       </CardContent>
+      {bid.status === "CONTRACT_BID_PENDING" && (
+        <div className="px-4 pb-3">
+          <div className="mb-1 flex w-full items-center justify-center gap-1 text-xs text-muted-foreground">
+            <Star className="size-4 fill-yellow-400 text-yellow-500" />
+            <span>{bid.farmRating.toFixed(1)}</span>
+          </div>
+          {(() => {
+            const banner = getContractBidExpirationBanner(
+              bid.status,
+              bid.expiresAt,
+              { expiresAtIso: bid.expiresAt, createdAtIso: bid.createdAt }
+            )
+            if (!banner) return null
+            return (
+              <div
+                className={`mt-0 rounded-md border px-3 py-2 text-xs ${banner.bannerClass}`}
+              >
+                {banner.label}
+              </div>
+            )
+          })()}
+        </div>
+      )}
     </Card>
   )
 }

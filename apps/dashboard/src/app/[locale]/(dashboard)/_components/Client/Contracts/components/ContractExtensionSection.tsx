@@ -9,6 +9,12 @@ import { AlertTriangle, Calendar, Clock } from "lucide-react"
 
 import type { $Enums } from "@package/db"
 
+import {
+  canRequestContractExtension,
+  formatDateTime,
+  getPendingContractExtension,
+} from "@/lib/statusAndDateUtils"
+
 import { ExtensionForm } from "./ExtensionForm"
 import { PendingExtensionCard } from "./PendingExtensionCard"
 
@@ -70,24 +76,14 @@ export function ContractExtensionSection({
   const [isResponding, setIsResponding] = useState<string | null>(null)
   const [showExtensionForm, setShowExtensionForm] = useState(false)
 
-  // Check if extension request is allowed
-  const canRequestExtension = () => {
-    if (!isExtendable) return false
-    if (contractStatus !== "CONTRACT_ACTIVE") return false
-    if (!lastOrderDeliveryDate) return false
-
-    // Check if we're within the 24-hour window before last order delivery
-    const now = new Date()
-    const lastDelivery = new Date(lastOrderDeliveryDate)
-    const deadline = new Date(lastDelivery.getTime() - 24 * 60 * 60 * 1000) // 24 hours before
-
-    return now <= deadline
-  }
-
-  // Check if there's a pending extension request
-  const pendingExtension = existingExtensions.find(
-    (ext) => ext.status === "CONTRACT_EXTENSION_REQUESTED"
+  // Centralized helpers for eligibility and pending detection
+  const canRequest = canRequestContractExtension(
+    contractStatus,
+    lastOrderDeliveryDate,
+    isExtendable
   )
+
+  const pendingExtension = getPendingContractExtension(existingExtensions)
 
   // Derived helper messages to avoid nested ternaries in JSX
   let pendingRequestInfo: string | null = null
@@ -99,7 +95,7 @@ export function ContractExtensionSection({
   }
 
   let cannotRequestReason: string | null = null
-  if (!pendingExtension && !canRequestExtension()) {
+  if (!pendingExtension && !canRequest) {
     if (!isExtendable) cannotRequestReason = "This contract is not extendable."
     else if (contractStatus !== "CONTRACT_ACTIVE")
       cannotRequestReason = "Only active contracts can be extended."
@@ -138,17 +134,8 @@ export function ContractExtensionSection({
     }
   }
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString)
-    return new Intl.DateTimeFormat("en-US", {
-      timeZone: "UTC",
-      year: "numeric",
-      month: "short",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(date)
-  }
+  // Centralized date/time formatting
+  const formatDate = (dateString: string) => formatDateTime(dateString)
 
   // Get the effective end date (extensionEndDate if present, otherwise contractEndDate)
   const effectiveEndDate = extensionEndDate || contractEndDate
@@ -222,7 +209,7 @@ export function ContractExtensionSection({
             <div className="space-y-2">
               <Button
                 className="w-full"
-                disabled={!canRequestExtension() || !!pendingExtension}
+                disabled={!canRequest || !!pendingExtension}
                 onClick={() => setShowExtensionForm(true)}
               >
                 Request Contract Extension
@@ -232,7 +219,7 @@ export function ContractExtensionSection({
                   {pendingRequestInfo}
                 </p>
               )}
-              {!pendingExtension && !canRequestExtension() && (
+              {!pendingExtension && !canRequest && (
                 <p className="text-xs text-muted-foreground">
                   {cannotRequestReason}
                 </p>

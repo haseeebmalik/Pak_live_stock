@@ -9,6 +9,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import type { ContractBid as MockContractBid } from "@/lib/mock/contracts"
 
 import { getBidsForContract, getContractById } from "@/lib/mock/contracts"
+import {
+  formatPeriodRangeString,
+  formatTimeSlotString,
+  getContractStatusText,
+  getEffectiveContractStatus,
+  isContractBidExpired,
+} from "@/lib/statusAndDateUtils"
 
 import { ContractBidCard } from "./ContractBidCard"
 import { ContractBidDetails } from "./ContractBidDetails"
@@ -38,16 +45,30 @@ export function ContractNegotiationPanel({
   // Load contract and bids from centralized mocks
   const contract = getContractById(contractId)
   const bids = useMemo(() => getBidsForContract(contractId), [contractId])
-  const activeBids = useMemo(() => {
-    const now = Date.now()
-    return bids.filter((b) => {
+  const { effectiveStatus, activeBids } = useMemo(() => {
+    const status = contract?.status ?? $Enums.ContractStatus.CONTRACT_PENDING
+    const expiresAtIso = contract?.expiresAt
+    const endDateIso = contract?.endDate
+    const extensionEndDateIso = (
+      contract as { extensionEndDate?: string } | null | undefined
+    )?.extensionEndDate
+    const eff = getEffectiveContractStatus(status, expiresAtIso, {
+      currentEndDateIso: endDateIso,
+      extensionEndDateIso,
+    })
+
+    if (eff !== $Enums.ContractStatus.CONTRACT_PENDING) {
+      return { effectiveStatus: eff, activeBids: [] as ContractBid[] }
+    }
+
+    const filtered = bids.filter((b) => {
       const isPending =
         b.status === $Enums.ContractBidStatus.CONTRACT_BID_PENDING
-      const exp = new Date(b.expiresAt).getTime()
-      const created = new Date(b.createdAt).getTime()
-      return isPending && created < exp && now < exp
+      const notExpired = !isContractBidExpired(b.expiresAt, b.createdAt)
+      return isPending && notExpired
     })
-  }, [bids])
+    return { effectiveStatus: eff, activeBids: filtered }
+  }, [bids, contract])
   const [selectedBid, setSelectedBid] = useState<ContractBid | null>(
     activeBids[0] ?? null
   )
@@ -55,12 +76,14 @@ export function ContractNegotiationPanel({
   const [counterTransport, setCounterTransport] = useState<boolean>(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  if (!contract || !selectedBid) return null
+  if (!contract) return null
 
   const handleSubmitCounterOffer = async () => {
     setIsSubmitting(true)
     await new Promise((resolve) => setTimeout(resolve, 1500))
-    setCounterPrice([selectedBid.pricePerUnit])
+    if (selectedBid) {
+      setCounterPrice([selectedBid.pricePerUnit])
+    }
     setIsSubmitting(false)
   }
 
@@ -73,6 +96,7 @@ export function ContractNegotiationPanel({
   return (
     <div className="space-y-6">
       <NegotiationHeaderCard
+        effectiveStatus={effectiveStatus}
         contractContext={{
           id: contract.id,
           productType: contract.productType,
@@ -89,7 +113,8 @@ export function ContractNegotiationPanel({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <BidsList
           bids={activeBids}
-          selectedBidId={selectedBid.id}
+          productType={contract.productType}
+          selectedBidId={selectedBid?.id ?? null}
           onSelect={setSelectedBid}
         />
 
@@ -107,29 +132,50 @@ export function ContractNegotiationPanel({
               minimumNoticeDays: 1,
             }}
           />
-          <ContractBidDetails
-            bid={selectedBid}
-            isSubmitting={isSubmitting}
-            contractContext={{
-              id: contract.id,
-              productType: contract.productType,
-              quantityText: String(contract.quantity),
-            }}
-            onBidAction={handleBidAction}
-          />
-
-          {selectedBid.status ===
-            $Enums.ContractBidStatus.CONTRACT_BID_PENDING && (
-            <ContractCounterOfferPanel
+          {selectedBid ? (
+            <ContractBidDetails
               bid={selectedBid}
-              counterPrice={counterPrice}
-              counterTransport={counterTransport}
               isSubmitting={isSubmitting}
-              onPriceChange={setCounterPrice}
-              onSubmit={handleSubmitCounterOffer}
-              onTransportChange={setCounterTransport}
+              contractContext={{
+                id: contract.id,
+                productType: contract.productType,
+                quantityText: String(contract.quantity),
+              }}
+              onBidAction={handleBidAction}
             />
+          ) : (
+            <Card>
+              <CardHeader>
+                <CardTitle>No active bids</CardTitle>
+              </CardHeader>
+            </Card>
           )}
+
+          {selectedBid &&
+            selectedBid.status ===
+              $Enums.ContractBidStatus.CONTRACT_BID_PENDING && (
+              <ContractCounterOfferPanel
+                bid={selectedBid}
+                counterPrice={counterPrice}
+                counterTransport={counterTransport}
+                isSubmitting={isSubmitting}
+                unitLabel={(function () {
+                  switch (contract.productType) {
+                    case "CHICKEN":
+                      return "kg"
+                    case "EGG":
+                      return "dozen"
+                    case "MILK":
+                      return "liter"
+                    default:
+                      return "unit"
+                  }
+                })()}
+                onPriceChange={setCounterPrice}
+                onSubmit={handleSubmitCounterOffer}
+                onTransportChange={setCounterTransport}
+              />
+            )}
         </div>
       </div>
     </div>
@@ -138,11 +184,19 @@ export function ContractNegotiationPanel({
 
 type NegotiationHeaderCardProps = {
   contractContext: ContractContext
+  effectiveStatus: $Enums.ContractStatus
 }
 
 function NegotiationHeaderCard({
   contractContext,
+  effectiveStatus,
 }: NegotiationHeaderCardProps) {
+  // Format time slot using centralized utility
+  const formattedTimeSlot = useMemo(
+    () => formatTimeSlotString(contractContext.timeSlotText),
+    [contractContext.timeSlotText]
+  )
+
   return (
     <Card className="border-blue-200 bg-blue-50/30">
       <CardHeader>
@@ -152,6 +206,9 @@ function NegotiationHeaderCard({
             {contractContext.quantityText} {contractContext.productType}
           </Badge>
         </CardTitle>
+        <p className="text-sm text-muted-foreground">
+          Contract Status: {getContractStatusText(effectiveStatus)}
+        </p>
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-1 gap-3 text-sm md:grid-cols-2">
@@ -163,9 +220,7 @@ function NegotiationHeaderCard({
           </div>
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground">Time Slot</span>
-            <span className="font-semibold">
-              {contractContext.timeSlotText}
-            </span>
+            <span className="font-semibold">{formattedTimeSlot}</span>
           </div>
         </div>
       </CardContent>
@@ -177,9 +232,28 @@ type BidsListProps = {
   bids: ContractBid[]
   selectedBidId: string | null
   onSelect: (bid: ContractBid) => void
+  productType: $Enums.FarmType
 }
 
-function BidsList({ bids, selectedBidId, onSelect }: BidsListProps) {
+function BidsList({
+  bids,
+  selectedBidId,
+  onSelect,
+  productType,
+}: BidsListProps) {
+  const getUnitForProductType = (productType: $Enums.FarmType): string => {
+    switch (productType) {
+      case "CHICKEN":
+        return "kg"
+      case "EGG":
+        return "dozen"
+      case "MILK":
+        return "liter"
+      default:
+        return "unit"
+    }
+  }
+  const unitLabel = getUnitForProductType(productType)
   return (
     <div className="space-y-4">
       <h3 className="text-lg font-semibold">Contract Bids Awaiting Response</h3>
@@ -188,6 +262,7 @@ function BidsList({ bids, selectedBidId, onSelect }: BidsListProps) {
           key={bid.id}
           bid={bid}
           isSelected={selectedBidId === bid.id}
+          unitLabel={unitLabel}
           onSelect={onSelect}
         />
       ))}
@@ -200,6 +275,12 @@ type ContractInfoCardProps = {
 }
 
 function ContractInfoCard({ contractContext }: ContractInfoCardProps) {
+  // Format period using centralized utility
+  const formattedPeriod = useMemo(
+    () => formatPeriodRangeString(contractContext.periodText),
+    [contractContext.periodText]
+  )
+
   return (
     <Card>
       <CardHeader>
@@ -212,19 +293,12 @@ function ContractInfoCard({ contractContext }: ContractInfoCardProps) {
         </div>
         <div>
           <div className="text-xs text-muted-foreground">Schedule</div>
-          <div className="font-medium">{contractContext.periodText}</div>
+          <div className="font-medium">{formattedPeriod}</div>
         </div>
         <div>
           <div className="text-xs text-muted-foreground">Transport</div>
           <div className="font-medium">
             {contractContext.hasOwnVehicle ? "Own Vehicle" : "Need Transport"}
-          </div>
-        </div>
-
-        <div>
-          <div className="text-xs text-muted-foreground">Minimum Notice</div>
-          <div className="font-medium">
-            {contractContext.minimumNoticeDays} day(s) before delivery
           </div>
         </div>
       </CardContent>

@@ -1,5 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import { Calendar, Clock, Home, MapPin } from "lucide-react"
+import { Calendar, Home, MapPin } from "lucide-react"
+
+import { formatDeliverySchedule } from "@statusAndDateUtils"
 
 type DeliveryDetailsCardProps = {
   deliveryDate?: string
@@ -9,7 +11,6 @@ type DeliveryDetailsCardProps = {
     timezone: string
   }
   deliveryAddress: string
-  formatDate: (iso?: string) => string
 }
 
 type DetailItemProps = {
@@ -52,7 +53,6 @@ export function DeliveryDetailsCard({
   deliveryDate,
   deliveryTimeSlot,
   deliveryAddress,
-  formatDate,
 }: DeliveryDetailsCardProps) {
   return (
     <Card className="h-full border-l-4 border-l-green-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
@@ -72,26 +72,12 @@ export function DeliveryDetailsCard({
           <DetailItem
             containerClassName="p-2"
             icon={<Calendar className="size-4" />}
-            label="Delivery Date"
+            label="Delivery Schedule"
             value={
-              <div className="flex items-center gap-2">
-                <span className="text-base font-semibold text-green-700">
-                  {deliveryDate ? formatDate(deliveryDate) : "Not specified"}
-                </span>
-              </div>
-            }
-          />
-          <DetailItem
-            containerClassName="p-2"
-            icon={<Clock className="size-4" />}
-            label="Delivery Time Slot"
-            value={
-              <div className="flex items-center gap-2">
-                <span className="text-base font-semibold text-green-800">
-                  {deliveryTimeSlot
-                    ? `${deliveryTimeSlot.startTime}–${deliveryTimeSlot.endTime} ${deliveryTimeSlot.timezone}`
-                    : "Not specified"}
-                </span>
+              <div className="flex items-center gap-2 text-base font-semibold text-green-700">
+                {deliveryDate
+                  ? formatDeliverySchedule(deliveryDate, deliveryTimeSlot)
+                  : "Not specified"}
               </div>
             }
           />

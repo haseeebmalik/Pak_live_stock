@@ -4,6 +4,8 @@ import { DollarSign, Droplets, Hash, Package, Tag } from "lucide-react"
 
 import type { $Enums } from "@package/db"
 
+import { shouldShowPriceInfo } from "@statusAndDateUtils"
+
 type OrderStatus = $Enums.OrderStatus
 
 type ProductDetailsCardProps = {
@@ -91,7 +93,7 @@ export function ProductDetailsCard({
   }
 
   const { label, value } = computePricePerUnit()
-  const showPriceInfo = status !== "ORDER_PENDING" && status !== "ORDER_EXPIRED"
+  const showPriceInfo = shouldShowPriceInfo(status)
 
   return (
     <Card className="h-full border-l-4 border-l-blue-500 shadow-md transition-shadow duration-200 hover:shadow-lg">

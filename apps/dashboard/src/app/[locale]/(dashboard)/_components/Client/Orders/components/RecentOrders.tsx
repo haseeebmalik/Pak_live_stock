@@ -5,7 +5,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { useRouter } from "next/navigation"
 
 import { useLocale } from "@/hooks/useLocale"
-import { getRecentOrders } from "@/lib/mock/orders"
+import {
+  getRecentOrders,
+  type OrderListItem as OrderListItemType,
+} from "@/lib/mock/orders"
 
 import { OrderListItem } from "./OrderListItem"
 
@@ -32,7 +35,7 @@ export function RecentOrders() {
         <div className="space-y-4">
           {getRecentOrders()
             .filter((o) => !o.isRecurringOrder)
-            .map((order) => (
+            .map((order: OrderListItemType) => (
               <OrderListItem
                 key={order.id}
                 deliveryDate={order.deliveryDate}
@@ -40,10 +43,17 @@ export function RecentOrders() {
                 expiresAt={order.expiresAt}
                 hasOwnVehicle={order.hasOwnVehicle}
                 id={order.id}
+                isRecurringOrder={order.isRecurringOrder}
                 productType={order.productType}
                 quantity={order.quantity}
                 status={order.status}
                 totalAmount={order.totalAmount}
+                autoConfirmAtIso={(() => {
+                  const v = (order as { autoConfirmAt?: string | Date })
+                    .autoConfirmAt
+                  if (!v) return undefined
+                  return typeof v === "string" ? v : v.toISOString()
+                })()}
                 expiresAtIso={
                   hasKey(order, "expiresAtIso") &&
                   typeof order.expiresAtIso === "string"

@@ -21,6 +21,8 @@ import { AlertTriangle, ShieldAlert } from "lucide-react"
 
 import type { $Enums } from "@package/db"
 
+import { isOrderCancellable } from "@statusAndDateUtils"
+
 type OrderStatus = $Enums.OrderStatus
 
 type Props = {
@@ -164,8 +166,7 @@ function CancellationDialogContent({
 }
 
 export function OrderCancellationSection({ orderId, status, onCancel }: Props) {
-  const isCancellable =
-    status === "ORDER_PENDING" || status === "ORDER_SCHEDULED"
+  const isCancellable = isOrderCancellable(status)
   const [open, setOpen] = useState(false)
   const [reasonKey, setReasonKey] = useState<string>("CHANGED_MIND")
   const [reasonText, setReasonText] = useState<string>("")

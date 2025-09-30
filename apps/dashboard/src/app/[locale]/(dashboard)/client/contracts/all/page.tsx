@@ -17,7 +17,7 @@ import { ArrowLeft, Calendar, Filter } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 
 import { getAllContracts, MOCK_ANCHOR_DATE } from "@/lib/mock/contracts"
-import { CONTRACT_STATUS_FILTER_OPTIONS } from "@/lib/statusUtils"
+import { CONTRACT_STATUS_FILTER_OPTIONS } from "@/lib/statusAndDateUtils"
 
 import { ContractListItem } from "../../../_components/Client/Contracts/components/ContractListItem"
 

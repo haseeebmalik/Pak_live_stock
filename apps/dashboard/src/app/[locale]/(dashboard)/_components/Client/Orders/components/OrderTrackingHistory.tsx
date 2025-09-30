@@ -1,12 +1,19 @@
 "use client"
-
-import type { ComponentType } from "react"
-
 import { Badge } from "@package/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import { AlertTriangle, CheckCircle, Clock, Truck } from "lucide-react"
 
 import type { $Enums } from "@package/db"
+
+import {
+  formatDate,
+  formatDateTime,
+  formatSmartDate,
+  formatTime,
+  getOrderBadgeClass,
+  getOrderStatusDescription,
+  getOrderStatusIcon,
+  getOrderStatusText,
+} from "@statusAndDateUtils"
 
 type OrderStatus = $Enums.OrderStatus
 
@@ -49,90 +56,15 @@ export function OrderTrackingHistory({
 }: OrderTrackingHistoryProps) {
   const currentStatus = tracking.status
 
-  // Deterministic date/time formatting to avoid hydration mismatches
-  const formatDate = (iso?: string) => {
-    if (!iso) return null
-    try {
-      const date = new Date(iso)
-      if (isNaN(date.getTime())) return iso
-      const year = date.getUTCFullYear()
-      const month = String(date.getUTCMonth() + 1).padStart(2, "0")
-      const day = String(date.getUTCDate()).padStart(2, "0")
-      return `${month}/${day}/${year}`
-    } catch {
-      return iso
-    }
-  }
+  // Using centralized time formatting from statusUtils
 
-  const formatTime = (iso?: string) => {
-    if (!iso) return null
-    try {
-      const date = new Date(iso)
-      if (isNaN(date.getTime())) return ""
-      let hours = date.getUTCHours()
-      const minutes = String(date.getUTCMinutes()).padStart(2, "0")
-      const ampm = hours >= 12 ? "PM" : "AM"
-      hours = hours % 12
-      hours = hours ? hours : 12 // 0 should be 12
-      const hoursStr = String(hours).padStart(2, "0")
-      return `${hoursStr}:${minutes} ${ampm}`
-    } catch {
-      return ""
-    }
-  }
-
-  // Get status styling and icon
+  // Get status styling and icon using centralized utilities
   const getStatusInfo = (status: OrderStatus) => {
-    const statusMap: Record<
-      OrderStatus,
-      {
-        color: string
-        icon: ComponentType<{ className?: string }>
-        description: string
-      }
-    > = {
-      ORDER_PENDING: {
-        color: "bg-gray-100 text-gray-800",
-        icon: Clock,
-        description: "Order placed, awaiting bids/confirmation",
-      },
-      ORDER_SCHEDULED: {
-        color: "bg-gray-100 text-gray-800",
-        icon: Clock,
-        description: "Order scheduled, awaiting dispatch",
-      },
-      ORDER_EXPIRED: {
-        color: "bg-orange-100 text-orange-800",
-        icon: Clock,
-        description: "Order expired - no bids received",
-      },
-      ORDER_CONFIRMED: {
-        color: "bg-blue-100 text-blue-800",
-        icon: CheckCircle,
-        description: "Order confirmed, preparing for dispatch",
-      },
-      ORDER_DISPATCHED: {
-        color: "bg-blue-100 text-blue-800",
-        icon: Truck,
-        description: "Order dispatched to delivery location",
-      },
-      ORDER_ARRIVED: {
-        color: "bg-purple-100 text-purple-800",
-        icon: Truck,
-        description: "Order arrived at destination",
-      },
-      ORDER_DELIVERED: {
-        color: "bg-green-100 text-green-800",
-        icon: CheckCircle,
-        description: "Delivered successfully",
-      },
-      ORDER_CANCELLED: {
-        color: "bg-red-100 text-red-800",
-        icon: AlertTriangle,
-        description: "Order cancelled",
-      },
+    return {
+      color: getOrderBadgeClass(status),
+      icon: getOrderStatusIcon(status),
+      description: getOrderStatusDescription(status),
     }
-    return statusMap[status]
   }
 
   const currentStatusInfo = getStatusInfo(currentStatus)
@@ -156,7 +88,7 @@ export function OrderTrackingHistory({
             <Badge
               className={`${currentStatusInfo.color} mb-2 px-4 py-2 text-base`}
             >
-              {currentStatus.replaceAll("_", " ")}
+              {getOrderStatusText(currentStatus)}
             </Badge>
             <p className="text-sm text-muted-foreground">
               {currentStatusInfo.description}
@@ -325,12 +257,16 @@ export function OrderTrackingHistory({
                     </div>
                     <div className="text-right text-sm text-muted-foreground">
                       {isDone ? (
-                        <>
-                          <p>{formatDate(stage.time as string)}</p>
-                          <p>{formatTime(stage.time as string)}</p>
-                        </>
+                        <div>
+                          <div className="text-sm font-medium">
+                            {formatDate(stage.time as string)}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            {formatTime(stage.time as string)}
+                          </div>
+                        </div>
                       ) : (
-                        <Badge className="bg-gray-100 text-gray-800">
+                        <Badge className={getOrderBadgeClass("ORDER_PENDING")}>
                           Pending
                         </Badge>
                       )}
@@ -345,11 +281,21 @@ export function OrderTrackingHistory({
                     </p>
                   )}
                   {stage.key === "ORDER_SCHEDULED" && (
-                    <p className="text-sm">
+                    <div className="text-sm">
                       Scheduled for delivery
-                      {stage.time ? ` on ${formatDate(stage.time)}` : ""}
+                      {stage.time ? (
+                        <>
+                          {" "}
+                          on{" "}
+                          <span className="font-medium">
+                            {formatSmartDate(stage.time as string)}
+                          </span>
+                        </>
+                      ) : (
+                        ""
+                      )}
                       {stage.extra ? ` • ${stage.extra}` : ""}
-                    </p>
+                    </div>
                   )}
                   {stage.key === "ORDER_CONFIRMED" && (
                     <p className="text-sm">
@@ -404,7 +350,9 @@ export function OrderTrackingHistory({
                 </p>
                 <p>
                   <span className="font-medium">Cancelled at stage:</span>{" "}
-                  {tracking.cancelledAtStage?.replaceAll("_", " ")}
+                  {tracking.cancelledAtStage
+                    ? getOrderStatusText(tracking.cancelledAtStage)
+                    : "N/A"}
                 </p>
                 {tracking.cancellationReason && (
                   <p>
@@ -413,11 +361,10 @@ export function OrderTrackingHistory({
                   </p>
                 )}
                 {tracking.timeline.cancelledAt && (
-                  <p>
+                  <div>
                     <span className="font-medium">Cancelled on:</span>{" "}
-                    {formatDate(tracking.timeline.cancelledAt)}{" "}
-                    {formatTime(tracking.timeline.cancelledAt)}
-                  </p>
+                    {formatDateTime(tracking.timeline.cancelledAt)}
+                  </div>
                 )}
               </div>
             </div>

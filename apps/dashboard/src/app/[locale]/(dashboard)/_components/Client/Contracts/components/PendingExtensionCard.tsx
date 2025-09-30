@@ -6,6 +6,14 @@ import { CheckCircle, Clock, XCircle } from "lucide-react"
 
 import type { $Enums } from "@package/db"
 
+import {
+  formatDate,
+  formatDateTime,
+  getContractExtensionBadgeClass,
+  getContractExtensionExpirationBanner,
+  getContractExtensionStatusText,
+} from "@/lib/statusAndDateUtils"
+
 type ContractExtensionStatus = $Enums.ContractExtensionStatus
 
 type ContractExtensionData = {
@@ -40,44 +48,23 @@ export function PendingExtensionCard({
   isResponding,
   onRespondToExtension,
 }: PendingExtensionCardProps) {
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString)
-    return new Intl.DateTimeFormat("en-US", {
-      timeZone: "UTC",
-      year: "numeric",
-      month: "short",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(date)
-  }
-
-  const formatDateOnly = (dateString: string) => {
-    const date = new Date(dateString)
-    return new Intl.DateTimeFormat("en-US", {
-      timeZone: "UTC",
-      year: "numeric",
-      month: "short",
-      day: "2-digit",
-    }).format(date)
-  }
+  const formatDateTimeDisplay = (dateString: string) =>
+    formatDateTime(dateString)
+  const formatDateOnlyDisplay = (dateString: string) => formatDate(dateString)
 
   const getStatusBadge = (status: ContractExtensionStatus) => {
-    switch (status) {
-      case "CONTRACT_EXTENSION_REQUESTED":
-        return <Badge className="bg-yellow-100 text-yellow-800">Pending</Badge>
-      case "CONTRACT_EXTENSION_ACCEPTED":
-        return <Badge className="bg-green-100 text-green-800">Accepted</Badge>
-      case "CONTRACT_EXTENSION_REJECTED":
-        return <Badge className="bg-red-100 text-red-800">Rejected</Badge>
-      case "CONTRACT_EXTENSION_REQUEST_EXPIRED":
-        return <Badge className="bg-gray-100 text-gray-800">Expired</Badge>
-      case "CONTRACT_EXTENSION_REQUEST_WITHDRAWN":
-        return <Badge className="bg-gray-100 text-gray-800">Withdrawn</Badge>
-      default:
-        return <Badge className="bg-gray-100 text-gray-800">{status}</Badge>
-    }
+    return (
+      <Badge className={getContractExtensionBadgeClass(status)}>
+        {getContractExtensionStatusText(status)}
+      </Badge>
+    )
   }
+
+  const expirationBanner = getContractExtensionExpirationBanner(
+    pendingExtension.status,
+    undefined,
+    pendingExtension.expiresAt
+  )
 
   return (
     <div className="space-y-3 rounded-md border p-4">
@@ -97,11 +84,11 @@ export function PendingExtensionCard({
         </div>
         <div className="text-sm">
           <span className="font-medium">Proposed New End Date:</span>{" "}
-          {formatDateOnly(pendingExtension.newEndDate)}
+          {formatDateOnlyDisplay(pendingExtension.newEndDate)}
         </div>
         <div className="text-sm">
           <span className="font-medium">Requested At:</span>{" "}
-          {formatDate(pendingExtension.createdAt)}
+          {formatDateTimeDisplay(pendingExtension.createdAt)}
         </div>
       </div>
       {pendingExtension.reason && (
@@ -113,9 +100,9 @@ export function PendingExtensionCard({
         </div>
       )}
 
-      {pendingExtension.expiresAt && (
+      {!expirationBanner && pendingExtension.expiresAt && (
         <div className="text-xs text-muted-foreground">
-          Expires: {formatDate(pendingExtension.expiresAt)}
+          Expires: {formatDateTimeDisplay(pendingExtension.expiresAt)}
         </div>
       )}
 
@@ -155,6 +142,15 @@ export function PendingExtensionCard({
           Awaiting the other party&apos;s response. Only one extension request
           can be open at a time.
         </p>
+      )}
+
+      {expirationBanner && (
+        <div
+          className={`rounded-md border p-2 text-xs ${expirationBanner.bannerClass}`}
+        >
+          <span className="font-medium">{expirationBanner.label}</span>{" "}
+          <span>{expirationBanner.timeText}.</span>
+        </div>
       )}
     </div>
   )

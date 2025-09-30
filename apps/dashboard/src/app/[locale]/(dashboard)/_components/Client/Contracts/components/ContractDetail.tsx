@@ -19,6 +19,14 @@ import {
   getExtensionsForContract,
   MockContracts,
 } from "@/lib/mock/contracts"
+import {
+  formatDate,
+  formatTimeRange,
+  getContractBadgeClass,
+  getContractExpirationBanner,
+  getContractStatusText,
+  isContractBidExpired,
+} from "@/lib/statusAndDateUtils"
 
 import { ContractCalendar } from "./ContractCalendar"
 import { ContractCancellationSection } from "./ContractCancellationSection"
@@ -26,13 +34,23 @@ import { ContractExtensionSection } from "./ContractExtensionSection"
 import { ContractTrackingHistory } from "./ContractTrackingHistory"
 
 // Extracted components to reduce JSX depth
-function ContractInfoCard({
-  contract,
-  statusBadge,
-}: {
-  contract: ContractDetails
-  statusBadge: string
-}) {
+function ContractInfoCard({ contract }: { contract: ContractDetails }) {
+  // Centralized formatting for period and nextDelivery
+  const formattedPeriod = (() => {
+    const m = (contract.period || "").match(
+      /^(\d{4}-\d{2}-\d{2})\s*→\s*(\d{4}-\d{2}-\d{2})$/
+    )
+    if (!m) return contract.period
+    const [, start, end] = m
+    return `${formatDate(start)} → ${formatDate(end)}`
+  })()
+
+  const formattedNextDelivery = (() => {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(contract.nextDelivery || "")) {
+      return formatDate(contract.nextDelivery as string)
+    }
+    return contract.nextDelivery
+  })()
   return (
     <Card>
       <CardHeader>
@@ -40,12 +58,27 @@ function ContractInfoCard({
           <span>
             {contract.productType} • {contract.quantity}
           </span>
-          <Badge className={statusBadge}>
-            {MockContracts.getEffectiveContractStatus(contract)}
+          <Badge className={getContractBadgeClass(contract.status)}>
+            {getContractStatusText(contract.status)}
           </Badge>
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
+        {(() => {
+          const banner = getContractExpirationBanner(
+            contract.status,
+            contract.expiresAt,
+            contract.expiresAtIso
+          )
+          if (!banner) return null
+          return (
+            <div
+              className={`rounded-md border px-3 py-2 text-xs ${banner.bannerClass}`}
+            >
+              {banner.label} {banner.timeText}
+            </div>
+          )
+        })()}
         <div className="grid grid-cols-2 gap-4 text-sm text-muted-foreground">
           {contract.pricePerUnit &&
             contract.status !== "CONTRACT_PENDING" &&
@@ -68,14 +101,22 @@ function ContractInfoCard({
             {contract.deliveryFrequency}
           </div>
           <div>
-            <span className="font-medium">Time Slot:</span> {contract.timeSlot}
+            <span className="font-medium">Time Slot:</span>{" "}
+            {(() => {
+              const m = (contract.timeSlot || "").match(
+                /^(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})(?:\s+([A-Za-z+/_-]+))?$/
+              )
+              if (!m) return contract.timeSlot
+              const [, start, end, tz] = m
+              return formatTimeRange(start, end, tz)
+            })()}
           </div>
           <div>
-            <span className="font-medium">Period:</span> {contract.period}
+            <span className="font-medium">Period:</span> {formattedPeriod}
           </div>
           <div>
             <span className="font-medium">Next Delivery:</span>{" "}
-            {contract.nextDelivery}
+            {formattedNextDelivery}
           </div>
           <div>
             <span className="font-medium">Transport:</span>{" "}
@@ -172,26 +213,14 @@ export function ContractDetail() {
     if (!contract) return 0
     try {
       const bids = getBidsForContract(contract.id)
-      const now = Date.now()
       return bids.filter((b) => {
         const isPending = b.status === "CONTRACT_BID_PENDING"
-        const exp = new Date(b.expiresAt).getTime()
-        const created = new Date(b.createdAt).getTime()
-        return isPending && created < exp && now < exp
+        const notExpired = !isContractBidExpired(b.expiresAt, b.createdAt)
+        return isPending && notExpired
       }).length
     } catch {
       return 0
     }
-  }, [contract])
-
-  const statusBadge = useMemo(() => {
-    if (!contract) return "bg-gray-100 text-gray-800"
-    const s = MockContracts.getEffectiveContractStatus(contract)
-    if (s === "CONTRACT_ACTIVE") return "bg-green-100 text-green-800"
-    if (s === "CONTRACT_CONFIRMED") return "bg-blue-100 text-blue-800"
-    if (s === "CONTRACT_PAUSED") return "bg-yellow-100 text-yellow-800"
-    if (s === "CONTRACT_CANCELLED") return "bg-red-100 text-red-800"
-    return "bg-gray-100 text-gray-800"
   }, [contract])
 
   // Early return if contract not found - after all hooks are called
@@ -220,7 +249,7 @@ export function ContractDetail() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <ContractInfoCard contract={contract} statusBadge={statusBadge} />
+          <ContractInfoCard contract={contract} />
 
           <div className="flex flex-wrap gap-2">
             <ContractActionButtons

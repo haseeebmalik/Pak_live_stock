@@ -1,5 +1,6 @@
 "use client"
 
+import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Label } from "@package/ui/label"
@@ -8,6 +9,12 @@ import { CheckCircle, XCircle } from "lucide-react"
 
 import type { ContractBid as MockContractBid } from "@/lib/mock/contracts"
 import type { $Enums } from "@package/db"
+
+import {
+  getContractBidBadgeClass,
+  getContractBidExpirationBanner,
+  getContractBidStatusText,
+} from "@/lib/statusAndDateUtils"
 
 // Fuel negotiation removed from schema – UI simplified
 
@@ -28,6 +35,7 @@ type ContractBidDetailsProps = {
 
 export function ContractBidDetails({
   bid,
+  contractContext,
   isSubmitting,
   onBidAction,
 }: ContractBidDetailsProps) {
@@ -42,7 +50,9 @@ export function ContractBidDetails({
       <CardHeader>
         <CardTitle className="flex items-center justify-between">
           <span>{bid.farmName}</span>
-          <div />
+          <Badge className={getContractBidBadgeClass(bid.status)}>
+            {getContractBidStatusText(bid.status)}
+          </Badge>
         </CardTitle>
       </CardHeader>
 
@@ -58,7 +68,20 @@ export function ContractBidDetails({
                 <p className="text-2xl font-bold text-blue-600">
                   PKR {bid.pricePerUnit}
                 </p>
-                <p className="text-xs text-muted-foreground">per unit</p>
+                <p className="text-xs text-muted-foreground">
+                  {(() => {
+                    switch (contractContext.productType) {
+                      case "CHICKEN":
+                        return "/kg"
+                      case "EGG":
+                        return "/dozen"
+                      case "MILK":
+                        return "/liter"
+                      default:
+                        return ""
+                    }
+                  })()}
+                </p>
               </div>
             ) : (
               <div className="mt-1 text-xs text-muted-foreground">
@@ -121,6 +144,24 @@ export function ContractBidDetails({
             </Button>
           </div>
         )}
+
+        {/* Expiration banner moved below buttons */}
+        {bid.status === "CONTRACT_BID_PENDING" &&
+          (() => {
+            const banner = getContractBidExpirationBanner(
+              bid.status,
+              bid.expiresAt,
+              { expiresAtIso: bid.expiresAt, createdAtIso: bid.createdAt }
+            )
+            if (!banner) return null
+            return (
+              <div
+                className={`mt-2 rounded-md border px-3 py-2 text-xs ${banner.bannerClass}`}
+              >
+                {banner.label}
+              </div>
+            )
+          })()}
       </CardContent>
     </Card>
   )

@@ -17,9 +17,10 @@ import {
   getSubtypesFor,
   getUnitFor,
 } from "@package/utils"
-import { format } from "date-fns"
 
 import type { $Enums } from "@package/db"
+
+import { formatDate, formatTimeRange } from "@statusAndDateUtils"
 
 import { DeliveryAddressInput } from "./DeliveryAddressInput"
 import { OrderSummary } from "./OrderSummary"
@@ -192,7 +193,7 @@ export function OrderPlacement() {
                 >
                   {/* using a calendar icon from lucide-react is optional here */}
                   {formData.deliveryDate ? (
-                    format(formData.deliveryDate, "PPP")
+                    formatDate(formData.deliveryDate)
                   ) : (
                     <span>Pick a date</span>
                   )}
@@ -273,17 +274,11 @@ export function OrderPlacement() {
           quantityLabel={`${formData.quantity} ${unit}`}
           deliveryDateLabel={(() => {
             if (!formData.deliveryDate) return "Not selected"
-            const dateStr = format(formData.deliveryDate, "PPP")
+            const dateStr = formatDate(formData.deliveryDate)
             const start = formData.deliveryTimeStart
             const end = formData.deliveryTimeEnd
             if (start && end) {
-              const fmt = (v: string) => {
-                const [h, m] = v.split(":").map((n) => parseInt(n, 10))
-                const hour12 = ((h + 11) % 12) + 1
-                const ampm = h < 12 ? "AM" : "PM"
-                return `${hour12}:${String(m).padStart(2, "0")} ${ampm}`
-              }
-              return `${dateStr} • ${fmt(start)}–${fmt(end)} PKT`
+              return `${dateStr} • ${formatTimeRange(start, end, "PKT")}`
             }
             return dateStr
           })()}

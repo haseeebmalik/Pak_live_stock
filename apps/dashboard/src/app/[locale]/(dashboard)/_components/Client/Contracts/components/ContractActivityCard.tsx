@@ -6,7 +6,6 @@ import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Separator } from "@package/ui/separator"
-import { formatRelativeCompact } from "@package/utils"
 import {
   Bell,
   Calendar,
@@ -23,11 +22,13 @@ import type { ContractStatus, OrderStatus } from "@package/db"
 import { useLocale } from "@/hooks/useLocale"
 import { MockContracts } from "@/lib/mock/contracts"
 import {
+  formatDateTime,
+  formatRelativeTime,
   getContractBadgeClass,
   getContractStatusText,
   getOrderBadgeClass,
   getOrderStatusText,
-} from "@/lib/statusUtils"
+} from "@/lib/statusAndDateUtils"
 
 // Use unified ActivityType from schema for typing
 type ContractActivityType = string | "ORDER_ACTIVITY"
@@ -87,23 +88,10 @@ export function ContractActivityCard({
   const { locale } = useLocale()
   const [visibleCount, setVisibleCount] = useState(maxItems)
 
-  const formatTimestamp = (iso: string): string => formatRelativeCompact(iso)
+  const formatTimestamp = (iso: string): string => formatRelativeTime(iso)
 
   // Absolute date + time (match order activities formatting)
-  const formatDate = (iso: string): string => {
-    try {
-      return new Intl.DateTimeFormat(locale, {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: true,
-      }).format(new Date(iso))
-    } catch {
-      return iso
-    }
-  }
+  const formatDate = (iso: string): string => formatDateTime(iso)
 
   // Display control: allowed activity types for contracts (from env)
   const ALLOWED_CONTRACT_ACTIVITY_TYPES: (
@@ -366,23 +354,24 @@ export function ContractActivityCard({
                             })()
                           : deriveStatusFromType(activity.type)
                         const { kind, status } = derived
-                        const badgeClass =
-                          kind === "order"
-                            ? getOrderBadgeClass(
-                                status as OrderStatus,
-                                activity.metadata?.bidsCount
-                              )
-                            : getContractBadgeClass(status as ContractStatus)
-                        const badgeText =
-                          kind === "order"
-                            ? getOrderStatusText(status as OrderStatus)
-                            : getContractStatusText(status as ContractStatus)
                         const bidsCount = activity.metadata?.bidsCount ?? 0
                         return (
                           <div className="mt-1 flex items-center justify-end gap-2">
-                            <Badge className={`text-xs ${badgeClass}`}>
-                              {badgeText}
-                            </Badge>
+                            {kind === "order" ? (
+                              <Badge
+                                className={`${getOrderBadgeClass(status as OrderStatus)} text-xs`}
+                              >
+                                {getOrderStatusText(status as OrderStatus)}
+                              </Badge>
+                            ) : (
+                              <Badge
+                                className={`${getContractBadgeClass(status as ContractStatus)} text-xs`}
+                              >
+                                {getContractStatusText(
+                                  status as ContractStatus
+                                )}
+                              </Badge>
+                            )}
                             {((kind === "order" &&
                               status === "ORDER_PENDING") ||
                               (kind === "contract" &&

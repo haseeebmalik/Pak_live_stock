@@ -12,6 +12,13 @@
       ],
       "~/*": [
         "./*"
+      ],
+      "@components/*": [
+        "./src/app/*",
+        "./src/components/*"
+      ],
+      "@statusAndDateUtils": [
+        "./src/lib/statusAndDateUtils/index.ts"
       ]
     },
   },

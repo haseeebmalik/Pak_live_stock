@@ -4,9 +4,16 @@ import type { ComponentType } from "react"
 
 import { Badge } from "@package/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import { AlertTriangle, CheckCircle, Clock, ShieldAlert } from "lucide-react"
+import { CheckCircle, Clock } from "lucide-react"
 
 import type { $Enums } from "@package/db"
+
+import {
+  formatDate,
+  formatTime,
+  getContractStatusConfig,
+  getContractStatusText,
+} from "@/lib/statusAndDateUtils"
 
 type ContractStatus = $Enums.ContractStatus
 
@@ -41,89 +48,10 @@ export function ContractTrackingHistory({
 }: ContractTrackingHistoryProps) {
   const currentStatus = tracking.status
 
-  const formatDate = (iso?: string) => {
+  const formatDateOnly = (iso?: string) => {
     if (!iso) return null
-    try {
-      return new Intl.DateTimeFormat("en-US", {
-        timeZone: "UTC",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      }).format(new Date(iso))
-    } catch {
-      return iso
-    }
+    return formatDate(iso)
   }
-
-  const formatTime = (iso?: string) => {
-    if (!iso) return null
-    try {
-      return new Intl.DateTimeFormat("en-US", {
-        timeZone: "UTC",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: true,
-      }).format(new Date(iso))
-    } catch {
-      return ""
-    }
-  }
-
-  const getStatusInfo = (status: ContractStatus) => {
-    const statusMap: Record<
-      ContractStatus,
-      {
-        color: string
-        icon: ComponentType<{ className?: string }>
-        description: string
-      }
-    > = {
-      CONTRACT_PENDING: {
-        color: "bg-gray-100 text-gray-800",
-        icon: Clock,
-        description: "Contract submitted, awaiting confirmation",
-      },
-      CONTRACT_CONFIRMED: {
-        color: "bg-blue-100 text-blue-800",
-        icon: CheckCircle,
-        description: "Contract confirmed, pending activation",
-      },
-      CONTRACT_ACTIVE: {
-        color: "bg-green-100 text-green-800",
-        icon: CheckCircle,
-        description: "Contract active",
-      },
-      CONTRACT_EXPIRED: {
-        color: "bg-orange-100 text-orange-800",
-        icon: Clock,
-        description: "Contract expired",
-      },
-      CONTRACT_CANCELLED: {
-        color: "bg-red-100 text-red-800",
-        icon: AlertTriangle,
-        description: "Contract cancelled",
-      },
-      CONTRACT_TERMINATED: {
-        color: "bg-red-100 text-red-800",
-        icon: ShieldAlert,
-        description: "Contract terminated",
-      },
-      CONTRACT_PAUSED: {
-        color: "bg-yellow-100 text-yellow-800",
-        icon: Clock,
-        description: "Contract paused",
-      },
-      CONTRACT_ENDED: {
-        color: "bg-gray-100 text-gray-800",
-        icon: CheckCircle,
-        description: "Contract ended",
-      },
-    }
-    return statusMap[status]
-  }
-
-  const currentStatusInfo = getStatusInfo(currentStatus)
-  const StatusIcon = currentStatusInfo.icon
 
   // Align with order: created → pending → confirmed → active → ended
   // Always render stage timeline; terminal states will also show a details section
@@ -240,10 +168,7 @@ export function ContractTrackingHistory({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center">
-          <StatusIcon className="mr-2 size-5" />
-          Contract Tracking History
-        </CardTitle>
+        <CardTitle>Contract Tracking History</CardTitle>
         <p className="text-sm text-muted-foreground">
           Track status changes over time
         </p>
@@ -251,14 +176,13 @@ export function ContractTrackingHistory({
       <CardContent>
         <div className="space-y-6">
           <div className="rounded-lg bg-gray-50 p-4 text-center">
-            <Badge
-              className={`${currentStatusInfo.color} mb-2 px-4 py-2 text-base`}
-            >
-              {currentStatus.replace("_", " ")}
-            </Badge>
-            <p className="text-sm text-muted-foreground">
-              {currentStatusInfo.description}
-            </p>
+            <div className="mb-2">
+              <Badge
+                className={getContractStatusConfig(currentStatus).badgeClass}
+              >
+                {getContractStatusText(currentStatus)}
+              </Badge>
+            </div>
             {tracking.endDate && (
               <p className="mt-2 text-sm">
                 <span className="font-medium">Contract End Date:</span>{" "}
@@ -269,7 +193,9 @@ export function ContractTrackingHistory({
                       : ""
                   }
                 >
-                  {formatDate(tracking.extensionEndDate || tracking.endDate)}
+                  {formatDateOnly(
+                    tracking.extensionEndDate || tracking.endDate
+                  )}
                   {tracking.extensionEndDate && (
                     <span className="ml-1 text-xs text-green-500">
                       (Extended)
@@ -329,13 +255,19 @@ export function ContractTrackingHistory({
                     <div className="text-right text-sm text-muted-foreground">
                       {isDone ? (
                         <>
-                          <p>{formatDate(stage.time)}</p>
+                          <p>{formatDateOnly(stage.time)}</p>
                           <p>{formatTime(stage.time)}</p>
                         </>
                       ) : (
-                        <Badge className="bg-gray-100 text-gray-800">
-                          Pending
-                        </Badge>
+                        (() => {
+                          const pending =
+                            getContractStatusConfig("CONTRACT_PENDING")
+                          return (
+                            <Badge className={pending.badgeClass}>
+                              Pending
+                            </Badge>
+                          )
+                        })()
                       )}
                     </div>
                   </div>
@@ -359,7 +291,7 @@ export function ContractTrackingHistory({
                 {terminal[currentStatus] && (
                   <p>
                     <span className="font-medium">On:</span>{" "}
-                    {formatDate(terminal[currentStatus])}{" "}
+                    {formatDateOnly(terminal[currentStatus])}{" "}
                     {formatTime(terminal[currentStatus])}
                   </p>
                 )}

@@ -5,6 +5,13 @@ import { useRouter } from "next/navigation"
 
 import type { $Enums } from "@package/db"
 
+import {
+  formatDate,
+  getOrderBadgeClass,
+  getOrderStatusText,
+  isOrderPendingWithBids,
+} from "@statusAndDateUtils"
+
 type OrderStatus = $Enums.OrderStatus
 
 type OrderDetailsHeaderProps = {
@@ -13,7 +20,6 @@ type OrderDetailsHeaderProps = {
   createdAt: string
   activeBidsCount: number
   canReview: boolean
-  formatDate: (iso?: string) => string
   onShowReviewModal: () => void
   onOpenSimpleReport: () => void
 }
@@ -24,25 +30,12 @@ export function OrderDetailsHeader({
   createdAt,
   activeBidsCount,
   canReview,
-  formatDate,
   onShowReviewModal,
   onOpenSimpleReport,
 }: OrderDetailsHeaderProps) {
   const router = useRouter()
 
-  const getStatusBadge = (status: OrderStatus) => {
-    const styles: Record<string, string> = {
-      PENDING: "bg-gray-100 text-gray-800",
-      EXPIRED: "bg-orange-100 text-orange-800",
-      CONFIRMED: "bg-green-100 text-green-800",
-      DISPATCHED: "bg-indigo-100 text-indigo-800",
-      ARRIVED: "bg-purple-100 text-purple-800",
-      DELIVERED: "bg-green-100 text-green-800",
-      CANCELLED: "bg-red-100 text-red-800",
-      REVIEWED: "bg-green-100 text-green-800",
-    }
-    return styles[status] || styles.PENDING
-  }
+  // Using centralized status utilities
 
   return (
     <>
@@ -58,8 +51,8 @@ export function OrderDetailsHeader({
             <h1 className="flex items-center gap-2 text-2xl font-bold">
               {orderId}
             </h1>
-            <Badge className={getStatusBadge(status)}>
-              {status.replace("_", " ")}
+            <Badge className={getOrderBadgeClass(status)}>
+              {getOrderStatusText(status)}
             </Badge>
           </div>
           <p className="text-muted-foreground">
@@ -70,7 +63,7 @@ export function OrderDetailsHeader({
 
       {/* Quick Actions */}
       <div className="flex gap-2">
-        {status === "ORDER_PENDING" && activeBidsCount > 0 && (
+        {isOrderPendingWithBids(status, activeBidsCount) && (
           <Button
             className="relative border-green-600 bg-green-600 text-white hover:border-green-700 hover:bg-green-700"
             onClick={() => router.push(`/client/orders/${orderId}/negotiate`)}
