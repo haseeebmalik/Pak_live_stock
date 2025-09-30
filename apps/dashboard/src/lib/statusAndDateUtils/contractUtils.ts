@@ -400,14 +400,14 @@ export function getContractExpirationBanner(
   if (isExpired) {
     return {
       label: "Expired: Contract was not confirmed by",
-      timeText: expiresAt || formatDateTime(expiresAtIso),
+      timeText: formatDateTime(expiresAtIso),
       bannerClass: "border-red-200 bg-red-50 text-red-700",
     }
   }
 
   return {
     label: "Urgent: Contract will expire if not confirmed by",
-    timeText: expiresAt || formatDateTime(expiresAtIso),
+    timeText: formatDateTime(expiresAtIso),
     bannerClass: "border-orange-200 bg-orange-50 text-orange-700",
   }
 }
@@ -430,14 +430,14 @@ export function getContractExtensionExpirationBanner(
   if (expired) {
     return {
       label: "Expired: Extension request was not accepted by",
-      timeText: expiresAt || formatDateTime(expiresAtIso),
+      timeText: formatDateTime(expiresAtIso),
       bannerClass: "border-red-200 bg-red-50 text-red-700",
     }
   }
 
   return {
     label: "Warning: If you don't accept this request, it will expire by",
-    timeText: expiresAt || formatDateTime(expiresAtIso),
+    timeText: formatDateTime(expiresAtIso),
     bannerClass: "border-orange-200 bg-orange-50 text-orange-700",
   }
 }

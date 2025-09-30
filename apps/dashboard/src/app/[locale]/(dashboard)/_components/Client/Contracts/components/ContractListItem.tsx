@@ -10,6 +10,7 @@ import type { $Enums } from "@package/db"
 import { getBidsForContract } from "@/lib/mock/contracts"
 import {
   formatDate,
+  formatDateTime,
   formatPeriodRangeString,
   formatTimeSlotString,
   getContractBadgeClass,
@@ -176,7 +177,7 @@ export function ContractListItem({
               <div
                 className={`mt-3 rounded-md border px-3 py-2 text-xs ${banner.bannerClass}`}
               >
-                {banner.label} {banner.timeText}.
+                {banner.label} {formatDateTime(expiresAtIso)}.
               </div>
             )
           })()

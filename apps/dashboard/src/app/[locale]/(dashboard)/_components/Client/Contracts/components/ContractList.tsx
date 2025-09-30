@@ -22,6 +22,7 @@ import { getAllContracts } from "@/lib/mock/contracts"
 import {
   CONTRACT_STATUS_FILTER_OPTIONS,
   formatDate,
+  formatDateTime,
   formatPeriodRangeString,
   formatTimeSlotString,
   getContractBadgeClass,
@@ -210,7 +211,8 @@ export function ContractList() {
                       <div
                         className={`mt-3 rounded-md border px-3 py-2 text-xs ${banner.bannerClass}`}
                       >
-                        {banner.label} {banner.timeText}.
+                        {banner.label}{" "}
+                        {formatDateTime(c.expiresAtIso ?? c.expiresAt)}.
                       </div>
                     )
                   })()}

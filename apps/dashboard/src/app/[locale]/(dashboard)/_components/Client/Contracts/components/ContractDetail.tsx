@@ -21,6 +21,7 @@ import {
 } from "@/lib/mock/contracts"
 import {
   formatDate,
+  formatDateTime,
   formatTimeRange,
   getContractBadgeClass,
   getContractExpirationBanner,
@@ -75,7 +76,8 @@ function ContractInfoCard({ contract }: { contract: ContractDetails }) {
             <div
               className={`rounded-md border px-3 py-2 text-xs ${banner.bannerClass}`}
             >
-              {banner.label} {banner.timeText}
+              {banner.label}{" "}
+              {formatDateTime(contract.expiresAtIso ?? contract.expiresAt)}
             </div>
           )
         })()}

@@ -1,4 +1,4 @@
-import { format, formatDistanceToNowStrict } from "date-fns"
+import { format, formatDistanceToNowStrict, subDays } from "date-fns"
 
 export type DateRange = {
   from: Date | undefined
@@ -15,4 +15,8 @@ export function convertDateToFullYear(date: Date) {
 
 export function timeFromNow(date: Date) {
   return formatDistanceToNowStrict(date, { addSuffix: true })
+}
+
+export function subtractDays(days: number, fromDate: Date = new Date()) {
+  return subDays(fromDate, days)
 }
