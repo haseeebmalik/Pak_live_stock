@@ -59,6 +59,11 @@ model User {
   password      String?
 
   isBanned Boolean @default(false)
+  
+  // Seller Level System (inspired by Fiverr)
+  sellerLevel           SellerLevel @default(NEW_SELLER)
+  sellerLevelUpdatedAt  DateTime?   // Last time level was updated
+  sellerSince           DateTime?   // When user first became a seller
 
   bans            Ban[]
   performedBans   Ban[] @relation("performedBans")
@@ -72,7 +77,8 @@ model User {
   farms         Farm[]            @relation("FarmOwner")
   capacityUpdates FarmCapacityUpdate[] @relation("FarmCapacityUpdatedBy")
   orders        Order[]           @relation("OrderBuyer")
-  reviews       Review[]          @relation("ReviewBuyer")
+  reviewsGiven  Review[]          @relation("ReviewBuyer")
+  reviewsReceived Review[]        @relation("ReviewSeller")
   roleHistory   UserRoleHistory[] @relation("UserRoleHistoryUser")
   // Opposite side for changedByUser relation
   roleChangesPerformed UserRoleHistory[] @relation("RoleChangedBy")
@@ -106,6 +112,10 @@ model User {
   // Daily cancellation tracking removed in favor of extended OrderCancellation and analytics
  
   passwordResets PasswordReset[]
+  
+  // Seller metrics and level history
+  sellerMetrics         SellerMetrics?
+  sellerLevelHistory    SellerLevelHistory[]
 
 }
 
@@ -159,6 +169,14 @@ enum Role {
   CLIENT
   SUPPLIER
   ADMIN
+}
+
+enum SellerLevel {
+  NEW_SELLER      // Just started, no requirements
+  LEVEL_1         // Established seller with good track record
+  LEVEL_2         // Experienced seller with excellent performance
+  TOP_RATED       // Elite seller with outstanding performance
+  ACE             // Ultra elite seller with exceptional performance
 }
 
 model UserRole {
@@ -217,7 +235,7 @@ model Farm {
   totalCapacity           Json
   currentSellingCapacity  Json
   isVerified              Boolean  @default(false)
-  rating                  Float    @default(0)
+  // Removed farm-level rating - now tracked at seller level
   totalOrders             Int      @default(0)
   createdAt               DateTime @default(now())
   updatedAt               DateTime @updatedAt
@@ -226,7 +244,7 @@ model Farm {
   orders                  Order[]
   bids                    Bid[]
   contractBids            ContractBid[]
-  reviews                 Review[]
+  // Removed reviews relation - now at seller level
   capacityUpdates         FarmCapacityUpdate[]
   contracts               Contract[]
 }
@@ -541,18 +559,19 @@ model BidResponse {
 model Review {
   id        String   @id @default(cuid())
   orderId   String
-  farmId    String
+  sellerId  String   // Changed from farmId to sellerId - seller is now accountable
   buyerId   String
-  rating    Int
+  rating    Int      // Rating from 1-5
   comment   String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  farm      Farm    @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  seller    User    @relation(name: "ReviewSeller", fields: [sellerId], references: [id], onDelete: Cascade)
   buyer     User    @relation(name: "ReviewBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
 
   @@unique([orderId, buyerId]) // Prevent duplicate reviews from same buyer for same order
+  @@index([sellerId, rating]) // Index for seller performance queries
 }
 
 enum PaymentStatus {
@@ -849,6 +868,68 @@ model ContractExtension {
   @@index([contractId, status])
   @@index([requestedBy, status])
   @@index([status, expiresAt])
+}
+
+// ======================
+// Seller Level System
+// ======================
+
+// Track seller performance metrics (updated periodically via cron job)
+model SellerMetrics {
+  id                    String   @id @default(cuid())
+  userId                String   @unique
+  
+  // Core Metrics (Rolling 60-day window)
+  ordersCompleted60d    Int      @default(0)
+  earnings60d           Decimal  @default(0) @db.Decimal(18, 2)
+  averageRating60d      Decimal  @default(0) @db.Decimal(3, 2) // 0.00 to 5.00
+  
+  // Performance Metrics (Rolling 60-day window)
+  completionRate60d     Decimal  @default(0) @db.Decimal(5, 2) // Percentage 0-100
+  onTimeDeliveryRate60d Decimal  @default(0) @db.Decimal(5, 2) // Percentage 0-100
+  
+  // Lifetime Metrics (All time)
+  lifetimeOrders        Int      @default(0)
+  lifetimeEarnings      Decimal  @default(0) @db.Decimal(18, 2)
+  lifetimeRating        Decimal  @default(0) @db.Decimal(3, 2)
+  
+  // Report System (policy-related)
+  reportedOrdersLast30Days    Int      @default(0)
+  lastReportedAt         DateTime?
+  
+  // 60-Day Evaluation System
+  lastEvaluatedAt       DateTime? // Last 60-day evaluation
+  nextEvaluationDate    DateTime? // Next scheduled 60-day evaluation
+  evaluationCycle       Int       @default(1) // Current evaluation cycle number
+  
+  // Last calculation timestamp
+  lastCalculatedAt      DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([averageRating60d, ordersCompleted60d])
+  @@index([lastCalculatedAt])
+  @@index([nextEvaluationDate])
+}
+
+// Track seller level changes over time
+model SellerLevelHistory {
+  id              String      @id @default(cuid())
+  userId          String
+  previousLevel   SellerLevel?
+  newLevel        SellerLevel
+  reason          String?     // e.g., "Met Level 1 criteria", "Demoted due to low rating"
+  
+  // Snapshot of metrics at time of change
+  metricsSnapshot Json?
+  
+  createdAt       DateTime    @default(now())
+  
+  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId, createdAt])
+  @@index([newLevel, createdAt])
 }
 
 
