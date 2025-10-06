@@ -167,7 +167,7 @@ export function getAllSellerBids(): SellerBid[] {
     myBidStatus: determineSellerBidStatus(
       bid.status,
       bid.hasCounterOffer,
-      isBidExpired(bid.expiresAt, bid.createdAt)
+      isBidExpired(bid.expiresAt)
     ),
   }))
 }
