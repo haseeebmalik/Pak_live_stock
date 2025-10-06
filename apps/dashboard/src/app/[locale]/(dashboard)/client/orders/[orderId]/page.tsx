@@ -242,9 +242,21 @@ export default function OrderDetailsPage({
             totalAmount={orderDetails.totalAmount}
           />
           <DeliveryDetailsCard
-            deliveryAddress={orderDetails.deliveryAddress}
-            deliveryDate={orderDetails.deliveryDate}
-            deliveryTimeSlot={orderDetails.deliveryTimeSlot}
+            deliveryAddress={{
+              fullAddress: orderDetails.deliveryAddress,
+              googleMapsUrl: orderDetails.whatsappLocationLink ?? "",
+              coordinates: { lat: 0, lng: 0 },
+            }}
+            deliveryDate={
+              orderDetails.deliveryDate ?? new Date().toISOString().slice(0, 10)
+            }
+            deliveryTimeSlot={
+              orderDetails.deliveryTimeSlot ?? {
+                startTime: "08:00",
+                endTime: "10:00",
+                timezone: "PKT",
+              }
+            }
           />
         </div>
       </div>
