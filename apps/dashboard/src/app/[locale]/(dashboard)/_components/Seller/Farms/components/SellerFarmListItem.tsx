@@ -10,7 +10,7 @@ interface SellerFarmListItemProps {
   id: string
   name: string
   type: string
-  subType: string
+  subType: string | null
   isVerified: boolean
   totalCapacity: string
   currentSellingCapacity: string
@@ -19,6 +19,12 @@ interface SellerFarmListItemProps {
   location: string
   createdAt: string
   status: string
+  // Additional fields passed from parent
+  averageOrderValue: string
+  capacityUtilization: number
+  ordersCompleted30d: number
+  revenue30d: string
+  lastOrderDate: string | null
 }
 
 export function SellerFarmListItem({
