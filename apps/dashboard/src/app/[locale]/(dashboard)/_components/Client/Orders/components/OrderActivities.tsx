@@ -13,14 +13,14 @@ import { useRouter } from "next/navigation"
 import type { OrderStatus } from "@package/db"
 
 import { useLocale } from "@/hooks/useLocale"
-import { getActivitiesForOrder, getRecentOrders } from "@/lib/mock/orders"
 import {
   formatDateTime,
   formatRelativeTime,
   getOrderActivityPillColor,
   getOrderBadgeClass,
   getOrderStatusText,
-} from "@statusAndDateUtils"
+} from "@/lib/buyerStatusAndDateUtils"
+import { getActivitiesForOrder, getRecentOrders } from "@/lib/mock/orders"
 
 interface ActivityItem {
   id: string

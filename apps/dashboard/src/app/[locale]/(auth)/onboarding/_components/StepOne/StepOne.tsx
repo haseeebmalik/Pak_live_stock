@@ -69,7 +69,7 @@ export function StepOne() {
                       <SelectContent>
                         {/** Keep role names as-is */}
                         <SelectItem value="CLIENT">Buyer</SelectItem>
-                        <SelectItem value="SUPPLIER">Seller</SelectItem>
+                        <SelectItem value="SELLER">Seller</SelectItem>
                       </SelectContent>
                     </Select>
                   </FormControl>

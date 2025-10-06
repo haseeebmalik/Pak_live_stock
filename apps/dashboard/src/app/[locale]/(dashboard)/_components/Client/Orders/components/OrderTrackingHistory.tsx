@@ -13,7 +13,7 @@ import {
   getOrderStatusDescription,
   getOrderStatusIcon,
   getOrderStatusText,
-} from "@statusAndDateUtils"
+} from "@/lib/buyerStatusAndDateUtils"
 
 type OrderStatus = $Enums.OrderStatus
 
@@ -94,63 +94,64 @@ export function OrderTrackingHistory({
               {currentStatusInfo.description}
             </p>
 
-            {currentStatus === "ORDER_DISPATCHED" && showWhatsAppButton && (
-              <>
-                {tracking.whatsappLocationLink ? (
-                  <div className="mt-3 space-y-2">
-                    <a
-                      className="inline-block"
-                      href={tracking.whatsappLocationLink}
-                      rel="noreferrer noopener"
-                      target="_blank"
-                    >
-                      <span className="inline-flex items-center rounded-md bg-green-600 px-4 py-2 text-sm text-white transition-colors hover:bg-green-700">
-                        Open WhatsApp Live Location
-                      </span>
-                    </a>
-                    <p className="text-xs text-muted-foreground">
-                      Driver shares live location via WhatsApp. If the link is
-                      missing, ask the driver to share it.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3">
-                    <p className="text-sm text-amber-900">
-                      Ask the driver to share their WhatsApp live location so
-                      you can track the delivery in real time. Once shared, the
-                      link will appear here.
-                    </p>
-                    {(() => {
-                      const phoneDigits = (tracking.driverPhone || "").replace(
-                        /\D/g,
-                        ""
-                      )
-                      const text = encodeURIComponent(
-                        `Hello, please share your WhatsApp live location for order ${tracking.orderId}.`
-                      )
-                      const waUrl = phoneDigits
-                        ? `https://wa.me/${phoneDigits}?text=${text}`
-                        : null
-                      if (!waUrl) return null
-                      return (
-                        <div className="mt-2">
-                          <a
-                            className="inline-block"
-                            href={waUrl}
-                            rel="noreferrer noopener"
-                            target="_blank"
-                          >
-                            <span className="inline-flex items-center rounded-md bg-green-600 px-4 py-2 text-sm text-white transition-colors hover:bg-green-700">
-                              Message Driver on WhatsApp
-                            </span>
-                          </a>
-                        </div>
-                      )
-                    })()}
-                  </div>
-                )}
-              </>
-            )}
+            {(currentStatus === "ORDER_DISPATCHED" ||
+              currentStatus === "ORDER_ARRIVED") &&
+              showWhatsAppButton && (
+                <>
+                  {tracking.whatsappLocationLink ? (
+                    <div className="mt-3 space-y-2">
+                      <a
+                        className="inline-block"
+                        href={tracking.whatsappLocationLink}
+                        rel="noreferrer noopener"
+                        target="_blank"
+                      >
+                        <span className="inline-flex items-center rounded-md bg-green-600 px-4 py-2 text-sm text-white transition-colors hover:bg-green-700">
+                          Open WhatsApp Live Location
+                        </span>
+                      </a>
+                      <p className="text-xs text-muted-foreground">
+                        Driver shares live location via WhatsApp. If the link is
+                        missing, ask the driver to share it.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3">
+                      <p className="text-sm text-amber-900">
+                        Ask the driver to share their WhatsApp live location so
+                        you can track the delivery in real time. Once shared,
+                        the link will appear here.
+                      </p>
+                      {(() => {
+                        const phoneDigits = (
+                          tracking.driverPhone || ""
+                        ).replace(/\D/g, "")
+                        const text = encodeURIComponent(
+                          `Hello, please share your WhatsApp live location for order ${tracking.orderId}.`
+                        )
+                        const waUrl = phoneDigits
+                          ? `https://wa.me/${phoneDigits}?text=${text}`
+                          : null
+                        if (!waUrl) return null
+                        return (
+                          <div className="mt-2">
+                            <a
+                              className="inline-block"
+                              href={waUrl}
+                              rel="noreferrer noopener"
+                              target="_blank"
+                            >
+                              <span className="inline-flex items-center rounded-md bg-green-600 px-4 py-2 text-sm text-white transition-colors hover:bg-green-700">
+                                Message Driver on WhatsApp
+                              </span>
+                            </a>
+                          </div>
+                        )
+                      })()}
+                    </div>
+                  )}
+                </>
+              )}
           </div>
 
           {/* Timeline */}
@@ -307,21 +308,23 @@ export function OrderTrackingHistory({
                       <p className="text-sm">
                         Order is on the way to the drop-off location.
                       </p>
-                      {(tracking.driverName ||
-                        tracking.driverPhone ||
-                        tracking.vehicleNumber) && (
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {tracking.driverName
-                            ? `Driver: ${tracking.driverName}`
-                            : ""}
-                          {tracking.driverPhone
-                            ? `${tracking.driverName ? " • " : ""}WhatsApp: ${tracking.driverPhone}`
-                            : ""}
-                          {tracking.vehicleNumber
-                            ? `${tracking.driverName || tracking.driverPhone ? " • " : ""}Vehicle: ${tracking.vehicleNumber}`
-                            : ""}
-                        </p>
-                      )}
+                      {/* Show driver info if order is currently dispatched */}
+                      {currentStatus === "ORDER_DISPATCHED" &&
+                        (tracking.driverName ||
+                          tracking.driverPhone ||
+                          tracking.vehicleNumber) && (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {tracking.driverName
+                              ? `Driver: ${tracking.driverName}`
+                              : ""}
+                            {tracking.driverPhone
+                              ? `${tracking.driverName ? " • " : ""}WhatsApp: ${tracking.driverPhone}`
+                              : ""}
+                            {tracking.vehicleNumber
+                              ? `${tracking.driverName || tracking.driverPhone ? " • " : ""}Vehicle: ${tracking.vehicleNumber}`
+                              : ""}
+                          </p>
+                        )}
                     </>
                   )}
                   {stage.key === "ORDER_ARRIVED" && (

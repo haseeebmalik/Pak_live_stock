@@ -1,13 +1,13 @@
 "use client"
 
-import { useMemo } from "react"
+import { useEffect, useMemo, useState } from "react"
 
 import { Badge } from "@package/ui/badge"
+import { formatCurrency } from "@package/utils"
 import { Bell } from "lucide-react"
 
 import type { $Enums } from "@package/db"
 
-import { getBidsForOrder } from "@/lib/mock/orders"
 import {
   formatDeliverySchedule,
   getActiveBidsCount,
@@ -17,7 +17,8 @@ import {
   getOrderStatusText,
   isOrderPendingWithBids,
   shouldShowPriceInfo,
-} from "@statusAndDateUtils"
+} from "@/lib/buyerStatusAndDateUtils"
+import { getBidsForOrder } from "@/lib/mock/orders"
 
 import { OrderActionButtons } from "./OrderActionButtons"
 
@@ -34,6 +35,10 @@ export type OrderListItemProps = {
   expiresAtIso?: string
   isRecurringOrder?: boolean
   autoConfirmAtIso?: string
+  // Transport provider information
+  driverName?: string
+  driverPhone?: string
+  vehicleNumber?: string
 }
 
 export function OrderListItem({
@@ -50,6 +55,10 @@ export function OrderListItem({
   isRecurringOrder,
   autoConfirmAtIso,
 }: OrderListItemProps) {
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => {
+    setMounted(true)
+  }, [])
   // Use centralized status resolution
   const effectiveStatus = getEffectiveOrderStatus(status, expiresAtIso, {
     isRecurringOrder,
@@ -58,12 +67,13 @@ export function OrderListItem({
 
   // Use centralized active bids count calculation
   const activeBidsCount = useMemo(() => {
+    if (!mounted) return 0
     return getActiveBidsCount(id, expiresAtIso, getBidsForOrder)
-  }, [id, expiresAtIso])
+  }, [mounted, id, expiresAtIso])
 
   const renderTotalAmount = () => {
     if (shouldShowPriceInfo(effectiveStatus)) {
-      return <p className="text-lg font-bold">{totalAmount}</p>
+      return <p className="text-lg font-bold">{formatCurrency(totalAmount)}</p>
     }
     return null
   }
@@ -82,12 +92,13 @@ export function OrderListItem({
         <div className="text-right">
           {renderTotalAmount()}
           <div className="flex items-center justify-end gap-2">
-            {isOrderPendingWithBids(effectiveStatus, activeBidsCount) && (
-              <span className="inline-flex items-center gap-1.5 rounded bg-green-200 px-2.5 py-0.5 text-[12px] font-semibold text-green-900 ring-1 ring-green-300">
-                <Bell className="size-3" />
-                {activeBidsCount} Bid{activeBidsCount > 1 ? "s" : ""}
-              </span>
-            )}
+            {mounted &&
+              isOrderPendingWithBids(effectiveStatus, activeBidsCount) && (
+                <span className="inline-flex items-center gap-1.5 rounded bg-green-200 px-2.5 py-0.5 text-[12px] font-semibold text-green-900 ring-1 ring-green-300">
+                  <Bell className="size-3" />
+                  {activeBidsCount} Bid{activeBidsCount > 1 ? "s" : ""}
+                </span>
+              )}
             <Badge
               className={getOrderBadgeClass(effectiveStatus, activeBidsCount)}
             >

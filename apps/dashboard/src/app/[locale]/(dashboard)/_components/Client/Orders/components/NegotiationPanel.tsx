@@ -7,13 +7,13 @@ import { Badge } from "@package/ui/badge"
 import { Card, CardHeader, CardTitle } from "@package/ui/card"
 import { useParams } from "next/navigation"
 
-import { getBidsForOrder, getOrderById } from "@/lib/mock/orders"
 import {
   getActiveBidsCount,
   getEffectiveOrderStatus,
   getOrderStatusText,
   isBidExpired,
-} from "@statusAndDateUtils"
+} from "@/lib/buyerStatusAndDateUtils"
+import { getBidsForOrder, getOrderById } from "@/lib/mock/orders"
 
 //
 import { BidCard } from "./BidCard"

@@ -7,6 +7,8 @@ import { getSubscriptionPlanFromLookupKey } from "@package/utils"
 import type { FullUser } from "@package/auth/types"
 import type { ColumnDef } from "@tanstack/react-table"
 
+import { formatDate } from "@/lib/buyerStatusAndDateUtils"
+
 import { useUsersTableActions } from "../../_hooks/useUsersTableActions"
 import { BanUserDialog } from "../BanUserDialog/BanUserDialog"
 import { DeleteUserDialog } from "../DeleteUserDialog/DeleteUserDialog"
@@ -57,7 +59,7 @@ export const userColumns: ColumnDef<FullUser>[] = [
     ),
     cell: ({ row }) => {
       const user = row.original
-      return new Date(user.createdAt).toLocaleDateString()
+      return formatDate(user.createdAt)
     },
   },
   {
@@ -109,7 +111,7 @@ export const userColumns: ColumnDef<FullUser>[] = [
     cell: ({ row }) => {
       const user = row.original
       if (!user.subscription?.currentPeriodStart) return null
-      return new Date(user.subscription.currentPeriodStart).toLocaleDateString()
+      return formatDate(user.subscription.currentPeriodStart)
     },
   },
   {
@@ -121,7 +123,7 @@ export const userColumns: ColumnDef<FullUser>[] = [
     cell: ({ row }) => {
       const user = row.original
       if (!user.subscription?.currentPeriodEnd) return null
-      return new Date(user.subscription.currentPeriodEnd).toLocaleDateString()
+      return formatDate(user.subscription.currentPeriodEnd)
     },
   },
   {

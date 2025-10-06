@@ -18,7 +18,6 @@ import { Activity, Bell, Calendar, Filter, Plus } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 import { useLocale } from "@/hooks/useLocale"
-import { getAllContracts } from "@/lib/mock/contracts"
 import {
   CONTRACT_STATUS_FILTER_OPTIONS,
   formatDate,
@@ -29,7 +28,8 @@ import {
   getContractExpirationBanner,
   getContractStatusText,
   getEffectiveContractStatus,
-} from "@/lib/statusAndDateUtils"
+} from "@/lib/buyerStatusAndDateUtils"
+import { getAllContracts } from "@/lib/mock/contracts"
 
 import { ContractActionButtons } from "./ContractActionButtons"
 

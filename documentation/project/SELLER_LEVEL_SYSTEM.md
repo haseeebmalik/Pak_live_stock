@@ -75,7 +75,7 @@ NEW_SELLER → LEVEL_1 → LEVEL_2 → TOP_RATED
 ```prisma
 sellerLevel           SellerLevel @default(NEW_SELLER)
 sellerLevelUpdatedAt  DateTime?
-sellerSince           DateTime?  // When user first became a seller
+sellerSince           DateTime?  // When user account was created (used for "Since" display)
 ```
 
 ### SellerMetrics Model
@@ -251,11 +251,9 @@ Consider implementing benefits such as:
 
 1. **Initialize Seller Data**
    ```sql
-   -- Set sellerSince for existing sellers (users with farms)
+   -- Set sellerSince for existing sellers to their account creation date
    UPDATE User
-   SET sellerSince = (
-     SELECT MIN(createdAt) FROM Farm WHERE ownerId = User.id
-   )
+   SET sellerSince = createdAt
    WHERE id IN (SELECT DISTINCT ownerId FROM Farm);
    ```
 

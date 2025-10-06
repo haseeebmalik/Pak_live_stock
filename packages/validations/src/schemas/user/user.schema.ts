@@ -26,7 +26,7 @@ export type Plan = Pick<PlanAndInterval, "plan">
 export type Interval = Pick<PlanAndInterval, "interval">
 
 // Role schema aligned with current Role enum in Prisma.
-export const roleSchema = z.enum(["CLIENT", "SUPPLIER", "ADMIN"])
+export const roleSchema = z.enum(["CLIENT", "SELLER", "ADMIN"])
 
 // THIS IS COMMENTED: Stripe plan `lookupKey` made optional to support single-step onboarding.
 // Keep it here for future re-enablement of plan selection.

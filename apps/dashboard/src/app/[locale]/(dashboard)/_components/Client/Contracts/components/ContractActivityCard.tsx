@@ -20,7 +20,6 @@ import { useRouter } from "next/navigation"
 import type { ContractStatus, OrderStatus } from "@package/db"
 
 import { useLocale } from "@/hooks/useLocale"
-import { MockContracts } from "@/lib/mock/contracts"
 import {
   formatDateTime,
   formatRelativeTime,
@@ -28,7 +27,8 @@ import {
   getContractStatusText,
   getOrderBadgeClass,
   getOrderStatusText,
-} from "@/lib/statusAndDateUtils"
+} from "@/lib/buyerStatusAndDateUtils"
+import { MockContracts } from "@/lib/mock/contracts"
 
 // Use unified ActivityType from schema for typing
 type ContractActivityType = string | "ORDER_ACTIVITY"

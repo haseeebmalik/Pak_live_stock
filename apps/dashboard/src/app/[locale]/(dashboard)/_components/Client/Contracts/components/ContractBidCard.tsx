@@ -10,7 +10,7 @@ import {
   getContractBidBadgeClass,
   getContractBidExpirationBanner,
   getContractBidStatusText,
-} from "@/lib/statusAndDateUtils"
+} from "@/lib/buyerStatusAndDateUtils"
 
 type ContractBid = MockContractBid
 

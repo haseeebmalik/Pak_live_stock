@@ -20,7 +20,7 @@ import {
 
 import type { $Enums } from "@package/db"
 
-import { formatDate, formatTimeRange } from "@statusAndDateUtils"
+import { formatDate, formatTimeRange } from "@/lib/buyerStatusAndDateUtils"
 
 import { DeliveryAddressInput } from "./DeliveryAddressInput"
 import { OrderSummary } from "./OrderSummary"

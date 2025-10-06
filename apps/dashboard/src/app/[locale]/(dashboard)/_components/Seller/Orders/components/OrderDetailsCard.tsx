@@ -1,0 +1,223 @@
+"use client"
+
+import { Badge } from "@package/ui/badge"
+import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
+import {
+  CalendarDays,
+  Clock,
+  Info,
+  MapPin,
+  Package,
+  Truck,
+  User,
+} from "lucide-react"
+
+import type { SellerNegotiationContext } from "@/lib/sellerStatusAndDateUtils/negotiationUtils"
+
+import {
+  formatDateConsistent,
+  formatDeliveryDate,
+  formatTimeSlot,
+} from "@/lib/sellerStatusAndDateUtils/dateUtils"
+
+type OrderDetailsCardProps = {
+  order: SellerNegotiationContext
+  className?: string
+  showTransportHint?: boolean
+}
+
+export function OrderDetailsCard({
+  order,
+  className,
+  showTransportHint = false,
+}: OrderDetailsCardProps) {
+  const deliveryInfo = formatDeliveryDate(order.deliveryDate)
+
+  const getProductIcon = () => {
+    switch (order.productType) {
+      case "CHICKEN":
+        return "🐔"
+      case "EGG":
+        return "🥚"
+      case "MILK":
+        return "🥛"
+      default:
+        return "📦"
+    }
+  }
+
+  const getProductColor = () => {
+    switch (order.productType) {
+      case "CHICKEN":
+        return "from-orange-100 to-yellow-100 border-orange-200"
+      case "EGG":
+        return "from-yellow-100 to-amber-100 border-yellow-200"
+      case "MILK":
+        return "from-blue-100 to-cyan-100 border-blue-200"
+      default:
+        return "from-gray-100 to-slate-100 border-gray-200"
+    }
+  }
+
+  const getTimeSlotDisplay = () => {
+    if (order.deliveryTimeSlot) {
+      return formatTimeSlot({
+        startTime: order.deliveryTimeSlot.startTime,
+        endTime: order.deliveryTimeSlot.endTime,
+        timezone: order.deliveryTimeSlot.timezone || "PKT",
+      })
+    }
+    return "Flexible"
+  }
+
+  return (
+    <Card className={className}>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Package className="size-5" />
+          Order Details
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-6 p-6">
+        {/* Enhanced Product Summary */}
+        <div
+          className={`relative overflow-hidden rounded-2xl bg-gradient-to-br p-8 text-center ${getProductColor()} shadow-inner`}
+        >
+          <div className="absolute inset-0 bg-white/20 backdrop-blur-sm" />
+          <div className="relative z-10">
+            <div className="mb-3 text-6xl drop-shadow-sm">
+              {getProductIcon()}
+            </div>
+            <div className="space-y-2">
+              <p className="text-3xl font-bold tracking-tight text-slate-800">
+                {order.quantity}{" "}
+                <span className="text-2xl font-medium text-slate-600">
+                  {order.unit}
+                </span>
+              </p>
+              <div className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1">
+                <span className="text-sm font-medium text-slate-700">
+                  {order.productType}
+                </span>
+                {order.subtype && (
+                  <>
+                    <div className="size-1 rounded-full bg-slate-400" />
+                    <span className="text-sm text-slate-600">
+                      {order.subtype}
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Enhanced Information Grid */}
+        <div className="space-y-4">
+          {/* Buyer Information */}
+          <div className="flex items-center justify-between rounded-xl border border-slate-200/60 bg-gradient-to-r from-slate-50 to-gray-50 p-4 transition-colors hover:border-slate-300/60">
+            <div className="flex items-center gap-3">
+              <div className="rounded-lg bg-white p-2 shadow-sm">
+                <User className="size-4 text-slate-600" />
+              </div>
+              <span className="font-medium text-slate-700">Buyer</span>
+            </div>
+            <span className="font-semibold text-slate-800">
+              {order.buyerName}
+            </span>
+          </div>
+
+          {/* Delivery Date */}
+          <div className="flex items-center justify-between rounded-xl border border-blue-200/60 bg-gradient-to-r from-blue-50 to-indigo-50 p-4 transition-colors hover:border-blue-300/60">
+            <div className="flex items-center gap-3">
+              <div className="rounded-lg bg-white p-2 shadow-sm">
+                <CalendarDays className="size-4 text-blue-600" />
+              </div>
+              <span className="font-medium text-blue-700">Delivery Date</span>
+            </div>
+            <div className="text-right">
+              <p className="font-semibold leading-tight text-blue-800">
+                {deliveryInfo.dayLabel}
+              </p>
+              <p className="text-xs leading-tight text-blue-600">
+                {formatDateConsistent(order.deliveryDate)}
+              </p>
+            </div>
+          </div>
+
+          {/* Time Slot */}
+          <div className="flex items-center justify-between rounded-xl border border-green-200/60 bg-gradient-to-r from-green-50 to-emerald-50 p-4 transition-colors hover:border-green-300/60">
+            <div className="flex items-center gap-3">
+              <div className="rounded-lg bg-white p-2 shadow-sm">
+                <Clock className="size-4 text-green-600" />
+              </div>
+              <span className="font-medium text-green-700">Time Slot</span>
+            </div>
+            <Badge
+              className="border-green-200 bg-white/80 font-medium text-green-700 shadow-sm"
+              variant="outline"
+            >
+              {getTimeSlotDisplay()}
+            </Badge>
+          </div>
+
+          {/* Location */}
+          <div className="flex items-start justify-between rounded-xl border border-purple-200/60 bg-gradient-to-r from-purple-50 to-pink-50 p-4 transition-colors hover:border-purple-300/60">
+            <div className="flex items-center gap-3">
+              <div className="rounded-lg bg-white p-2 shadow-sm">
+                <MapPin className="size-4 text-purple-600" />
+              </div>
+              <span className="font-medium text-purple-700">Location</span>
+            </div>
+            <div className="max-w-[60%] text-right">
+              <span className="break-words text-sm font-medium leading-snug text-purple-800">
+                {order.deliveryAddress}
+              </span>
+            </div>
+          </div>
+
+          {/* Transport */}
+          <div className="flex items-center justify-between rounded-xl border border-amber-200/60 bg-gradient-to-r from-amber-50 to-orange-50 p-4 transition-colors hover:border-amber-300/60">
+            <div className="flex items-center gap-3">
+              <div className="rounded-lg bg-white p-2 shadow-sm">
+                <Truck className="size-4 text-amber-600" />
+              </div>
+              <span className="font-medium text-amber-700">Transport</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-amber-800">
+                {order.hasOwnVehicle ? "Buyer arranges" : "Needed"}
+              </span>
+              {!order.hasOwnVehicle && (
+                <div className="size-2 animate-pulse rounded-full bg-red-400" />
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Enhanced Transport Hint */}
+        {showTransportHint && !order.hasOwnVehicle && (
+          <div className="relative rounded-xl border border-blue-200 bg-gradient-to-r from-blue-50 to-indigo-50 p-5 shadow-sm">
+            <div className="flex items-start gap-3">
+              <div className="rounded-lg bg-blue-100 p-2">
+                <Info className="size-4 text-blue-600" />
+              </div>
+              <div>
+                <p className="mb-1 text-sm font-medium text-blue-800">
+                  Transport Opportunity
+                </p>
+                <p className="text-sm text-blue-700">
+                  This buyer needs transport service. Offering transport can
+                  significantly improve your chances of winning this order.
+                </p>
+              </div>
+            </div>
+            <div className="absolute right-2 top-2">
+              <div className="text-2xl">💡</div>
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}

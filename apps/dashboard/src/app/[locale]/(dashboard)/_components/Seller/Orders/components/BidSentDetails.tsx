@@ -1,0 +1,155 @@
+"use client"
+
+import { Badge } from "@package/ui/badge"
+import { Button } from "@package/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
+import { Label } from "@package/ui/label"
+import { CheckCircle, Clock, DollarSign, Truck, X } from "lucide-react"
+
+import type {
+  SellerBidData,
+  SellerNegotiationContext,
+} from "@/lib/sellerStatusAndDateUtils/negotiationUtils"
+
+import {
+  formatCurrency,
+  formatDateTimeConsistent,
+  getSellerBidExpirationBanner,
+} from "@/lib/sellerStatusAndDateUtils/dateUtils"
+
+import { OrderDetailsCard } from "./OrderDetailsCard"
+
+type BidSentDetailsProps = {
+  order: SellerNegotiationContext
+  bid: SellerBidData
+  onWithdraw?: () => void
+  isWithdrawing?: boolean
+}
+
+export function BidSentDetails({
+  order,
+  bid,
+  onWithdraw,
+  isWithdrawing = false,
+}: BidSentDetailsProps) {
+  return (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <OrderDetailsCard order={order} />
+
+      {/* Your Bid Details */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <DollarSign className="size-5" />
+            Your Bid
+            <Badge className="bg-blue-100 text-blue-800">Sent</Badge>
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Waiting for buyer response
+          </p>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {/* Bid Amount */}
+          <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
+            <Label className="text-xs uppercase tracking-wide text-blue-700">
+              Your Offer
+            </Label>
+            <div className="mt-2 grid grid-cols-2 gap-4">
+              <div>
+                <p className="text-2xl font-bold text-blue-900">
+                  {formatCurrency(bid.pricePerUnit)}
+                </p>
+                <p className="text-xs text-blue-600">per {order.unit}</p>
+              </div>
+              <div>
+                <p className="text-lg font-semibold text-blue-700">
+                  {formatCurrency(bid.totalAmount)}
+                </p>
+                <p className="text-xs text-blue-600">Total Amount</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Bid Details */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Truck className="size-4 text-muted-foreground" />
+                <span className="text-sm font-medium">Transport Service:</span>
+              </div>
+              <div className="flex items-center gap-2">
+                {bid.offersTransport && (
+                  <CheckCircle className="size-4 text-green-600" />
+                )}
+                <span
+                  className={`text-sm font-medium ${
+                    bid.offersTransport ? "text-green-600" : "text-gray-600"
+                  }`}
+                >
+                  {bid.offersTransport ? "Included" : "Not Included"}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Clock className="size-4 text-muted-foreground" />
+                <span className="text-sm font-medium">Bid Created:</span>
+              </div>
+              <span className="text-sm font-medium">
+                {formatDateTimeConsistent(bid.createdAt)}
+              </span>
+            </div>
+          </div>
+
+          {/* Bid Expiration Notification */}
+          {(() => {
+            const banner = getSellerBidExpirationBanner(bid.expiresAt)
+            if (!banner) return null
+
+            return (
+              <div className={`rounded-lg border p-4 ${banner.bannerClass}`}>
+                <div className="text-sm font-medium">{banner.label}</div>
+                {!banner.isExpired && (
+                  <div className="mt-2 text-xs text-muted-foreground">
+                    This order will be removed if the bid expires, is rejected,
+                    or becomes unavailable.
+                  </div>
+                )}
+              </div>
+            )
+          })()}
+
+          {/* Status Message */}
+          <div className="rounded-lg bg-gray-50 p-4 text-center">
+            <p className="text-sm font-medium text-gray-700">
+              🕐 Waiting for buyer response
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              You&apos;ll be notified when the buyer accepts or counters your
+              bid
+            </p>
+          </div>
+
+          {/* Withdraw Button */}
+          {onWithdraw && (
+            <div className="border-t pt-4">
+              <Button
+                className="w-full border-red-200 text-red-600 hover:border-red-300 hover:bg-red-50"
+                disabled={isWithdrawing}
+                variant="outline"
+                onClick={onWithdraw}
+              >
+                <X className="mr-2 size-4" />
+                {isWithdrawing ? "Withdrawing..." : "Withdraw Bid"}
+              </Button>
+              <p className="mt-2 text-center text-xs text-muted-foreground">
+                You can withdraw your bid at any time before the buyer responds
+              </p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  )
+}

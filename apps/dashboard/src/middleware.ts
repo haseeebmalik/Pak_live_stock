@@ -78,7 +78,7 @@ export default async function middleware(request: NextRequest) {
     /^\/[^/]+\/admin/, // Admin routes: /en/admin/*
     /^\/[^/]+\/feedback$/, // Feedback routes: /en/feedback
     /^\/[^/]+\/client/, // Buyer-specific routes: /en/client/*
-    /^\/[^/]+\/supplier/, // Seller-specific routes: /en/supplier/*
+    /^\/[^/]+\/seller/, // Seller-specific routes: /en/seller/*
   ]
 
   const isPublicRoutePattern = publicRoutePatterns.some((pattern) =>
@@ -146,8 +146,8 @@ export default async function middleware(request: NextRequest) {
   }
 
   // SECURITY: Seller-only route protection
-  if (pathname.match(/^\/[^/]+\/supplier/)) {
-    if (userRole !== "SUPPLIER") {
+  if (pathname.match(/^\/[^/]+\/seller/)) {
+    if (userRole !== "SELLER") {
       return NextResponse.redirect(createRedirectUrl(request, `/${locale}/`))
     }
   }

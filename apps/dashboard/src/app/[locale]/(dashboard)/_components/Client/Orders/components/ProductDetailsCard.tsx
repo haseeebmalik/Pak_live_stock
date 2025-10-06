@@ -1,10 +1,11 @@
 import { Badge } from "@package/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
+import { getUnitFor } from "@package/utils"
 import { DollarSign, Droplets, Hash, Package, Tag } from "lucide-react"
 
 import type { $Enums } from "@package/db"
 
-import { shouldShowPriceInfo } from "@statusAndDateUtils"
+import { shouldShowPriceInfo } from "@/lib/buyerStatusAndDateUtils"
 
 type OrderStatus = $Enums.OrderStatus
 
@@ -81,7 +82,8 @@ export function ProductDetailsCard({
   }
 
   const computePricePerUnit = (): { label: string; value?: number } => {
-    const { value: qtyValue, unit } = parseQuantity(quantity)
+    const { value: qtyValue } = parseQuantity(quantity)
+    const unit = getUnitFor(productType)
     if (pricePerUnit && Number.isFinite(pricePerUnit)) {
       return { label: unit, value: pricePerUnit }
     }

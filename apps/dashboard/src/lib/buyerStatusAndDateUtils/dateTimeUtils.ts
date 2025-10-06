@@ -334,13 +334,15 @@ export function formatSmartDate(dateInput?: string | Date | null): string {
  */
 export function formatDeliverySchedule(
   deliveryDate?: string,
-  timeSlot?: { startTime: string; endTime: string; timezone: string }
+  timeSlot?: { startTime: string; endTime: string; timezone: string },
+  options?: { includeTime?: boolean }
 ): string {
   if (!deliveryDate) return "N/A"
 
   const dateStr = formatDate(deliveryDate)
 
-  if (!timeSlot) return dateStr
+  const includeTime = options?.includeTime ?? true
+  if (!includeTime || !timeSlot) return dateStr
 
   const timeRangeStr = formatTimeRange(
     timeSlot.startTime,

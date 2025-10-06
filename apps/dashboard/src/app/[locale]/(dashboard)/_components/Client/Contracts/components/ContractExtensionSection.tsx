@@ -13,7 +13,7 @@ import {
   canRequestContractExtension,
   formatDateTime,
   getPendingContractExtension,
-} from "@/lib/statusAndDateUtils"
+} from "@/lib/buyerStatusAndDateUtils"
 
 import { ExtensionForm } from "./ExtensionForm"
 import { PendingExtensionCard } from "./PendingExtensionCard"

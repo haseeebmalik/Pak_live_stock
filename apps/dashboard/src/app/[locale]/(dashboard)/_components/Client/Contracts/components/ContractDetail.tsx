@@ -13,13 +13,6 @@ import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.
 
 import { useLocale } from "@/hooks/useLocale"
 import {
-  type ContractDetails,
-  getBidsForContract,
-  getContractById,
-  getExtensionsForContract,
-  MockContracts,
-} from "@/lib/mock/contracts"
-import {
   formatDate,
   formatDateTime,
   formatTimeRange,
@@ -27,7 +20,14 @@ import {
   getContractExpirationBanner,
   getContractStatusText,
   isContractBidExpired,
-} from "@/lib/statusAndDateUtils"
+} from "@/lib/buyerStatusAndDateUtils"
+import {
+  type ContractDetails,
+  getBidsForContract,
+  getContractById,
+  getExtensionsForContract,
+  MockContracts,
+} from "@/lib/mock/contracts"
 
 import { ContractCalendar } from "./ContractCalendar"
 import { ContractCancellationSection } from "./ContractCancellationSection"

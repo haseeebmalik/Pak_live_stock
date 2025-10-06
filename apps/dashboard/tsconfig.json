@@ -17,8 +17,8 @@
         "./src/app/*",
         "./src/components/*"
       ],
-      "@statusAndDateUtils": [
-        "./src/lib/statusAndDateUtils/index.ts"
+      "@buyerStatusAndDateUtils": [
+        "./src/lib/buyerStatusAndDateUtils/index.ts"
       ]
     },
   },

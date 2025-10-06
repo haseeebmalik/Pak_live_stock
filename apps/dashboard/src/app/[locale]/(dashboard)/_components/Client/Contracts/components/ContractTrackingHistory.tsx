@@ -13,7 +13,7 @@ import {
   formatTime,
   getContractStatusConfig,
   getContractStatusText,
-} from "@/lib/statusAndDateUtils"
+} from "@/lib/buyerStatusAndDateUtils"
 
 type ContractStatus = $Enums.ContractStatus
 

@@ -4,7 +4,7 @@ import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { AlertTriangle } from "lucide-react"
 
-import { formatDate } from "@statusAndDateUtils"
+import { formatDate } from "@/lib/buyerStatusAndDateUtils"
 
 type Props = {
   cancelledBy?: "BUYER" | "SELLER" | "SYSTEM"

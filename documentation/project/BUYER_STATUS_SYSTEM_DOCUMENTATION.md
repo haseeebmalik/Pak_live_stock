@@ -39,7 +39,7 @@ The centralized status management system ensures consistency across all order-re
                   │
 ┌─────────────────▼───────────────────┐
 │         Status Utilities            │
-│   (@/lib/statusAndDateUtils)        │
+│   (@/lib/buyerStatusAndDateUtils)        │
 │  • Configurations & helpers         │
 └─────────────────┬───────────────────┘
                   │
@@ -96,7 +96,7 @@ The centralized status management system ensures consistency across all order-re
 
 ## 🛠️ Centralized Status Utilities (Barrel)
 
-Location: `apps/dashboard/src/lib/statusAndDateUtils` (import via barrel):
+Location: `apps/dashboard/src/lib/buyerStatusAndDateUtils` (import via barrel):
 
 ```typescript
 import {
@@ -118,7 +118,7 @@ import {
   // NEW
   formatTimeSlotString, // "08:00 - 10:00 PKT" → "08:00 AM–10:00 AM PKT"
   formatPeriodRangeString, // "2025-09-30 → 2026-01-27" → "MM/dd/yyyy → MM/dd/yyyy"
-} from "@/lib/statusAndDateUtils"
+} from "@/lib/buyerStatusAndDateUtils"
 ```
 
 ### Directory Reference (Updated)
@@ -139,7 +139,7 @@ import {
   formatTimeSlotString,
   formatPeriodRangeString,
   formatDate,
-} from "@/lib/statusAndDateUtils"
+} from "@/lib/buyerStatusAndDateUtils"
 
 const effective = getEffectiveContractStatus(
   c.status,
@@ -154,7 +154,7 @@ const banner = getContractExpirationBanner(c.status, c.expiresAt, c.expiresAtIso
 ```
 
 ```typescript
-import { getContractBidBadgeClass, getContractBidStatusText, getContractBidExpirationBanner } from "@/lib/statusAndDateUtils"
+import { getContractBidBadgeClass, getContractBidStatusText, getContractBidExpirationBanner } from "@/lib/buyerStatusAndDateUtils"
 
 <Badge className={getContractBidBadgeClass(bid.status)}>
   {getContractBidStatusText(bid.status)}
@@ -167,7 +167,7 @@ import { getContractBidBadgeClass, getContractBidStatusText, getContractBidExpir
 ```
 
 ```typescript
-import { getEffectiveContractExtensionStatus, getContractExtensionExpirationBanner, formatDateTime } from "@/lib/statusAndDateUtils"
+import { getEffectiveContractExtensionStatus, getContractExtensionExpirationBanner, formatDateTime } from "@/lib/buyerStatusAndDateUtils"
 
 const isPending = getEffectiveContractExtensionStatus(ext.status, ext.expiresAt) === "CONTRACT_EXTENSION_REQUESTED"
 const deadline = formatDateTime(extensionRequestDeadline)
@@ -193,7 +193,7 @@ These are used across `ContractList.tsx`, `ContractListItem.tsx`, and `ContractN
 
 - Contracts, Contract Bids, and Contract Extensions use centralized status utilities for text, colors, effective status, and expiration banners.
 - Contract components use `formatTimeSlotString` and `formatPeriodRangeString` for consistent time display.
-- All imports unified to the barrel `@/lib/statusAndDateUtils`.
+- All imports unified to the barrel `@/lib/buyerStatusAndDateUtils`.
 
 ## 💡 Usage Examples
 
@@ -215,7 +215,7 @@ function OrderCard({ order }) {
 ### Activity Timeline
 ```typescript
 import { ActivityPill } from "@/components/StatusComponents"
-import { getOrderStatusIcon } from "@statusAndDateUtils"
+import { getOrderStatusIcon } from "@buyerStatusAndDateUtils"
 
 function OrderTimeline({ activities }) {
   return (
@@ -233,7 +233,7 @@ function OrderTimeline({ activities }) {
 
 ### Status Filter Dropdown
 ```typescript
-import { ORDER_STATUS_FILTER_OPTIONS } from "@statusAndDateUtils"
+import { ORDER_STATUS_FILTER_OPTIONS } from "@buyerStatusAndDateUtils"
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@package/ui/select"
 
 function StatusFilter({ onStatusChange }) {
@@ -279,7 +279,7 @@ function OrderCard({ order }) {
 
 ### Centralized Status Resolution
 ```typescript
-import { getEffectiveOrderStatus, getActiveBidsCount } from "@statusAndDateUtils"
+import { getEffectiveOrderStatus, getActiveBidsCount } from "@buyerStatusAndDateUtils"
 
 function OrderListItem({ order }) {
   // Automatically handles expiration logic and auto-confirm for recurring scheduled orders
@@ -308,7 +308,7 @@ import {
   DeliveryScheduleDisplay, 
   TimelineStamp
 } from "@/components/StatusComponents"
-import { formatDateTime, formatRelativeTime } from "@statusAndDateUtils"
+import { formatDateTime, formatRelativeTime } from "@buyerStatusAndDateUtils"
 
 // Basic time formatting
 function OrderCard({ order }) {
@@ -381,7 +381,7 @@ const getStatusColor = (status) => {
 
 **After:**
 ```typescript
-import { getOrderBadgeClass } from "@statusAndDateUtils"
+import { getOrderBadgeClass } from "@buyerStatusAndDateUtils"
 
 // Simply use the centralized function
 const statusClass = getOrderBadgeClass(status)
@@ -397,7 +397,7 @@ const getStatusText = (status) => {
 
 **After:**
 ```typescript
-import { getOrderStatusText } from "@statusAndDateUtils"
+import { getOrderStatusText } from "@buyerStatusAndDateUtils"
 
 const statusText = getOrderStatusText(status)
 ```
@@ -696,7 +696,7 @@ Update category functions like `isBidStatusActive()` if the new status belongs t
 
 ## 👁️ Visibility Rules and UI Behavior (Authoritative)
 
-The UI follows these strict visibility rules, enforced via `@/lib/statusAndDateUtils` and applied consistently across list pages and negotiation pages.
+The UI follows these strict visibility rules, enforced via `@/lib/buyerStatusAndDateUtils` and applied consistently across list pages and negotiation pages.
 
 - Orders
   - Bids are shown only when the order’s effective status is `ORDER_PENDING` and the order is not expired.

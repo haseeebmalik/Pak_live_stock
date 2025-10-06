@@ -9,12 +9,12 @@ import { useRouter } from "next/navigation"
 
 import type { $Enums } from "@package/db"
 
+import { getEffectiveOrderStatus } from "@/lib/buyerStatusAndDateUtils"
 import {
   getActivitiesForOrder,
   getBidsForOrder,
   getOrderById,
 } from "@/lib/mock/orders"
-import { getEffectiveOrderStatus } from "@/lib/statusAndDateUtils"
 
 import {
   CancellationDetails,
@@ -249,8 +249,9 @@ export default function OrderDetailsPage({
         </div>
       </div>
 
-      {/* Transport/Tracking details surfaced automatically when dispatched */}
-      {orderDetails.status === "ORDER_DISPATCHED" && (
+      {/* Transport/Tracking details surfaced automatically when dispatched or arrived */}
+      {(orderDetails.status === "ORDER_DISPATCHED" ||
+        orderDetails.status === "ORDER_ARRIVED") && (
         <TransportDetailsCard
           driverName={orderDetails.driverName}
           driverPhone={orderDetails.driverPhone}

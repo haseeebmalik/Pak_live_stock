@@ -40,6 +40,8 @@ export function RecentOrders() {
                 key={order.id}
                 deliveryDate={order.deliveryDate}
                 deliveryTimeSlot={order.deliveryTimeSlot}
+                driverName={order.driverName}
+                driverPhone={order.driverPhone}
                 expiresAt={order.expiresAt}
                 hasOwnVehicle={order.hasOwnVehicle}
                 id={order.id}
@@ -48,6 +50,7 @@ export function RecentOrders() {
                 quantity={order.quantity}
                 status={order.status}
                 totalAmount={order.totalAmount}
+                vehicleNumber={order.vehicleNumber}
                 autoConfirmAtIso={(() => {
                   const v = (order as { autoConfirmAt?: string | Date })
                     .autoConfirmAt

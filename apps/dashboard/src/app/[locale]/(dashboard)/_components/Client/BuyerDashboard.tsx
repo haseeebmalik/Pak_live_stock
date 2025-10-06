@@ -44,7 +44,7 @@ export function BuyerDashboard() {
           setActiveTab(next)
           const params = new URLSearchParams(searchParams.toString())
           params.set("tab", next)
-          router.replace(`${pathname}?${params.toString()}`)
+          router.replace(`${pathname}?${params.toString()}`, { scroll: false })
         }}
       >
         <TabsList className="grid w-full grid-cols-2">

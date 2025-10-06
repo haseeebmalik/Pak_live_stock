@@ -18,11 +18,11 @@ import { useRouter } from "next/navigation"
 
 import type { OrderStatus } from "@package/db"
 
-import { getAllOrders } from "@/lib/mock/orders"
 import {
   getEffectiveOrderStatus,
   ORDER_STATUS_FILTER_OPTIONS,
-} from "@/lib/statusAndDateUtils"
+} from "@/lib/buyerStatusAndDateUtils"
+import { getAllOrders } from "@/lib/mock/orders"
 
 import { OrderListItem } from "../../../_components/Client/Orders/components/OrderListItem"
 
@@ -278,6 +278,8 @@ export default function AllOrdersPage() {
                 key={order.id}
                 deliveryDate={order.deliveryDate}
                 deliveryTimeSlot={order.deliveryTimeSlot}
+                driverName={order.driverName}
+                driverPhone={order.driverPhone}
                 expiresAt={order.expiresAt}
                 expiresAtIso={order.expiresAtIso}
                 hasOwnVehicle={order.hasOwnVehicle}
@@ -286,6 +288,7 @@ export default function AllOrdersPage() {
                 quantity={order.quantity}
                 status={order.status}
                 totalAmount={order.totalAmount}
+                vehicleNumber={order.vehicleNumber}
               />
             ))}
           </div>

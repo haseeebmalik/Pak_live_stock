@@ -3,6 +3,8 @@ import { DataTableColumnHeader } from "@package/ui/data-table"
 import type { PerformedBans } from "../../_types"
 import type { ColumnDef } from "@tanstack/react-table"
 
+import { formatDateTime } from "@/lib/buyerStatusAndDateUtils"
+
 export const userPerformedBanColumns: ColumnDef<PerformedBans>[] = [
   {
     accessorKey: "createdAt",
@@ -12,7 +14,7 @@ export const userPerformedBanColumns: ColumnDef<PerformedBans>[] = [
     ),
     cell: ({ row }) => {
       const ban = row.original
-      return new Date(ban.createdAt).toLocaleString()
+      return formatDateTime(ban.createdAt)
     },
   },
   {
@@ -41,7 +43,7 @@ export const userPerformedBanColumns: ColumnDef<PerformedBans>[] = [
     ),
     cell: ({ row }) => {
       const ban = row.original
-      return ban.unbannedAt ? new Date(ban.unbannedAt).toLocaleString() : null
+      return ban.unbannedAt ? formatDateTime(ban.unbannedAt) : null
     },
   },
   {

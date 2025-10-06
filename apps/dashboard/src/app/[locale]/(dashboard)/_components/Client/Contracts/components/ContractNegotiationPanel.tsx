@@ -8,14 +8,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 
 import type { ContractBid as MockContractBid } from "@/lib/mock/contracts"
 
-import { getBidsForContract, getContractById } from "@/lib/mock/contracts"
 import {
   formatPeriodRangeString,
   formatTimeSlotString,
   getContractStatusText,
   getEffectiveContractStatus,
   isContractBidExpired,
-} from "@/lib/statusAndDateUtils"
+} from "@/lib/buyerStatusAndDateUtils"
+import { getBidsForContract, getContractById } from "@/lib/mock/contracts"
 
 import { ContractBidCard } from "./ContractBidCard"
 import { ContractBidDetails } from "./ContractBidDetails"

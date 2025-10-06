@@ -12,7 +12,7 @@ import {
   getContractExtensionBadgeClass,
   getContractExtensionExpirationBanner,
   getContractExtensionStatusText,
-} from "@/lib/statusAndDateUtils"
+} from "@/lib/buyerStatusAndDateUtils"
 
 type ContractExtensionStatus = $Enums.ContractExtensionStatus
 

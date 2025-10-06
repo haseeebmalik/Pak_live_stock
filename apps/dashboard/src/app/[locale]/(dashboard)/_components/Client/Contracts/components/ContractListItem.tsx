@@ -7,7 +7,6 @@ import { Bell } from "lucide-react"
 
 import type { $Enums } from "@package/db"
 
-import { getBidsForContract } from "@/lib/mock/contracts"
 import {
   formatDate,
   formatDateTime,
@@ -17,7 +16,8 @@ import {
   getContractExpirationBanner,
   getContractStatusText,
   getEffectiveContractStatus,
-} from "@/lib/statusAndDateUtils"
+} from "@/lib/buyerStatusAndDateUtils"
+import { getBidsForContract } from "@/lib/mock/contracts"
 
 import { ContractActionButtons } from "./ContractActionButtons"
 

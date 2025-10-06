@@ -15,7 +15,7 @@ import { Textarea } from "@package/ui/textarea"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
-import { formatDate } from "@/lib/statusAndDateUtils"
+import { formatDate } from "@/lib/buyerStatusAndDateUtils"
 
 const extensionFormSchema = z.object({
   extensionDays: z

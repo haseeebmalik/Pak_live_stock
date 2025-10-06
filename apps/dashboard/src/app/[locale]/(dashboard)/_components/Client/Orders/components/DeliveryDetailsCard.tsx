@@ -1,58 +1,35 @@
+import { Badge } from "@package/ui/badge"
+import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import { Calendar, Home, MapPin } from "lucide-react"
+import { Calendar, Clock, MapPin, Navigation } from "lucide-react"
 
-import { formatDeliverySchedule } from "@statusAndDateUtils"
+import {
+  formatDeliverySchedule,
+  formatTimeRange,
+} from "@/lib/buyerStatusAndDateUtils"
+
+type DeliveryAddress = {
+  coordinates: { lat: number; lng: number }
+  googleMapsUrl: string
+  fullAddress: string
+}
+
+type DeliveryTimeSlot = {
+  startTime: string
+  endTime: string
+  timezone: string
+}
 
 type DeliveryDetailsCardProps = {
-  deliveryDate?: string
-  deliveryTimeSlot?: {
-    startTime: string
-    endTime: string
-    timezone: string
-  }
-  deliveryAddress: string
-}
-
-type DetailItemProps = {
-  label: string
-  value: React.ReactNode
-  valueClassName?: string
-  icon?: React.ReactNode
-  containerClassName?: string
-  labelClassName?: string
-}
-
-function DetailItem({
-  label,
-  value,
-  valueClassName,
-  icon,
-  containerClassName,
-  labelClassName,
-}: DetailItemProps) {
-  return (
-    <div className={`space-y-2 ${containerClassName ?? ""}`}>
-      <div className="flex items-center gap-2">
-        {icon && <div className="text-muted-foreground">{icon}</div>}
-        <p
-          className={`text-xs font-medium uppercase tracking-wider ${labelClassName ?? "text-muted-foreground"}`}
-        >
-          {label}
-        </p>
-      </div>
-      <div
-        className={valueClassName ?? "text-base font-semibold text-foreground"}
-      >
-        {value}
-      </div>
-    </div>
-  )
+  deliveryAddress: DeliveryAddress
+  deliveryDate: string
+  deliveryTimeSlot: DeliveryTimeSlot
 }
 
 export function DeliveryDetailsCard({
+  deliveryAddress,
   deliveryDate,
   deliveryTimeSlot,
-  deliveryAddress,
 }: DeliveryDetailsCardProps) {
   return (
     <Card className="h-full border-l-4 border-l-green-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
@@ -61,36 +38,88 @@ export function DeliveryDetailsCard({
           <div className="rounded-full bg-green-100 p-2">
             <MapPin className="size-6 text-green-600" />
           </div>
-          Delivery Information
+          Delivery Details
         </CardTitle>
         <p className="ml-11 text-sm text-green-700/80">
-          Schedule and destination for this delivery
+          Delivery location and timing information
         </p>
       </CardHeader>
       <CardContent className="p-4">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <DetailItem
-            containerClassName="p-2"
-            icon={<Calendar className="size-4" />}
-            label="Delivery Schedule"
-            value={
-              <div className="flex items-center gap-2 text-base font-semibold text-green-700">
-                {deliveryDate
-                  ? formatDeliverySchedule(deliveryDate, deliveryTimeSlot)
-                  : "Not specified"}
-              </div>
-            }
-          />
-          <DetailItem
-            containerClassName="p-2 sm:col-span-2"
-            icon={<Home className="size-4" />}
-            label="Delivery Address"
-            value={
-              <div className="text-base font-medium leading-relaxed text-emerald-800">
-                {deliveryAddress}
-              </div>
-            }
-          />
+        <div className="space-y-4">
+          {/* Delivery Address */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <MapPin className="size-4 text-muted-foreground" />
+              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                Delivery Address
+              </p>
+            </div>
+            <div className="rounded-lg bg-gray-50 p-3">
+              <p className="text-sm font-medium text-gray-900">
+                {deliveryAddress.fullAddress}
+              </p>
+              <Button
+                className="mt-2"
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  window.open(deliveryAddress.googleMapsUrl, "_blank")
+                }
+              >
+                <Navigation className="mr-1 size-3" />
+                View on Map
+              </Button>
+            </div>
+          </div>
+
+          {/* Delivery Date */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Calendar className="size-4 text-muted-foreground" />
+              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                Delivery Date
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge className="bg-green-100 px-3 py-1 font-semibold text-green-800 hover:bg-green-200">
+                {formatDeliverySchedule(deliveryDate, deliveryTimeSlot, {
+                  includeTime: false,
+                })}
+              </Badge>
+            </div>
+          </div>
+
+          {/* Delivery Time Slot */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Clock className="size-4 text-muted-foreground" />
+              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                Delivery Time
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge className="bg-blue-100 px-3 py-1 font-semibold text-blue-800 hover:bg-blue-200">
+                {formatTimeRange(
+                  deliveryTimeSlot.startTime,
+                  deliveryTimeSlot.endTime,
+                  deliveryTimeSlot.timezone
+                )}
+              </Badge>
+            </div>
+          </div>
+
+          {/* Contact Information */}
+          {/* <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Phone className="size-4 text-muted-foreground" />
+              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                Contact
+              </p>
+            </div>
+            <div className="text-sm text-muted-foreground">
+              Contact the seller for delivery coordination
+            </div>
+          </div> */}
         </div>
       </CardContent>
     </Card>

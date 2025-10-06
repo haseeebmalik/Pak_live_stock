@@ -16,8 +16,9 @@ import { Separator } from "@package/ui/separator"
 import { ArrowLeft, Calendar, Filter } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 
-import { getAllContracts, MOCK_ANCHOR_DATE } from "@/lib/mock/contracts"
-import { CONTRACT_STATUS_FILTER_OPTIONS } from "@/lib/statusAndDateUtils"
+import { CONTRACT_STATUS_FILTER_OPTIONS } from "@/lib/buyerStatusAndDateUtils"
+import { getAllContracts } from "@/lib/mock/contracts"
+import { MOCK_ANCHOR_DATE } from "@/lib/mock/time"
 
 import { ContractListItem } from "../../../_components/Client/Contracts/components/ContractListItem"
 

@@ -13,7 +13,7 @@ import {
   getBidBadgeClass,
   getBidStatusText,
   getEffectiveBidStatus,
-} from "@statusAndDateUtils"
+} from "@/lib/buyerStatusAndDateUtils"
 // Using native locale formatting for currency; central currency util not required
 
 type BidStatus = $Enums.BidStatus

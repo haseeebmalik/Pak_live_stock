@@ -14,7 +14,7 @@ import {
   getContractBidBadgeClass,
   getContractBidExpirationBanner,
   getContractBidStatusText,
-} from "@/lib/statusAndDateUtils"
+} from "@/lib/buyerStatusAndDateUtils"
 
 // Fuel negotiation removed from schema – UI simplified
 

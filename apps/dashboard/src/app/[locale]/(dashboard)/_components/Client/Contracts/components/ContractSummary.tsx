@@ -7,7 +7,7 @@ import { CalendarDays, Save } from "lucide-react"
 
 import type { $Enums } from "@package/db"
 
-import { formatDate } from "@/lib/statusAndDateUtils"
+import { formatDate } from "@/lib/buyerStatusAndDateUtils"
 
 type ContractSummaryProps = {
   productType: $Enums.FarmType

@@ -17,7 +17,7 @@ import { cn } from "@package/utils"
 
 import type { $Enums } from "@package/db"
 
-import { formatDate } from "@/lib/statusAndDateUtils"
+import { formatDate } from "@/lib/buyerStatusAndDateUtils"
 
 type DeliveryFrequency = $Enums.DeliveryFrequency
 

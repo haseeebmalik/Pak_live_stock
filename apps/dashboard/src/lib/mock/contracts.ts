@@ -9,14 +9,7 @@ Shares the same mock time anchor helpers as orders for consistency.
 import type { $Enums } from "@package/db"
 
 // Reuse helpers from orders mock to keep a single anchor/time utilities
-import {
-  addDays,
-  MOCK_ANCHOR_DATE,
-  MOCK_ANCHOR_ISO,
-  ymd,
-  ymdHm,
-} from "./orders"
-export { MOCK_ANCHOR_DATE }
+import { addDays, MOCK_ANCHOR_DATE, MOCK_ANCHOR_ISO, ymd, ymdHm } from "./time"
 
 // Types aligned to UI list/detail needs and schema
 export type ContractListItem = {
@@ -307,7 +300,7 @@ const generated: ContractDetails[] = Array.from({ length: 12 }, (_, i) => {
     productType: (["CHICKEN", "EGG", "MILK"] as $Enums.FarmType[])[i % 3],
     quantity: `${500 + i * 25} ${["kg", "dozen", "liters"][i % 3]}`,
     pricePerUnit: ["PKR 520/kg", "PKR 500/dozen", "PKR 180/liter"][i % 3],
-    totalContractValue: `PKR ${(500000 + i * 50000).toLocaleString()}`,
+    totalContractValue: `PKR ${(500000 + i * 50000).toLocaleString("en-US")}`,
     status,
     deliveryFrequency: freq[i % freq.length],
     timeSlot: [

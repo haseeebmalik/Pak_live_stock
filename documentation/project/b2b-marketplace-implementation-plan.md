@@ -8,10 +8,10 @@ This document outlines the implementation plan for transforming the existing app
 
 ### Marketplace Type
 - **B2B Marketplace** for farm products
-- **Direct supplier-client negotiation system** (Pool system to be added later when audience grows)
+- **Direct seller-client negotiation system** (Pool system to be added later when audience grows)
 - **Commission-based revenue model**
 - **Transparent tracking and delivery system**
-- **Roles**: Supplier, Client (Transport handled via order-specific details)
+- **Roles**: seller, Client (Transport handled via order-specific details)
 
 ### Product Categories
 1. **Chicken Farms** (Broiler, Desi, Layer)
@@ -24,24 +24,24 @@ This document outlines the implementation plan for transforming the existing app
 
 Note on terminology alignment with implementation:
 - Throughout this document, "Client" maps to the end-buyer role in the codebase (enum `CLIENT`).
-- "Supplier" maps to the selling farm-owner role in the codebase (enum `SUPPLIER`).
+- "seller" maps to the selling farm-owner role in the codebase (enum `seller`).
 - The Admin role remains `ADMIN`.
 
 #### User Role System
 The platform supports three main user roles with conversion capabilities:
 
 **Core Roles:**
-- **Supplier** - Farm owners who sell products
+- **seller** - Farm owners who sell products
 - **Client** - Large consumers who purchase products  
 - **Admin** - Platform administrators (non-convertible)
 
 **Role Conversion System:**
-- Users can convert between Supplier and Client roles
+- Users can convert between seller and Client roles
 - All role changes are tracked with timestamps and reasons
 - At a time user can have only single role and we keep record with each role so that when user switch in between we can get his records regarding to his role and his previous record cant get disappear
 - Admin role remains fixed and cannot be converted
 
-#### Farm Owners (Suppliers)
+#### Farm Owners (sellers)
 - **Registration Requirements:**
   - Farm capacity verification (Total capacity vs Current selling capacity)
   - Farm type and location details
@@ -139,14 +139,14 @@ interface OrderData {
 }
 ```
 
-#### 2. Simplified Supplier Bidding System
+#### 2. Simplified seller Bidding System
 ```typescript
-interface SupplierBidding {
-  // Suppliers view available orders and place bids (max 3 per order)
+interface sellerBidding {
+  // sellers view available orders and place bids (max 3 per order)
   placeBid(orderId: string, bidData: BidData): Bid;
   
-  // Check remaining bid attempts for supplier on specific order
-  getRemainingBids(supplierId: string, orderId: string): number;
+  // Check remaining bid attempts for seller on specific order
+  getRemainingBids(sellerId: string, orderId: string): number;
   
   // Auto-expire bids after 1 hour
   scheduleBidExpiration(bidId: string): void;
@@ -154,10 +154,10 @@ interface SupplierBidding {
 
 interface BidData {
   farmId: string;
-  pricePerUnit: number; // Supplier's proposed price
+  pricePerUnit: number; // seller's proposed price
   totalAmount: number; // Auto-calculated
-  deliveryDate: DateTime; // Supplier's proposed delivery date
-  offersTransport: boolean; // Whether supplier provides vehicle
+  deliveryDate: DateTime; // seller's proposed delivery date
+  offersTransport: boolean; // Whether seller provides vehicle
   fuelContributionRequest: number; // Percentage client should contribute (0-100)
   // NO TEXT FIELDS - Pure data-driven bidding only
 }
@@ -169,7 +169,7 @@ interface StreamlinedNegotiation {
   // Client responds to each bid with one of three actions
   respondToBid(bidId: string, response: BidResponse): BidResponse;
   
-  // Supplier can accept buyer's counter offer
+  // seller can accept buyer's counter offer
   acceptCounterOffer(bidResponseId: string): BidResponse;
   
   // System tracks all bid responses and negotiations
@@ -258,7 +258,7 @@ interface TrackingLinks {
 
 2. System validates order and notifies available sellers
 
-3. Suppliers place bids (max 3 per order, 1-hour expiry each):
+3. sellers place bids (max 3 per order, 1-hour expiry each):
    - Price per unit, delivery date
    - Transport offer (yes/no)
    - Fuel contribution request (0-100%)
@@ -270,10 +270,10 @@ interface TrackingLinks {
    - COUNTER: Buyer proposes different terms (price, date, fuel)
 
 5. For COUNTER responses:
-   - Supplier can accept the counter-offer (sets counterOfferAccepted = true)
-   - Supplier can reject the counter-offer and the bid closes
-   - Supplier can make a new bid (if attempts remaining)
-   - When supplier accepts counter-offer, order status becomes CONFIRMED
+   - seller can accept the counter-offer (sets counterOfferAccepted = true)
+   - seller can reject the counter-offer and the bid closes
+   - seller can make a new bid (if attempts remaining)
+   - When seller accepts counter-offer, order status becomes CONFIRMED
 
 6. Once any bid is ACCEPTED:
    - Order status: CONFIRMED
@@ -289,13 +289,13 @@ interface TrackingLinks {
 #### Counter Offer Acceptance Flow:
 ```
 1. Buyer places order with requirements
-2. Supplier submits bid with their terms
+2. seller submits bid with their terms
 3. Buyer responds with COUNTER action, proposing different terms:
    - Different price per unit
    - Different delivery date
    - Different transport arrangement
    - Different fuel contribution percentage
-4. Supplier receives counter offer and can:
+4. seller receives counter offer and can:
    - ACCEPT: Sets counterOfferAccepted = true on the specific BidResponse, order becomes CONFIRMED
    - REJECT: Counter offer rejected, bid remains COUNTERED status
    - SUBMIT NEW BID: If bid attempts remaining, can submit new bid
@@ -310,9 +310,9 @@ interface TrackingLinks {
 #### Key Benefits:
 1. **Pure Data Negotiation**: No text fields, only numerical values and dates
 2. **Fast Decision Making**: 3-phase response system (Accept/Reject/Counter)
-3. **Bidirectional Negotiation**: Both buyers and suppliers can accept counter offers
+3. **Bidirectional Negotiation**: Both buyers and sellers can accept counter offers
 4. **Simple WhatsApp Tracking**: Driver shares live location directly via WhatsApp
-5. **Role Flexibility**: Users can be clients or suppliers (transport is order-level)
+5. **Role Flexibility**: Users can be clients or sellers (transport is order-level)
 6. **Environment Control**: All features controlled by environment variables
 7. **No Confusion**: Eliminates miscommunication through text messages
 8. **Status Flow**: PENDING → CONFIRMED → DISPATCHED → ARRIVED → DELIVERED → CANCELLED (system may also use EXPIRED and REVIEWED)
@@ -347,7 +347,7 @@ interface ContractCreation {
   // Get current market rate for reference
   getCurrentMarketRate(productType: string, location: string): MarketRate;
   
-  // Submit contract for supplier bidding
+  // Submit contract for seller bidding
   submitContractForBidding(contractId: string): void;
 }
 
@@ -386,7 +386,7 @@ interface ContractData {
 ##### 2. Contract Bidding & Acceptance System
 ```typescript
 interface ContractBidding {
-  // Suppliers bid on contracts (similar to regular orders)
+  // sellers bid on contracts (similar to regular orders)
   placeContractBid(contractId: string, bidData: ContractBidData): ContractBid;
   
   // Buyer accepts/rejects/counters contract bids
@@ -460,7 +460,7 @@ interface OrderLifecycleStatus {
 
 interface CancellationTrackingData {
   userId: string;
-  userRole: 'BUYER' | 'SUPPLIER';
+  userRole: 'BUYER' | 'seller';
   contractId?: string;
   orderId: string;
   cancellationReason: string;
@@ -641,7 +641,7 @@ interface ContractMetrics {
 
 2. System validates contract and makes it available for bidding
 
-3. Suppliers place bids on contract:
+3. sellers place bids on contract:
    - Price per unit, transport offer
    - Additional terms and conditions
    - Price adjustment clauses
@@ -896,7 +896,7 @@ model UserRoleHistory {
 
 enum Role {
   CLIENT
-  SUPPLIER
+  seller
   ADMIN
 }
 ```

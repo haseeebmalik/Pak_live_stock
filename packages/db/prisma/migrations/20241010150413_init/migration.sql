@@ -1,5 +1,5 @@
 -- CreateEnum
-CREATE TYPE "Role" AS ENUM ('CLIENT','SUPPLIER', 'ADMIN');
+CREATE TYPE "Role" AS ENUM ('CLIENT','SELLER', 'ADMIN');
 
 -- CreateEnum
 CREATE TYPE "SubscriptionStatus" AS ENUM ('active', 'canceled', 'incomplete', 'incomplete_expired', 'past_due', 'paused', 'trialing', 'unpaid', 'expired');

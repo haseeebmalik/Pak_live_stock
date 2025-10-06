@@ -61,10 +61,8 @@ model User {
   isBanned Boolean @default(false)
   
   // Seller Level System (inspired by Fiverr)
-  sellerLevel           SellerLevel @default(NEW_SELLER)
-  sellerLevelUpdatedAt  DateTime?   // Last time level was updated
-  sellerSince           DateTime?   // When user first became a seller
-
+  sellerLevel           SellerLevel? @default(NEW_SELLER)
+  
   bans            Ban[]
   performedBans   Ban[] @relation("performedBans")
   performedUnbans Ban[] @relation("performedUnbans")
@@ -114,7 +112,7 @@ model User {
   passwordResets PasswordReset[]
   
   // Seller metrics and level history
-  sellerMetrics         SellerMetrics?
+  sellerMetrics         SellerMetrics[]
   sellerLevelHistory    SellerLevelHistory[]
 
 }
@@ -167,7 +165,7 @@ model Subscription {
 
 enum Role {
   CLIENT
-  SUPPLIER
+  SELLER
   ADMIN
 }
 
@@ -881,35 +879,33 @@ model SellerMetrics {
   
   // Core Metrics (Rolling 60-day window)
   ordersCompleted60d    Int      @default(0)
-  earnings60d           Decimal  @default(0) @db.Decimal(18, 2)
+  
   averageRating60d      Decimal  @default(0) @db.Decimal(3, 2) // 0.00 to 5.00
   
-  // Performance Metrics (Rolling 60-day window)
-  completionRate60d     Decimal  @default(0) @db.Decimal(5, 2) // Percentage 0-100
+  
   onTimeDeliveryRate60d Decimal  @default(0) @db.Decimal(5, 2) // Percentage 0-100
   
   // Lifetime Metrics (All time)
   lifetimeOrders        Int      @default(0)
   lifetimeEarnings      Decimal  @default(0) @db.Decimal(18, 2)
-  lifetimeRating        Decimal  @default(0) @db.Decimal(3, 2)
+  
   
   // Report System (policy-related)
   reportedOrdersLast30Days    Int      @default(0)
   lastReportedAt         DateTime?
   
   // 60-Day Evaluation System
-  lastEvaluatedAt       DateTime? // Last 60-day evaluation
+ 
   nextEvaluationDate    DateTime? // Next scheduled 60-day evaluation
   evaluationCycle       Int       @default(1) // Current evaluation cycle number
   
-  // Last calculation timestamp
-  lastCalculatedAt      DateTime @default(now())
-  updatedAt             DateTime @updatedAt
+
+  createdAt             DateTime @default(now())
   
   user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   
   @@index([averageRating60d, ordersCompleted60d])
-  @@index([lastCalculatedAt])
+
   @@index([nextEvaluationDate])
 }
 
@@ -921,8 +917,7 @@ model SellerLevelHistory {
   newLevel        SellerLevel
   reason          String?     // e.g., "Met Level 1 criteria", "Demoted due to low rating"
   
-  // Snapshot of metrics at time of change
-  metricsSnapshot Json?
+
   
   createdAt       DateTime    @default(now())
   

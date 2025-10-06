@@ -5,7 +5,7 @@ import type { RoleTypes } from "@package/auth/types"
 import { useAuthorization } from "@/hooks/useAuthorization"
 
 import { BuyerDashboard } from "./Client/BuyerDashboard"
-import { SellerDashboard } from "./Supplier/SellerDashboard"
+import { SellerDashboard } from "./Seller/SellerDashboard"
 
 export function RoleBasedRedirect(): JSX.Element {
   const { role } = useAuthorization()
@@ -24,7 +24,7 @@ export function RoleBasedRedirect(): JSX.Element {
   // Map roles to dashboards for clearer, safer selection
   const roleToDashboard: Partial<Record<RoleTypes, JSX.Element>> = {
     CLIENT: <BuyerDashboard />,
-    SUPPLIER: <SellerDashboard />,
+    SELLER: <SellerDashboard />,
     ADMIN: <SellerDashboard />,
   }
 

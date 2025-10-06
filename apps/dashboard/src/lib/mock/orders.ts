@@ -5,42 +5,7 @@ Keeps a single time anchor for deterministic dates across components.
 
 import type { $Enums } from "@package/db"
 
-// Singleton mock time anchor (moves with current day at 12:00 UTC)
-// Keeps determinism within a single session while staying fresh day-to-day
-function getTodayNoonUtc(): Date {
-  const now = new Date()
-  return new Date(
-    Date.UTC(
-      now.getUTCFullYear(),
-      now.getUTCMonth(),
-      now.getUTCDate(),
-      12,
-      0,
-      0,
-      0
-    )
-  )
-}
-
-export const MOCK_ANCHOR_DATE = getTodayNoonUtc()
-export const MOCK_ANCHOR_ISO = MOCK_ANCHOR_DATE.toISOString()
-
-// Helpers
-const msInDay = 24 * 60 * 60 * 1000
-export function addDays(date: Date, days: number) {
-  return new Date(date.getTime() + days * msInDay)
-}
-export function ymd(date: Date) {
-  const y = date.getUTCFullYear()
-  const m = String(date.getUTCMonth() + 1).padStart(2, "0")
-  const d = String(date.getUTCDate()).padStart(2, "0")
-  return `${y}-${m}-${d}`
-}
-export function ymdHm(date: Date) {
-  const h = String(date.getUTCHours()).padStart(2, "0")
-  const m = String(date.getUTCMinutes()).padStart(2, "0")
-  return `${ymd(date)} ${h}:${m}`
-}
+import { addDays, MOCK_ANCHOR_DATE, MOCK_ANCHOR_ISO, ymd, ymdHm } from "./time"
 
 export type OrderListItem = {
   id: string
@@ -60,6 +25,10 @@ export type OrderListItem = {
   expiresAtIso?: string
   // When true, this order is contract-generated and should be hidden from independent orders lists
   isRecurringOrder?: boolean
+  // Transport provider information
+  driverName?: string
+  driverPhone?: string
+  vehicleNumber?: string
 }
 
 export type OrderDetails = OrderListItem & {
@@ -68,19 +37,23 @@ export type OrderDetails = OrderListItem & {
   offersCount?: number
   negotiationsCount?: number
   hasBids?: boolean
+  // Buyer info present in seed data
+  buyerName?: string
+  buyerPhone?: string
+  buyerLocation?: string
+  updatedAt?: string
   cancellationReason?: string
   cancelledBy?: "BUYER" | "SELLER" | "SYSTEM"
   cancelledAtStage?: $Enums.OrderStatus
   whatsappLocationLink?: string
-  driverName?: string
-  driverPhone?: string
-  vehicleNumber?: string
   deliveredAt?: string
   hasReview?: boolean
 }
 
 // Build a comprehensive set covering all order statuses
 const base = MOCK_ANCHOR_DATE
+
+// Buyer-specific orders only - seller test orders moved to sellerData.ts
 
 const seedOrders: OrderDetails[] = [
   {
@@ -144,7 +117,7 @@ const seedOrders: OrderDetails[] = [
     status: "ORDER_DISPATCHED",
     createdAt: addDays(base, -5).toISOString(),
     deliveryDate: ymd(addDays(base, 0)),
-    hasOwnVehicle: true,
+    hasOwnVehicle: false,
     deliveryTimeSlot: { startTime: "08:00", endTime: "10:00", timezone: "PKT" },
     deliveryAddress: "House 12, F-8, Islamabad, Pakistan",
     whatsappLocationLink: "https://wa.me/923001234567",
@@ -167,6 +140,9 @@ const seedOrders: OrderDetails[] = [
     deliveredAt: addDays(base, -0).toISOString(),
     deliveryAddress: "789 Market St, Islamabad, Pakistan",
     hasReview: false,
+    driverName: "Muhammad Hassan",
+    driverPhone: "+92-301-9876543",
+    vehicleNumber: "KHI-5678",
   },
   {
     id: "ORD-1018",
@@ -229,6 +205,9 @@ const seedOrders: OrderDetails[] = [
     hasOwnVehicle: false,
     deliveryTimeSlot: { startTime: "06:00", endTime: "08:00", timezone: "PKT" },
     deliveryAddress: "Karachi, Pakistan",
+    driverName: "Ali Raza",
+    driverPhone: "+92-302-5555555",
+    vehicleNumber: "KHI-9999",
   },
 ]
 
@@ -257,7 +236,7 @@ const generated: OrderDetails[] = Array.from({ length: 12 }, (_, i) => {
   const status = statuses[i % statuses.length]
   const created = addDays(base, -(i % 10) - 1)
   const qtyStr = `${500 + i * 10} ${["kg", "dozen", "liters"][i % 3]}`
-  const totalAmountStr = `PKR ${(200000 + i * 10000).toLocaleString()}`
+  const totalAmountStr = `PKR ${(200000 + i * 10000).toLocaleString("en-US")}`
   const { value: qtyVal } = parseQuantity(qtyStr)
   const amtVal = parseAmount(totalAmountStr)
   const ppu = qtyVal > 0 ? Math.round(amtVal / qtyVal) : undefined
@@ -304,6 +283,9 @@ export function getAllOrders(): OrderListItem[] {
     expiresAt: o.expiresAt ? ymdHm(new Date(o.expiresAt)) : undefined,
     expiresAtIso: o.expiresAt,
     isRecurringOrder: o.isRecurringOrder,
+    driverName: o.driverName,
+    driverPhone: o.driverPhone,
+    vehicleNumber: o.vehicleNumber,
   }))
 }
 

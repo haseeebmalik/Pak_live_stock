@@ -10,7 +10,7 @@ import {
   getOrderBadgeClass,
   getOrderStatusText,
   isOrderPendingWithBids,
-} from "@statusAndDateUtils"
+} from "@/lib/buyerStatusAndDateUtils"
 
 type OrderStatus = $Enums.OrderStatus
 

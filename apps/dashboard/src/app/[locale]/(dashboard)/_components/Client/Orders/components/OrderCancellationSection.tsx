@@ -21,7 +21,7 @@ import { AlertTriangle, ShieldAlert } from "lucide-react"
 
 import type { $Enums } from "@package/db"
 
-import { isOrderCancellable } from "@statusAndDateUtils"
+import { isOrderCancellable } from "@/lib/buyerStatusAndDateUtils"
 
 type OrderStatus = $Enums.OrderStatus
 
