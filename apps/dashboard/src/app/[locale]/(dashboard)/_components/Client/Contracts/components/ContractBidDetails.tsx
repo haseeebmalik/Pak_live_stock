@@ -91,19 +91,49 @@ export function ContractBidDetails({
           </div>
         </div>
 
-        {typeof bid.totalContractValue === "number" &&
-          Number.isFinite(bid.totalContractValue) && (
-            <div className="rounded-lg border border-blue-200 bg-blue-50 p-3">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-blue-900">
-                  Total Contract Value:
-                </span>
-                <span className="text-lg font-bold text-blue-900">
-                  PKR {bid.totalContractValue.toLocaleString()}
-                </span>
+        {(() => {
+          const qtyMatch = (contractContext.quantityText || "").match(
+            /([\d,.]+)/
+          )
+          const quantity = qtyMatch
+            ? parseFloat(qtyMatch[1].replace(/,/g, ""))
+            : undefined
+          const orderValue =
+            typeof quantity === "number" &&
+            Number.isFinite(quantity) &&
+            typeof bid.pricePerUnit === "number"
+              ? Math.round(quantity * bid.pricePerUnit)
+              : undefined
+          return (
+            <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+              <div className="rounded-lg border border-blue-200 bg-blue-50 p-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-blue-900">
+                    Order Value (per order):
+                  </span>
+                  <span className="text-lg font-bold text-blue-900">
+                    {typeof orderValue === "number"
+                      ? `PKR ${orderValue.toLocaleString()}`
+                      : "-"}
+                  </span>
+                </div>
               </div>
+              {typeof bid.totalContractValue === "number" &&
+                Number.isFinite(bid.totalContractValue) && (
+                  <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium text-indigo-900">
+                        Total Contract Value:
+                      </span>
+                      <span className="text-lg font-bold text-indigo-900">
+                        PKR {bid.totalContractValue.toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+                )}
             </div>
-          )}
+          )
+        })()}
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3" />
 

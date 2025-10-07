@@ -778,9 +778,10 @@ model Contract {
   farmId                String?
   sellerId              String?
   productType           FarmType
-  quantity              Json                  // { unit: "kg"|"dozen"|"liters", value: number }
-  pricePerUnit          Decimal?              @db.Decimal(18, 2) // Final price after negotiation
-  totalContractValue    Decimal?              @db.Decimal(18, 2) // Estimated total value
+  quantity              Json                  // { unit: "kg"|"dozen"|"liters", value: number }  quantity per order
+  pricePerUnit          Decimal?              @db.Decimal(18, 2) // Final price per unit after negotiation (per order basis)
+  totalOrderValue       Decimal?              @db.Decimal(18, 2) // Computed: quantity per order x pricePerUnit
+  totalContractValue    Decimal?              @db.Decimal(18, 2) // Computed: totalOrderValue x total number of orders
   status                ContractStatus        @default(CONTRACT_PENDING)
   
   // Delivery Configuration (with better abbreviations)

@@ -26,6 +26,7 @@ export type ContractListItemProps = {
   productType: $Enums.FarmType
   quantity: string
   pricePerUnit?: string
+  totalOrderValue?: string
   totalContractValue?: string
   status: $Enums.ContractStatus
   deliveryFrequency: $Enums.DeliveryFrequency
@@ -45,7 +46,6 @@ export function ContractListItem({
   id,
   productType,
   quantity,
-  pricePerUnit,
   totalContractValue,
   status,
   deliveryFrequency,
@@ -111,13 +111,12 @@ export function ContractListItem({
         <div>
           <h4 className="text-lg font-semibold">{id}</h4>
           <p className="text-sm text-muted-foreground">
-            {productType} • {quantity}
+            {productType} • {quantity}{" "}
+            <span className="align-middle text-[10px] text-muted-foreground">
+              (per order)
+            </span>
           </p>
-          {pricePerUnit &&
-          effectiveStatus !== "CONTRACT_PENDING" &&
-          effectiveStatus !== "CONTRACT_EXPIRED" ? (
-            <p className="text-xs text-blue-600">Price: {pricePerUnit}</p>
-          ) : null}
+          {/* Hide per-order price details to keep list concise; available on detail page */}
         </div>
         <div className="text-right">
           {totalContractValue &&

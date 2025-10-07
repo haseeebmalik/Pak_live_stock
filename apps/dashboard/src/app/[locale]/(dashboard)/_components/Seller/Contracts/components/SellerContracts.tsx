@@ -6,9 +6,9 @@ import { useRouter } from "next/navigation"
 
 import { useLocale } from "@/hooks/useLocale"
 import {
-  getSellerContracts,
+  getSellerRecentContracts,
   type SellerContractListItem as SellerContract,
-} from "@/lib/sellerStatusAndDateUtils"
+} from "@/lib/mock/seller/contracts"
 
 import { SellerContractListItem } from "./SellerContractListItem"
 
@@ -17,21 +17,16 @@ export function SellerContracts() {
   const { locale } = useLocale()
 
   const handleViewAllContracts = () => {
-    router.push(`/${locale}/supplier/contracts/all`)
+    router.push(`/${locale}/seller/contracts/all`)
   }
 
-  const contracts = getSellerContracts()
+  const contracts = getSellerRecentContracts()
 
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center justify-between">
-          <span>My Contracts</span>
-          <Button
-            onClick={() => router.push(`/${locale}/supplier/contracts/new`)}
-          >
-            Create Contract
-          </Button>
+          <span>Recent Contracts</span>
         </CardTitle>
         <p className="text-sm text-muted-foreground">
           Manage your contract bids and track contract performance
@@ -59,6 +54,7 @@ export function SellerContracts() {
               subtype={contract.subtype}
               timeSlot={contract.timeSlot}
               totalContractValue={contract.totalContractValue}
+              totalOrderValue={contract.totalOrderValue}
             />
           ))}
         </div>

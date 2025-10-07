@@ -43,6 +43,7 @@ export function RecentContracts() {
               status={contract.status}
               timeSlot={contract.timeSlot}
               totalContractValue={contract.totalContractValue}
+              totalOrderValue={contract.totalOrderValue}
               {...(() => {
                 function hasExpiryFields(
                   o: unknown

@@ -1,15 +1,17 @@
 "use client"
 
+import { useMemo } from "react"
+
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import { Calendar, Clock, MapPin, Package } from "lucide-react"
+import { useRouter } from "next/navigation"
 
+import { useLocale } from "@/hooks/useLocale"
 import { formatTimeRange } from "@/lib/buyerStatusAndDateUtils"
 import {
-  getSellerStatusColor,
-  getSellerStatusLabel,
-} from "@/lib/sellerStatusAndDateUtils"
+  getSellerContractStatusDisplay,
+  type SellerContractListItem as SellerContractListItemType,
+} from "@/lib/mock/seller/contracts"
 import { formatDateConsistent } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 
 interface SellerContractListItemProps {
@@ -21,6 +23,7 @@ interface SellerContractListItemProps {
   deliveryFrequency: string
   period: string
   pricePerUnit: string
+  totalOrderValue?: string
   totalContractValue: string
   timeSlot: { startTime: string; endTime: string; timezone?: string }
   status: string
@@ -33,122 +36,101 @@ interface SellerContractListItemProps {
 }
 
 export function SellerContractListItem({
+  id,
   productType,
-  subtype,
   quantity,
-  buyerLocation,
   deliveryFrequency,
   period,
-  pricePerUnit,
   totalContractValue,
   timeSlot,
   status,
   ordersGenerated,
   nextDelivery,
-  createdAt,
-  expiresAt,
 }: SellerContractListItemProps) {
-  const statusColor = getSellerStatusColor(status)
-  const statusLabel = getSellerStatusLabel(status)
+  const router = useRouter()
+  const { locale } = useLocale()
+  type SellerStatus = SellerContractListItemType["status"]
+  const normalizedStatus =
+    status === "PENDING_BID" ? "BID_SENT" : (status as SellerStatus)
+  const statusDisplay = getSellerContractStatusDisplay(normalizedStatus)
+
+  const nextDeliveryDisplay = useMemo(() => {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(nextDelivery)) {
+      return formatDateConsistent(nextDelivery)
+    }
+    return nextDelivery
+  }, [nextDelivery])
+
+  // Seller side: no expiry banner required
 
   return (
-    <Card className="transition-shadow hover:shadow-md">
-      <CardHeader className="pb-3">
-        <div className="flex items-start justify-between">
-          <div className="space-y-1">
-            <CardTitle className="text-lg">
-              {productType} - {subtype}
-            </CardTitle>
-            <div className="flex items-center gap-4 text-sm text-muted-foreground">
-              <span className="flex items-center gap-1">
-                <Package className="size-4" />
-                {quantity}
-              </span>
-              <span className="flex items-center gap-1">
-                <MapPin className="size-4" />
-                {buyerLocation}
-              </span>
-              <span className="flex items-center gap-1">
-                <Clock className="size-4" />
-                {deliveryFrequency} • {period}
-              </span>
-            </div>
-          </div>
-          <div className="flex flex-col items-end gap-2">
-            <Badge className={statusColor}>{statusLabel}</Badge>
+    <div className="rounded-lg border p-4 transition-colors hover:bg-gray-50/50">
+      <div className="mb-3 flex items-start justify-between">
+        <div>
+          <h4 className="text-lg font-semibold">{id}</h4>
+          <p className="text-sm text-muted-foreground">
+            {productType} • {quantity}{" "}
+            <span className="align-middle text-[10px] text-muted-foreground">
+              (per order)
+            </span>
+          </p>
+          {/* Intentionally hide price details in list items to keep UI clean */}
+        </div>
+        <div className="text-right">
+          {totalContractValue &&
+          (status === "ACTIVE" || status === "PAUSED") ? (
+            <p className="text-lg font-bold">{totalContractValue}</p>
+          ) : null}
+          <div className="flex items-center justify-end gap-2">
+            <Badge className={statusDisplay.className}>
+              {statusDisplay.label}
+            </Badge>
+            {status === "PENDING_BID" && typeof window !== "undefined"
+              ? null
+              : null}
           </div>
         </div>
-      </CardHeader>
-      <CardContent className="pt-0">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-sm">
-              <Calendar className="size-4 text-muted-foreground" />
-              <span className="font-medium">Next Delivery:</span>
-              <span>{formatDateConsistent(nextDelivery)}</span>
-            </div>
-            <div className="text-sm">
-              <span className="font-medium">Orders Generated:</span>
-              <span className="ml-1">{ordersGenerated}</span>
-            </div>
-          </div>
+      </div>
 
-          <div className="space-y-2">
-            <div className="text-sm">
-              <span className="font-medium">Price per Unit:</span>
-              <div className="text-lg font-semibold text-green-600">
-                {pricePerUnit}
-              </div>
-            </div>
-            <div className="text-sm">
-              <span className="font-medium">Total Contract Value:</span>
-              <div className="text-lg font-semibold text-green-600">
-                {totalContractValue}
-              </div>
-            </div>
-            <div className="text-sm text-muted-foreground">
-              <span>
-                Time Slot:{" "}
-                {formatTimeRange(
-                  timeSlot.startTime,
-                  timeSlot.endTime,
-                  timeSlot.timezone
-                )}
-              </span>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <div className="text-sm text-muted-foreground">
-              <div>Created: {formatDateConsistent(createdAt)}</div>
-              {expiresAt && (
-                <div>Expires: {formatDateConsistent(expiresAt)}</div>
-              )}
-            </div>
-          </div>
+      <div className="mb-3 grid grid-cols-2 gap-4 text-sm text-muted-foreground">
+        <div>
+          <span className="font-medium">Frequency:</span> {deliveryFrequency}
         </div>
-
-        <div className="mt-4 flex gap-2">
-          {status === "PENDING_BID" && (
-            <Button className="flex-1" size="sm">
-              Place Bid
-            </Button>
+        <div>
+          <span className="font-medium">Time Slot:</span>{" "}
+          {formatTimeRange(
+            timeSlot.startTime,
+            timeSlot.endTime,
+            timeSlot.timezone
           )}
-          {status === "ACTIVE" && (
-            <Button className="flex-1" size="sm" variant="outline">
-              Manage Contract
-            </Button>
-          )}
-          {status === "PAUSED" && (
-            <Button className="flex-1" size="sm">
-              Resume Contract
-            </Button>
-          )}
-          <Button size="sm" variant="outline">
-            View Details
-          </Button>
         </div>
-      </CardContent>
-    </Card>
+        <div>
+          <span className="font-medium">Period:</span> {period}
+        </div>
+        <div>
+          <span className="font-medium">Next Delivery:</span>{" "}
+          {nextDeliveryDisplay}
+        </div>
+        <div>
+          <span className="font-medium">Orders Generated:</span>{" "}
+          {ordersGenerated}
+        </div>
+        <div>
+          <span className="font-medium">Status:</span> {statusDisplay.label}
+        </div>
+      </div>
+
+      {/* No expiry notification on seller side */}
+
+      <div className="mt-4 flex items-center">
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => router.push(`/${locale}/seller/contracts/${id}`)}
+        >
+          View Details
+        </Button>
+      </div>
+    </div>
   )
 }

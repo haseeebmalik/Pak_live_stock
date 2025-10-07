@@ -17,6 +17,7 @@ export type ContractListItem = {
   productType: $Enums.FarmType
   quantity: string
   pricePerUnit?: string
+  totalOrderValue?: string
   totalContractValue?: string
   status: $Enums.ContractStatus
   deliveryFrequency: $Enums.DeliveryFrequency
@@ -77,6 +78,7 @@ const seedContracts: ContractDetails[] = [
     productType: "CHICKEN",
     quantity: "1,000 kg",
     pricePerUnit: "PKR 520/kg",
+    totalOrderValue: "PKR 520,000",
     totalContractValue: "PKR 15,600,000",
     status: "CONTRACT_PENDING",
     deliveryFrequency: "WEEKLY",
@@ -104,6 +106,7 @@ const seedContracts: ContractDetails[] = [
     productType: "EGG",
     quantity: "600 dozen",
     pricePerUnit: "PKR 500/dozen",
+    totalOrderValue: "PKR 300,000",
     totalContractValue: "PKR 900,000",
     status: "CONTRACT_CONFIRMED",
     deliveryFrequency: "EVERY_2_DAYS",
@@ -130,6 +133,7 @@ const seedContracts: ContractDetails[] = [
     productType: "MILK",
     quantity: "200 liters",
     pricePerUnit: "PKR 180/liter",
+    totalOrderValue: "PKR 36,000",
     totalContractValue: "PKR 1,080,000",
     status: "CONTRACT_ACTIVE",
     deliveryFrequency: "DAILY",
@@ -158,6 +162,7 @@ const seedContracts: ContractDetails[] = [
     productType: "CHICKEN",
     quantity: "800 kg",
     pricePerUnit: "PKR 510/kg",
+    totalOrderValue: "PKR 408,000",
     totalContractValue: "PKR 10,000,000",
     status: "CONTRACT_PAUSED",
     deliveryFrequency: "WEEKLY",
@@ -183,6 +188,7 @@ const seedContracts: ContractDetails[] = [
     productType: "CHICKEN",
     quantity: "800 kg",
     pricePerUnit: "PKR 510/kg",
+    totalOrderValue: "PKR 408,000",
     totalContractValue: "PKR 10,000,000",
     status: "CONTRACT_EXPIRED",
     deliveryFrequency: "WEEKLY",
@@ -207,6 +213,7 @@ const seedContracts: ContractDetails[] = [
     productType: "EGG",
     quantity: "400 dozen",
     pricePerUnit: "PKR 480/dozen",
+    totalOrderValue: "PKR 192,000",
     totalContractValue: "PKR 600,000",
     status: "CONTRACT_CANCELLED",
     deliveryFrequency: "EVERY_3_DAYS",
@@ -233,6 +240,7 @@ const seedContracts: ContractDetails[] = [
     productType: "MILK",
     quantity: "250 liters",
     pricePerUnit: "PKR 185/liter",
+    totalOrderValue: "PKR 46,250",
     totalContractValue: "PKR 1,300,000",
     status: "CONTRACT_TERMINATED",
     deliveryFrequency: "DAILY",
@@ -257,6 +265,7 @@ const seedContracts: ContractDetails[] = [
     productType: "EGG",
     quantity: "300 dozen",
     pricePerUnit: "PKR 470/dozen",
+    totalOrderValue: "PKR 141,000",
     totalContractValue: "PKR 450,000",
     status: "CONTRACT_ENDED",
     deliveryFrequency: "WEEKLY",
@@ -352,6 +361,7 @@ export function getAllContracts(): ContractListItem[] {
     productType: c.productType,
     quantity: c.quantity,
     pricePerUnit: c.pricePerUnit,
+    totalOrderValue: c.totalOrderValue,
     totalContractValue: c.totalContractValue,
     status: getEffectiveContractStatus(c),
     deliveryFrequency: c.deliveryFrequency,

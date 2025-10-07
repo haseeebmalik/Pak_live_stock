@@ -204,6 +204,9 @@ function NegotiationHeaderCard({
           <span>Negotiating for Contract: {contractContext.id}</span>
           <Badge variant="outline">
             {contractContext.quantityText} {contractContext.productType}
+            <span className="ml-2 align-middle text-[10px] font-medium text-muted-foreground">
+              (per order)
+            </span>
           </Badge>
         </CardTitle>
         <p className="text-sm text-muted-foreground">

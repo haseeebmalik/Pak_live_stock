@@ -128,15 +128,12 @@ export function ContractList() {
                   <div>
                     <h4 className="text-lg font-semibold">{c.id}</h4>
                     <p className="text-sm text-muted-foreground">
-                      {c.productType} • {c.quantity}
+                      {c.productType} • {c.quantity}{" "}
+                      <span className="align-middle text-[10px] text-muted-foreground">
+                        (per order)
+                      </span>
                     </p>
-                    {c.pricePerUnit &&
-                      c.status !== "CONTRACT_PENDING" &&
-                      c.status !== "CONTRACT_EXPIRED" && (
-                        <p className="text-xs text-blue-600">
-                          {c.pricePerUnit}
-                        </p>
-                      )}
+                    {/* Hide per-order price details to keep list concise; available on detail page */}
                   </div>
                   <div className="text-right">
                     {c.totalContractValue &&

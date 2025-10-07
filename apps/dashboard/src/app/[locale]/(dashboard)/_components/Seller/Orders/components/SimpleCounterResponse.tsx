@@ -61,33 +61,11 @@ export function SimpleCounterResponse({
     return null
   }
 
-  const getRecommendation = () => {
-    const absChange = Math.abs(pricePercentageChange)
-    if (absChange <= 5)
-      return { action: "ACCEPT", reason: "Small price difference (≤5%)" }
-    if (absChange <= 15)
-      return {
-        action: "CONSIDER",
-        reason: "Moderate change, evaluate carefully",
-      }
-    return { action: "CAREFUL", reason: "Significant change (>15%)" }
-  }
-
   const getPriceChangeBadgeClass = () => {
     if (priceDifference > 0) return "bg-green-100 text-green-800"
     if (priceDifference < 0) return "bg-red-100 text-red-800"
     return "bg-gray-100 text-gray-800"
   }
-
-  const getRecommendationCardClass = () => {
-    if (recommendation.action === "ACCEPT")
-      return "bg-green-50 border-green-200"
-    if (recommendation.action === "CONSIDER")
-      return "bg-yellow-50 border-yellow-200"
-    return "bg-red-50 border-red-200"
-  }
-
-  const recommendation = getRecommendation()
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -225,14 +203,6 @@ export function SimpleCounterResponse({
                 {bid.counterTransportOffer ? "Requested" : "Not needed"}
               </Badge>
             </div>
-          </div>
-
-          {/* Recommendation */}
-          <div
-            className={`rounded-lg border p-4 ${getRecommendationCardClass()}`}
-          >
-            <p className="text-sm font-medium">Quick Assessment:</p>
-            <p className="mt-1 text-sm">{recommendation.reason}</p>
           </div>
         </CardContent>
       </Card>

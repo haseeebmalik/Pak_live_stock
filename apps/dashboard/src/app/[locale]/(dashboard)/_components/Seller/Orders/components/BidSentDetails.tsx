@@ -65,7 +65,7 @@ export function BidSentDetails({
                 <p className="text-lg font-semibold text-blue-700">
                   {formatCurrency(bid.totalAmount)}
                 </p>
-                <p className="text-xs text-blue-600">Total Amount</p>
+                <p className="text-xs text-blue-600">Total Contract Amount</p>
               </div>
             </div>
           </div>

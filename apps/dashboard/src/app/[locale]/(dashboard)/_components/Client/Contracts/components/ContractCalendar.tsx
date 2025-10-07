@@ -4,7 +4,7 @@ import { useMemo, useState } from "react"
 
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
-import { AlertTriangle, ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight } from "lucide-react"
 
 type CalendarOrder = {
   id: string
@@ -105,7 +105,6 @@ export function ContractCalendar({
           {cells.map((c, idx) => {
             const ordersForDate = c.dateKey ? (byDate.get(c.dateKey) ?? []) : []
             const hasOrders = ordersForDate.length > 0
-            const hasReported = ordersForDate.some((o) => o.isReported)
             const isToday = c.dateKey === formatYmd(new Date())
             const isSelected = c.dateKey === formatYmd(selectedDate)
             let dayColorClass = "text-gray-700"
@@ -143,11 +142,6 @@ export function ContractCalendar({
                     {hasOrders && (
                       <div className="absolute bottom-0.5 left-1/2 -translate-x-1/2">
                         <div className="size-1 rounded-full bg-blue-500" />
-                      </div>
-                    )}
-                    {hasReported && (
-                      <div className="absolute right-0.5 top-0.5">
-                        <div className="size-1.5 rounded-full bg-red-500" />
                       </div>
                     )}
                   </button>
@@ -218,9 +212,6 @@ export function ContractCalendar({
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <div className="mb-1 flex items-center gap-1 font-semibold text-gray-900">
-                      {o.isReported && (
-                        <AlertTriangle className="size-3 text-red-600" />
-                      )}
                       <span>{o.id}</span>
                     </div>
                     <div className="mb-2 text-sm text-gray-600">
@@ -282,8 +273,15 @@ export function ContractCalendar({
           {cells.map((c, idx) => {
             const ordersForDate = c.dateKey ? (byDate.get(c.dateKey) ?? []) : []
             const hasOrders = ordersForDate.length > 0
-            const hasReported = ordersForDate.some((o) => o.isReported)
+
             const isToday = c.dateKey === formatYmd(new Date())
+            const isSelected = c.dateKey === formatYmd(selectedDate)
+            let dayTextColor = "text-gray-700"
+            if (isSelected) {
+              dayTextColor = "text-blue-800"
+            } else if (isToday) {
+              dayTextColor = "text-blue-600"
+            }
 
             return (
               <div
@@ -293,6 +291,7 @@ export function ContractCalendar({
                   bg-white sm:min-h-20 md:min-h-24 lg:min-h-28
                   ${c.day ? "" : "bg-gray-50"}
                   ${isToday ? "border-blue-300 bg-blue-50" : ""}
+                  ${isSelected ? "border-blue-400 bg-blue-100 ring-2 ring-blue-200" : ""}
                   relative flex flex-col
                 `}
               >
@@ -300,17 +299,13 @@ export function ContractCalendar({
                   <div
                     className={`
                     shrink-0 p-1 text-right text-sm font-medium
-                    ${isToday ? "text-blue-600" : "text-gray-700"}
+                    ${dayTextColor}
                   `}
                   >
                     {c.day}
                   </div>
                 )}
-                {hasReported && (
-                  <div className="absolute right-1 top-1">
-                    <AlertTriangle className="size-3 text-red-600" />
-                  </div>
-                )}
+
                 {c.dateKey && hasOrders && (
                   <div className="flex-1 space-y-1 overflow-hidden p-1">
                     {ordersForDate.slice(0, 3).map((o) => (
@@ -343,9 +338,6 @@ export function ContractCalendar({
                           className="flex items-center gap-1 truncate font-medium"
                           title={o.id}
                         >
-                          {o.isReported && (
-                            <AlertTriangle className="size-3 shrink-0 text-red-600" />
-                          )}
                           <span className="truncate">{o.id}</span>
                         </div>
                         <div
@@ -466,10 +458,6 @@ export function ContractCalendar({
         <div className="flex items-center gap-2">
           <div className="size-3 rounded border border-red-300 bg-red-100" />
           <span>Cancelled</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <AlertTriangle className="size-4 text-red-600" />
-          <span>Reported</span>
         </div>
       </div>
     </div>

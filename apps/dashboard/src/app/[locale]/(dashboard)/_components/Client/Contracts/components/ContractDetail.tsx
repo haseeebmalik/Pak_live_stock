@@ -58,6 +58,9 @@ function ContractInfoCard({ contract }: { contract: ContractDetails }) {
         <CardTitle className="flex items-center justify-between">
           <span>
             {contract.productType} • {contract.quantity}
+            <span className="ml-2 align-middle text-xs font-medium text-muted-foreground">
+              (per order)
+            </span>
           </span>
           <Badge className={getContractBadgeClass(contract.status)}>
             {getContractStatusText(contract.status)}
@@ -86,15 +89,23 @@ function ContractInfoCard({ contract }: { contract: ContractDetails }) {
             contract.status !== "CONTRACT_PENDING" &&
             contract.status !== "CONTRACT_EXPIRED" && (
               <div>
-                <span className="font-medium">Price:</span>{" "}
+                <span className="font-medium">Price per unit (per order):</span>{" "}
                 {contract.pricePerUnit}
+              </div>
+            )}
+          {contract.totalOrderValue &&
+            contract.status !== "CONTRACT_PENDING" &&
+            contract.status !== "CONTRACT_EXPIRED" && (
+              <div>
+                <span className="font-medium">Order Value (per order)</span> :{" "}
+                {contract.totalOrderValue}
               </div>
             )}
           {contract.totalContractValue &&
             contract.status !== "CONTRACT_PENDING" &&
             contract.status !== "CONTRACT_EXPIRED" && (
               <div>
-                <span className="font-medium">Total Value:</span>{" "}
+                <span className="font-medium">Total Contract Amount</span> :{" "}
                 {contract.totalContractValue}
               </div>
             )}

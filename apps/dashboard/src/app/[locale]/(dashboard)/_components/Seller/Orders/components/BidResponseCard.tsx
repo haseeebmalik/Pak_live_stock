@@ -120,7 +120,9 @@ export function BidResponseCard({
               <p className="text-lg font-semibold text-gray-700">
                 {formatCurrency(bid.totalAmount)}
               </p>
-              <p className="text-xs text-muted-foreground">Total Amount</p>
+              <p className="text-xs text-muted-foreground">
+                Total Contract Amount
+              </p>
             </div>
           </div>
 
@@ -176,7 +178,9 @@ export function BidResponseCard({
                         ? formatCurrency(bid.counterTotalAmount)
                         : "-"}
                     </p>
-                    <p className="text-xs text-blue-600">Total Amount</p>
+                    <p className="text-xs text-blue-600">
+                      Total Contract Amount
+                    </p>
                   </div>
                 </div>
 

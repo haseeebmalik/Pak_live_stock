@@ -52,8 +52,8 @@ export function ContractSummary({
             {formatProductDisplay(productType, subtype, eggSize)}
           </div>
           <div>
-            <span className="font-medium">Quantity:</span> {quantityValue}{" "}
-            {unit}
+            <span className="font-medium">Quantity (per order):</span>{" "}
+            {quantityValue} {unit}
           </div>
           <div>
             <span className="font-medium">Frequency:</span> {frequency}
