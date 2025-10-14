@@ -29,7 +29,9 @@ export function DashboardLinks({ onLinkClick }: LinksProps) {
         href="/"
         onClick={onLinkClick}
       >
-        <Logo color="currentColor" />
+        <Logo
+        //  color="currentColor"
+        />
       </Link>
       <Accordion
         collapsible
