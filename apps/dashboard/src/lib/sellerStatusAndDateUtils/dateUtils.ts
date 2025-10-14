@@ -13,7 +13,40 @@
 // RELATIVE TIME UTILITIES
 // ============================================
 
-// Removed unused: getTimeAgo
+// Seller-specific relative time formatter (mirrors buyer functionality)
+export function formatRelativeTimeSeller(
+  dateInput?: string | Date | null
+): string {
+  if (!dateInput) return "N/A"
+
+  try {
+    const date = typeof dateInput === "string" ? new Date(dateInput) : dateInput
+    if (isNaN(date.getTime())) return "Invalid Date"
+
+    const now = new Date()
+    const diffMs = now.getTime() - date.getTime()
+
+    // Future dates show as "Just now"
+    if (diffMs <= 0) return "Just now"
+
+    const seconds = Math.floor(diffMs / 1000)
+    const minutes = Math.floor(seconds / 60)
+    const hours = Math.floor(minutes / 60)
+    const days = Math.floor(hours / 24)
+    const months = Math.floor(days / 30)
+    const years = Math.floor(days / 365)
+
+    if (seconds < 60) return "Just now"
+    if (minutes < 60)
+      return minutes === 1 ? "1 minute ago" : `${minutes} minutes ago`
+    if (hours < 24) return hours === 1 ? "1 hour ago" : `${hours} hours ago`
+    if (days < 30) return days === 1 ? "1 day ago" : `${days} days ago`
+    if (years >= 1) return years === 1 ? "1 year ago" : `${years} years ago`
+    return months === 1 ? "1 month ago" : `${months} months ago`
+  } catch {
+    return "Invalid Date"
+  }
+}
 
 // Removed unused: getTimeRemaining
 
@@ -174,6 +207,17 @@ export function formatTimeConsistent(dateString: string): string {
 
   return `${hours}:${minutes} ${ampm} PKT`
 }
+
+// ============================================
+// STRICT RELATIVE TIME (never absolute date)
+// ============================================
+
+/**
+ * Always returns a relative string (never an absolute date), extending to months/years.
+ * Examples: "Just now", "5 minutes ago", "3 hours ago", "12 days ago",
+ * "2 months ago", "1 year ago".
+ */
+// Removed separate strict function; formatRelativeTimeSeller now always returns relative time (months/years included)
 
 // Removed unused: formatCurrencyShort
 

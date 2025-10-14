@@ -1,0 +1,235 @@
+/* eslint-disable react/jsx-max-depth */
+
+"use client"
+
+import { useState } from "react"
+
+import { Badge } from "@package/ui/badge"
+import { Button } from "@package/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
+import { Separator } from "@package/ui/separator"
+import { Calendar, Clock, FileText, TrendingUp } from "lucide-react"
+import { useRouter } from "next/navigation"
+
+import type { SellerContractActivity as SellerActivity } from "@/lib/mock/sellerContracts"
+import type { SellerContractStatus } from "@/lib/sellerStatusAndDateUtils/statusUtils"
+import type { ContractStatus } from "@package/db"
+
+import { useLocale } from "@/hooks/useLocale"
+import { SellerMockContracts } from "@/lib/mock/sellerContracts"
+import {
+  formatDateTimeConsistent,
+  formatRelativeTimeSeller,
+  getSellerContractBadgeClass,
+  getSellerContractStatusText,
+} from "@/lib/sellerStatusAndDateUtils"
+
+type SellerContractActivityType = SellerActivity["activityType"]
+
+type ActivityItem = {
+  id: string
+  contractId: string
+  type: SellerContractActivityType
+  title: string
+  description: string
+  timestamp: string
+  status?: ContractStatus
+}
+
+const recentContractActivities: ActivityItem[] = (() => {
+  const recent = SellerMockContracts.getRecentContracts()
+  const items: ActivityItem[] = []
+  recent.forEach((c) => {
+    const acts = SellerMockContracts.getActivitiesForContract(c.id)
+    acts.forEach((a) => {
+      items.push({
+        id: a.id,
+        contractId: a.contractId,
+        type: a.activityType,
+        title: a.activityType.replace(/_/g, " "),
+        description: a.description,
+        timestamp: a.createdAt,
+      })
+    })
+  })
+  return items.sort(
+    (x, y) => new Date(y.timestamp).getTime() - new Date(x.timestamp).getTime()
+  )
+})()
+
+// Allowed contract activity types (from env)
+const ALLOWED_CONTRACT_ACTIVITY_TYPES: SellerContractActivityType[] = (() => {
+  try {
+    const raw = process.env.NEXT_PUBLIC_ALLOWED_CONTRACT_ACTIVITY_TYPES
+    const parsed = raw ? JSON.parse(raw) : []
+    return Array.isArray(parsed) ? (parsed as SellerContractActivityType[]) : []
+  } catch {
+    return []
+  }
+})()
+
+interface SellerContractActivitiesProps {
+  maxItems?: number
+}
+
+export function SellerContractActivities({
+  maxItems = 5,
+}: SellerContractActivitiesProps): JSX.Element {
+  const router = useRouter()
+  const { locale } = useLocale()
+  const [visibleCount, setVisibleCount] = useState(maxItems)
+
+  const formatDate = (iso: string): string => formatDateTimeConsistent(iso)
+
+  const getActivityIcon = (type: SellerContractActivityType): JSX.Element => {
+    const t = String(type)
+    if (t.includes("PAUSED")) return <Clock className="size-4 text-white" />
+    if (t.includes("CANCELLED") || t.includes("EXPIRED"))
+      return <TrendingUp className="size-4 text-white" />
+    if (t.includes("CONFIRMED") || t.includes("ACTIVE"))
+      return <FileText className="size-4 text-white" />
+    return <Calendar className="size-4 text-white" />
+  }
+
+  const getActivityColor = (type: SellerContractActivityType): string => {
+    const t = String(type)
+    if (
+      t.includes("CANCELLED") ||
+      t.includes("EXPIRED") ||
+      t.includes("TERMINATED")
+    )
+      return "bg-red-500"
+    if (t.includes("PAUSED")) return "bg-yellow-500"
+    if (t.includes("CONFIRMED") || t.includes("ACTIVE")) return "bg-green-500"
+    return "bg-gray-500"
+  }
+
+  const displayActivities = recentContractActivities
+    .filter(
+      (a) =>
+        ALLOWED_CONTRACT_ACTIVITY_TYPES.length === 0 ||
+        ALLOWED_CONTRACT_ACTIVITY_TYPES.includes(a.type)
+    )
+    .slice(0, visibleCount)
+
+  const mapToSellerStatus = (
+    t: SellerContractActivityType
+  ): SellerContractStatus => {
+    if (t.includes("ACTIVE")) return "ACTIVE"
+    if (t.includes("PAUSED")) return "PAUSED"
+    if (t.includes("CANCELLED")) return "CANCELLED"
+    if (t.includes("CONFIRMED")) return "BID_ACCEPTED"
+    if (
+      t.includes("TERMINATED") ||
+      t.includes("ENDED") ||
+      t.includes("EXPIRED")
+    )
+      return "COMPLETED"
+    return "PENDING_BID"
+  }
+
+  const handleViewContract = (contractId: string): void => {
+    router.push(`/${locale}/seller/contracts/${contractId}`)
+  }
+
+  const handleLoadMore = (): void => {
+    setVisibleCount((prev) =>
+      Math.min(prev + 5, recentContractActivities.length)
+    )
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center justify-between">
+          <span>Contract Activities</span>
+        </CardTitle>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Latest events for your contracts.
+        </p>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-4">
+          {displayActivities.map((activity, index) => (
+            <div key={activity.id}>
+              <button
+                className="flex w-full items-start gap-3 rounded-lg p-3 text-left transition-colors hover:bg-gray-50/50"
+                type="button"
+                onClick={() => handleViewContract(activity.contractId)}
+              >
+                <div
+                  className={`rounded-full p-2 ${getActivityColor(activity.type)}`}
+                >
+                  {getActivityIcon(activity.type)}
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex-1">
+                      <h4 className="text-sm font-medium">{activity.title}</h4>
+                      {activity.description &&
+                        activity.description.trim().toLowerCase() !==
+                          activity.title.trim().toLowerCase() && (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {activity.description}
+                          </p>
+                        )}
+
+                      <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                        <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-700">
+                          Contract:{" "}
+                          <span className="font-mono">
+                            {activity.contractId}
+                          </span>
+                        </span>
+                      </div>
+
+                      <div className="mt-1 text-[11px] text-muted-foreground">
+                        {formatDate(activity.timestamp)}
+                      </div>
+                    </div>
+
+                    <div className="text-right text-xs text-muted-foreground">
+                      <div>{formatRelativeTimeSeller(activity.timestamp)}</div>
+                      <div className="mt-1 flex items-center justify-end gap-2">
+                        {(() => {
+                          const sellerStatus = mapToSellerStatus(activity.type)
+                          const label = activity.type.includes("CONFIRMED")
+                            ? "Confirmed"
+                            : getSellerContractStatusText(sellerStatus)
+                          return (
+                            <Badge
+                              className={`${getSellerContractBadgeClass(sellerStatus)} text-xs`}
+                            >
+                              {label}
+                            </Badge>
+                          )
+                        })()}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </button>
+
+              {index < displayActivities.length - 1 && (
+                <Separator className="my-2" />
+              )}
+            </div>
+          ))}
+        </div>
+
+        {visibleCount < recentContractActivities.length && (
+          <div className="mt-4 border-t pt-4">
+            <Button
+              className="w-full"
+              variant="outline"
+              onClick={handleLoadMore}
+            >
+              Load more
+            </Button>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}

@@ -8,9 +8,9 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { mockSellerMetrics } from "@/lib/mock/sellerData"
 
 import { SellerAnalyticsCard } from "./components/SellerAnalyticsCard"
-import { SellerContracts } from "./Contracts"
+import { SellerContractActivities, SellerContracts } from "./Contracts"
 import { SellerFarms } from "./Farms"
-import { SellerOrders } from "./Orders"
+import { SellerOrderActivities, SellerOrders } from "./Orders"
 
 // Import mock data
 
@@ -58,10 +58,12 @@ export function SellerDashboard(): JSX.Element {
 
         <TabsContent className="space-y-6" value="orders">
           <SellerOrders />
+          <SellerOrderActivities />
         </TabsContent>
 
         <TabsContent className="space-y-6" value="contracts">
           <SellerContracts />
+          <SellerContractActivities maxItems={3} />
         </TabsContent>
 
         <TabsContent className="space-y-6" value="farms">

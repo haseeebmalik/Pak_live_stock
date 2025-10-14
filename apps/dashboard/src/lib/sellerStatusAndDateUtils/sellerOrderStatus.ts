@@ -152,6 +152,30 @@ export function getSellerOrderActivityPillColor(
   return `${config.textColor} ${config.backgroundColor}`
 }
 
+// Solid background color for activity icon container to ensure contrast
+export function getSellerOrderActivitySolidBg(
+  status: SellerOrderStatus
+): string {
+  switch (status) {
+    case SellerOrderStatus.ORDER_CANCELLED:
+    case SellerOrderStatus.ORDER_EXPIRED:
+      return "bg-red-500"
+    case SellerOrderStatus.ORDER_PENDING:
+      return "bg-orange-500"
+    case SellerOrderStatus.ORDER_CONFIRMED:
+    case SellerOrderStatus.ORDER_SCHEDULED:
+      return "bg-blue-500"
+    case SellerOrderStatus.ORDER_DISPATCHED:
+      return "bg-indigo-500"
+    case SellerOrderStatus.ORDER_ARRIVED:
+      return "bg-purple-500"
+    case SellerOrderStatus.ORDER_DELIVERED:
+      return "bg-green-500"
+    default:
+      return "bg-gray-500"
+  }
+}
+
 export function getSellerOrderStatusDescription(
   status: SellerOrderStatus
 ): string {
