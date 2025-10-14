@@ -25,6 +25,7 @@ export function SellerContractSummaryCard({
   formattedPeriod,
   nextDeliveryDisplay,
   onViewBid,
+  className,
 }: {
   contract: SellerContract
   displayQuantity: string
@@ -32,16 +33,21 @@ export function SellerContractSummaryCard({
   formattedPeriod: string
   nextDeliveryDisplay: string
   onViewBid: () => void
+  className?: string
 }) {
   return (
-    <Card className="group relative overflow-hidden border-l-4 border-l-primary/20 transition-all duration-200 hover:shadow-lg">
+    <Card
+      className={`group relative overflow-hidden border-l-4 border-l-primary/20 transition-all duration-200 hover:shadow-lg ${
+        className ?? ""
+      }`}
+    >
       <div className="absolute inset-0 bg-gradient-to-br from-blue-50/60 via-slate-50/30 to-transparent" />
       <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-blue-100/15 to-slate-100/20" />
 
       <CardHeader className="relative z-10">
         <CardTitle className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-          <div className="min-w-0 flex-1 items-center gap-3">
-            <div className="min-w-0 flex-1 items-center gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
               <Package className="size-5 shrink-0 text-primary" />
               <span className="truncate text-base font-semibold sm:text-lg">
                 {contract.productType} • {displayQuantity}

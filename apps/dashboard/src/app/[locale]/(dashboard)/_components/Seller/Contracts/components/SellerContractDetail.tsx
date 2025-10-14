@@ -222,9 +222,10 @@ export function SellerContractDetail() {
         />
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <SellerContractSummaryCard
+            className="h-full"
             contract={contract}
             displayPricePerUnit={displayPricePerUnit}
             displayQuantity={displayQuantity}
@@ -245,6 +246,7 @@ export function SellerContractDetail() {
             address={contract.buyerLocation}
             buyerName={contract.buyerName}
             buyerPhone={contract.buyerPhone}
+            className="h-full"
             contractStatus={contract.status}
           />
         </div>

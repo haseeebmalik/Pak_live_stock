@@ -63,14 +63,20 @@ export function DeliveryAddressCard({
   contractStatus,
   buyerName,
   buyerPhone,
+  className,
 }: {
   address: string
   contractStatus: string
   buyerName?: string
   buyerPhone?: string
+  className?: string
 }) {
   return (
-    <Card className="border-l-4 border-l-purple-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
+    <Card
+      className={`border-l-4 border-l-purple-500 shadow-md transition-shadow duration-200 hover:shadow-lg ${
+        className ?? ""
+      }`}
+    >
       <CardHeader className="border-b bg-gradient-to-r from-purple-50 to-pink-50 py-4">
         <CardTitle className="flex items-center gap-3 text-xl font-bold tracking-tight text-purple-900">
           <div className="rounded-full bg-purple-100 p-2">
