@@ -61,7 +61,7 @@ export function DashboardHeader() {
     <header className="sticky top-0 z-40 border-b bg-background">
       <div className="container flex h-16 items-center justify-between py-2">
         <Link href="/">
-          <Logo className="w-[100px]" color="currentColor" />
+          <Logo />
         </Link>
 
         {/* Desktop Navigation */}
