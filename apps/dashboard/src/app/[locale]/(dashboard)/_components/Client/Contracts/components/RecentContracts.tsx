@@ -5,11 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { useRouter } from "next/navigation"
 
 import { useLocale } from "@/hooks/useLocale"
+import { filterOutExpiredContracts } from "@/lib/buyerStatusAndDateUtils"
 import { getRecentContracts } from "@/lib/mock/contracts"
 
 import { ContractListItem } from "./ContractListItem"
 
-const recentContracts = getRecentContracts()
+const recentContracts = filterOutExpiredContracts(getRecentContracts())
 
 export function RecentContracts() {
   const router = useRouter()

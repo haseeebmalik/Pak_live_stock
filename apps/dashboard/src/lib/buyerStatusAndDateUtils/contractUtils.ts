@@ -232,7 +232,6 @@ export const CONTRACT_STATUS_FILTER_OPTIONS = [
   { value: ContractStatus.CONTRACT_ACTIVE, label: "Active" },
   { value: ContractStatus.CONTRACT_PAUSED, label: "Paused" },
   { value: ContractStatus.CONTRACT_CANCELLED, label: "Cancelled" },
-  { value: ContractStatus.CONTRACT_EXPIRED, label: "Expired" },
   { value: ContractStatus.CONTRACT_TERMINATED, label: "Terminated" },
   { value: ContractStatus.CONTRACT_ENDED, label: "Ended" },
 ]
@@ -361,6 +360,37 @@ export function isContractExpired(expiresAtIso?: string): boolean {
   const now = Date.now()
   const expiresAt = new Date(expiresAtIso).getTime()
   return now >= expiresAt
+}
+
+// Helper function to filter out expired contracts
+export function filterOutExpiredContracts<
+  T extends {
+    status: ContractStatus
+    expiresAtIso?: string
+  },
+>(contracts: T[]): T[] {
+  return contracts.filter((contract) => {
+    // Filter out contracts with status CONTRACT_EXPIRED
+    if (contract.status === ContractStatus.CONTRACT_EXPIRED) {
+      return false
+    }
+
+    // Filter out contracts where expiresAtIso has been reached
+    // But allow cancelled, terminated, and ended contracts to be visible
+    if (contract.expiresAtIso && isContractExpired(contract.expiresAtIso)) {
+      // Allow cancelled, terminated, and ended contracts to be visible even if expired
+      const allowedStatuses: ContractStatus[] = [
+        ContractStatus.CONTRACT_CANCELLED,
+        ContractStatus.CONTRACT_TERMINATED,
+        ContractStatus.CONTRACT_ENDED,
+      ]
+      if (!allowedStatuses.includes(contract.status)) {
+        return false
+      }
+    }
+
+    return true
+  })
 }
 
 export function isContractBidExpired(

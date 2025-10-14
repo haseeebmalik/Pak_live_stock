@@ -132,7 +132,7 @@ export function ContractActivityCard({
       t.includes("REJECTED")
     )
       return "bg-red-500"
-    if (t.includes("PAUSED")) return "bg-orange-500"
+    if (t.includes("PAUSED")) return "bg-yellow-500"
     if (
       t.includes("CONFIRMED") ||
       t.includes("ACTIVE") ||

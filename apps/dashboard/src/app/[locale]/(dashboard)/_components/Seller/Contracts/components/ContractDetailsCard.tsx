@@ -115,25 +115,27 @@ export function ContractDetailsCard({
         </div>
 
         {/* Information Grid (match order card blocks) */}
-        <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {/* Contract ID */}
           <div className="flex items-center justify-between rounded-xl border border-slate-200/60 bg-gradient-to-r from-slate-50 to-gray-50 p-4">
             <span className="font-medium text-slate-700">Contract ID</span>
-            <span className="font-semibold text-slate-800">{contract.id}</span>
+            <span className="ml-2 truncate font-semibold text-slate-800">
+              {contract.id}
+            </span>
           </div>
 
           {/* Buyer */}
           {contract.buyerName && (
             <div className="flex items-center justify-between rounded-xl border border-slate-200/60 bg-gradient-to-r from-slate-50 to-gray-50 p-4">
               <span className="font-medium text-slate-700">Buyer</span>
-              <span className="font-semibold text-slate-800">
+              <span className="ml-2 truncate font-semibold text-slate-800">
                 {contract.buyerName}
               </span>
             </div>
           )}
 
           {/* Contract Period: Start and End */}
-          <div className="rounded-xl border border-blue-200/60 bg-gradient-to-r from-blue-50 to-indigo-50 p-4">
+          <div className="rounded-xl border border-blue-200/60 bg-gradient-to-r from-blue-50 to-indigo-50 p-4 md:col-span-2">
             <div className="flex items-center gap-3">
               <div className="rounded-lg bg-white p-2 shadow-sm">
                 <CalendarDays className="size-4 text-blue-600" />
@@ -180,23 +182,6 @@ export function ContractDetailsCard({
             </Badge>
           </div>
 
-          {/* Location */}
-          {contract.deliveryAddress && (
-            <div className="flex items-start justify-between rounded-xl border border-purple-200/60 bg-gradient-to-r from-purple-50 to-pink-50 p-4">
-              <div className="flex items-center gap-3">
-                <div className="rounded-lg bg-white p-2 shadow-sm">
-                  <MapPin className="size-4 text-purple-600" />
-                </div>
-                <span className="font-medium text-purple-700">Address</span>
-              </div>
-              <div className="max-w-[60%] text-right">
-                <span className="break-words text-sm font-medium leading-snug text-purple-800">
-                  {contract.deliveryAddress}
-                </span>
-              </div>
-            </div>
-          )}
-
           {/* Transport */}
           {typeof contract.transportNeeded === "boolean" && (
             <div className="flex items-center justify-between rounded-xl border border-amber-200/60 bg-gradient-to-r from-amber-50 to-orange-50 p-4">
@@ -214,6 +199,23 @@ export function ContractDetailsCard({
               <span className="font-semibold text-amber-800">
                 {contract.deliveryFrequency}
               </span>
+            </div>
+          )}
+
+          {/* Location */}
+          {contract.deliveryAddress && (
+            <div className="flex items-start justify-between rounded-xl border border-purple-200/60 bg-gradient-to-r from-purple-50 to-pink-50 p-4 md:col-span-2">
+              <div className="flex items-center gap-3">
+                <div className="rounded-lg bg-white p-2 shadow-sm">
+                  <MapPin className="size-4 text-purple-600" />
+                </div>
+                <span className="font-medium text-purple-700">Address</span>
+              </div>
+              <div className="max-w-[60%] text-right">
+                <span className="break-words text-sm font-medium leading-snug text-purple-800">
+                  {contract.deliveryAddress}
+                </span>
+              </div>
             </div>
           )}
         </div>

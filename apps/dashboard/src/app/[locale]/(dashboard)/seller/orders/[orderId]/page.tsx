@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react"
 import type { ComponentProps } from "react"
 
 import { Button } from "@package/ui/button"
-import { ArrowLeft } from "lucide-react"
+import { AlertCircle, ArrowLeft, Bell } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 import type { $Enums } from "@package/db"
@@ -180,7 +180,7 @@ export default function SellerOrderDetailsPage({
   }
 
   return (
-    <div className="container mx-auto space-y-6 p-4">
+    <div className="container mx-auto max-w-full space-y-6 overflow-x-hidden p-4">
       <OrderDetailsHeader
         canReview={canReview}
         createdAt={orderDetails.createdAt}
@@ -193,10 +193,41 @@ export default function SellerOrderDetailsPage({
         onShowReviewModal={() => setShowReviewModal(true)}
       />
 
+      {/* Counter Offer Notification */}
+      {hasCounterOffer && (
+        <div className="rounded-lg border border-orange-200 bg-orange-50 p-4">
+          <div className="flex items-start gap-3">
+            <div className="shrink-0">
+              <Bell className="size-5 text-orange-600" />
+            </div>
+            <div className="flex-1">
+              <h4 className="mb-1 text-sm font-semibold text-orange-900">
+                Buyer Counter Offer Received
+              </h4>
+              <p className="text-sm text-orange-700">
+                The buyer has sent a counter offer against your bid. Review the
+                details and respond accordingly.
+              </p>
+              <Button
+                className="mt-2 bg-orange-600 text-white hover:bg-orange-700"
+                size="sm"
+                onClick={() =>
+                  router.push(`/seller/orders/${orderDetails.id}/negotiate`)
+                }
+              >
+                <AlertCircle className="mr-2 size-4" />
+                Review Counter Offer
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-6">
         {/* Order Information */}
         <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
           <ProductDetailsCard
+            expiresAt={orderDetails.expiresAt}
             pricePerUnit={orderDetails.pricePerUnit}
             productType={orderDetails.productType}
             quantity={orderDetails.quantityFormatted}
@@ -205,9 +236,12 @@ export default function SellerOrderDetailsPage({
             totalAmount={orderDetails.totalAmountFormatted}
           />
           <DeliveryDetailsCard
+            buyerName={orderDetails.buyerName}
+            buyerPhone={orderDetails.buyerPhone}
             deliveryAddress={orderDetails.deliveryAddress}
             deliveryDate={orderDetails.deliveryDate}
             deliveryTimeSlot={orderDetails.deliveryTimeSlot}
+            orderStatus={orderDetails.status}
           />
         </div>
       </div>

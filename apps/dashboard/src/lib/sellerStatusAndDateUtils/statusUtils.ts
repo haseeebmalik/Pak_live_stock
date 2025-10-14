@@ -3,6 +3,161 @@
  * Centralized utilities for seller status management and formatting
  */
 
+import { AlertTriangle, CheckCircle, Clock, Flame, XCircle } from "lucide-react"
+
+import type { LucideIcon } from "lucide-react"
+
+// ============================================
+// SELLER CONTRACT STATUS TYPES
+// ============================================
+
+export type SellerContractStatus =
+  | "PENDING_BID"
+  | "BID_SENT"
+  | "BUYER_COUNTER"
+  | "BID_ACCEPTED"
+  | "BID_REJECTED"
+  | "ACTIVE"
+  | "PAUSED"
+  | "COMPLETED"
+  | "CANCELLED"
+
+export interface SellerStatusConfig {
+  badgeClass: string
+  textColor: string
+  backgroundColor: string
+  displayText: string
+  priority: number
+  icon: LucideIcon
+  description: string
+}
+
+// ============================================
+// SELLER CONTRACT STATUS CONFIGURATION
+// ============================================
+
+export const SELLER_CONTRACT_STATUS_CONFIG: Record<
+  SellerContractStatus,
+  SellerStatusConfig
+> = {
+  PENDING_BID: {
+    badgeClass: "bg-gray-100 text-gray-800",
+    textColor: "text-gray-600",
+    backgroundColor: "bg-gray-50",
+    displayText: "Pending",
+    priority: 9,
+    icon: Clock,
+    description: "Awaiting bid submission",
+  },
+  BID_SENT: {
+    badgeClass: "bg-blue-100 text-blue-800",
+    textColor: "text-blue-600",
+    backgroundColor: "bg-blue-50",
+    displayText: "Bid Sent",
+    priority: 2,
+    icon: Clock,
+    description: "Bid submitted, awaiting response",
+  },
+  BUYER_COUNTER: {
+    badgeClass:
+      "bg-green-100 text-green-800 ring-2 ring-green-300 font-semibold",
+    textColor: "text-green-600",
+    backgroundColor: "bg-green-50",
+    displayText: "🔥 Buyer's Counter Offer",
+    priority: 1,
+    icon: Flame,
+    description: "Buyer sent counter offer - review and respond",
+  },
+  BID_ACCEPTED: {
+    badgeClass: "bg-green-100 text-green-800",
+    textColor: "text-green-600",
+    backgroundColor: "bg-green-50",
+    displayText: "Bid Accepted",
+    priority: 1,
+    icon: CheckCircle,
+    description: "Bid accepted by buyer",
+  },
+  BID_REJECTED: {
+    badgeClass: "bg-red-100 text-red-800",
+    textColor: "text-red-600",
+    backgroundColor: "bg-red-50",
+    displayText: "Bid Rejected",
+    priority: 10,
+    icon: XCircle,
+    description: "Bid rejected by buyer",
+  },
+  ACTIVE: {
+    badgeClass: "bg-green-100 text-green-800",
+    textColor: "text-green-600",
+    backgroundColor: "bg-green-50",
+    displayText: "Active",
+    priority: 3,
+    icon: CheckCircle,
+    description: "Contract is active and generating orders",
+  },
+  PAUSED: {
+    badgeClass: "bg-yellow-100 text-yellow-800",
+    textColor: "text-yellow-600",
+    backgroundColor: "bg-yellow-50",
+    displayText: "Paused",
+    priority: 4,
+    icon: AlertTriangle,
+    description: "Contract is temporarily paused",
+  },
+  COMPLETED: {
+    badgeClass: "bg-gray-100 text-gray-800",
+    textColor: "text-gray-600",
+    backgroundColor: "bg-gray-50",
+    displayText: "Completed",
+    priority: 5,
+    icon: CheckCircle,
+    description: "Contract completed successfully",
+  },
+  CANCELLED: {
+    badgeClass: "bg-red-100 text-red-800",
+    textColor: "text-red-600",
+    backgroundColor: "bg-red-50",
+    displayText: "Cancelled",
+    priority: 6,
+    icon: XCircle,
+    description: "Contract cancelled",
+  },
+}
+
+// ============================================
+// SELLER CONTRACT STATUS UTILITIES
+// ============================================
+
+export function getSellerContractStatusConfig(
+  status: SellerContractStatus
+): SellerStatusConfig {
+  return SELLER_CONTRACT_STATUS_CONFIG[status]
+}
+
+export function getSellerContractStatusText(
+  status: SellerContractStatus
+): string {
+  return getSellerContractStatusConfig(status).displayText
+}
+
+export function getSellerContractBadgeClass(
+  status: SellerContractStatus
+): string {
+  return getSellerContractStatusConfig(status).badgeClass
+}
+
+export function getSellerContractStatusIcon(
+  status: SellerContractStatus
+): LucideIcon {
+  return getSellerContractStatusConfig(status).icon
+}
+
+export function getSellerContractStatusDescription(
+  status: SellerContractStatus
+): string {
+  return getSellerContractStatusConfig(status).description
+}
+
 // ============================================
 // COMMON UTILS
 // ============================================
@@ -29,9 +184,9 @@ export function getSellerStatusColor(status: string): string {
     COMPLETED: "text-blue-600 bg-blue-50",
 
     // Farm statuses
-    FARM_ACTIVE: "text-green-600 bg-green-50",
+    ACTIVE: "text-green-600 bg-green-50",
     INACTIVE: "text-gray-600 bg-gray-50",
-    PENDING_VERIFICATION: "text-yellow-600 bg-yellow-50",
+    SUSPENDED: "text-red-600 bg-red-50",
   }
 
   return statusColors[status] || "text-gray-600 bg-gray-50"
@@ -58,9 +213,9 @@ export function getSellerStatusLabel(status: string): string {
     COMPLETED: "Completed",
 
     // Farm statuses
-    FARM_ACTIVE: "Active",
+    ACTIVE: "Active",
     INACTIVE: "Inactive",
-    PENDING_VERIFICATION: "Pending Verification",
+    SUSPENDED: "Suspended",
   }
 
   return statusLabels[status] || status

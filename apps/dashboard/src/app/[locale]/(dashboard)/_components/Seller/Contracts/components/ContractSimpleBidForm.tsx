@@ -171,9 +171,8 @@ export function ContractSimpleBidForm({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <ContractDetailsCard
-        className="h-full"
         contract={{
           id: contract.id,
           productType: contract.productType,
@@ -188,17 +187,15 @@ export function ContractSimpleBidForm({
         }}
       />
 
-      <div className="lg:col-span-2">
-        <BidFormCard
-          isSubmitting={isSubmitting}
-          offersTransport={offersTransport}
-          pricePerUnit={pricePerUnit}
-          unitLabel={unitLabel}
-          onPriceChange={setPricePerUnit}
-          onSubmit={handleSubmit}
-          onTransportToggle={setOffersTransport}
-        />
-      </div>
+      <BidFormCard
+        isSubmitting={isSubmitting}
+        offersTransport={offersTransport}
+        pricePerUnit={pricePerUnit}
+        unitLabel={unitLabel}
+        onPriceChange={setPricePerUnit}
+        onSubmit={handleSubmit}
+        onTransportToggle={setOffersTransport}
+      />
     </div>
   )
 }

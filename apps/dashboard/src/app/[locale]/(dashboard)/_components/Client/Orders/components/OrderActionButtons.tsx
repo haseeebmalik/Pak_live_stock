@@ -27,7 +27,7 @@ export function OrderActionButtons({
   return (
     <div className="flex flex-wrap gap-2">
       <Button
-        className={className}
+        className={`w-full sm:w-auto ${className}`}
         size={size}
         variant="outline"
         onClick={handleViewDetails}

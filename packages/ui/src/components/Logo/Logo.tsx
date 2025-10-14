@@ -1,14 +1,15 @@
-import { cn } from "@package/utils"
+// import { cn } from "@package/utils"
 
-type LogoProps = {
-  color?: string
-  className?: string
-}
+// type LogoProps = {
+//   color?: string
+//   className?: string
+// }
 
-export function Logo({ color = "white", className }: LogoProps) {
+export function Logo() {
+  // { color = "white", className }: LogoProps
   return (
     <section className="flex items-center gap-2 font-semibold">
-      <svg
+      {/* <svg
         className={cn("w-[30px]", className)}
         fill="none"
         viewBox="0 0 163 86"
@@ -26,7 +27,7 @@ export function Logo({ color = "white", className }: LogoProps) {
           strokeLinecap="round"
           strokeWidth="21"
         />
-      </svg>
+      </svg> */}
       <span className="text-lg">Acme</span>
     </section>
   )

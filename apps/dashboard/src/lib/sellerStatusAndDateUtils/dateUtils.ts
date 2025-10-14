@@ -129,6 +129,36 @@ export function formatDateConsistent(dateString: string): string {
 }
 
 /**
+ * Format date in dd/M/yyyy (no leading zero on month), e.g., 14/2/1997
+ */
+export function formatDateDmy(dateString: string): string {
+  const date = new Date(dateString)
+  if (isNaN(date.getTime())) return "Invalid Date"
+  const day = String(date.getDate()).padStart(2, "0")
+  const month = String(date.getMonth() + 1) // no padStart
+  const year = date.getFullYear()
+  return `${day}/${month}/${year}`
+}
+
+/**
+ * Format a contract period string (e.g., "2025-10-08 → 2026-01-06") into dd/M/yyyy → dd/M/yyyy
+ */
+export function formatPeriodDmy(periodText?: string): string | undefined {
+  if (!periodText) return periodText
+  const arrow = periodText.includes("→") ? "→" : "-"
+  const parts = periodText.split(arrow)
+  if (parts.length !== 2) return periodText
+  const start = parts[0].trim()
+  const end = parts[1].trim()
+  const startFormatted = formatDateDmy(start)
+  const endFormatted = formatDateDmy(end)
+  if (startFormatted === "Invalid Date" || endFormatted === "Invalid Date") {
+    return periodText
+  }
+  return `${startFormatted} → ${endFormatted}`
+}
+
+/**
  * Format time only in h:mm AM/PM PKT format
  */
 export function formatTimeConsistent(dateString: string): string {

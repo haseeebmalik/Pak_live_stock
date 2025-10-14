@@ -1,7 +1,19 @@
+import { useState } from "react"
+
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import { Calendar, Clock, MapPin, Navigation } from "lucide-react"
+import {
+  Calendar,
+  Clock,
+  Copy,
+  MapPin,
+  Navigation,
+  Phone,
+  User,
+} from "lucide-react"
+
+import type { $Enums } from "@package/db"
 
 import {
   formatDateConsistent,
@@ -24,6 +36,9 @@ type DeliveryDetailsCardProps = {
   deliveryAddress: DeliveryAddress
   deliveryDate: string
   deliveryTimeSlot: DeliveryTimeSlot
+  orderStatus: $Enums.OrderStatus
+  buyerName?: string
+  buyerPhone?: string
 }
 
 function ViewOnMapButton({ googleMapsUrl }: { googleMapsUrl: string }) {
@@ -104,6 +119,90 @@ function DeliveryTimeSection({
   )
 }
 
+function CopyPhoneButton({ phoneNumber }: { phoneNumber: string }) {
+  const [copied, setCopied] = useState(false)
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(phoneNumber)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000) // Reset after 2 seconds
+    } catch (err) {
+      // console.error('Failed to copy phone number:', err)
+    }
+  }
+
+  return (
+    <Button
+      className="size-6 p-0 hover:bg-gray-200"
+      size="sm"
+      title={copied ? "Copied!" : "Copy phone number"}
+      variant="ghost"
+      onClick={handleCopy}
+    >
+      <Copy
+        className={`size-3 ${copied ? "text-green-600" : "text-gray-500"}`}
+      />
+    </Button>
+  )
+}
+
+function BuyerInfoSection({
+  orderStatus,
+  buyerName,
+  buyerPhone,
+}: {
+  orderStatus: $Enums.OrderStatus
+  buyerName?: string
+  buyerPhone?: string
+}) {
+  // Show buyer phone only when order status is confirmed and beyond
+  const shouldShowBuyerPhone = [
+    "ORDER_CONFIRMED",
+    "ORDER_DISPATCHED",
+    "ORDER_ARRIVED",
+    "ORDER_DELIVERED",
+  ].includes(orderStatus)
+
+  if (!buyerName && !buyerPhone) {
+    return null
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <User className="size-4 text-muted-foreground" />
+        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+          Buyer Information
+        </p>
+      </div>
+      <div className="rounded-lg bg-gray-50 p-3">
+        {buyerName && (
+          <div className="mb-2 flex items-center gap-2">
+            <User className="size-4 text-gray-600" />
+            <p className="text-sm font-medium text-gray-900">{buyerName}</p>
+          </div>
+        )}
+        {buyerPhone && shouldShowBuyerPhone && (
+          <div className="flex items-center gap-2">
+            <Phone className="size-4 text-gray-600" />
+            <p className="text-sm font-medium text-gray-900">{buyerPhone}</p>
+            <CopyPhoneButton phoneNumber={buyerPhone} />
+          </div>
+        )}
+        {buyerPhone && !shouldShowBuyerPhone && (
+          <div className="flex items-center gap-2">
+            <Phone className="size-4 text-gray-400" />
+            <p className="text-sm italic text-gray-500">
+              Phone number will be available after order confirmation
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
 function DeliveryDetailsIcon() {
   return (
     <div className="rounded-full bg-green-100 p-2">
@@ -125,6 +224,9 @@ export function DeliveryDetailsCard({
   deliveryAddress,
   deliveryDate,
   deliveryTimeSlot,
+  orderStatus,
+  buyerName,
+  buyerPhone,
 }: DeliveryDetailsCardProps) {
   return (
     <Card className="h-full border-l-4 border-l-green-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
@@ -139,6 +241,11 @@ export function DeliveryDetailsCard({
           <DeliveryAddressSection deliveryAddress={deliveryAddress} />
           <DeliveryDateSection deliveryDate={deliveryDate} />
           <DeliveryTimeSection deliveryTimeSlot={deliveryTimeSlot} />
+          <BuyerInfoSection
+            buyerName={buyerName}
+            buyerPhone={buyerPhone}
+            orderStatus={orderStatus}
+          />
         </div>
       </CardContent>
     </Card>

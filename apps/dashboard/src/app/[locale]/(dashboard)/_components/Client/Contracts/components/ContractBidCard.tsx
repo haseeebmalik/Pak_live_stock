@@ -2,15 +2,11 @@
 
 import { Badge } from "@package/ui/badge"
 import { Card, CardContent } from "@package/ui/card"
-import { Star } from "lucide-react"
+import { Award } from "lucide-react"
 
 import type { ContractBid as MockContractBid } from "@/lib/mock/contracts"
 
-import {
-  getContractBidBadgeClass,
-  getContractBidExpirationBanner,
-  getContractBidStatusText,
-} from "@/lib/buyerStatusAndDateUtils"
+import { getContractBidExpirationBanner } from "@/lib/buyerStatusAndDateUtils"
 
 type ContractBid = MockContractBid
 
@@ -19,6 +15,7 @@ type ContractBidCardProps = {
   isSelected: boolean
   onSelect: (bid: ContractBid) => void
   unitLabel?: string
+  quantityText?: string
 }
 
 export function ContractBidCard({
@@ -26,6 +23,7 @@ export function ContractBidCard({
   isSelected,
   onSelect,
   unitLabel = "unit",
+  quantityText,
 }: ContractBidCardProps): JSX.Element {
   const extra = bid as unknown as {
     agreesWithBuyerDates?: boolean
@@ -38,18 +36,62 @@ export function ContractBidCard({
     }
   }
 
+  const formatSellerLevel = (level: string) => {
+    return level.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())
+  }
+
+  const getSellerLevelColor = (level: string) => {
+    const normalizedLevel = level.toLowerCase()
+    if (
+      normalizedLevel.includes("premium") ||
+      normalizedLevel.includes("gold") ||
+      normalizedLevel.includes("top rated") ||
+      normalizedLevel.includes("top_rated") ||
+      normalizedLevel === "top_rated"
+    ) {
+      return "bg-gradient-to-r from-amber-500 to-amber-600 text-white border-amber-400 shadow-lg"
+    } else if (
+      normalizedLevel.includes("silver") ||
+      normalizedLevel.includes("professional")
+    ) {
+      return "bg-gradient-to-r from-slate-500 to-gray-500 text-white border-slate-400 shadow-md"
+    } else if (
+      normalizedLevel.includes("bronze") ||
+      normalizedLevel.includes("standard")
+    ) {
+      return "bg-gradient-to-r from-orange-500 to-amber-500 text-white border-orange-400 shadow-md"
+    } else if (
+      normalizedLevel.includes("verified") ||
+      normalizedLevel.includes("trusted")
+    ) {
+      return "bg-gradient-to-r from-emerald-500 to-green-500 text-white border-emerald-400 shadow-lg"
+    } else {
+      return "bg-gradient-to-r from-blue-500 to-indigo-500 text-white border-blue-400 shadow-md"
+    }
+  }
+
   return (
     <Card
       className={`cursor-pointer ${isSelected ? "border-primary" : ""}`}
       onClick={() => onSelect(bid)}
     >
       <CardContent className="p-4">
-        <div className="mb-2 flex items-start justify-between">
-          <h4 className="font-semibold">{bid.farmName}</h4>
-          <div className="text-right">
-            <Badge className={getContractBidBadgeClass(bid.status)}>
-              {getContractBidStatusText(bid.status)}
-            </Badge>
+        <div className="mb-3">
+          <div className="mb-2">
+            <h4 className="mb-2 text-lg font-bold text-gray-900">
+              {bid.farmName}
+            </h4>
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-semibold text-gray-600">
+                {bid.sellerName}
+              </span>
+              <Badge
+                className={`${getSellerLevelColor(bid.sellerLevel)} rounded-full border-0 px-2.5 py-1 text-xs font-bold shadow-md`}
+              >
+                <Award className="mr-1 size-3" />
+                {formatSellerLevel(bid.sellerLevel)}
+              </Badge>
+            </div>
           </div>
         </div>
 
@@ -71,14 +113,28 @@ export function ContractBidCard({
           )}
 
           <div className="space-y-1 border-t pt-2 text-sm text-muted-foreground">
-            {Number.isFinite(bid.totalContractValue) && (
-              <div className="flex justify-between">
-                <span>Total Contract:</span>
-                <span className="font-medium text-gray-900">
-                  PKR {bid.totalContractValue.toLocaleString()}
-                </span>
-              </div>
-            )}
+            {(() => {
+              const qtyMatch = (quantityText || "").match(/([\d,.]+)/)
+              const quantity = qtyMatch
+                ? parseFloat(qtyMatch[1].replace(/,/g, ""))
+                : undefined
+              const orderValue =
+                typeof quantity === "number" &&
+                Number.isFinite(quantity) &&
+                typeof bid.pricePerUnit === "number"
+                  ? Math.round(quantity * bid.pricePerUnit)
+                  : undefined
+              return (
+                <div className="flex justify-between">
+                  <span>Order Value:</span>
+                  <span className="font-medium text-gray-900">
+                    {typeof orderValue === "number"
+                      ? `PKR ${orderValue.toLocaleString()}`
+                      : "-"}
+                  </span>
+                </div>
+              )
+            })()}
             {extra.agreesWithBuyerDates ? (
               <div className="flex justify-between">
                 <span>Dates:</span>
@@ -121,10 +177,6 @@ export function ContractBidCard({
       </CardContent>
       {bid.status === "CONTRACT_BID_PENDING" && (
         <div className="px-4 pb-3">
-          <div className="mb-1 flex w-full items-center justify-center gap-1 text-xs text-muted-foreground">
-            <Star className="size-4 fill-yellow-400 text-yellow-500" />
-            <span>{bid.farmRating.toFixed(1)}</span>
-          </div>
           {(() => {
             const banner = getContractBidExpirationBanner(
               bid.status,

@@ -45,7 +45,7 @@ export async function RootLayout({ children }: { children: React.ReactNode }) {
       {process.env.NEXT_PUBLIC_CRISP_WEBSITE_ID &&
         featureFlags.chatSupportWidget && <CrispChat />}
       <link href="./logo.svg" rel="icon" sizes="any" />
-      <body>
+      <body className="overflow-x-hidden">
         <Providers>
           <UserInitializer initialUser={initialUser} />
           {children}

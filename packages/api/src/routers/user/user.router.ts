@@ -1,4 +1,9 @@
-import { nameSchema, onboardingSchema } from "@package/validations"
+import {
+  nameSchema,
+  onboardingSchema,
+  phoneSchema,
+  profileSchema,
+} from "@package/validations"
 
 import { userService } from "./service/user.service"
 import { createTRPCRouter, protectedProcedure } from "../../trpc"
@@ -20,6 +25,16 @@ export const userRouter = createTRPCRouter({
     .input(nameSchema)
     .mutation(({ ctx, input }) => {
       return userService.changeName({ input, session: ctx.session.user })
+    }),
+  changePhone: protectedProcedure
+    .input(phoneSchema)
+    .mutation(({ ctx, input }) => {
+      return userService.changePhone({ input, session: ctx.session.user })
+    }),
+  updateProfile: protectedProcedure
+    .input(profileSchema)
+    .mutation(({ ctx, input }) => {
+      return userService.updateProfile({ input, session: ctx.session.user })
     }),
   deleteMe: protectedProcedure.mutation(({ ctx }) => {
     return userService.deleteUserById(ctx.session.user)

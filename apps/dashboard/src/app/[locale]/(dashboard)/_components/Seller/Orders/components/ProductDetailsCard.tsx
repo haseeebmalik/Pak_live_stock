@@ -1,6 +1,11 @@
 import { Badge } from "@package/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import { formatCurrency, getUnitFor, parseQuantity } from "@package/utils"
+import {
+  formatCurrency,
+  getUnitFor,
+  normalizeQuantityToProperUnits,
+  parseQuantity,
+} from "@package/utils"
 import { DollarSign, Droplets, Hash, Package, Tag } from "lucide-react"
 
 import type { $Enums } from "@package/db"
@@ -16,6 +21,7 @@ type ProductDetailsCardProps = {
   totalAmount: string
   status: OrderStatus
   pricePerUnit?: number
+  expiresAt?: string
 }
 
 type DetailItemProps = {
@@ -61,22 +67,38 @@ export function ProductDetailsCard({
   totalAmount,
   status,
   pricePerUnit,
+  expiresAt,
 }: ProductDetailsCardProps) {
   const computePricePerUnit = (): { label: string; value?: number } => {
-    const { value: qtyValue } = parseQuantity(quantity)
+    const { value: qtyValue, unit: qtyUnit } = parseQuantity(quantity)
+    const normalizedQuantity = normalizeQuantityToProperUnits(productType, {
+      value: qtyValue,
+      unit: qtyUnit,
+    })
     const unit = getUnitFor(productType)
     if (pricePerUnit && Number.isFinite(pricePerUnit)) {
       return { label: unit, value: pricePerUnit }
     }
     const total = Number(String(totalAmount).replace(/[^0-9.-]/g, ""))
-    if (qtyValue > 0 && Number.isFinite(total)) {
-      return { label: unit, value: Math.round(total / qtyValue) }
+    if (normalizedQuantity.value > 0 && Number.isFinite(total)) {
+      return {
+        label: unit,
+        value: Math.round(total / normalizedQuantity.value),
+      }
     }
     return { label: unit, value: undefined }
   }
 
   const { label, value } = computePricePerUnit()
-  const showPriceInfo = shouldShowPriceInfo(status)
+  const showPriceInfo = shouldShowPriceInfo(status, expiresAt)
+
+  // Normalize quantity display to proper units
+  const { value: qtyValue, unit: qtyUnit } = parseQuantity(quantity)
+  const normalizedQuantity = normalizeQuantityToProperUnits(productType, {
+    value: qtyValue,
+    unit: qtyUnit,
+  })
+  const displayQuantity = `${normalizedQuantity.value} ${normalizedQuantity.unit}`
 
   return (
     <Card className="h-full border-l-4 border-l-blue-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
@@ -123,7 +145,7 @@ export function ProductDetailsCard({
             label="Quantity"
             value={
               <span className="text-base font-semibold text-green-700">
-                {quantity}
+                {displayQuantity}
               </span>
             }
           />

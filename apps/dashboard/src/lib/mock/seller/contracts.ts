@@ -10,6 +10,7 @@ export type SellerContractListItem = {
   subtype: string
   quantity: string
   buyerName: string
+  buyerPhone?: string
   buyerLocation: string
   deliveryFrequency: string
   period: string
@@ -66,6 +67,7 @@ const seed: SellerContractListItem[] = [
     subtype: "BROILER",
     quantity: "2,000 kg",
     buyerName: "Al Barakah Foods",
+    buyerPhone: "+92-300-1234567",
     buyerLocation: "DHA Phase 5, Lahore",
     deliveryFrequency: "Weekly",
     period: `${ymd(addDays(base, -15))} → ${ymd(addDays(base, 75))}`,
@@ -90,6 +92,7 @@ const seed: SellerContractListItem[] = [
     subtype: "BROWN_EGGS",
     quantity: "416.7 dozen",
     buyerName: "Bid Sent Test Buyer",
+    buyerPhone: "+92-301-2345678",
     buyerLocation: "Gulberg, Lahore",
     deliveryFrequency: "Weekly",
     period: `${ymd(addDays(base, 0))} → ${ymd(addDays(base, 180))}`,
@@ -114,6 +117,7 @@ const seed: SellerContractListItem[] = [
     subtype: "BUFFALO",
     quantity: "500 liters",
     buyerName: "City Mart Karachi",
+    buyerPhone: "+92-302-3456789",
     buyerLocation: "Karachi",
     deliveryFrequency: "Weekly",
     period: `${ymd(addDays(base, -5))} → ${ymd(addDays(base, 85))}`,
@@ -152,6 +156,9 @@ export function getSellerAllContracts(): SellerContractListItem[] {
       subtype: ["BROILER", "BROWN_EGGS", "BUFFALO"][i % 3],
       quantity: ["1,200 kg", "250 dozen", "400 liters"][i % 3],
       buyerName: ["Test Buyer", "Metro Cash & Carry", "Imtiaz Supermarket"][
+        i % 3
+      ],
+      buyerPhone: ["+92-300-1111111", "+92-301-2222222", "+92-302-3333333"][
         i % 3
       ],
       buyerLocation: ["Lahore", "Karachi", "Islamabad"][i % 3],

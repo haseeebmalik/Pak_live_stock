@@ -28,9 +28,9 @@ export function SellerContracts() {
         <CardTitle className="flex items-center justify-between">
           <span>Recent Contracts</span>
         </CardTitle>
-        <p className="text-sm text-muted-foreground">
+        {/* <p className="text-sm text-muted-foreground">
           Manage your contract bids and track contract performance
-        </p>
+        </p> */}
       </CardHeader>
       <CardContent>
         <div className="space-y-4">

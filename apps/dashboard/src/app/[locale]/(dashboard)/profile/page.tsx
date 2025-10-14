@@ -2,8 +2,8 @@ import { Typography } from "@package/ui/typography"
 
 import type { Metadata } from "next"
 
-import { ChangeName } from "./_components/ChangeName/ChangeName"
-import { DeleteMyAccount } from "./_components/DeleteMyAccount/DeleteMyAccount"
+import { UpdateProfile } from "./_components/UpdateProfile/UpdateProfile"
+// import { DeleteMyAccount } from "./_components/DeleteMyAccount/DeleteMyAccount"
 
 export const metadata: Metadata = {
   title: "Profile",
@@ -16,8 +16,8 @@ export default function ProfilePage() {
       <Typography className="mb-4" variant="h1">
         Profile
       </Typography>
-      <ChangeName />
-      <DeleteMyAccount />
+      <UpdateProfile />
+      {/* <DeleteMyAccount /> */}
     </section>
   )
 }

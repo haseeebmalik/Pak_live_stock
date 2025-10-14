@@ -1,6 +1,13 @@
 import { Badge } from "@package/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import { CheckCircle, Clock, Package, Truck, XCircle } from "lucide-react"
+import {
+  CheckCircle,
+  Clock,
+  MapPin,
+  Package,
+  Truck,
+  XCircle,
+} from "lucide-react"
 
 import type { SellerOrderStatus } from "@/lib/sellerStatusAndDateUtils/orderUtils"
 import type { $Enums } from "@package/db"
@@ -70,11 +77,11 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
       },
       {
         id: "order-arrived",
-        title: "Order Arrived",
-        description: "Order has arrived at destination",
+        title: "Order Reached",
+        description: "Order has reached at destination",
         status: tracking.arrivedAt ? "completed" : "pending",
         timestamp: tracking.arrivedAt,
-        icon: <Truck className="size-4" />,
+        icon: <MapPin className="size-4" />,
       },
       {
         id: "order-delivered",
@@ -170,7 +177,7 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
   }
 
   return (
-    <Card>
+    <Card className="border-l-4 border-l-purple-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
       <CardHeader>
         <CardTitle className="flex items-center">
           <Clock className="mr-2 size-5" />
@@ -183,32 +190,33 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
       <CardContent>
         <div className="space-y-6">
           {/* Current Status Display */}
-          <div className="rounded-lg bg-gray-50 p-4 text-center">
-            {(() => {
-              // Create order object for display status function
-              const orderForStatus = {
-                id: tracking.orderId,
-                status: normalizeOrderStatus(tracking.status),
-                myBidStatus: normalizeBidStatus(tracking.myBidStatus),
-                bidsCount: 0, // Not needed for display status
-                bidExpiresAt: undefined,
-                expiresAt: undefined,
-                createdAt: tracking.createdAt,
-              }
+          <div className="rounded-lg bg-gray-50 p-4">
+            <div className="flex flex-col items-center gap-2">
+              {(() => {
+                // Create order object for display status function
+                const orderForStatus = {
+                  id: tracking.orderId,
+                  status: normalizeOrderStatus(tracking.status),
+                  myBidStatus: normalizeBidStatus(tracking.myBidStatus),
+                  bidsCount: 0, // Not needed for display status
+                  bidExpiresAt: undefined,
+                  expiresAt: undefined,
+                  createdAt: tracking.createdAt,
+                }
 
-              const displayStatus = getSellerOrderDisplayStatus(orderForStatus)
+                const displayStatus =
+                  getSellerOrderDisplayStatus(orderForStatus)
 
-              return (
-                <Badge
-                  className={`px-4 py-2 text-base font-semibold ${displayStatus.className}`}
-                >
-                  {displayStatus.label}
-                </Badge>
-              )
-            })()}
-            <p className="mt-2 text-sm text-muted-foreground">
-              Last updated: {formatDateTimeConsistent(tracking.updatedAt)}
-            </p>
+                return (
+                  <Badge className={`shrink-0 ${displayStatus.className}`}>
+                    {displayStatus.label}
+                  </Badge>
+                )
+              })()}
+              <p className="text-center text-sm text-muted-foreground">
+                Last updated: {formatDateTimeConsistent(tracking.updatedAt)}
+              </p>
+            </div>
 
             {/* WhatsApp Location Tracking for Dispatched and Arrived Orders */}
             {(tracking.status === "ORDER_DISPATCHED" ||
@@ -281,23 +289,29 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
               <div key={step.id} className="flex gap-4">
                 <div className="flex flex-col items-center">
                   {(() => {
-                    let bgClass = "bg-gray-300"
+                    let bgClass = "bg-gray-100"
                     if (isCancelled) {
-                      bgClass = "bg-red-500"
+                      bgClass = "bg-red-100"
                     } else if (isDone) {
-                      bgClass = "bg-green-500"
+                      bgClass = "bg-green-100"
                     }
 
-                    const iconColor =
-                      isCancelled || isDone ? "text-white" : "text-gray-600"
+                    let iconColor = "text-gray-600"
+                    if (isCancelled) {
+                      iconColor = "text-red-800"
+                    } else if (isDone) {
+                      iconColor = "text-green-800"
+                    }
+
+                    let iconElement = step.icon
+                    if (step.status === "cancelled") {
+                      iconElement = <XCircle className="size-4" />
+                    }
+
                     return (
                       <div className={`rounded-full p-2 ${bgClass}`}>
                         <div className={`size-4 ${iconColor}`}>
-                          {step.status === "cancelled" ? (
-                            <XCircle className="size-4" />
-                          ) : (
-                            step.icon
-                          )}
+                          {iconElement}
                         </div>
                       </div>
                     )

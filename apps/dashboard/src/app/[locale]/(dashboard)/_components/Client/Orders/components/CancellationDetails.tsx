@@ -25,13 +25,13 @@ export function CancellationDetails({
 }: Props) {
   return (
     <div id="cancellation">
-      <Card className="border-red-200 bg-red-50/50">
-        <CardHeader>
-          <CardTitle className="flex items-center text-red-600">
+      <Card className="border-l-4 border-red-200 border-l-red-500 bg-red-50/50 shadow-md transition-shadow duration-200 hover:shadow-lg">
+        <CardHeader className="border-b bg-gradient-to-r from-red-50 to-rose-50">
+          <CardTitle className="flex items-center text-red-900">
             <AlertTriangle className="mr-2 size-5" />
             Order Cancelled
           </CardTitle>
-          <p className="text-sm text-red-600/80">
+          <p className="text-sm text-red-700">
             This order was cancelled and will not be processed
           </p>
         </CardHeader>

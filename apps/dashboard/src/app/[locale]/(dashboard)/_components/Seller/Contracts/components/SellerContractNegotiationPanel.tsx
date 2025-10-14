@@ -6,7 +6,10 @@ import { Card, CardHeader, CardTitle } from "@package/ui/card"
 
 import { GovernmentPortals } from "@/app/[locale]/(dashboard)/_components/Client/components/GovernmentPortals"
 import { getSellerContractById } from "@/lib/mock/seller/contracts"
-import { formatTimeSlot } from "@/lib/sellerStatusAndDateUtils/dateUtils"
+import {
+  formatPeriodDmy,
+  formatTimeSlot,
+} from "@/lib/sellerStatusAndDateUtils/dateUtils"
 
 import { ContractBidSentDetails } from "./ContractBidSentDetails"
 import { ContractCounterResponse } from "./ContractCounterResponse"
@@ -71,6 +74,7 @@ export function SellerContractNegotiationPanel({
   })()
 
   const ampmTimeSlot = formatTimeSlot(contract.timeSlot)
+  const formattedPeriodDmy = formatPeriodDmy(contract.period)
 
   // Build a synthetic bid from contract mock data so negotiation UI has data
   const bid = (function () {
@@ -151,15 +155,6 @@ export function SellerContractNegotiationPanel({
     <div className="space-y-6">
       <GovernmentPortals />
 
-      {/* Contract schedule (from/to) shown in addition to Order negotiate UI */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">
-            Schedule: {contract.period}
-          </CardTitle>
-        </CardHeader>
-      </Card>
-
       {(() => {
         if (state === "NO_BID") {
           return (
@@ -174,7 +169,7 @@ export function SellerContractNegotiationPanel({
                 buyerName: contract.buyerName,
                 deliveryAddress: contract.buyerLocation,
                 timeSlotText: ampmTimeSlot,
-                periodText: contract.period,
+                periodText: formattedPeriodDmy,
                 transportNeeded: !contract.hasOwnVehicle,
               }}
               onSubmit={handleCreateBid}
@@ -201,7 +196,7 @@ export function SellerContractNegotiationPanel({
                 unitLabel,
                 buyerName: contract.buyerName,
                 timeSlotText: ampmTimeSlot,
-                periodText: contract.period,
+                periodText: formattedPeriodDmy,
                 transportNeeded: !contract.hasOwnVehicle,
               }}
               onResponse={handleRespondToCounter}
@@ -227,7 +222,7 @@ export function SellerContractNegotiationPanel({
               unitLabel,
               buyerName: contract.buyerName,
               timeSlotText: ampmTimeSlot,
-              periodText: contract.period,
+              periodText: formattedPeriodDmy,
               transportNeeded: !contract.hasOwnVehicle,
             }}
             onWithdraw={handleWithdraw}

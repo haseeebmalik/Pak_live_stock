@@ -11,7 +11,7 @@ export function DashboardLayout({
   hideSideMenu,
 }: DashboardLayoutProps) {
   return (
-    <div className="flex flex-col min-h-dynamic-screen">
+    <div className="flex flex-col overflow-x-hidden min-h-dynamic-screen">
       <DashboardHeader />
       {/* <div className="container flex flex-1 flex-col gap-12 px-4 pb-8 lg:flex-row"> */}
       <div className=" flex flex-1 flex-col  lg:flex-row ">

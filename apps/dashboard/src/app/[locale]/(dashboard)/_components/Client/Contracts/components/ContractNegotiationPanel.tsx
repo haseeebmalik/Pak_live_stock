@@ -11,6 +11,7 @@ import type { ContractBid as MockContractBid } from "@/lib/mock/contracts"
 import {
   formatPeriodRangeString,
   formatTimeSlotString,
+  getContractBadgeClass,
   getContractStatusText,
   getEffectiveContractStatus,
   isContractBidExpired,
@@ -114,24 +115,12 @@ export function ContractNegotiationPanel({
         <BidsList
           bids={activeBids}
           productType={contract.productType}
+          quantityText={String(contract.quantity)}
           selectedBidId={selectedBid?.id ?? null}
           onSelect={setSelectedBid}
         />
 
         <div className="space-y-6 lg:col-span-2">
-          <ContractInfoCard
-            contractContext={{
-              id: contract.id,
-              productType: contract.productType,
-              quantityText: String(contract.quantity),
-              deliveryAddress: contract.address,
-              deliveryFrequency: contract.deliveryFrequency,
-              timeSlotText: contract.timeSlot,
-              periodText: contract.period,
-              hasOwnVehicle: contract.hasOwnVehicle,
-              minimumNoticeDays: 1,
-            }}
-          />
           {selectedBid ? (
             <ContractBidDetails
               bid={selectedBid}
@@ -200,18 +189,30 @@ function NegotiationHeaderCard({
   return (
     <Card className="border-blue-200 bg-blue-50/30">
       <CardHeader>
-        <CardTitle className="flex items-center justify-between">
+        <CardTitle className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <span>Negotiating for Contract: {contractContext.id}</span>
-          <Badge variant="outline">
-            {contractContext.quantityText} {contractContext.productType}
-            <span className="ml-2 align-middle text-[10px] font-medium text-muted-foreground">
-              (per order)
-            </span>
-          </Badge>
+          <div className="flex flex-row items-start gap-2 sm:flex-col sm:items-end sm:gap-2">
+            <Badge
+              className={`rounded-full border-2 px-3 py-1 text-xs font-medium sm:px-4 sm:py-2 sm:text-sm ${getContractBadgeClass(effectiveStatus)}`}
+              variant="outline"
+            >
+              {getContractStatusText(effectiveStatus)}
+            </Badge>
+            <div className="rounded-full border border-indigo-500/30 bg-gradient-to-r from-indigo-500 to-blue-600 px-3 py-1 text-white shadow-md sm:px-4 sm:py-2">
+              <div className="flex items-baseline justify-center gap-1 leading-none">
+                <span className="text-sm font-bold sm:text-base">
+                  {contractContext.quantityText}
+                </span>
+                <span className="text-[10px] uppercase tracking-wide opacity-95 sm:text-xs">
+                  {contractContext.productType}
+                </span>
+                <span className="text-[10px] uppercase tracking-wide opacity-75 sm:text-xs">
+                  /order
+                </span>
+              </div>
+            </div>
+          </div>
         </CardTitle>
-        <p className="text-sm text-muted-foreground">
-          Contract Status: {getContractStatusText(effectiveStatus)}
-        </p>
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-1 gap-3 text-sm md:grid-cols-2">
@@ -225,6 +226,20 @@ function NegotiationHeaderCard({
             <span className="text-muted-foreground">Time Slot</span>
             <span className="font-semibold">{formattedTimeSlot}</span>
           </div>
+          <div className="flex items-center justify-between">
+            <span className="text-muted-foreground">Period</span>
+            <span className="font-semibold">
+              {formatPeriodRangeString(contractContext.periodText)}
+            </span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-muted-foreground">Transport</span>
+            <span className="font-semibold">
+              {contractContext.hasOwnVehicle
+                ? "Buyer provides transport"
+                : "Seller provides transport"}
+            </span>
+          </div>
         </div>
       </CardContent>
     </Card>
@@ -236,6 +251,7 @@ type BidsListProps = {
   selectedBidId: string | null
   onSelect: (bid: ContractBid) => void
   productType: $Enums.FarmType
+  quantityText: string
 }
 
 function BidsList({
@@ -243,6 +259,7 @@ function BidsList({
   selectedBidId,
   onSelect,
   productType,
+  quantityText,
 }: BidsListProps) {
   const getUnitForProductType = (productType: $Enums.FarmType): string => {
     switch (productType) {
@@ -265,46 +282,11 @@ function BidsList({
           key={bid.id}
           bid={bid}
           isSelected={selectedBidId === bid.id}
+          quantityText={quantityText}
           unitLabel={unitLabel}
           onSelect={onSelect}
         />
       ))}
     </div>
-  )
-}
-
-type ContractInfoCardProps = {
-  contractContext: ContractContext
-}
-
-function ContractInfoCard({ contractContext }: ContractInfoCardProps) {
-  // Format period using centralized utility
-  const formattedPeriod = useMemo(
-    () => formatPeriodRangeString(contractContext.periodText),
-    [contractContext.periodText]
-  )
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Contract Information</CardTitle>
-      </CardHeader>
-      <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div>
-          <div className="text-xs text-muted-foreground">Delivery Address</div>
-          <div className="font-medium">{contractContext.deliveryAddress}</div>
-        </div>
-        <div>
-          <div className="text-xs text-muted-foreground">Schedule</div>
-          <div className="font-medium">{formattedPeriod}</div>
-        </div>
-        <div>
-          <div className="text-xs text-muted-foreground">Transport</div>
-          <div className="font-medium">
-            {contractContext.hasOwnVehicle ? "Own Vehicle" : "Need Transport"}
-          </div>
-        </div>
-      </CardContent>
-    </Card>
   )
 }

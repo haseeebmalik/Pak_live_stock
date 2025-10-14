@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { useRouter } from "next/navigation"
 
 import { useLocale } from "@/hooks/useLocale"
+import { isOrderTrulyExpired } from "@/lib/buyerStatusAndDateUtils/orderUtils"
 import {
   getRecentOrders,
   type OrderListItem as OrderListItemType,
@@ -35,6 +36,7 @@ export function RecentOrders() {
         <div className="space-y-4">
           {getRecentOrders()
             .filter((o) => !o.isRecurringOrder)
+            .filter((o) => !isOrderTrulyExpired(o.status, o.expiresAtIso))
             .map((order: OrderListItemType) => (
               <OrderListItem
                 key={order.id}

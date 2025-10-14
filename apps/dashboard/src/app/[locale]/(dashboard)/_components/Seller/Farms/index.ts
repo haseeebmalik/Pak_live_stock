@@ -1,5 +1,6 @@
 export * from "./components/SellerFarms"
 export * from "./components/SellerFarmsList"
 export * from "./components/CreateFarmForm"
+export * from "./components/EditFarmForm"
 export * from "./components/FarmDetailsView"
 export * from "./components/SellerFarmListItem"

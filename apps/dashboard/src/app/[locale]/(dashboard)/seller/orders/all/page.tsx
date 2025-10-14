@@ -36,6 +36,7 @@ export default function AllSellerOrdersPage() {
   const [dateFilter, setDateFilter] = useState<string>("all")
   const [startDate, setStartDate] = useState("")
   const [endDate, setEndDate] = useState("")
+  const [farmFilter, setFarmFilter] = useState<string>("all")
   const [isClient, setIsClient] = useState(false)
   const ordersPerPage = 10
 
@@ -69,6 +70,10 @@ export default function AllSellerOrdersPage() {
           .toLowerCase()
           .includes(searchQuery.toLowerCase()) ||
         order.buyerName.toLowerCase().includes(searchQuery.toLowerCase())
+
+      const matchesFarm =
+        farmFilter === "all" ||
+        order.farm.name.toLowerCase().includes(farmFilter.toLowerCase())
 
       // Date filtering - only run on client side to prevent hydration issues
       let matchesDate = true
@@ -120,7 +125,7 @@ export default function AllSellerOrdersPage() {
         }
       }
 
-      return matchesStatus && matchesSearch && matchesDate
+      return matchesStatus && matchesSearch && matchesDate && matchesFarm
     })
     // Ensure most recent orders first
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -137,10 +142,10 @@ export default function AllSellerOrdersPage() {
   if (!isClient) {
     return (
       <div className="container mx-auto space-y-6 p-4">
-        <div className="flex items-center gap-4">
-          <Button disabled variant="outline">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <Button disabled className="w-full sm:w-fit" variant="outline">
             <ArrowLeft className="mr-2 size-4" />
-            Back to Dashboard
+            Back
           </Button>
           <div>
             <h1 className="text-2xl font-bold">All Orders</h1>
@@ -160,16 +165,20 @@ export default function AllSellerOrdersPage() {
   return (
     <div className="container mx-auto space-y-6 p-4">
       {/* Header */}
-      <div className="flex items-center gap-4">
-        <Button variant="outline" onClick={() => router.back()}>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <Button
+          className="w-full sm:w-fit"
+          variant="outline"
+          onClick={() => router.back()}
+        >
           <ArrowLeft className="mr-2 size-4" />
-          Back to Dashboard
+          Back
         </Button>
         <div>
           <h1 className="text-2xl font-bold">All Orders</h1>
-          <p className="text-muted-foreground">
-            Track your confirmed orders, pending bids, and manage deliveries
-          </p>
+          {/* <p className="text-muted-foreground">
+            All orders list here
+          </p> */}
         </div>
       </div>
 
@@ -207,6 +216,16 @@ export default function AllSellerOrdersPage() {
                 ))}
               </SelectContent>
             </Select>
+          </div>
+
+          {/* Farm Name Filter */}
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <Input
+              className="max-w-sm"
+              placeholder="Filter by farm name..."
+              value={farmFilter === "all" ? "" : farmFilter}
+              onChange={(e) => setFarmFilter(e.target.value || "all")}
+            />
           </div>
 
           {/* Date Filters */}

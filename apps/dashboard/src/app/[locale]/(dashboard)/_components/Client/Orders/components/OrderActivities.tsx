@@ -5,7 +5,6 @@ import { useState } from "react"
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import { Separator } from "@package/ui/separator"
 // Removed old import - using centralized time formatting
 import { Package } from "lucide-react"
 import { useRouter } from "next/navigation"
@@ -160,11 +159,11 @@ export function OrderActivities() {
             </Button>
           </div>
         )}
-        <Separator className="my-4" />
+        {/* <Separator className="my-4" />
         <p className="text-xs text-muted-foreground">
           Driver shares live location via WhatsApp. Only recent deliveries and
           active shipments shown.
-        </p>
+        </p> */}
       </CardContent>
     </Card>
   )

@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Input } from "@package/ui/input"
 import { Label } from "@package/ui/label"
 import { Switch } from "@package/ui/switch"
+import { normalizeQuantityToProperUnits } from "@package/utils"
 import { DollarSign, Truck } from "lucide-react"
 
 import type { SellerNegotiationContext } from "@/lib/sellerStatusAndDateUtils/negotiationUtils"
@@ -28,6 +29,7 @@ type PriceInputSectionProps = {
   unit: string
   quantity: number
   calculateTotal: () => number
+  productType: "EGG" | "CHICKEN" | "MILK"
 }
 
 type TransportSectionProps = {
@@ -41,6 +43,7 @@ function PriceInputSection({
   unit,
   quantity,
   calculateTotal,
+  productType,
 }: PriceInputSectionProps) {
   return (
     <div className="space-y-3">
@@ -75,7 +78,13 @@ function PriceInputSection({
             </span>
           </div>
           <p className="mt-1 text-xs text-green-600">
-            {quantity} {unit} × PKR {parseFloat(pricePerUnit).toLocaleString()}
+            {(() => {
+              const normalizedQuantity = normalizeQuantityToProperUnits(
+                productType,
+                { value: quantity, unit }
+              )
+              return `${normalizedQuantity.value} ${normalizedQuantity.unit} × PKR ${parseFloat(pricePerUnit).toLocaleString()}`
+            })()}
           </p>
         </div>
       )}
@@ -147,52 +156,49 @@ export function SimpleBidForm({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-      <OrderDetailsCard showTransportHint className="h-full" order={order} />
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <OrderDetailsCard showTransportHint order={order} />
 
       {/* Bid Form */}
-      <div className="lg:col-span-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <DollarSign className="size-5" />
-              Place Your Bid
-            </CardTitle>
-            <p className="text-sm text-muted-foreground">
-              Enter your competitive price and transport options
-            </p>
-          </CardHeader>
-          <CardContent>
-            <form className="space-y-6" onSubmit={handleSubmit}>
-              <PriceInputSection
-                calculateTotal={calculateTotal}
-                pricePerUnit={pricePerUnit}
-                quantity={order.quantity}
-                setPricePerUnit={setPricePerUnit}
-                unit={order.unit}
-              />
+      <Card className="border-l-4 border-l-blue-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <DollarSign className="size-5" />
+            Place Your Bid
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Enter your competitive price and transport options
+          </p>
+        </CardHeader>
+        <CardContent>
+          <form className="space-y-6" onSubmit={handleSubmit}>
+            <PriceInputSection
+              calculateTotal={calculateTotal}
+              pricePerUnit={pricePerUnit}
+              productType={order.productType as "EGG" | "CHICKEN" | "MILK"}
+              quantity={order.quantity}
+              setPricePerUnit={setPricePerUnit}
+              unit={order.unit}
+            />
 
-              <TransportSection
-                offersTransport={offersTransport}
-                setOffersTransport={setOffersTransport}
-              />
+            <TransportSection
+              offersTransport={offersTransport}
+              setOffersTransport={setOffersTransport}
+            />
 
-              <Button
-                className="w-full bg-blue-600 hover:bg-blue-700"
-                size="lg"
-                type="submit"
-                disabled={
-                  isSubmitting ||
-                  !pricePerUnit ||
-                  isNaN(parseFloat(pricePerUnit))
-                }
-              >
-                {isSubmitting ? "Submitting Bid..." : "Submit Bid"}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
+            <Button
+              className="w-full bg-blue-600 hover:bg-blue-700"
+              size="lg"
+              type="submit"
+              disabled={
+                isSubmitting || !pricePerUnit || isNaN(parseFloat(pricePerUnit))
+              }
+            >
+              {isSubmitting ? "Submitting Bid..." : "Submit Bid"}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
     </div>
   )
 }

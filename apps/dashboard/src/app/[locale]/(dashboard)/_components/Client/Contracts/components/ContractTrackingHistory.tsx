@@ -64,7 +64,7 @@ export function ContractTrackingHistory({
   }> = [
     {
       key: "CREATED",
-      label: "Contract Created",
+      label: "Created",
       time: tracking.timeline.createdAt,
       icon: Clock,
     },
@@ -166,15 +166,20 @@ export function ContractTrackingHistory({
   } as const
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Contract Tracking History</CardTitle>
-        <p className="text-sm text-muted-foreground">
-          Track status changes over time
+    <Card className="border-l-4 border-l-blue-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
+      <CardHeader className="border-b bg-gradient-to-r from-blue-50 to-cyan-50 py-4">
+        <CardTitle className="flex items-center gap-3 text-xl font-bold tracking-tight text-blue-900">
+          <div className="rounded-full bg-blue-100 p-2">
+            <Clock className="size-6 text-blue-600" />
+          </div>
+          Contract Tracking History
+        </CardTitle>
+        <p className="ml-11 text-sm text-blue-700/80">
+          Track contract status changes
         </p>
       </CardHeader>
-      <CardContent>
-        <div className="space-y-6">
+      <CardContent className="p-4">
+        <div className="space-y-4">
           <div className="rounded-lg bg-gray-50 p-4 text-center">
             <div className="mb-2">
               <Badge
@@ -218,14 +223,14 @@ export function ContractTrackingHistory({
 
             // Helper functions to avoid nested ternaries
             const getStageBackgroundColor = () => {
-              if (isCancelledStage || isTerminatedStage) return "bg-red-500"
-              if (isDone) return "bg-green-500"
-              return "bg-gray-300"
+              if (isCancelledStage || isTerminatedStage) return "bg-red-100"
+              if (isDone) return "bg-green-100"
+              return "bg-gray-100"
             }
 
             const getStageTextColor = () => {
-              if (isCancelledStage || isTerminatedStage || isDone)
-                return "text-white"
+              if (isCancelledStage || isTerminatedStage) return "text-red-800"
+              if (isDone) return "text-green-800"
               return "text-gray-600"
             }
 
@@ -245,7 +250,7 @@ export function ContractTrackingHistory({
                   </div>
                   <div className="mt-2 h-8 w-px bg-gray-300" />
                 </div>
-                <div className="flex-1 pb-6">
+                <div className="flex-1 pb-4">
                   <div className="mb-2 flex items-start justify-between">
                     <h4 className={`font-semibold ${getStageTitleColor()}`}>
                       {stage.label}

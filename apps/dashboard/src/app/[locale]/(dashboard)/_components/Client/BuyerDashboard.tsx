@@ -8,7 +8,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@package/ui/tabs"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
 import { useLocale } from "@/hooks/useLocale"
+import { mockBuyerMetrics } from "@/lib/mock/buyerData"
 
+import { BuyerAnalyticsCard } from "./components/BuyerAnalyticsCard"
 import { GovernmentPortals } from "./components/GovernmentPortals"
 import { ContractActivityCard, RecentContracts } from "./Contracts"
 import { RecentOrders } from "./Orders"
@@ -32,6 +34,9 @@ export function BuyerDashboard() {
 
   return (
     <div className="space-y-6">
+      {/* Analytics Card */}
+      <BuyerAnalyticsCard metrics={mockBuyerMetrics} />
+
       {/* Government Price Portals */}
       <GovernmentPortals />
 
@@ -56,9 +61,10 @@ export function BuyerDashboard() {
           {/* Create Order Button */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center justify-between">
-                <span>Order Management</span>
+              <CardTitle className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <span className="text-lg sm:text-xl">Order Management</span>
                 <Button
+                  className="w-full sm:w-auto"
                   onClick={() => router.push(`/${locale}/client/orders/new`)}
                 >
                   Create Order
@@ -66,8 +72,8 @@ export function BuyerDashboard() {
               </CardTitle>
               <p className="text-sm text-muted-foreground">
                 Note: Recent Orders below show only independent orders.
-                Contract-generated scheduled orders are listed under My
-                Contracts.
+                Contract-generated scheduled orders are listed under each
+                contract detail page.
               </p>
             </CardHeader>
           </Card>
@@ -83,9 +89,10 @@ export function BuyerDashboard() {
           {/* Create Contract Button */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center justify-between">
-                <span>Contract Management</span>
+              <CardTitle className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <span className="text-lg sm:text-xl">Contract Management</span>
                 <Button
+                  className="w-full sm:w-auto"
                   onClick={() => router.push(`/${locale}/client/contracts/new`)}
                 >
                   Create Contract

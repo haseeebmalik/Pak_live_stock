@@ -16,7 +16,10 @@ import { Separator } from "@package/ui/separator"
 import { ArrowLeft, Calendar, Filter } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 
-import { CONTRACT_STATUS_FILTER_OPTIONS } from "@/lib/buyerStatusAndDateUtils"
+import {
+  CONTRACT_STATUS_FILTER_OPTIONS,
+  filterOutExpiredContracts,
+} from "@/lib/buyerStatusAndDateUtils"
 import { getAllContracts } from "@/lib/mock/contracts"
 import { MOCK_ANCHOR_DATE } from "@/lib/mock/time"
 
@@ -26,14 +29,16 @@ type ContractFromMock = ReturnType<typeof getAllContracts>[number]
 type Contract = ContractFromMock & { createdAt: string; expiresAtIso?: string }
 
 // Build from centralized mock and synthesize createdAt deterministically
-const allContracts: Contract[] = getAllContracts().map((c, i) => ({
-  ...c,
-  createdAt: new Date(
-    MOCK_ANCHOR_DATE.getTime() - (i % 20) * 24 * 60 * 60 * 1000
-  )
-    .toISOString()
-    .split("T")[0],
-}))
+const allContracts: Contract[] = filterOutExpiredContracts(
+  getAllContracts().map((c, i) => ({
+    ...c,
+    createdAt: new Date(
+      MOCK_ANCHOR_DATE.getTime() - (i % 20) * 24 * 60 * 60 * 1000
+    )
+      .toISOString()
+      .split("T")[0],
+  }))
+)
 
 export default function AllContractsPage() {
   const router = useRouter()
@@ -142,13 +147,13 @@ export default function AllContractsPage() {
         <div className="flex items-center gap-4">
           <Button disabled variant="outline">
             <ArrowLeft className="mr-2 size-4" />
-            Back to Dashboard
+            Back
           </Button>
           <div>
             <h1 className="text-2xl font-bold">All Contracts</h1>
-            <p className="text-muted-foreground">
+            {/* <p className="text-muted-foreground">
               Manage and track all your contracts
-            </p>
+            </p> */}
           </div>
         </div>
         <div className="space-y-4">
@@ -162,16 +167,21 @@ export default function AllContractsPage() {
   return (
     <div className="container mx-auto space-y-6 p-4">
       {/* Header */}
-      <div className="flex items-center gap-4">
-        <Button variant="outline" onClick={() => router.back()}>
+      <div className="space-y-4">
+        {/* Back Button - Full width on mobile, auto width on desktop */}
+        <Button
+          className="w-full sm:w-auto"
+          variant="outline"
+          onClick={() => router.back()}
+        >
           <ArrowLeft className="mr-2 size-4" />
-          Back to Dashboard
+          Back
         </Button>
         <div>
           <h1 className="text-2xl font-bold">All Contracts</h1>
-          <p className="text-muted-foreground">
+          {/* <p className="text-muted-foreground">
             Manage and track all your contracts
-          </p>
+          </p> */}
         </div>
       </div>
 

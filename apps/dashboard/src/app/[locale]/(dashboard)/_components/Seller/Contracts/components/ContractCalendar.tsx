@@ -360,7 +360,7 @@ export function ContractCalendar({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 overflow-x-hidden">
       <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-white p-3">
         <div className="flex items-center gap-2">
           <Button
@@ -381,8 +381,8 @@ export function ContractCalendar({
             <span className="hidden sm:inline">Previous</span>
           </Button>
         </div>
-        <div className="text-center">
-          <div className="text-lg font-semibold text-gray-900">
+        <div className="min-w-0 flex-1 text-center">
+          <div className="truncate text-base font-semibold text-gray-900 sm:text-lg">
             {new Intl.DateTimeFormat(undefined, {
               timeZone: "UTC",
               month: "long",
@@ -433,7 +433,7 @@ export function ContractCalendar({
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-4 text-sm text-gray-600">
+      <div className="flex flex-wrap gap-2 text-xs text-gray-600 sm:gap-4 sm:text-sm">
         <div className="flex items-center gap-2">
           <div className="size-3 rounded border border-yellow-300 bg-yellow-100" />
           <span>Scheduled</span>

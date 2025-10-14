@@ -62,7 +62,7 @@ export function ContractCounterResponse({
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2">
-              Buyer’s Counter Offer
+              Buyer&apos;s Counter Offer
               <Badge className="bg-blue-100 text-blue-800">New</Badge>
             </CardTitle>
             <p className="text-sm text-muted-foreground">
@@ -70,7 +70,7 @@ export function ContractCounterResponse({
             </p>
           </CardHeader>
           <CardContent className="space-y-4">
-            {/* Delivery / Time Slot */}
+            {/* Delivery / Time Slot + Period */}
             <div className="rounded-xl border bg-blue-50 p-4">
               <div className="flex items-center gap-2 text-blue-800">
                 <Clock className="size-4" />
@@ -80,6 +80,11 @@ export function ContractCounterResponse({
                 <Badge className="bg-white text-blue-800" variant="outline">
                   {contract.timeSlotText || "Flexible"}
                 </Badge>
+                {contract.periodText && (
+                  <Badge className="bg-white text-blue-800" variant="outline">
+                    {contract.periodText}
+                  </Badge>
+                )}
               </div>
             </div>
 
@@ -174,71 +179,74 @@ export function ContractCounterResponse({
       </div>
 
       {/* Right column mirrors response card in orders */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Your Response</CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Accept or reject the buyer&apos;s counter offer
-          </p>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="rounded-lg border bg-blue-50 p-4">
-            <p className="text-sm font-medium text-blue-800">If you accept</p>
-            <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-              <span className="text-muted-foreground">
-                Price per {contract.unitLabel}:
-              </span>
-              <span className="text-right font-semibold">
-                {formatCurrency(bid.counterPricePerUnit)}
-              </span>
-              <span className="text-muted-foreground">
-                Order Value (per order):
-              </span>
-              <span className="text-right font-semibold">
-                {typeof counterTotalAmount === "number"
-                  ? formatCurrency(counterTotalAmount)
-                  : "-"}
-              </span>
-              <span className="text-muted-foreground">Transport:</span>
-              <span className="text-right font-semibold">
-                {bid.counterTransportOffer
-                  ? "Seller delivers"
-                  : "Buyer arranges"}
-              </span>
+      <div>
+        <Card>
+          <CardHeader>
+            <CardTitle>Your Response</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Accept or reject the buyer&apos;s counter offer
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="rounded-lg border bg-blue-50 p-4">
+              <p className="text-sm font-medium text-blue-800">If you accept</p>
+              <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+                <span className="text-muted-foreground">
+                  Price per {contract.unitLabel}:
+                </span>
+                <span className="text-right font-semibold">
+                  {formatCurrency(bid.counterPricePerUnit)}
+                </span>
+                <span className="text-muted-foreground">
+                  Order Value (per order):
+                </span>
+                <span className="text-right font-semibold">
+                  {typeof counterTotalAmount === "number"
+                    ? formatCurrency(counterTotalAmount)
+                    : "-"}
+                </span>
+                <span className="text-muted-foreground">Transport:</span>
+                <span className="text-right font-semibold">
+                  {bid.counterTransportOffer
+                    ? "Seller delivers"
+                    : "Buyer arranges"}
+                </span>
+              </div>
             </div>
-          </div>
 
-          <div className="grid grid-cols-1 gap-3">
-            <Button
-              className="w-full bg-green-600 hover:bg-green-700"
-              disabled={isSubmitting}
-              onClick={() => onResponse("ACCEPT")}
-            >
-              <CheckCircle className="mr-2 size-4" /> Accept Counter Offer
-            </Button>
-            <Button
-              className="w-full"
-              disabled={isSubmitting}
-              variant="destructive"
-              onClick={() => onResponse("REJECT")}
-            >
-              <XCircle className="mr-2 size-4" /> Reject Counter Offer
-            </Button>
-          </div>
+            <div className="grid grid-cols-1 gap-3">
+              <Button
+                className="w-full bg-green-600 hover:bg-green-700"
+                disabled={isSubmitting}
+                onClick={() => onResponse("ACCEPT")}
+              >
+                <CheckCircle className="mr-2 size-4" /> Accept Counter Offer
+              </Button>
+              <Button
+                className="w-full"
+                disabled={isSubmitting}
+                variant="destructive"
+                onClick={() => onResponse("REJECT")}
+              >
+                <XCircle className="mr-2 size-4" /> Reject Counter Offer
+              </Button>
+            </div>
 
-          <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
-            <li>
-              Accepting will confirm the contract at the counter offer price
-            </li>
-            <li>Rejecting will end the negotiation for this contract</li>
-            {bid.expiresAt && (
+            <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
               <li>
-                Counter offer expires: {formatDateTimeConsistent(bid.expiresAt)}
+                Accepting will confirm the contract at the counter offer price
               </li>
-            )}
-          </ul>
-        </CardContent>
-      </Card>
+              <li>Rejecting will end the negotiation for this contract</li>
+              {bid.expiresAt && (
+                <li>
+                  Counter offer expires:{" "}
+                  {formatDateTimeConsistent(bid.expiresAt)}
+                </li>
+              )}
+            </ul>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   )
 }

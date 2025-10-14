@@ -5,16 +5,12 @@ import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Label } from "@package/ui/label"
 import { Separator } from "@package/ui/separator"
-import { CheckCircle, XCircle } from "lucide-react"
+import { Award, CheckCircle, XCircle } from "lucide-react"
 
 import type { ContractBid as MockContractBid } from "@/lib/mock/contracts"
 import type { $Enums } from "@package/db"
 
-import {
-  getContractBidBadgeClass,
-  getContractBidExpirationBanner,
-  getContractBidStatusText,
-} from "@/lib/buyerStatusAndDateUtils"
+import { getContractBidExpirationBanner } from "@/lib/buyerStatusAndDateUtils"
 
 // Fuel negotiation removed from schema – UI simplified
 
@@ -45,14 +41,60 @@ export function ContractBidDetails({
       : "Buyer Arranges Transport"
   }
 
+  const formatSellerLevel = (level: string) => {
+    switch (level) {
+      case "NEW_SELLER":
+        return "New Seller"
+      case "LEVEL_1":
+        return "Level 1"
+      case "LEVEL_2":
+        return "Level 2"
+      case "TOP_RATED":
+        return "Top Rated"
+      case "ACE":
+        return "Ace"
+      default:
+        return level.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())
+    }
+  }
+
+  const getSellerLevelColor = (level: string) => {
+    switch (level) {
+      case "NEW_SELLER":
+        return "bg-gradient-to-r from-gray-500 to-gray-600 text-white border-gray-400 shadow-md"
+      case "LEVEL_1":
+        return "bg-gradient-to-r from-blue-500 to-indigo-500 text-white border-blue-400 shadow-md"
+      case "LEVEL_2":
+        return "bg-gradient-to-r from-emerald-500 to-green-500 text-white border-emerald-400 shadow-lg"
+      case "TOP_RATED":
+        return "bg-gradient-to-r from-amber-500 to-amber-600 text-white border-amber-400 shadow-lg"
+      case "ACE":
+        return "bg-gradient-to-r from-amber-500 to-yellow-500 text-white border-amber-400 shadow-lg"
+      default:
+        return "bg-gradient-to-r from-blue-500 to-indigo-500 text-white border-blue-400 shadow-md"
+    }
+  }
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center justify-between">
-          <span>{bid.farmName}</span>
-          <Badge className={getContractBidBadgeClass(bid.status)}>
-            {getContractBidStatusText(bid.status)}
-          </Badge>
+        <CardTitle>
+          <div className="mb-2">
+            <h3 className="mb-2 text-xl font-bold text-gray-900">
+              {bid.farmName}
+            </h3>
+            <div className="flex items-center gap-3">
+              <span className="text-sm font-semibold text-gray-600">
+                {bid.sellerName}
+              </span>
+              <Badge
+                className={`${getSellerLevelColor(bid.sellerLevel)} rounded-full border-0 px-3 py-1.5 text-xs font-bold shadow-md`}
+              >
+                <Award className="mr-1.5 size-3" />
+                {formatSellerLevel(bid.sellerLevel)}
+              </Badge>
+            </div>
+          </div>
         </CardTitle>
       </CardHeader>
 
@@ -118,19 +160,6 @@ export function ContractBidDetails({
                   </span>
                 </div>
               </div>
-              {typeof bid.totalContractValue === "number" &&
-                Number.isFinite(bid.totalContractValue) && (
-                  <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium text-indigo-900">
-                        Total Contract Value:
-                      </span>
-                      <span className="text-lg font-bold text-indigo-900">
-                        PKR {bid.totalContractValue.toLocaleString()}
-                      </span>
-                    </div>
-                  </div>
-                )}
             </div>
           )
         })()}
@@ -145,10 +174,10 @@ export function ContractBidDetails({
             </p>
           </div>
 
-          <div>
+          {/* <div>
             <Label className="text-sm text-muted-foreground">Farm Rating</Label>
             <p className="font-medium">⭐ {bid.farmRating}/5</p>
-          </div>
+          </div> */}
         </div>
 
         <Separator />

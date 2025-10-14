@@ -5,6 +5,7 @@ import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Label } from "@package/ui/label"
 import { Separator } from "@package/ui/separator"
+import { normalizeQuantityToProperUnits } from "@package/utils"
 import {
   AlertTriangle,
   CheckCircle,
@@ -121,7 +122,7 @@ export function BidResponseCard({
                 {formatCurrency(bid.totalAmount)}
               </p>
               <p className="text-xs text-muted-foreground">
-                Total Contract Amount
+                Total Order Amount
               </p>
             </div>
           </div>
@@ -153,7 +154,20 @@ export function BidResponseCard({
                       Total Quantity
                     </span>
                     <span className="text-lg font-bold text-blue-900">
-                      {orderContext.quantity} {orderContext.unit}
+                      {(() => {
+                        const normalizedQuantity =
+                          normalizeQuantityToProperUnits(
+                            orderContext.productType as
+                              | "EGG"
+                              | "CHICKEN"
+                              | "MILK",
+                            {
+                              value: orderContext.quantity,
+                              unit: orderContext.unit,
+                            }
+                          )
+                        return `${normalizedQuantity.value} ${normalizedQuantity.unit}`
+                      })()}
                     </span>
                   </div>
                 </div>
@@ -178,9 +192,7 @@ export function BidResponseCard({
                         ? formatCurrency(bid.counterTotalAmount)
                         : "-"}
                     </p>
-                    <p className="text-xs text-blue-600">
-                      Total Contract Amount
-                    </p>
+                    <p className="text-xs text-blue-600">Total Order Amount</p>
                   </div>
                 </div>
 

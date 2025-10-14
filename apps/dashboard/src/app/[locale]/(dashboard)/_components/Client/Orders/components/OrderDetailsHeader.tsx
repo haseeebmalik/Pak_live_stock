@@ -40,22 +40,22 @@ export function OrderDetailsHeader({
   return (
     <>
       {/* Header */}
-      <div className="flex items-center gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <Button variant="outline" onClick={() => router.back()}>
           <ArrowLeft className="mr-2 size-4" />
           Back
         </Button>
 
-        <div className="flex-1">
-          <div className="flex items-center gap-3">
-            <h1 className="flex items-center gap-2 text-2xl font-bold">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <h1 className="truncate text-xl font-bold sm:text-2xl">
               {orderId}
             </h1>
-            <Badge className={getOrderBadgeClass(status)}>
+            <Badge className={`${getOrderBadgeClass(status)} w-fit shrink-0`}>
               {getOrderStatusText(status)}
             </Badge>
           </div>
-          <p className="text-muted-foreground">
+          <p className="text-sm text-muted-foreground sm:text-base">
             Order placed on {formatDate(createdAt)}
           </p>
         </div>

@@ -1,12 +1,9 @@
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import { Calendar, Clock, MapPin, Navigation } from "lucide-react"
+import { Calendar, MapPin, Navigation } from "lucide-react"
 
-import {
-  formatDeliverySchedule,
-  formatTimeRange,
-} from "@/lib/buyerStatusAndDateUtils"
+import { formatDeliverySchedule } from "@/lib/buyerStatusAndDateUtils"
 
 type DeliveryAddress = {
   coordinates: { lat: number; lng: number }
@@ -72,38 +69,19 @@ export function DeliveryDetailsCard({
             </div>
           </div>
 
-          {/* Delivery Date */}
+          {/* Delivery Schedule */}
           <div className="space-y-2">
             <div className="flex items-center gap-2">
               <Calendar className="size-4 text-muted-foreground" />
               <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                Delivery Date
+                Delivery Schedule
               </p>
             </div>
             <div className="flex items-center gap-2">
               <Badge className="bg-green-100 px-3 py-1 font-semibold text-green-800 hover:bg-green-200">
                 {formatDeliverySchedule(deliveryDate, deliveryTimeSlot, {
-                  includeTime: false,
+                  includeTime: true,
                 })}
-              </Badge>
-            </div>
-          </div>
-
-          {/* Delivery Time Slot */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <Clock className="size-4 text-muted-foreground" />
-              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                Delivery Time
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Badge className="bg-blue-100 px-3 py-1 font-semibold text-blue-800 hover:bg-blue-200">
-                {formatTimeRange(
-                  deliveryTimeSlot.startTime,
-                  deliveryTimeSlot.endTime,
-                  deliveryTimeSlot.timezone
-                )}
               </Badge>
             </div>
           </div>

@@ -4,7 +4,7 @@
  * Includes seller metrics, farms, and seller-specific orders
  */
 
-import type { $Enums } from "@package/db"
+import type { $Enums } from "@prisma/client"
 
 import {
   formatPkr,
@@ -35,6 +35,7 @@ export type SellerMetrics = {
   lifetimeOrders: number
   lifetimeEarnings: string
   lifetimeRating: number
+  lifetimeContractsCompleted: number
 
   // Report tracking
   reportedOrdersLast30Days: number
@@ -154,6 +155,7 @@ export const mockSellerMetrics: SellerMetrics = {
   lifetimeOrders: 128,
   lifetimeEarnings: "PKR 6,890,000",
   lifetimeRating: 4.6,
+  lifetimeContractsCompleted: 15,
 
   // Reports
   reportedOrdersLast30Days: 1,
@@ -173,18 +175,25 @@ export type FarmListItem = {
   type: $Enums.FarmType
   subType: string | null
   isVerified: boolean
-  totalCapacity: string
-  currentSellingCapacity: string
+  // Updated capacity fields based on schema
+  capacityMode: "PER_DAY" | "ONE_TIME"
+  capacityUnit: "KG" | "DOZEN" | "LITER"
+  currentCapacity: number // Decimal from schema
+  totalCapacityDaily?: number | null // For PER_DAY farms only
   totalOrders: number
   activeContracts: number
-  location: string
+  location: {
+    coordinates?: { lat: number; lng: number }
+    city?: string
+    province?: string
+    fullAddress?: string
+  } | null // JSON format as per schema
   createdAt: string
+  lastAddressUpdate?: string // Track when address was last updated
 }
 
 export type FarmAnalytics = FarmListItem & {
   // Performance metrics
-  ordersCompleted30d: number
-  revenue30d: string
   averageOrderValue: string
 
   // Order status breakdown
@@ -199,6 +208,9 @@ export type FarmAnalytics = FarmListItem & {
   // Capacity utilization
   capacityUtilization: number // percentage
 
+  // Rating
+  averageRating: number
+
   // Recent activity
   lastOrderDate: string | null
   lastCapacityUpdate: string | null
@@ -211,12 +223,19 @@ export const mockFarms: FarmListItem[] = [
     type: "CHICKEN",
     subType: "BROILER",
     isVerified: true,
-    totalCapacity: "5,000 kg/day",
-    currentSellingCapacity: "3,500 kg/day",
+    capacityMode: "ONE_TIME", // Chicken farms have finite stock
+    capacityUnit: "KG",
+    currentCapacity: 3500, // Available stock in kg
     totalOrders: 87,
     activeContracts: 3,
-    location: "Lahore, Punjab",
+    location: {
+      coordinates: { lat: 31.5204, lng: 74.3587 },
+      city: "Lahore",
+      province: "Punjab",
+      fullAddress: "Green Valley Poultry Farm, Lahore, Punjab, Pakistan",
+    },
     createdAt: addDays(base, -180).toISOString(),
+    lastAddressUpdate: addDays(base, -15).toISOString(), // Updated 15 days ago
   },
   {
     id: "FARM-002",
@@ -224,12 +243,20 @@ export const mockFarms: FarmListItem[] = [
     type: "EGG",
     subType: "BROWN_EGGS",
     isVerified: true,
-    totalCapacity: "10,000 eggs/day",
-    currentSellingCapacity: "8,000 eggs/day",
+    capacityMode: "PER_DAY", // Egg farms have daily capacity
+    capacityUnit: "DOZEN",
+    currentCapacity: 800, // Current daily capacity in dozens
+    totalCapacityDaily: 1000, // Total daily capacity in dozens
     totalOrders: 45,
     activeContracts: 2,
-    location: "Faisalabad, Punjab",
+    location: {
+      coordinates: { lat: 31.4504, lng: 73.1356 },
+      city: "Faisalabad",
+      province: "Punjab",
+      fullAddress: "Sunrise Egg Farm, Faisalabad, Punjab, Pakistan",
+    },
     createdAt: addDays(base, -90).toISOString(),
+    lastAddressUpdate: addDays(base, -45).toISOString(), // Updated 45 days ago
   },
   {
     id: "FARM-003",
@@ -237,20 +264,26 @@ export const mockFarms: FarmListItem[] = [
     type: "MILK",
     subType: "BUFFALO_MILK",
     isVerified: false,
-    totalCapacity: "800 liters/day",
-    currentSellingCapacity: "600 liters/day",
+    capacityMode: "PER_DAY", // Milk farms have daily capacity
+    capacityUnit: "LITER",
+    currentCapacity: 600, // Current daily capacity in liters
+    totalCapacityDaily: 800, // Total daily capacity in liters
     totalOrders: 12,
     activeContracts: 1,
-    location: "Islamabad",
+    location: {
+      coordinates: { lat: 33.6844, lng: 73.0479 },
+      city: "Islamabad",
+      province: "Federal",
+      fullAddress: "Mountain View Dairy, Islamabad, Pakistan",
+    },
     createdAt: addDays(base, -30).toISOString(),
+    lastAddressUpdate: addDays(base, -5).toISOString(), // Updated 5 days ago (within 30 days)
   },
 ]
 
 export const mockFarmAnalytics: Record<string, FarmAnalytics> = {
   "FARM-001": {
     ...mockFarms[0]!,
-    ordersCompleted30d: 28,
-    revenue30d: "PKR 1,680,000",
     averageOrderValue: "PKR 60,000",
     pendingOrders: 3,
     confirmedOrders: 2,
@@ -258,13 +291,12 @@ export const mockFarmAnalytics: Record<string, FarmAnalytics> = {
     totalContracts: 5,
     activeContractsValue: "PKR 4,500,000",
     capacityUtilization: 70,
+    averageRating: 4.7,
     lastOrderDate: addDays(base, -1).toISOString(),
     lastCapacityUpdate: addDays(base, -7).toISOString(),
   },
   "FARM-002": {
     ...mockFarms[1]!,
-    ordersCompleted30d: 15,
-    revenue30d: "PKR 450,000",
     averageOrderValue: "PKR 30,000",
     pendingOrders: 2,
     confirmedOrders: 1,
@@ -272,13 +304,12 @@ export const mockFarmAnalytics: Record<string, FarmAnalytics> = {
     totalContracts: 3,
     activeContractsValue: "PKR 1,200,000",
     capacityUtilization: 80,
+    averageRating: 4.5,
     lastOrderDate: addDays(base, -2).toISOString(),
     lastCapacityUpdate: addDays(base, -14).toISOString(),
   },
   "FARM-003": {
     ...mockFarms[2]!,
-    ordersCompleted30d: 5,
-    revenue30d: "PKR 150,000",
     averageOrderValue: "PKR 30,000",
     pendingOrders: 1,
     confirmedOrders: 0,
@@ -286,6 +317,7 @@ export const mockFarmAnalytics: Record<string, FarmAnalytics> = {
     totalContracts: 1,
     activeContractsValue: "PKR 360,000",
     capacityUtilization: 75,
+    averageRating: 4.2,
     lastOrderDate: addDays(base, -5).toISOString(),
     lastCapacityUpdate: null,
   },
@@ -817,7 +849,7 @@ export const mockSellerOrders: SellerOrder[] = [
     buyerId: "USER-1005",
     farmId: "FARM-105",
     productType: "EGG",
-    quantity: { unit: "eggs", value: 1800 },
+    quantity: { unit: "dozen", value: 150 },
     pricePerUnit: 24,
     totalAmount: 43200,
     status: "ORDER_CONFIRMED",
@@ -1081,7 +1113,7 @@ export const mockSellerOrders: SellerOrder[] = [
     buyerId: "USER-1009",
     farmId: "FARM-109",
     productType: "EGG",
-    quantity: { unit: "eggs", value: 2400 },
+    quantity: { unit: "dozen", value: 200 },
     pricePerUnit: 23,
     totalAmount: 55200,
     status: "ORDER_PENDING",
@@ -1390,7 +1422,7 @@ export const mockSellerOrders: SellerOrder[] = [
     buyerId: "USER-1014",
     farmId: "FARM-114",
     productType: "EGG",
-    quantity: { unit: "eggs", value: 3000 },
+    quantity: { unit: "dozen", value: 250 },
     pricePerUnit: 26,
     totalAmount: 78000,
     status: "ORDER_PENDING",

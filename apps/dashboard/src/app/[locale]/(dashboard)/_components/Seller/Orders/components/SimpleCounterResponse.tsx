@@ -3,6 +3,7 @@
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
+import { normalizeQuantityToProperUnits } from "@package/utils"
 import {
   ArrowRight,
   CheckCircle,
@@ -70,7 +71,7 @@ export function SimpleCounterResponse({
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       {/* Counter Offer Details */}
-      <Card>
+      <Card className="border-l-4 border-l-blue-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2">
             Buyer&apos;s Counter Offer
@@ -127,7 +128,13 @@ export function SimpleCounterResponse({
               </div>
               <div className="text-right">
                 <p className="text-lg font-bold text-blue-900">
-                  {order.quantity} {order.unit}
+                  {(() => {
+                    const normalizedQuantity = normalizeQuantityToProperUnits(
+                      order.productType as "EGG" | "CHICKEN" | "MILK",
+                      { value: order.quantity, unit: order.unit }
+                    )
+                    return `${normalizedQuantity.value} ${normalizedQuantity.unit}`
+                  })()}
                 </p>
               </div>
             </div>
@@ -208,7 +215,7 @@ export function SimpleCounterResponse({
       </Card>
 
       {/* Action Panel */}
-      <Card>
+      <Card className="border-l-4 border-l-amber-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
         <CardHeader className="pb-3">
           <CardTitle>Your Response</CardTitle>
           <p className="text-sm text-muted-foreground">

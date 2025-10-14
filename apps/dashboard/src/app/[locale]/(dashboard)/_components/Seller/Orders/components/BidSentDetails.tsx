@@ -37,7 +37,7 @@ export function BidSentDetails({
       <OrderDetailsCard order={order} />
 
       {/* Your Bid Details */}
-      <Card>
+      <Card className="border-l-4 border-l-blue-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <DollarSign className="size-5" />
@@ -65,7 +65,7 @@ export function BidSentDetails({
                 <p className="text-lg font-semibold text-blue-700">
                   {formatCurrency(bid.totalAmount)}
                 </p>
-                <p className="text-xs text-blue-600">Total Contract Amount</p>
+                <p className="text-xs text-blue-600">Total Order Amount</p>
               </div>
             </div>
           </div>

@@ -28,6 +28,7 @@ type OrderStatus = $Enums.OrderStatus
 type Props = {
   orderId: string
   status: OrderStatus
+  expiresAt?: string
   onCancel: (orderId: string, reason: string) => Promise<void> | void
 }
 
@@ -38,7 +39,7 @@ function CancellationUnavailableAlert({
   disabledHelp: string
 }) {
   return (
-    <Alert className="border-red-300 bg-red-50 text-red-900">
+    <Alert className="mt-4 border-red-300 bg-red-50 text-red-900">
       <div className="flex items-start gap-2">
         <AlertTriangle className="mt-0.5 size-4" />
         <div>
@@ -59,18 +60,28 @@ function CancellationReasonOptions({
   setReasonKey: (value: string) => void
 }) {
   return (
-    <RadioGroup value={reasonKey} onValueChange={setReasonKey}>
+    <RadioGroup
+      className="space-y-3"
+      value={reasonKey}
+      onValueChange={setReasonKey}
+    >
       <div className="flex items-center gap-2">
         <RadioGroupItem id="CHANGED_MIND" value="CHANGED_MIND" />
-        <Label htmlFor="CHANGED_MIND">Changed my mind</Label>
+        <Label className="text-sm sm:text-base" htmlFor="CHANGED_MIND">
+          Changed my mind
+        </Label>
       </div>
       <div className="flex items-center gap-2">
         <RadioGroupItem id="WRONG_DETAILS" value="WRONG_DETAILS" />
-        <Label htmlFor="WRONG_DETAILS">Incorrect order details</Label>
+        <Label className="text-sm sm:text-base" htmlFor="WRONG_DETAILS">
+          Incorrect order details
+        </Label>
       </div>
       <div className="flex items-center gap-2">
         <RadioGroupItem id="OTHER" value="OTHER" />
-        <Label htmlFor="OTHER">Other</Label>
+        <Label className="text-sm sm:text-base" htmlFor="OTHER">
+          Other
+        </Label>
       </div>
     </RadioGroup>
   )
@@ -125,9 +136,11 @@ function CancellationDialogContent({
   onClose: () => void
 }) {
   return (
-    <DialogContent>
+    <DialogContent className="mx-auto max-w-md sm:max-w-lg">
       <DialogHeader>
-        <DialogTitle>Cancel order {orderId}?</DialogTitle>
+        <DialogTitle className="text-lg sm:text-xl">
+          Cancel order {orderId}?
+        </DialogTitle>
       </DialogHeader>
       <div className="space-y-4">
         <div className="space-y-2">
@@ -149,11 +162,17 @@ function CancellationDialogContent({
           </div>
         </Alert>
       </div>
-      <DialogFooter>
-        <Button disabled={isSubmitting} variant="outline" onClick={onClose}>
+      <DialogFooter className="flex-col gap-2 sm:flex-row sm:gap-3">
+        <Button
+          className="order-2 w-full sm:order-1 sm:w-auto"
+          disabled={isSubmitting}
+          variant="outline"
+          onClick={onClose}
+        >
           Keep Order
         </Button>
         <Button
+          className="order-1 w-full sm:order-2 sm:w-auto"
           disabled={isSubmitting}
           variant="destructive"
           onClick={onConfirm}
@@ -165,8 +184,13 @@ function CancellationDialogContent({
   )
 }
 
-export function OrderCancellationSection({ orderId, status, onCancel }: Props) {
-  const isCancellable = isOrderCancellable(status)
+export function OrderCancellationSection({
+  orderId,
+  status,
+  expiresAt,
+  onCancel,
+}: Props) {
+  const isCancellable = isOrderCancellable(status, expiresAt)
   const [open, setOpen] = useState(false)
   const [reasonKey, setReasonKey] = useState<string>("CHANGED_MIND")
   const [reasonText, setReasonText] = useState<string>("")
@@ -192,22 +216,26 @@ export function OrderCancellationSection({ orderId, status, onCancel }: Props) {
 
   return (
     <div className="space-y-4" id="cancellation">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ShieldAlert className="size-5 text-red-600" />
+      <Card className="border-l-4 border-l-red-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
+        <CardHeader className="border-b bg-gradient-to-r from-red-50 to-rose-50 px-4 py-3 sm:px-6 sm:py-4">
+          <CardTitle className="flex items-center gap-2 text-base text-red-900 sm:text-lg">
+            <ShieldAlert className="size-4 text-red-600 sm:size-5" />
             Cancellation
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-4 p-4 sm:p-6">
           {!isCancellable && disabledHelp && (
             <CancellationUnavailableAlert disabledHelp={disabledHelp} />
           )}
 
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <Dialog open={open} onOpenChange={setOpen}>
               <DialogTrigger asChild>
-                <Button disabled={!isCancellable} variant="destructive">
+                <Button
+                  className="w-full sm:w-auto"
+                  disabled={!isCancellable}
+                  variant="destructive"
+                >
                   Cancel Order
                 </Button>
               </DialogTrigger>

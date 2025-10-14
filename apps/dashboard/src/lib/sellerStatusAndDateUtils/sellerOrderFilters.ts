@@ -9,7 +9,10 @@ import type {
   SellerOrderListItem,
 } from "./sellerOrderTypes"
 
-import { getSellerOrderStatusConfig } from "./sellerOrderStatus"
+import {
+  getSellerOrderStatusConfig,
+  isSellerOrderTrulyExpired,
+} from "./sellerOrderStatus"
 
 /**
  * Comprehensive order filtering function for seller dashboard
@@ -81,14 +84,22 @@ export function shouldShowOrderInSellerList(
     }
   }
 
-  // Rule 3: Don't show cancelled, expired, or scheduled orders
-  switch (order.status) {
-    case "ORDER_CANCELLED":
-    case "ORDER_EXPIRED":
-    case "ORDER_SCHEDULED":
-      return false
-    default:
-      break
+  // Rule 3: Don't show cancelled, truly expired, or scheduled orders
+  if (
+    order.status === "ORDER_CANCELLED" ||
+    order.status === "ORDER_SCHEDULED"
+  ) {
+    return false
+  }
+
+  // Check if order is truly expired (considering both status and expiresAt date)
+  if (
+    isSellerOrderTrulyExpired(
+      order.status as SellerOrderStatus,
+      order.expiresAt
+    )
+  ) {
+    return false
   }
 
   // Default: don't show other statuses

@@ -2,6 +2,8 @@ import { TRPCError } from "@trpc/server"
 
 import type {
   ChangeNameArgs,
+  ChangePhoneArgs,
+  UpdateProfileArgs,
   UpdateUserOnboardingArgs,
 } from "./user.service.types"
 import type { UserSession } from "@package/auth/types"
@@ -47,6 +49,21 @@ class UserService {
   public async changeName(args: ChangeNameArgs) {
     await userRepository.changeNameById({
       name: args.input.name,
+      userId: args.session.id,
+    })
+  }
+
+  public async changePhone(args: ChangePhoneArgs) {
+    await userRepository.changePhoneById({
+      phone: args.input.phone,
+      userId: args.session.id,
+    })
+  }
+
+  public async updateProfile(args: UpdateProfileArgs) {
+    await userRepository.updateProfileById({
+      name: args.input.name,
+      phone: args.input.phone,
       userId: args.session.id,
     })
   }

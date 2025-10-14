@@ -2,6 +2,8 @@ import { db } from "@package/db"
 
 import type {
   ChangeNameByIdData,
+  ChangePhoneByIdData,
+  UpdateProfileByIdData,
   UpdateUserOnboardingByIdData,
 } from "./user.repository.types"
 import type { Role } from "@package/db"
@@ -29,6 +31,29 @@ class UserRepository {
       },
       data: {
         name: data.name,
+      },
+    })
+  }
+
+  public async changePhoneById(data: ChangePhoneByIdData) {
+    await db.user.update({
+      where: {
+        id: data.userId,
+      },
+      data: {
+        phone: data.phone,
+      },
+    })
+  }
+
+  public async updateProfileById(data: UpdateProfileByIdData) {
+    await db.user.update({
+      where: {
+        id: data.userId,
+      },
+      data: {
+        name: data.name,
+        phone: data.phone,
       },
     })
   }

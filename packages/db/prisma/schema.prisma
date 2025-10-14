@@ -57,7 +57,7 @@ model User {
   updatedAt     DateTime  @updatedAt
   role          Role      @default(CLIENT)
   password      String?
-
+  phone         String?
   isBanned Boolean @default(false)
   
   // Seller Level System (inspired by Fiverr)
@@ -73,7 +73,7 @@ model User {
   roles         UserRole[]
   // Relations added for B2B models (optional arrays)
   farms         Farm[]            @relation("FarmOwner")
-  capacityUpdates FarmCapacityUpdate[] @relation("FarmCapacityUpdatedBy")
+  // capacityUpdates removed for simplified capacity management
   orders        Order[]           @relation("OrderBuyer")
   reviewsGiven  Review[]          @relation("ReviewBuyer")
   reviewsReceived Review[]        @relation("ReviewSeller")
@@ -223,42 +223,61 @@ enum FarmType {
   MILK
 }
 
+enum FarmStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  
+}
+
+// Capacity tracking mode for a farm
+enum CapacityMode {
+  PER_DAY     // resets every day (e.g., milk liters/day, eggs/day)
+  ONE_TIME    // finite stock that depletes until replenished (e.g., chickens)
+}
+
+// Simple units to display and compute remaining capacity
+enum QuantityUnit {
+  KG
+  DOZEN
+  LITER
+    
+}
+
 model Farm {
   id                      String   @id @default(cuid())
   ownerId                 String
   name                    String
   type                    FarmType
   subType                 String?
-  location                Json?
-  totalCapacity           Json
-  currentSellingCapacity  Json
-  isVerified              Boolean  @default(false)
+  location                Json
+  province                String
+  district                   String
+  tehsil                    String
+  locationUpdatedAt       DateTime? //location( include any of province,location, district,tehsil) cant be updated before 30 days of last location update
+  // Simple remaining capacity representation
+  capacityMode            CapacityMode 
+  capacityUnit            QuantityUnit
+  availableSellingCapacity         Decimal  @default(0) @db.Decimal(18, 2) // current available capacity to sell for chickens farms
+  availableDailyCapacity         Decimal  @default(0) @db.Decimal(18, 2) // Remaining daily capacity to sell for eggs and milk farms
+  // Optional helpers by mode
+  totalDailyCapacity      Decimal? @db.Decimal(18, 2) // For PER_DAY farms (milk/eggs): baseline daily total
+ 
+  // isVerified              Boolean  @default(false)
   // Removed farm-level rating - now tracked at seller level
   totalOrders             Int      @default(0)
   createdAt               DateTime @default(now())
   updatedAt               DateTime @updatedAt
-
+  farmStatus              FarmStatus @default(ACTIVE)
   owner                   User     @relation(name: "FarmOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   orders                  Order[]
   bids                    Bid[]
   contractBids            ContractBid[]
   // Removed reviews relation - now at seller level
-  capacityUpdates         FarmCapacityUpdate[]
   contracts               Contract[]
 }
 
-model FarmCapacityUpdate {
-  id               String   @id @default(cuid())
-  farmId           String
-  previousCapacity Json
-  newCapacity      Json
-  updateReason     String?
-  updatedBy        String
-  createdAt        DateTime @default(now())
-
-  farm             Farm     @relation(fields: [farmId], references: [id], onDelete: Cascade)
-  updatedByUser    User     @relation(name: "FarmCapacityUpdatedBy", fields: [updatedBy], references: [id], onDelete: Cascade)
-}
+// Removed detailed capacity update history for simplicity
 
 enum OrderStatus {
   ORDER_PENDING           // Order created, waiting for bids (also used for contract orders opened for bidding)
@@ -300,7 +319,12 @@ model Order {
   autoConfirm         Boolean      @default(false) // Whether order should auto confirm in case of contrcat orders
   autoConfirmAt       DateTime?    // Date and time at which order should consider as confirmed, we use it at the creation of contract order in general cases that value should be 24hrs before delivery, and if there is some order which has less the 24hrs from delivery during contract creation it is given imediate data at that time
   
-  
+  // seller basic location info
+   sellerProvince String?
+   sellerDistrict String?
+   sellerTehsil String?
+   sellerLocation Json?
+   sellerPhone String?
 
  
   
@@ -546,6 +570,9 @@ model BidResponse {
   counterTransportOffer   Boolean?  // Counter-offer on transport arrangement
   // counterFuelContribution Decimal?  @db.Decimal(5, 2)
   counterOfferAccepted    Boolean   @default(false) // Whether seller accepted this counter offer
+  counterOfferRejected    Boolean   @default(false) // Whether seller rejected this counter offer
+  counterOfferAcceptedAt  DateTime?
+  counterOfferRejectedAt  DateTime?
   createdAt               DateTime  @default(now())
   
   bid                     Bid       @relation(fields: [bidId], references: [id], onDelete: Cascade)
@@ -791,8 +818,14 @@ model Contract {
   endDate               DateTime  // end date of the original contrcat
   extensionEndDate      DateTime?             // Extension end date if contract is extended
   hasOwnVehicle         Boolean               @default(false)
-
   
+  // seller basic location info
+   sellerProvince String?
+   sellerDistrict String?
+   sellerTehsil String?
+   sellerLocation Json?
+   sellerPhone String?
+
   // Delivery Time Configuration
   deliveryTimeSlot      Json                  // { startTime: "08:00", endTime: "10:00", timezone: "PKT" }
  

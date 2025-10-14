@@ -2,6 +2,7 @@
 
 import { Badge } from "@package/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
+import { normalizeQuantityToProperUnits } from "@package/utils"
 import {
   CalendarDays,
   Clock,
@@ -32,6 +33,12 @@ export function OrderDetailsCard({
   showTransportHint = false,
 }: OrderDetailsCardProps) {
   const deliveryInfo = formatDeliveryDate(order.deliveryDate)
+
+  // Normalize quantity display to proper units
+  const normalizedQuantity = normalizeQuantityToProperUnits(order.productType, {
+    value: order.quantity,
+    unit: order.unit,
+  })
 
   const getProductIcon = () => {
     switch (order.productType) {
@@ -71,7 +78,9 @@ export function OrderDetailsCard({
   }
 
   return (
-    <Card className={className}>
+    <Card
+      className={`border-l-4 border-l-blue-500 shadow-md transition-shadow duration-200 hover:shadow-lg ${className ?? ""}`}
+    >
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Package className="size-5" />
@@ -81,18 +90,18 @@ export function OrderDetailsCard({
       <CardContent className="space-y-6 p-6">
         {/* Enhanced Product Summary */}
         <div
-          className={`relative overflow-hidden rounded-2xl bg-gradient-to-br p-8 text-center ${getProductColor()} shadow-inner`}
+          className={`relative overflow-hidden rounded-2xl bg-gradient-to-br p-4 text-center sm:p-8 ${getProductColor()} shadow-inner`}
         >
           <div className="absolute inset-0 bg-white/20 backdrop-blur-sm" />
           <div className="relative z-10">
-            <div className="mb-3 text-6xl drop-shadow-sm">
+            <div className="mb-3 text-4xl drop-shadow-sm sm:text-6xl">
               {getProductIcon()}
             </div>
             <div className="space-y-2">
-              <p className="text-3xl font-bold tracking-tight text-slate-800">
-                {order.quantity}{" "}
-                <span className="text-2xl font-medium text-slate-600">
-                  {order.unit}
+              <p className="text-xl font-bold tracking-tight text-slate-800 sm:text-3xl">
+                {normalizedQuantity.value}{" "}
+                <span className="text-lg font-medium text-slate-600 sm:text-2xl">
+                  {normalizedQuantity.unit}
                 </span>
               </p>
               <div className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1">
@@ -169,7 +178,7 @@ export function OrderDetailsCard({
               </div>
               <span className="font-medium text-purple-700">Location</span>
             </div>
-            <div className="max-w-[60%] text-right">
+            <div className="min-w-0 flex-1 text-right">
               <span className="break-words text-sm font-medium leading-snug text-purple-800">
                 {order.deliveryAddress}
               </span>

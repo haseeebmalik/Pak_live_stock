@@ -4,10 +4,11 @@ import { useMemo, useState } from "react"
 
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import { Separator } from "@package/ui/separator"
+// import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { ArrowLeft, CalendarCheck } from "lucide-react"
 import { useParams, useRouter } from "next/navigation"
+
+import type { SellerContractStatus } from "@/lib/sellerStatusAndDateUtils/statusUtils"
 
 import { useLocale } from "@/hooks/useLocale"
 // Seller-only: implement own formatting helpers or reuse minimal neutral utils
@@ -15,92 +16,19 @@ import {
   getSellerContractById,
   getSellerContractStatusDisplay,
 } from "@/lib/mock/seller/contracts"
-import {
-  formatDateConsistent,
-  formatTimeSlot,
-} from "@/lib/sellerStatusAndDateUtils/dateUtils"
+import { formatDateConsistent } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 
-import { ContractCalendar } from "./ContractCalendar"
+// import { ContractCalendar } from "./ContractCalendar"
+import { DeliveryAddressCard } from "./DeliveryAddressCard"
+import { ScheduleCard } from "./ScheduleCard"
 import { SellerContractCancellationSection } from "./SellerContractCancellationSection"
 import { SellerContractExtensionSection } from "./SellerContractExtensionSection"
+import { SellerContractSummaryCard } from "./SellerContractSummaryCard"
 import { SellerContractTrackingHistory } from "./SellerContractTrackingHistory"
 
-type ContractStatus =
-  | "PENDING_BID"
-  | "BID_SENT"
-  | "BUYER_COUNTER"
-  | "ACTIVE"
-  | "PAUSED"
-  | "COMPLETED"
-  | "CANCELLED"
-  | "BID_ACCEPTED"
+// BuyerInfoSection moved into DeliveryAddressCard file
 
-interface ContractDetailsGridProps {
-  contract: {
-    status: string
-    deliveryFrequency: string
-    timeSlot: { startTime: string; endTime: string; timezone?: string }
-    hasOwnVehicle: boolean
-    buyerName: string
-    totalContractValue?: string
-    totalOrderValue?: string
-  }
-  displayPricePerUnit: string
-  formattedPeriod: string
-  nextDeliveryDisplay: string
-}
-
-function ContractDetailsGrid({
-  contract,
-  displayPricePerUnit,
-  formattedPeriod,
-  nextDeliveryDisplay,
-}: ContractDetailsGridProps) {
-  return (
-    <div className="grid grid-cols-2 gap-4 text-sm text-muted-foreground">
-      {displayPricePerUnit && contract.status !== "PENDING_BID" && (
-        <div>
-          <span className="font-medium">Price per unit (per order):</span>{" "}
-          {displayPricePerUnit}
-        </div>
-      )}
-      {contract.totalOrderValue && contract.status !== "PENDING_BID" && (
-        <div>
-          <span className="font-medium">Order Value (per order):</span>{" "}
-          {contract.totalOrderValue}
-        </div>
-      )}
-      {contract.totalContractValue && contract.status !== "PENDING_BID" && (
-        <div>
-          <span className="font-medium">Total Contract Amount:</span>{" "}
-          {contract.totalContractValue}
-        </div>
-      )}
-      <div>
-        <span className="font-medium">Frequency:</span>{" "}
-        {contract.deliveryFrequency}
-      </div>
-      <div>
-        <span className="font-medium">Time Slot:</span>{" "}
-        {formatTimeSlot(contract.timeSlot)}
-      </div>
-      <div>
-        <span className="font-medium">Period:</span> {formattedPeriod}
-      </div>
-      <div>
-        <span className="font-medium">Next Delivery:</span>{" "}
-        {nextDeliveryDisplay}
-      </div>
-      <div>
-        <span className="font-medium">Transport:</span>{" "}
-        {contract.hasOwnVehicle ? "Own Vehicle" : "Need Transport"}
-      </div>
-      <div>
-        <span className="font-medium">Buyer:</span> {contract.buyerName}
-      </div>
-    </div>
-  )
-}
+// Removed unused ContractDetailsGrid to satisfy no-unused-vars
 
 interface ContractActionButtonsProps {
   contract: {
@@ -120,10 +48,6 @@ function ContractActionButtons({
 }: ContractActionButtonsProps) {
   return (
     <div className="flex flex-wrap gap-2">
-      <Button size="sm" variant="outline" onClick={onToggleSchedule}>
-        <CalendarCheck className="mr-2 size-4" />{" "}
-        {showSchedule ? "Hide" : "View"} Schedule
-      </Button>
       {(contract.status === "BID_SENT" ||
         contract.status === "BUYER_COUNTER") && (
         <Button
@@ -139,56 +63,24 @@ function ContractActionButtons({
           View bid
         </Button>
       )}
+      <Button size="sm" variant="outline" onClick={onToggleSchedule}>
+        <CalendarCheck className="mr-2 size-4" />{" "}
+        {showSchedule ? "Hide" : "View Schedule Orders"}
+      </Button>
     </div>
   )
 }
 
-function DeliveryAddressCard({ address }: { address: string }) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Delivery Address</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="rounded-md border p-3 text-sm text-muted-foreground">
-          {address}
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
+// DeliveryAddressCard moved to its own file
 
 function SellerContractTrackingHistorySection({
   contract,
 }: {
   contract: NonNullable<ReturnType<typeof getSellerContractById>>
 }) {
-  const status = (() => {
-    switch (contract.status) {
-      case "ACTIVE":
-        return "CONTRACT_ACTIVE"
-      case "PAUSED":
-        return "CONTRACT_PAUSED"
-      case "COMPLETED":
-        return "CONTRACT_ENDED"
-      case "CANCELLED":
-        return "CONTRACT_CANCELLED"
-      default:
-        return "CONTRACT_PENDING"
-    }
-  })()
+  const status = contract.status as SellerContractStatus // Use the original seller status directly
 
-  const pendingLabel = (() => {
-    switch (contract.status) {
-      case "PENDING_BID":
-      case "BID_SENT":
-        return "Bid Sent"
-      case "BUYER_COUNTER":
-        return "🔥 Buyer's Counter Offer"
-      default:
-        return undefined
-    }
-  })()
+  // Removed unused pendingLabel to satisfy no-unused-vars
 
   const timeline = {
     createdAt: new Date(contract.createdAt).toISOString(),
@@ -203,7 +95,6 @@ function SellerContractTrackingHistorySection({
       tracking={{
         contractId: contract.id,
         status,
-        pendingLabel,
         timeline,
         endDate,
       }}
@@ -274,7 +165,7 @@ export function SellerContractDetail() {
   const statusDisplay = getSellerContractStatusDisplay(
     (contract.status === "PENDING_BID"
       ? "BID_SENT"
-      : contract.status) as ContractStatus
+      : contract.status) as SellerContractStatus
   )
 
   const nextDeliveryDisplay = /^\d{4}-\d{2}-\d{2}$/.test(contract.nextDelivery)
@@ -291,16 +182,45 @@ export function SellerContractDetail() {
   })()
 
   return (
-    <div className="container mx-auto space-y-6 p-4">
-      <div className="flex items-center gap-4">
+    <div className="container mx-auto max-w-full space-y-6 overflow-x-hidden p-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <Button variant="outline" onClick={() => router.back()}>
           <ArrowLeft className="mr-2 size-4" /> Back
         </Button>
-        <div>
-          <h1 className="text-2xl font-bold">{contract.id}</h1>
-          <p className="text-muted-foreground">Contract overview and orders</p>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <h1 className="truncate text-xl font-bold sm:text-2xl">
+              {contract.id}
+            </h1>
+            <Badge className={`${statusDisplay.className} mb-2 w-fit shrink-0`}>
+              {statusDisplay.label}
+            </Badge>
+          </div>
+          <p className="text-sm text-muted-foreground sm:text-base">
+            Contract overview and orders
+          </p>
         </div>
       </div>
+
+      {/* Action buttons placed directly under the status header */}
+      <div className="flex flex-wrap gap-2">
+        <ContractActionButtons
+          contract={contract}
+          showSchedule={showSchedule}
+          onToggleSchedule={() => setShowSchedule(!showSchedule)}
+          onViewBid={() =>
+            router.push(`/${locale}/seller/contracts/${contract.id}/negotiate`)
+          }
+        />
+      </div>
+
+      {showSchedule && (
+        <ScheduleCard
+          onOpenOrder={(orderId: string) =>
+            router.push(`/${locale}/seller/orders/${orderId}`)
+          }
+        />
+      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
@@ -310,10 +230,6 @@ export function SellerContractDetail() {
             displayQuantity={displayQuantity}
             formattedPeriod={formattedPeriod}
             nextDeliveryDisplay={nextDeliveryDisplay}
-            showSchedule={showSchedule}
-            statusClassName={statusDisplay.className}
-            statusLabel={statusDisplay.label}
-            onToggleSchedule={() => setShowSchedule(!showSchedule)}
             onViewBid={() =>
               router.push(
                 `/${locale}/seller/contracts/${contract.id}/negotiate`
@@ -321,17 +237,16 @@ export function SellerContractDetail() {
             }
           />
 
-          {showSchedule && (
-            <ScheduleCard
-              onOpenOrder={(orderId: string) =>
-                router.push(`/${locale}/seller/orders/${orderId}`)
-              }
-            />
-          )}
+          {/* Schedule moved to top under buttons */}
         </div>
 
         <div className="space-y-6">
-          <DeliveryAddressCard address={contract.buyerLocation} />
+          <DeliveryAddressCard
+            address={contract.buyerLocation}
+            buyerName={contract.buyerName}
+            buyerPhone={contract.buyerPhone}
+            contractStatus={contract.status}
+          />
         </div>
       </div>
 
@@ -373,74 +288,6 @@ export function SellerContractDetail() {
   )
 }
 
-function SellerContractSummaryCard({
-  contract,
-  displayQuantity,
-  statusClassName,
-  statusLabel,
-  displayPricePerUnit,
-  formattedPeriod,
-  nextDeliveryDisplay,
-  showSchedule,
-  onToggleSchedule,
-  onViewBid,
-}: {
-  contract: NonNullable<ReturnType<typeof getSellerContractById>>
-  displayQuantity: string
-  statusClassName: string
-  statusLabel: string
-  displayPricePerUnit: string
-  formattedPeriod: string
-  nextDeliveryDisplay: string
-  showSchedule: boolean
-  onToggleSchedule: () => void
-  onViewBid: () => void
-}) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center justify-between">
-          <span>
-            {contract.productType} • {displayQuantity}
-            <span className="ml-2 align-middle text-xs font-medium text-muted-foreground">
-              (per order)
-            </span>
-          </span>
-          <Badge className={statusClassName}>{statusLabel}</Badge>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <ContractDetailsGrid
-          contract={contract}
-          displayPricePerUnit={displayPricePerUnit}
-          formattedPeriod={formattedPeriod}
-          nextDeliveryDisplay={nextDeliveryDisplay}
-        />
-        <Separator />
-        <ContractActionButtons
-          contract={contract}
-          showSchedule={showSchedule}
-          onToggleSchedule={onToggleSchedule}
-          onViewBid={onViewBid}
-        />
-      </CardContent>
-    </Card>
-  )
-}
+// SellerContractSummaryCard moved to its own file
 
-function ScheduleCard({
-  onOpenOrder,
-}: {
-  onOpenOrder: (orderId: string) => void
-}) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Contract Schedule</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <ContractCalendar orders={[]} onOpenOrder={onOpenOrder} />
-      </CardContent>
-    </Card>
-  )
-}
+// ScheduleCard moved to its own file

@@ -29,7 +29,7 @@ export function FarmDetailsView({
         <div className="flex items-center gap-4">
           <Button size="sm" variant="outline" onClick={onBack}>
             <ArrowLeft className="mr-2 size-4" />
-            Back to Farms
+            Back
           </Button>
           <div>
             <h1 className="text-2xl font-bold">Farm Details</h1>

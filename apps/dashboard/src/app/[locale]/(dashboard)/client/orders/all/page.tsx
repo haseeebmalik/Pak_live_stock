@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 
+import { OrderStatus } from "@package/db"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Input } from "@package/ui/input"
@@ -16,15 +17,22 @@ import { Separator } from "@package/ui/separator"
 import { ArrowLeft, Calendar, Filter } from "lucide-react"
 import { useRouter } from "next/navigation"
 
-import type { OrderStatus } from "@package/db"
-
 import {
   getEffectiveOrderStatus,
   ORDER_STATUS_FILTER_OPTIONS,
 } from "@/lib/buyerStatusAndDateUtils"
-import { getAllOrders } from "@/lib/mock/orders"
+import { isOrderTrulyExpired } from "@/lib/buyerStatusAndDateUtils/orderUtils"
+import { getAllOrders, getOrderById } from "@/lib/mock/orders"
 
 import { OrderListItem } from "../../../_components/Client/Orders/components/OrderListItem"
+
+// Filtered status options for buyer's view all orders page - excluding scheduled, expired, and cancelled
+const BUYER_ORDER_STATUS_FILTER_OPTIONS = ORDER_STATUS_FILTER_OPTIONS.filter(
+  (option) =>
+    option.value !== OrderStatus.ORDER_SCHEDULED &&
+    option.value !== OrderStatus.ORDER_EXPIRED &&
+    option.value !== OrderStatus.ORDER_CANCELLED
+)
 
 export default function AllOrdersPage() {
   const router = useRouter()
@@ -34,6 +42,7 @@ export default function AllOrdersPage() {
   const [dateFilter, setDateFilter] = useState<string>("all")
   const [startDate, setStartDate] = useState("")
   const [endDate, setEndDate] = useState("")
+  const [farmFilter, setFarmFilter] = useState<string>("all")
   const [isClient, setIsClient] = useState(false)
   const ordersPerPage = 10
 
@@ -53,6 +62,8 @@ export default function AllOrdersPage() {
   const filteredOrders = getAllOrders()
     // Exclude contract-related orders from this view (treat undefined as non-recurring)
     .filter((order) => order.isRecurringOrder !== true)
+    // Filter out expired orders
+    .filter((order) => !isOrderTrulyExpired(order.status, order.expiresAtIso))
     .filter((order) => {
       // Use effective status so expired PENDING orders show as EXPIRED
       const statusToCheck: OrderStatus = isClient
@@ -69,7 +80,24 @@ export default function AllOrdersPage() {
         searchQuery === "" ||
         order.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
         order.productType.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        order.subtype.toLowerCase().includes(searchQuery.toLowerCase())
+        order.subtype.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (() => {
+          // Also search in farm name if available
+          const fullOrder = getOrderById(order.id)
+          const farmName = fullOrder?.sellerInfo?.farmName
+          return (
+            farmName?.toLowerCase().includes(searchQuery.toLowerCase()) || false
+          )
+        })()
+
+      // Farm name filtering - get full order details to check farm name
+      let matchesFarm = true
+      if (farmFilter !== "all") {
+        const fullOrder = getOrderById(order.id)
+        const farmName = fullOrder?.sellerInfo?.farmName
+        matchesFarm =
+          farmName?.toLowerCase().includes(farmFilter.toLowerCase()) || false
+      }
 
       // Date filtering - only run on client side to prevent hydration issues
       let matchesDate = true
@@ -121,7 +149,7 @@ export default function AllOrdersPage() {
         }
       }
 
-      return matchesStatus && matchesSearch && matchesDate
+      return matchesStatus && matchesSearch && matchesDate && matchesFarm
     })
     // Ensure most recent orders first
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -140,10 +168,10 @@ export default function AllOrdersPage() {
   if (!isClient) {
     return (
       <div className="container mx-auto space-y-6 p-4">
-        <div className="flex items-center gap-4">
-          <Button disabled variant="outline">
+        <div className="space-y-4">
+          <Button disabled className="w-full" variant="outline">
             <ArrowLeft className="mr-2 size-4" />
-            Back to Dashboard
+            Back
           </Button>
           <div>
             <h1 className="text-2xl font-bold">All Orders</h1>
@@ -163,17 +191,21 @@ export default function AllOrdersPage() {
   return (
     <div className="container mx-auto space-y-6 p-4">
       {/* Header */}
-      <div className="flex items-center gap-4">
-        <Button variant="outline" onClick={() => router.back()}>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <Button
+          className="w-full sm:w-fit"
+          variant="outline"
+          onClick={() => router.back()}
+        >
           <ArrowLeft className="mr-2 size-4" />
-          Back to Dashboard
+          Back
         </Button>
         <div>
           <h1 className="text-2xl font-bold">All Orders</h1>
-          <p className="text-muted-foreground">
+          {/* <p className="text-muted-foreground">
             Independent orders only. Contract-generated scheduled orders are
             listed under My Contracts.
-          </p>
+          </p> */}
         </div>
       </div>
 
@@ -190,7 +222,7 @@ export default function AllOrdersPage() {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
             <Input
               className="max-w-sm"
-              placeholder="Search by order ID, product type, or subtype..."
+              placeholder="Search by order ID, product type, subtype, or farm name..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -202,13 +234,23 @@ export default function AllOrdersPage() {
                 <SelectValue placeholder="Filter by status" />
               </SelectTrigger>
               <SelectContent>
-                {ORDER_STATUS_FILTER_OPTIONS.map((option) => (
+                {BUYER_ORDER_STATUS_FILTER_OPTIONS.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
                     {option.label}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
+          </div>
+
+          {/* Farm Name Filter */}
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <Input
+              className="max-w-sm"
+              placeholder="Filter by farm name..."
+              value={farmFilter === "all" ? "" : farmFilter}
+              onChange={(e) => setFarmFilter(e.target.value || "all")}
+            />
           </div>
 
           {/* Date Filters */}

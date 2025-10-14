@@ -71,28 +71,28 @@ export function OrderTrackingHistory({
   const StatusIcon = currentStatusInfo.icon
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center">
+    <Card className="border-l-4 border-l-indigo-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
+      <CardHeader className="border-b bg-gradient-to-r from-indigo-50 to-blue-50">
+        <CardTitle className="flex items-center text-indigo-900">
           <StatusIcon className="mr-2 size-5" />
           Order Tracking History
         </CardTitle>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-indigo-700">
           Order progress through key stages
         </p>
       </CardHeader>
       <CardContent>
         <div className="space-y-6">
           {/* Current Status Display */}
-          <div className="rounded-lg bg-gray-50 p-4 text-center">
-            <Badge
-              className={`${currentStatusInfo.color} mb-2 px-4 py-2 text-base`}
-            >
-              {getOrderStatusText(currentStatus)}
-            </Badge>
-            <p className="text-sm text-muted-foreground">
-              {currentStatusInfo.description}
-            </p>
+          <div className="rounded-lg bg-gray-50 p-4">
+            <div className="flex flex-col items-center gap-2">
+              <Badge className={`${currentStatusInfo.color} shrink-0`}>
+                {getOrderStatusText(currentStatus)}
+              </Badge>
+              <p className="text-center text-sm text-muted-foreground">
+                {currentStatusInfo.description}
+              </p>
+            </div>
 
             {(currentStatus === "ORDER_DISPATCHED" ||
               currentStatus === "ORDER_ARRIVED") &&
@@ -221,15 +221,24 @@ export function OrderTrackingHistory({
               <div key={stage.key} className="flex gap-4">
                 <div className="flex flex-col items-center">
                   {(() => {
-                    let bgClass = "bg-gray-300"
+                    let bgClass = "bg-gray-100"
                     if (isCancelled) {
-                      bgClass = "bg-red-500"
+                      bgClass = "bg-red-100"
                     } else if (isDone) {
-                      bgClass = "bg-green-500"
+                      bgClass = "bg-green-100"
                     }
 
                     const iconColor =
-                      isCancelled || isDone ? "text-white" : "text-gray-600"
+                      // Replace nested ternary with clear conditional assignment to satisfy lint rules
+                      (() => {
+                        let color = "text-gray-600"
+                        if (isCancelled) {
+                          color = "text-red-800"
+                        } else if (isDone) {
+                          color = "text-green-800"
+                        }
+                        return color
+                      })()
                     return (
                       <div className={`rounded-full p-2 ${bgClass}`}>
                         <Icon className={`size-4 ${iconColor}`} />

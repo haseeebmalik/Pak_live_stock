@@ -83,10 +83,10 @@ export const SELLER_ORDER_STATUS_CONFIG: Record<
     badgeClass: "bg-purple-100 text-purple-800",
     textColor: "text-purple-600",
     backgroundColor: "bg-purple-50",
-    displayText: "Arrived",
+    displayText: "Reached",
     priority: 4,
     icon: Package,
-    description: "Order arrived at destination",
+    description: "Order reached at destination",
   },
   [SellerOrderStatus.ORDER_DELIVERED]: {
     badgeClass: "bg-green-100 text-green-800",
@@ -220,6 +220,27 @@ export function isSellerOrderExpired(expiresAtIso?: string): boolean {
   return now >= expiry
 }
 
+/**
+ * Check if a seller order is truly expired by considering both status and expiresAt date
+ * This ensures we don't just rely on status but also check the actual expiration time
+ */
+export function isSellerOrderTrulyExpired(
+  status: SellerOrderStatus,
+  expiresAtIso?: string
+): boolean {
+  // If status is already ORDER_EXPIRED, check if it's actually expired by time
+  if (status === SellerOrderStatus.ORDER_EXPIRED) {
+    return true // Status is already expired
+  }
+
+  // If status is ORDER_PENDING, check if it has expired by time
+  if (status === SellerOrderStatus.ORDER_PENDING && expiresAtIso) {
+    return isSellerOrderExpired(expiresAtIso)
+  }
+
+  return false
+}
+
 export function isSellerOrderPendingWithBids(
   status: SellerOrderStatus,
   bidsCount?: number
@@ -231,11 +252,20 @@ export function isSellerOrderPendingWithBids(
   )
 }
 
-export function shouldShowSellerPriceInfo(status: SellerOrderStatus): boolean {
-  return (
-    status !== SellerOrderStatus.ORDER_PENDING &&
-    status !== SellerOrderStatus.ORDER_EXPIRED
-  )
+export function shouldShowSellerPriceInfo(
+  status: SellerOrderStatus,
+  expiresAtIso?: string
+): boolean {
+  // Don't show price info for pending orders or truly expired orders
+  if (status === SellerOrderStatus.ORDER_PENDING) {
+    return false
+  }
+
+  if (isSellerOrderTrulyExpired(status, expiresAtIso)) {
+    return false
+  }
+
+  return true
 }
 
 export function isSellerOrderCancellable(status: SellerOrderStatus): boolean {

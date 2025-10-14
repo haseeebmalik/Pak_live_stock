@@ -120,9 +120,19 @@ export const SELLER_ORDER_STATUS_FILTER_OPTIONS = [
   { value: "ORDER_CONFIRMED", label: "Confirmed" },
   { value: "ORDER_DISPATCHED", label: "Dispatched" },
   { value: "ORDER_DELIVERED", label: "Delivered" },
-  { value: "ORDER_ARRIVED", label: "Arrived" },
+  { value: "ORDER_ARRIVED", label: "Reached" },
   { value: "ORDER_PENDING", label: "Pending" },
-  { value: "ORDER_CANCELLED", label: "Cancelled" },
-  { value: "ORDER_EXPIRED", label: "Expired" },
-  { value: "ORDER_SCHEDULED", label: "Scheduled" },
+] as const
+
+// Status filter options for seller contracts
+export const SELLER_CONTRACT_STATUS_FILTER_OPTIONS = [
+  { value: "all", label: "All Contracts" },
+  { value: "BID_SENT", label: "Bid Sent" },
+  { value: "BUYER_COUNTER", label: "Buyer's Counter" },
+  { value: "BID_ACCEPTED", label: "Confirmed" },
+  { value: "ACTIVE", label: "Active" },
+  { value: "PAUSED", label: "Paused" },
+  { value: "CANCELLED", label: "Cancelled" },
+  { value: "TERMINATED", label: "Terminated" },
+  { value: "Ended", label: "Ended" },
 ] as const

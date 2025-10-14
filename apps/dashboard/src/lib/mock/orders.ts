@@ -1,3 +1,5 @@
+/* eslint-disable max-lines */
+
 /*
 Centralized mock data for Orders and related entities
 Keeps a single time anchor for deterministic dates across components.
@@ -48,6 +50,16 @@ export type OrderDetails = OrderListItem & {
   whatsappLocationLink?: string
   deliveredAt?: string
   hasReview?: boolean
+  // Seller info (available when order is confirmed and beyond)
+  sellerInfo?: {
+    id: string
+    name: string
+    level: string
+    farmName: string
+    farmLocation: string
+    phone: string
+    joinedDate?: string
+  }
 }
 
 // Build a comprehensive set covering all order statuses
@@ -106,6 +118,15 @@ const seedOrders: OrderDetails[] = [
     deliveryTimeSlot: { startTime: "07:00", endTime: "09:00", timezone: "PKT" },
     bidsCount: 1,
     deliveryAddress: "456 Business Ave, Karachi, Sindh, Pakistan",
+    sellerInfo: {
+      id: "SELLER-001",
+      name: "Ahmed Hassan",
+      level: "LEVEL_2",
+      farmName: "Al-Noor Poultry Farm",
+      farmLocation: "Lahore, Punjab",
+      phone: "+92-300-1234567",
+      joinedDate: "2023-01-15T00:00:00Z",
+    },
   },
   {
     id: "ORD-1020",
@@ -124,6 +145,15 @@ const seedOrders: OrderDetails[] = [
     driverName: "Ahmad Ali",
     driverPhone: "+92-300-1234567",
     vehicleNumber: "LEA-1234",
+    sellerInfo: {
+      id: "SELLER-002",
+      name: "Fatima Khan",
+      level: "LEVEL_2",
+      farmName: "Green Valley Dairy Farm",
+      farmLocation: "Rawalpindi, Punjab",
+      phone: "+92-301-2345678",
+      joinedDate: "2023-03-20T00:00:00Z",
+    },
   },
   {
     id: "ORD-1019",
@@ -143,6 +173,15 @@ const seedOrders: OrderDetails[] = [
     driverName: "Muhammad Hassan",
     driverPhone: "+92-301-9876543",
     vehicleNumber: "KHI-5678",
+    sellerInfo: {
+      id: "SELLER-003",
+      name: "Muhammad Ali",
+      level: "TOP_RATED",
+      farmName: "Capital Layers Farm",
+      farmLocation: "Islamabad, Capital Territory",
+      phone: "+92-302-3456789",
+      joinedDate: "2022-11-10T00:00:00Z",
+    },
   },
   {
     id: "ORD-1018",
@@ -208,6 +247,15 @@ const seedOrders: OrderDetails[] = [
     driverName: "Ali Raza",
     driverPhone: "+92-302-5555555",
     vehicleNumber: "KHI-9999",
+    sellerInfo: {
+      id: "SELLER-004",
+      name: "Sara Ahmed",
+      level: "LEVEL_1",
+      farmName: "Sunrise Dairy Farm",
+      farmLocation: "Karachi, Sindh",
+      phone: "+92-303-4567890",
+      joinedDate: "2023-06-15T00:00:00Z",
+    },
   },
 ]
 
@@ -322,6 +370,9 @@ export type Bid = {
   bidAttemptNumber: number
   createdAt: string
   expiresAt: string
+  // Seller information
+  sellerName: string
+  sellerLevel: string
 }
 
 export function getBidsForOrder(orderId: string): Bid[] {
@@ -331,12 +382,48 @@ export function getBidsForOrder(orderId: string): Bid[] {
 
   const baseExp = addDays(MOCK_ANCHOR_DATE, 1)
   const farms = [
-    { id: "FARM-101", name: "Al-Noor Poultry Farm", rating: 4.8 },
-    { id: "FARM-102", name: "Green Valley Farms", rating: 4.6 },
-    { id: "FARM-103", name: "Pak Fresh Agro", rating: 4.4 },
-    { id: "FARM-104", name: "Sunrise Dairy", rating: 4.2 },
-    { id: "FARM-105", name: "Capital Layers", rating: 4.0 },
-    { id: "FARM-106", name: "Punjab Poultry", rating: 3.9 },
+    {
+      id: "FARM-101",
+      name: "Al-Noor Poultry Farm",
+      rating: 4.8,
+      sellerName: "Ahmed Hassan",
+      sellerLevel: "TOP_RATED",
+    },
+    {
+      id: "FARM-102",
+      name: "Green Valley Farms",
+      rating: 4.6,
+      sellerName: "Fatima Ali",
+      sellerLevel: "LEVEL_2",
+    },
+    {
+      id: "FARM-103",
+      name: "Pak Fresh Agro",
+      rating: 4.4,
+      sellerName: "Muhammad Khan",
+      sellerLevel: "LEVEL_1",
+    },
+    {
+      id: "FARM-104",
+      name: "Sunrise Dairy",
+      rating: 4.2,
+      sellerName: "Ayesha Malik",
+      sellerLevel: "ACE",
+    },
+    {
+      id: "FARM-105",
+      name: "Capital Layers",
+      rating: 4.0,
+      sellerName: "Hassan Sheikh",
+      sellerLevel: "LEVEL_1",
+    },
+    {
+      id: "FARM-106",
+      name: "Punjab Poultry",
+      rating: 3.9,
+      sellerName: "Sara Ahmed",
+      sellerLevel: "NEW_SELLER",
+    },
   ]
   const statuses: $Enums.BidStatus[] = [
     "BID_PENDING",
@@ -367,6 +454,8 @@ export function getBidsForOrder(orderId: string): Bid[] {
       bidAttemptNumber: (i % 3) + 1,
       createdAt: addDays(MOCK_ANCHOR_DATE, 0 - (i % 2)).toISOString(),
       expiresAt: effectiveExpiry.toISOString(),
+      sellerName: f.sellerName,
+      sellerLevel: f.sellerLevel,
     }
   })
 }

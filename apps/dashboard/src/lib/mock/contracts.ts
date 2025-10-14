@@ -47,6 +47,16 @@ export type ContractDetails = ContractListItem & {
   extensionRequestDeadline?: string
   // If cancelled, indicates which stage the contract reached before cancellation
   cancelledAtStage?: $Enums.ContractStatus
+  // Seller info (available when contract is confirmed and beyond)
+  sellerInfo?: {
+    id: string
+    name: string
+    level: string
+    farmName: string
+    farmLocation: string
+    phone: string
+    joinedDate?: string
+  }
 }
 
 // Compute effective status from dates to ensure UI consistency
@@ -126,6 +136,16 @@ const seedContracts: ContractDetails[] = [
     maxExtensionDays: 30,
     extensionRequestDeadline: ymdHm(addDays(base, 87)),
     expiresAt: addDays(base, 2).toISOString(),
+    // Seller information for confirmed contract
+    sellerInfo: {
+      id: "SELLER-2001",
+      name: "Ahmed Hassan",
+      level: "TOP_RATED",
+      farmName: "Al-Noor Poultry Farm",
+      farmLocation: "Lahore, Punjab, Pakistan",
+      phone: "+92-300-1234567",
+      joinedDate: "2023-01-15T00:00:00.000Z",
+    },
   },
   // CONTRACT_ACTIVE
   {
@@ -155,6 +175,16 @@ const seedContracts: ContractDetails[] = [
     maxExtensionDays: 90,
     extensionRequestDeadline: ymdHm(addDays(base, 89)),
     expiresAt: addDays(base, 3).toISOString(),
+    // Seller information for active contract
+    sellerInfo: {
+      id: "SELLER-2002",
+      name: "Fatima Ali",
+      level: "LEVEL_2",
+      farmName: "Green Valley Farms",
+      farmLocation: "Karachi, Sindh, Pakistan",
+      phone: "+92-301-2345678",
+      joinedDate: "2023-03-20T00:00:00.000Z",
+    },
   },
   // CONTRACT_PAUSED
   {
@@ -404,6 +434,9 @@ export type ContractBid = {
   bidAttemptNumber: number
   createdAt: string
   expiresAt: string
+  // Seller information
+  sellerName: string
+  sellerLevel: string
 }
 
 export function getBidsForContract(contractId: string): ContractBid[] {
@@ -412,9 +445,27 @@ export function getBidsForContract(contractId: string): ContractBid[] {
     ? addDays(MOCK_ANCHOR_DATE, 1)
     : addDays(MOCK_ANCHOR_DATE, 1)
   const farms = [
-    { id: "FARM-201", name: "Al-Noor Poultry Farm", rating: 4.8 },
-    { id: "FARM-202", name: "Green Valley Farms", rating: 4.6 },
-    { id: "FARM-203", name: "Pak Fresh Agro", rating: 4.4 },
+    {
+      id: "FARM-201",
+      name: "Al-Noor Poultry Farm",
+      rating: 4.8,
+      sellerName: "Ahmed Hassan",
+      sellerLevel: "TOP_RATED",
+    },
+    {
+      id: "FARM-202",
+      name: "Green Valley Farms",
+      rating: 4.6,
+      sellerName: "Fatima Ali",
+      sellerLevel: "LEVEL_2",
+    },
+    {
+      id: "FARM-203",
+      name: "Pak Fresh Agro",
+      rating: 4.4,
+      sellerName: "Muhammad Khan",
+      sellerLevel: "LEVEL_1",
+    },
   ]
   const statuses: $Enums.ContractBidStatus[] = [
     "CONTRACT_BID_PENDING",
@@ -437,6 +488,8 @@ export function getBidsForContract(contractId: string): ContractBid[] {
     bidAttemptNumber: (i % 3) + 1,
     createdAt: addDays(MOCK_ANCHOR_DATE, 0 - (i % 2)).toISOString(),
     expiresAt: contractExpiresAt.toISOString(),
+    sellerName: f.sellerName,
+    sellerLevel: f.sellerLevel,
   }))
 }
 

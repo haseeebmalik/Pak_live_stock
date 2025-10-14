@@ -113,15 +113,10 @@ export function getOrderStatusText(status: OrderStatus): string {
 
 // Badge class functions with enhanced context
 export function getOrderBadgeClass(
-  status: OrderStatus,
-  bidsCount?: number
+  status: OrderStatus
+  // bidsCount?: number
 ): string {
-  if (status === OrderStatus.ORDER_PENDING) {
-    if (bidsCount && bidsCount > 0) {
-      return "bg-orange-100 text-orange-800"
-    }
-    return "bg-gray-100 text-gray-800"
-  }
+  // Always use centralized color system - pending orders are always orange
   return getOrderStatusConfig(status).badgeClass
 }
 
@@ -155,17 +150,35 @@ export const ORDER_STATUS_FILTER_OPTIONS = [
 ]
 
 // Centralized helpers for UI decisions based on status
-export function isOrderCancellable(status: OrderStatus): boolean {
+export function isOrderCancellable(
+  status: OrderStatus,
+  expiresAtIso?: string
+): boolean {
+  // Don't allow cancellation if order is truly expired
+  if (isOrderTrulyExpired(status, expiresAtIso)) {
+    return false
+  }
+
   return (
     status === OrderStatus.ORDER_PENDING ||
     status === OrderStatus.ORDER_SCHEDULED
   )
 }
 
-export function shouldShowPriceInfo(status: OrderStatus): boolean {
-  return (
-    status !== OrderStatus.ORDER_PENDING && status !== OrderStatus.ORDER_EXPIRED
-  )
+export function shouldShowPriceInfo(
+  status: OrderStatus,
+  expiresAtIso?: string
+): boolean {
+  // Don't show price info for pending orders or truly expired orders
+  if (status === OrderStatus.ORDER_PENDING) {
+    return false
+  }
+
+  if (isOrderTrulyExpired(status, expiresAtIso)) {
+    return false
+  }
+
+  return true
 }
 
 export function isOrderPendingWithBids(
@@ -221,26 +234,10 @@ export function getEffectiveOrderStatus(
 }
 
 /**
- * Enhanced order badge class that considers bid count context
- * This centralizes the logic for showing different colors based on bids
+ * Enhanced order badge class that considers expiration logic
+ * This centralizes the logic for showing colors based on effective status
  */
-export function getEnhancedOrderBadgeClass(
-  status: OrderStatus,
-  expiresAtIso?: string,
-  bidsCount?: number
-): string {
-  const effectiveStatus = getEffectiveOrderStatus(status, expiresAtIso)
-
-  // Special handling for pending orders with bids
-  if (effectiveStatus === OrderStatus.ORDER_PENDING) {
-    if (bidsCount && bidsCount > 0) {
-      return "bg-orange-100 text-orange-800" // Has active bids
-    }
-    return "bg-gray-100 text-gray-800" // No bids yet
-  }
-
-  return getOrderStatusConfig(effectiveStatus).badgeClass
-}
+// Removed redundant getEnhancedOrderBadgeClass (unused)
 
 /**
  * Check if an order is expired based on current time
@@ -253,6 +250,27 @@ export function isOrderExpired(expiresAtIso?: string): boolean {
   const expiry = new Date(expiresAtIso).getTime()
   const now = Date.now()
   return now >= expiry
+}
+
+/**
+ * Check if an order is truly expired by considering both status and expiresAt date
+ * This ensures we don't just rely on status but also check the actual expiration time
+ */
+export function isOrderTrulyExpired(
+  status: OrderStatus,
+  expiresAtIso?: string
+): boolean {
+  // If status is already ORDER_EXPIRED, check if it's actually expired by time
+  if (status === OrderStatus.ORDER_EXPIRED) {
+    return true // Status is already expired
+  }
+
+  // If status is ORDER_PENDING, check if it has expired by time
+  if (status === OrderStatus.ORDER_PENDING && expiresAtIso) {
+    return isOrderExpired(expiresAtIso)
+  }
+
+  return false
 }
 
 /**

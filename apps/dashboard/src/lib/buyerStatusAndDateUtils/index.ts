@@ -40,8 +40,8 @@ export {
   getOrderStatusDescription,
   ORDER_STATUS_FILTER_OPTIONS,
   getEffectiveOrderStatus,
-  getEnhancedOrderBadgeClass,
   isOrderExpired,
+  isOrderTrulyExpired,
   getOrderExpirationBanner,
   isOrderCancellable,
   shouldShowPriceInfo,
@@ -99,6 +99,7 @@ export {
   getEffectiveContractStatus,
   isContractExpired,
   getContractExpirationBanner,
+  filterOutExpiredContracts,
   // Contract Extension utilities
   getContractExtensionStatusConfig,
   getContractExtensionStatusText,

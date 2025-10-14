@@ -3,7 +3,8 @@
 import { useMemo } from "react"
 
 import { Badge } from "@package/ui/badge"
-import { Bell } from "lucide-react"
+import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
+import { Bell, Calendar, Clock, Package, TrendingUp } from "lucide-react"
 
 import type { $Enums } from "@package/db"
 
@@ -105,67 +106,103 @@ export function ContractListItem({
     () => formatPeriodRangeString(period),
     [period]
   )
+  const renderTotalValue = () => {
+    if (
+      totalContractValue &&
+      effectiveStatus !== "CONTRACT_PENDING" &&
+      effectiveStatus !== "CONTRACT_EXPIRED"
+    ) {
+      return <p className="text-lg font-bold">{totalContractValue}</p>
+    }
+    return null
+  }
+
   return (
-    <div className="rounded-lg border p-4 transition-colors hover:bg-gray-50/50">
-      <div className="mb-3 flex items-start justify-between">
-        <div>
-          <h4 className="text-lg font-semibold">{id}</h4>
-          <p className="text-sm text-muted-foreground">
-            {productType} • {quantity}{" "}
-            <span className="align-middle text-[10px] text-muted-foreground">
-              (per order)
-            </span>
-          </p>
-          {/* Hide per-order price details to keep list concise; available on detail page */}
-        </div>
-        <div className="text-right">
-          {totalContractValue &&
-          effectiveStatus !== "CONTRACT_PENDING" &&
-          effectiveStatus !== "CONTRACT_EXPIRED" ? (
-            <p className="text-lg font-bold">{totalContractValue}</p>
-          ) : null}
-          <div className="flex items-center justify-end gap-2">
-            <Badge className={getContractBadgeClass(effectiveStatus)}>
-              {getContractStatusText(effectiveStatus)}
-            </Badge>
-            {effectiveStatus === "CONTRACT_PENDING" && activeBidsCount > 0 ? (
+    <Card className="group relative overflow-hidden border-l-4 border-l-primary/20 transition-all duration-200 hover:shadow-lg">
+      {/* Background wash */}
+      <div className="absolute inset-0 bg-gradient-to-br from-blue-50/60 via-slate-50/30 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-blue-100/15 to-slate-100/20" />
+
+      {/* Mobile-optimized header */}
+      <CardHeader className="relative z-10 pb-2 sm:pb-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="mb-1 flex items-center gap-2">
+              <CardTitle className="truncate text-base sm:text-lg">
+                {id}
+              </CardTitle>
+              <Badge
+                className={`shrink-0 text-xs ${getContractBadgeClass(effectiveStatus)}`}
+              >
+                {getContractStatusText(effectiveStatus)}
+              </Badge>
+            </div>
+            <div className="flex flex-col gap-1 text-xs text-muted-foreground sm:flex-row sm:items-center sm:gap-4 sm:text-sm">
+              <div className="flex items-center gap-1">
+                <Package className="size-3 sm:size-4" />
+                <span className="truncate">
+                  {productType} • {quantity}
+                </span>
+              </div>
+              <div className="flex items-center gap-1">
+                <TrendingUp className="size-3 sm:size-4" />
+                <span className="truncate">{ordersGenerated} orders</span>
+              </div>
+            </div>
+          </div>
+          <div className="flex shrink-0 flex-col items-end gap-1">
+            {renderTotalValue()}
+            {effectiveStatus === "CONTRACT_PENDING" && activeBidsCount > 0 && (
               <span className="inline-flex items-center gap-1.5 rounded bg-green-200 px-2.5 py-0.5 text-[12px] font-semibold text-green-900 ring-1 ring-green-300">
                 <Bell className="size-3" />
                 {activeBidsCount} Bid{activeBidsCount > 1 ? "s" : ""}
               </span>
-            ) : null}
+            )}
           </div>
         </div>
-      </div>
+      </CardHeader>
 
-      <div className="mb-3 grid grid-cols-2 gap-4 text-sm text-muted-foreground">
-        <div>
-          <span className="font-medium">Frequency:</span> {deliveryFrequency}
+      <CardContent className="relative z-10 pt-0">
+        {/* Schedule Information - Enhanced Display */}
+        <div className="mb-3 space-y-3">
+          <div className="rounded-lg border border-blue-100 bg-blue-50/50 p-3">
+            <div className="mb-2 flex items-center gap-2">
+              <Clock className="size-4 text-blue-600" />
+              <span className="text-sm font-medium text-blue-900">
+                Delivery Schedule
+              </span>
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 text-sm text-blue-800">
+                <span className="font-medium">Frequency:</span>
+                <span>{deliveryFrequency}</span>
+              </div>
+              <div className="flex items-center gap-2 text-sm text-blue-800">
+                <span className="font-medium">Time Slot:</span>
+                <span>{formattedTimeSlot}</span>
+              </div>
+              <div className="flex items-center gap-2 text-sm text-blue-800">
+                <span className="font-medium">Period:</span>
+                <span>{formattedPeriod}</span>
+              </div>
+              <div className="flex items-center gap-2 text-sm text-blue-800">
+                <Calendar className="size-4" />
+                <span className="font-medium">Next Delivery:</span>
+                <span>{nextDeliveryDisplay}</span>
+              </div>
+            </div>
+          </div>
         </div>
-        <div>
-          <span className="font-medium">Time Slot:</span> {formattedTimeSlot}
-        </div>
-        <div>
-          <span className="font-medium">Period:</span> {formattedPeriod}
-        </div>
-        <div>
-          <span className="font-medium">Next Delivery:</span>{" "}
-          {nextDeliveryDisplay}
-        </div>
-        <div>
-          <span className="font-medium">Orders Generated:</span>{" "}
-          {ordersGenerated}
-        </div>
-        <div>
-          <span className="font-medium">Status:</span>{" "}
-          {getContractStatusText(effectiveStatus)}
-        </div>
-      </div>
 
-      <ContractActionButtons contractId={id} size="sm" />
+        {/* Action Buttons */}
+        <div className="mt-4 flex gap-2">
+          <ContractActionButtons contractId={id} size="sm" />
+        </div>
 
-      {status === "CONTRACT_PENDING" && expiresAtIso
-        ? (() => {
+        {/* Expiration banner */}
+        {status === "CONTRACT_PENDING" &&
+          expiresAtIso &&
+          (() => {
             const banner = getContractExpirationBanner(
               effectiveStatus,
               expiresAt,
@@ -179,8 +216,8 @@ export function ContractListItem({
                 {banner.label} {formatDateTime(expiresAtIso)}.
               </div>
             )
-          })()
-        : null}
-    </div>
+          })()}
+      </CardContent>
+    </Card>
   )
 }

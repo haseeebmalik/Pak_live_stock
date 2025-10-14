@@ -1,5 +1,5 @@
 import type { UserSession } from "@package/auth/types"
-import type { Name, OnboardingData } from "@package/validations"
+import type { Name, OnboardingData, Phone, Profile } from "@package/validations"
 
 export type UpdateUserOnboardingArgs = {
   input: OnboardingData
@@ -8,5 +8,15 @@ export type UpdateUserOnboardingArgs = {
 
 export type ChangeNameArgs = {
   input: Name
+  session: UserSession
+}
+
+export type ChangePhoneArgs = {
+  input: Phone
+  session: UserSession
+}
+
+export type UpdateProfileArgs = {
+  input: Profile
   session: UserSession
 }

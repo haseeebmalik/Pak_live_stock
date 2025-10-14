@@ -28,9 +28,9 @@ export function SellerOrders() {
         <CardTitle className="flex items-center justify-between">
           <span>Recent Orders</span>
         </CardTitle>
-        <p className="text-sm text-muted-foreground">
+        {/* <p className="text-sm text-muted-foreground">
           Track your confirmed orders, pending bids, and manage deliveries
-        </p>
+        </p> */}
       </CardHeader>
       <CardContent>
         <div className="space-y-4">

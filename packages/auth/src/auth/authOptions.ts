@@ -33,6 +33,7 @@ export type ExtendedSession = {
   role: $Enums.Role
   hasOnboarded: boolean
   isBanned: boolean
+  phone?: string | null
 }
 
 type RefreshAccessTokenError = "RefreshAccessTokenError"
@@ -262,6 +263,7 @@ const authOptions: NextAuthOptions = {
               role: true,
               hasOnboarded: true,
               isBanned: true,
+              phone: true,
             },
           })
           if (dbUser) {
@@ -269,6 +271,7 @@ const authOptions: NextAuthOptions = {
             token.role = dbUser.role
             token.hasOnboarded = dbUser.hasOnboarded
             token.isBanned = dbUser.isBanned
+            token.phone = dbUser.phone ?? null
 
             // Onboarding status updated
           }
@@ -297,6 +300,7 @@ const authOptions: NextAuthOptions = {
               role: dbUser.role,
               hasOnboarded: dbUser.hasOnboarded,
               isBanned: dbUser.isBanned,
+              phone: dbUser.phone,
             }
           }
         }
@@ -327,6 +331,7 @@ const authOptions: NextAuthOptions = {
           role: dbUser.role,
           hasOnboarded: dbUser.hasOnboarded,
           isBanned: dbUser.isBanned,
+          phone: dbUser.phone,
         }
       }
 
@@ -344,6 +349,7 @@ const authOptions: NextAuthOptions = {
               role: true,
               hasOnboarded: true,
               isBanned: true,
+              phone: true,
             },
           })
           if (dbUser) {
@@ -351,6 +357,7 @@ const authOptions: NextAuthOptions = {
             token.role = dbUser.role
             token.hasOnboarded = dbUser.hasOnboarded
             token.isBanned = dbUser.isBanned
+            token.phone = dbUser.phone ?? null
 
             // Onboarding status updated
           }
@@ -397,6 +404,10 @@ const authOptions: NextAuthOptions = {
         session.user.role = token.role
         session.user.hasOnboarded = token.hasOnboarded
         session.user.isBanned = token.isBanned
+        // propagate phone to session
+        ;(session.user as UserSession).phone = (
+          token as unknown as UserSession
+        ).phone
 
         // Session updated
       }

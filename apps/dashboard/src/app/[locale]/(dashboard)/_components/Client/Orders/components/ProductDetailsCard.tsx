@@ -16,6 +16,7 @@ type ProductDetailsCardProps = {
   totalAmount: string
   status: OrderStatus
   pricePerUnit?: number
+  expiresAt?: string
 }
 
 type DetailItemProps = {
@@ -61,6 +62,7 @@ export function ProductDetailsCard({
   totalAmount,
   status,
   pricePerUnit,
+  expiresAt,
 }: ProductDetailsCardProps) {
   const formatCurrency = (amount: number | string) => {
     const numeric =
@@ -95,7 +97,7 @@ export function ProductDetailsCard({
   }
 
   const { label, value } = computePricePerUnit()
-  const showPriceInfo = shouldShowPriceInfo(status)
+  const showPriceInfo = shouldShowPriceInfo(status, expiresAt)
 
   return (
     <Card className="h-full border-l-4 border-l-blue-500 shadow-md transition-shadow duration-200 hover:shadow-lg">

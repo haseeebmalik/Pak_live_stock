@@ -45,12 +45,6 @@ export function GovernmentPortals() {
             <ExternalLink className="ml-2 size-4 transition-transform group-hover:translate-x-0.5" />
           </a>
         </div>
-        <div className="mt-4 rounded-md bg-blue-100/50 p-3">
-          <p className="text-xs text-blue-700">
-            💡 <strong>Tip:</strong> Share the official government price portal
-            links and we&apos;ll connect them here for easy access.
-          </p>
-        </div>
       </CardContent>
     </Card>
   )

@@ -24,6 +24,7 @@ import {
   OrderTrackingHistory,
   ProductDetailsCard,
   ReviewModal,
+  SellerInfoCard,
   SimpleReportDialog,
   TransportDetailsCard,
 } from "../../../_components/Client/Orders"
@@ -234,6 +235,7 @@ export default function OrderDetailsPage({
         {/* Order Information */}
         <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
           <ProductDetailsCard
+            expiresAt={orderDetails.expiresAt}
             pricePerUnit={orderDetails.pricePerUnit}
             productType={orderDetails.productType}
             quantity={orderDetails.quantity}
@@ -259,6 +261,17 @@ export default function OrderDetailsPage({
             }
           />
         </div>
+
+        {/* Seller Information - Show when order is confirmed and beyond */}
+        {orderDetails.sellerInfo &&
+          [
+            "ORDER_CONFIRMED",
+            "ORDER_DISPATCHED",
+            "ORDER_ARRIVED",
+            "ORDER_DELIVERED",
+          ].includes(orderDetails.status) && (
+            <SellerInfoCard sellerInfo={orderDetails.sellerInfo} />
+          )}
       </div>
 
       {/* Transport/Tracking details surfaced automatically when dispatched or arrived */}
@@ -278,6 +291,7 @@ export default function OrderDetailsPage({
 
       {/* Cancellation section always at the end; button disabled unless PENDING */}
       <OrderCancellationSection
+        expiresAt={orderDetails.expiresAt}
         orderId={orderDetails.id}
         status={orderDetails.status}
         onCancel={handleCancelOrder}
