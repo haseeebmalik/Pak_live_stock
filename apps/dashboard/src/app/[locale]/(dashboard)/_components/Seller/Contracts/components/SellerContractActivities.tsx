@@ -145,7 +145,10 @@ export function SellerContractActivities({
           <span>Contract Activities</span>
         </CardTitle>
         <p className="mt-1 text-xs text-muted-foreground">
-          Latest events for your contracts.
+          Includes both contract events and their generated order activities.
+          Contract orders are auto-created after a bid is accepted with status
+          Scheduled, and auto-confirmed 24 hours before delivery unless
+          cancelled.
         </p>
       </CardHeader>
       <CardContent>

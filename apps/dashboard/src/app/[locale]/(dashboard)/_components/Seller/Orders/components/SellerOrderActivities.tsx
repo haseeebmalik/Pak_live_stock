@@ -87,7 +87,8 @@ export function SellerOrderActivities() {
         <CardTitle>Order Activities</CardTitle>
         <p className="text-sm text-muted-foreground">
           These activities include only independent orders and exclude
-          contract-generated orders to avoid duplicates.
+          contract-generated orders to avoid duplicates. To view scheduled
+          orders for a contract, go to My Contracts.
         </p>
       </CardHeader>
       <CardContent>
