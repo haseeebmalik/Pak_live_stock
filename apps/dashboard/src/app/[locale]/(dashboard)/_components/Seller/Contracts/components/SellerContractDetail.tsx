@@ -261,9 +261,20 @@ export function SellerContractDetail() {
           contractEndDate={
             contract.period.split("→")[1]?.trim() || new Date().toISOString()
           }
-          contractStatus={
-            contract.status === "ACTIVE" ? "CONTRACT_ACTIVE" : "CONTRACT_PAUSED"
-          }
+          contractStatus={(() => {
+            // Hide extension if final end-by-date has passed
+            const endStr = contract.period.split("→")[1]?.trim()
+            const endIso = endStr
+              ? new Date(`${endStr}T23:59:59.999Z`).toISOString()
+              : undefined
+            const ended = endIso
+              ? Date.now() >= new Date(endIso).getTime()
+              : false
+            if (ended) return "CONTRACT_ENDED" as const
+            return contract.status === "ACTIVE"
+              ? ("CONTRACT_ACTIVE" as const)
+              : ("CONTRACT_PAUSED" as const)
+          })()}
           lastOrderDeliveryDate={(() => {
             // Buyer logic requires lastOrderDeliveryDate to compute the 24h deadline.
             // Use end of "period" as the last delivery if not explicitly provided.
@@ -278,11 +289,20 @@ export function SellerContractDetail() {
       {(contract.status === "ACTIVE" || contract.status === "BID_ACCEPTED") && (
         <SellerContractCancellationSection
           contractId={contract.id}
-          status={
-            contract.status === "ACTIVE"
-              ? "CONTRACT_ACTIVE"
-              : "CONTRACT_CONFIRMED"
-          }
+          status={(() => {
+            // Disable cancel if the final end date is already passed
+            const endStr = contract.period.split("→")[1]?.trim()
+            const endIso = endStr
+              ? new Date(`${endStr}T23:59:59.999Z`).toISOString()
+              : undefined
+            const ended = endIso
+              ? Date.now() >= new Date(endIso).getTime()
+              : false
+            if (ended) return "CONTRACT_ENDED" as const
+            return contract.status === "ACTIVE"
+              ? ("CONTRACT_ACTIVE" as const)
+              : ("CONTRACT_CONFIRMED" as const)
+          })()}
           onCancel={async () => {}}
         />
       )}

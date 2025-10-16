@@ -40,6 +40,12 @@ export type SellerContractListItem = {
   // timestamps for tracking UI
   confirmedAtIso?: string
   activatedAtIso?: string
+  // Weight range for chicken products (matches schema field)
+  weightRangeInKgPerUnit?: string
+  // Egg size for egg products (matches schema enum)
+  eggSize?: $Enums.EggSize
+  eggCategory?: "TABLE_EGGS" | "HATCHING_EGGS"
+  eggSubtype?: string
 }
 
 const base = MOCK_ANCHOR_DATE
@@ -85,11 +91,12 @@ const seed: SellerContractListItem[] = [
     createdAt: addDays(base, -20).toISOString(),
     confirmedAtIso: addDays(base, -18).toISOString(),
     activatedAtIso: addDays(base, -15).toISOString(),
+    weightRangeInKgPerUnit: "2-3",
   },
   {
     id: "SCON-2002",
     productType: "EGG",
-    subtype: "BROWN_EGGS",
+    subtype: "GOLDEN",
     quantity: "416.7 dozen",
     buyerName: "Bid Sent Test Buyer",
     buyerPhone: "+92-301-2345678",
@@ -110,6 +117,9 @@ const seed: SellerContractListItem[] = [
     createdAt: addDays(base, -2).toISOString(),
     expiresAt: ymdHm(addDays(base, 1)),
     expiresAtIso: addDays(base, 1).toISOString(),
+    eggSize: "MEDIUM",
+    eggCategory: "TABLE_EGGS",
+    eggSubtype: "GOLDEN",
   },
   {
     id: "SCON-2003",
@@ -150,10 +160,12 @@ export function getSellerAllContracts(): SellerContractListItem[] {
     const status = statuses[i % statuses.length]
     const start = addDays(base, -((i % 6) * 7))
     const end = addDays(start, 90)
+    const productType = (["CHICKEN", "EGG", "MILK"] as $Enums.FarmType[])[i % 3]
+    const weightRanges = ["1-2", "2-3", "3-4"]
     return {
       id: `SCON-${id}`,
-      productType: (["CHICKEN", "EGG", "MILK"] as $Enums.FarmType[])[i % 3],
-      subtype: ["BROILER", "BROWN_EGGS", "BUFFALO"][i % 3],
+      productType,
+      subtype: ["BROILER", "DESI", "BUFFALO"][i % 3],
       quantity: ["1,200 kg", "250 dozen", "400 liters"][i % 3],
       buyerName: ["Test Buyer", "Metro Cash & Carry", "Imtiaz Supermarket"][
         i % 3
@@ -190,6 +202,28 @@ export function getSellerAllContracts(): SellerContractListItem[] {
       createdAt: addDays(base, -10 - i).toISOString(),
       expiresAt: ymdHm(addDays(base, (i % 5) - 1)),
       expiresAtIso: addDays(base, (i % 5) - 1).toISOString(),
+      weightRangeInKgPerUnit:
+        productType === "CHICKEN"
+          ? weightRanges[i % weightRanges.length]
+          : undefined,
+      eggSize:
+        productType === "EGG"
+          ? (["SMALL", "MEDIUM", "LARGE", "EXTRA_LARGE"] as $Enums.EggSize[])[
+              i % 4
+            ]
+          : undefined,
+      eggCategory:
+        productType === "EGG"
+          ? i % 2 === 0
+            ? "TABLE_EGGS"
+            : "HATCHING_EGGS"
+          : undefined,
+      eggSubtype:
+        productType === "EGG"
+          ? i % 2 === 0
+            ? (["DESI", "POULTRY_LAYER", "GOLDEN"] as const)[i % 3]
+            : (["FERTILE_LAYER_EGG", "FERTILE_BROILER_EGG"] as const)[i % 2]
+          : undefined,
     } satisfies SellerContractListItem
   })
   return [...seed, ...generated]

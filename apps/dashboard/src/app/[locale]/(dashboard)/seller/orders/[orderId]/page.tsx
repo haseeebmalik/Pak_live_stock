@@ -9,6 +9,7 @@ import { AlertCircle, ArrowLeft, Bell } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 import type { $Enums } from "@package/db"
+import type { ChickenWeightRange } from "@package/utils"
 
 import {
   getBidsForSellerOrder,
@@ -227,6 +228,8 @@ export default function SellerOrderDetailsPage({
         {/* Order Information */}
         <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
           <ProductDetailsCard
+            eggSize={orderDetails.eggSize}
+            eggSubtype={orderDetails.eggSubtype as string | undefined}
             expiresAt={orderDetails.expiresAt}
             pricePerUnit={orderDetails.pricePerUnit}
             productType={orderDetails.productType}
@@ -234,6 +237,17 @@ export default function SellerOrderDetailsPage({
             status={orderDetails.status}
             subtype={orderDetails.productSubtype}
             totalAmount={orderDetails.totalAmountFormatted}
+            eggCategory={
+              orderDetails.eggCategory as
+                | "TABLE_EGGS"
+                | "HATCHING_EGGS"
+                | undefined
+            }
+            weightRangeInKgPerUnit={
+              orderDetails.weightRangeInKgPerUnit as
+                | ChickenWeightRange
+                | undefined
+            }
           />
           <DeliveryDetailsCard
             buyerName={orderDetails.buyerName}

@@ -31,6 +31,13 @@ export type ContractListItem = {
   // UI-friendly formatted expiry and raw ISO for timers
   expiresAt?: string
   expiresAtIso?: string
+  // Weight range for chicken products (matches schema field)
+  weightRangeInKgPerUnit?: string
+  // Egg size for egg products (matches schema enum)
+  eggSize?: $Enums.EggSize
+  // Egg category/subtype (for EGG products)
+  eggCategory?: "TABLE_EGGS" | "HATCHING_EGGS"
+  eggSubtype?: string
 }
 
 export type ContractDetails = ContractListItem & {
@@ -98,6 +105,7 @@ const seedContracts: ContractDetails[] = [
     ordersGenerated: 0,
     hasBids: true,
     bidsCount: 3,
+    weightRangeInKgPerUnit: "2-3",
     address: "123 Main Street, Lahore, Punjab, Pakistan",
     includeWeekends: false,
     includeHolidays: false,
@@ -136,6 +144,9 @@ const seedContracts: ContractDetails[] = [
     maxExtensionDays: 30,
     extensionRequestDeadline: ymdHm(addDays(base, 87)),
     expiresAt: addDays(base, 2).toISOString(),
+    eggSize: "LARGE",
+    eggCategory: "TABLE_EGGS",
+    eggSubtype: "GOLDEN",
     // Seller information for confirmed contract
     sellerInfo: {
       id: "SELLER-2001",
@@ -228,6 +239,7 @@ const seedContracts: ContractDetails[] = [
     ordersGenerated: 0,
     hasBids: false,
     bidsCount: 0,
+    weightRangeInKgPerUnit: "1-2",
     address: "Islamabad, Pakistan",
     includeWeekends: false,
     includeHolidays: false,
@@ -263,6 +275,9 @@ const seedContracts: ContractDetails[] = [
     expiresAt: addDays(base, -2).toISOString(),
     // Cancelled after confirmation (before activation)
     cancelledAtStage: "CONTRACT_CONFIRMED",
+    eggSize: "MEDIUM",
+    eggCategory: "TABLE_EGGS",
+    eggSubtype: "POULTRY_LAYER",
   },
   // CONTRACT_TERMINATED
   {
@@ -313,6 +328,9 @@ const seedContracts: ContractDetails[] = [
     endDate: addDays(base, -1).toISOString(),
     isExtendable: false,
     expiresAt: addDays(base, -1).toISOString(),
+    eggSize: "LARGE",
+    eggCategory: "TABLE_EGGS",
+    eggSubtype: "DESI",
   },
 ]
 
@@ -334,9 +352,11 @@ const generated: ContractDetails[] = Array.from({ length: 12 }, (_, i) => {
     "EVERY_3_DAYS",
     "WEEKLY",
   ]
+  const productType = (["CHICKEN", "EGG", "MILK"] as $Enums.FarmType[])[i % 3]
+  const weightRanges = ["1-2", "2-3", "3-4"]
   return {
     id: `CON-${idNum}`,
-    productType: (["CHICKEN", "EGG", "MILK"] as $Enums.FarmType[])[i % 3],
+    productType,
     quantity: `${500 + i * 25} ${["kg", "dozen", "liters"][i % 3]}`,
     pricePerUnit: ["PKR 520/kg", "PKR 500/dozen", "PKR 180/liter"][i % 3],
     totalContractValue: `PKR ${(500000 + i * 50000).toLocaleString("en-US")}`,
@@ -379,6 +399,32 @@ const generated: ContractDetails[] = Array.from({ length: 12 }, (_, i) => {
     isExtendable: i % 4 !== 0,
     extensionRequestDeadline: ymdHm(addDays(end, -1)),
     expiresAt: addDays(base, (i % 6) - 2).toISOString(),
+    weightRangeInKgPerUnit:
+      productType === "CHICKEN"
+        ? weightRanges[i % weightRanges.length]
+        : undefined,
+    eggSize:
+      productType === "EGG"
+        ? (["SMALL", "MEDIUM", "LARGE", "EXTRA_LARGE"] as $Enums.EggSize[])[
+            i % 4
+          ]
+        : undefined,
+    eggCategory:
+      productType === "EGG"
+        ? (["TABLE_EGGS", "HATCHING_EGGS"] as const)[i % 2]
+        : undefined,
+    eggSubtype:
+      productType === "EGG"
+        ? (
+            [
+              "DESI",
+              "POULTRY_LAYER",
+              "GOLDEN",
+              "FERTILE_LAYER_EGG",
+              "FERTILE_BROILER_EGG",
+            ] as const
+          )[i % 5]
+        : undefined,
   }
 })
 
@@ -560,7 +606,7 @@ export function getExtensionsForContract(
         extensionEndDate: end1.toISOString(),
         reason: "Testing expired extension",
         status: "CONTRACT_EXTENSION_REQUESTED",
-        requestedBy: "USER-401",
+        requestedBy: "buyer",
         respondedBy: undefined,
         responseReason: undefined,
         createdAt: addDays(MOCK_ANCHOR_DATE, -2).toISOString(),
@@ -575,7 +621,7 @@ export function getExtensionsForContract(
         extensionEndDate: end2.toISOString(),
         reason: "Testing active extension",
         status: "CONTRACT_EXTENSION_REQUESTED",
-        requestedBy: "USER-402",
+        requestedBy: "seller",
         respondedBy: undefined,
         responseReason: undefined,
         createdAt: addDays(MOCK_ANCHOR_DATE, 0).toISOString(),

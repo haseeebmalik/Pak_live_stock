@@ -158,7 +158,7 @@ export function OrderTrackingHistory({
           {[
             {
               key: "ORDER_CREATED",
-              label: "Order Created",
+              label: "Created",
               time: tracking.timeline.placedAt,
               extra: null as string | null,
             },
@@ -182,25 +182,25 @@ export function OrderTrackingHistory({
                 ] as const)),
             {
               key: "ORDER_CONFIRMED",
-              label: "Order Confirmed",
+              label: "Confirmed",
               time: tracking.timeline.confirmedAt,
               extra: null as string | null,
             },
             {
               key: "ORDER_DISPATCHED",
-              label: "Order Dispatched",
+              label: "Dispatched",
               time: tracking.timeline.dispatchedAt,
               extra: null as string | null,
             },
             {
               key: "ORDER_ARRIVED",
-              label: "Arrived at Destination",
+              label: "Arrived",
               time: tracking.timeline.arrivedAt,
               extra: null as string | null,
             },
             {
               key: "ORDER_DELIVERED",
-              label: "Order Delivered",
+              label: "Delivered",
               time: tracking.timeline.deliveredAt,
               extra: null as string | null,
             },
@@ -287,7 +287,7 @@ export function OrderTrackingHistory({
                   {(stage.key === "ORDER_CREATED" ||
                     stage.key === "ORDER_PENDING") && (
                     <p className="text-sm">
-                      Your order has been created and is awaiting next steps.
+                      Order has been created and is awaiting next steps.
                     </p>
                   )}
                   {stage.key === "ORDER_SCHEDULED" && (
@@ -309,7 +309,7 @@ export function OrderTrackingHistory({
                   )}
                   {stage.key === "ORDER_CONFIRMED" && (
                     <p className="text-sm">
-                      Seller confirmed your order. Preparing for dispatch.
+                      Seller confirmed the order. Preparing for dispatch.
                     </p>
                   )}
                   {stage.key === "ORDER_DISPATCHED" && (

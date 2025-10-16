@@ -1,12 +1,16 @@
 import { Badge } from "@package/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import {
+  type ChickenWeightRange,
+  EGG_SIZE_LABELS,
+  EGG_SIZE_WEIGHTS,
+  type EggSize,
   formatCurrency,
   getUnitFor,
   normalizeQuantityToProperUnits,
   parseQuantity,
 } from "@package/utils"
-import { DollarSign, Droplets, Hash, Package, Tag } from "lucide-react"
+import { DollarSign, Droplets, Hash, Package, Tag, Weight } from "lucide-react"
 
 import type { $Enums } from "@package/db"
 
@@ -22,6 +26,10 @@ type ProductDetailsCardProps = {
   status: OrderStatus
   pricePerUnit?: number
   expiresAt?: string
+  weightRangeInKgPerUnit?: ChickenWeightRange
+  eggSize?: EggSize
+  eggCategory?: "TABLE_EGGS" | "HATCHING_EGGS"
+  eggSubtype?: string
 }
 
 type DetailItemProps = {
@@ -68,6 +76,10 @@ export function ProductDetailsCard({
   status,
   pricePerUnit,
   expiresAt,
+  weightRangeInKgPerUnit,
+  eggSize,
+  eggCategory,
+  eggSubtype,
 }: ProductDetailsCardProps) {
   const computePricePerUnit = (): { label: string; value?: number } => {
     const { value: qtyValue, unit: qtyUnit } = parseQuantity(quantity)
@@ -127,18 +139,75 @@ export function ProductDetailsCard({
               </div>
             }
           />
-          <DetailItem
-            containerClassName="p-2"
-            icon={<Hash className="size-4" />}
-            label="Subtype"
-            value={
-              <div className="flex items-center gap-2">
-                <Badge className="bg-indigo-100 px-3 py-1 font-semibold text-indigo-800 hover:bg-indigo-200">
-                  {subtype}
-                </Badge>
-              </div>
-            }
-          />
+          {productType !== "EGG" && (
+            <DetailItem
+              containerClassName="p-2"
+              icon={<Hash className="size-4" />}
+              label="Subtype"
+              value={
+                <div className="flex items-center gap-2">
+                  <Badge className="bg-indigo-100 px-3 py-1 font-semibold text-indigo-800 hover:bg-indigo-200">
+                    {subtype}
+                  </Badge>
+                </div>
+              }
+            />
+          )}
+          {productType === "CHICKEN" && weightRangeInKgPerUnit && (
+            <DetailItem
+              containerClassName="p-2"
+              icon={<Weight className="size-4" />}
+              label="Weight Range (per chicken)"
+              value={
+                <div className="flex items-center gap-2">
+                  <Badge className="bg-orange-100 px-3 py-1 font-semibold text-orange-800 hover:bg-orange-200">
+                    {weightRangeInKgPerUnit} kg
+                  </Badge>
+                  <span className="text-xs text-muted-foreground">
+                    per piece
+                  </span>
+                </div>
+              }
+            />
+          )}
+          {productType === "EGG" && (eggCategory || eggSubtype) && (
+            <DetailItem
+              containerClassName="p-2"
+              icon={<Package className="size-4" />}
+              label="Egg Category / Subtype"
+              value={
+                <div className="flex items-center gap-2">
+                  {eggCategory && (
+                    <Badge className="bg-amber-100 px-3 py-1 font-semibold text-amber-800 hover:bg-amber-200">
+                      {eggCategory === "TABLE_EGGS"
+                        ? "Table Eggs"
+                        : "Hatching Eggs"}
+                    </Badge>
+                  )}
+                  {eggSubtype && (
+                    <Badge className="bg-amber-100 px-3 py-1 font-semibold text-amber-800 hover:bg-amber-200">
+                      {eggSubtype}
+                    </Badge>
+                  )}
+                </div>
+              }
+            />
+          )}
+          {productType === "EGG" && eggSize && (
+            <DetailItem
+              containerClassName="p-2"
+              icon={<Weight className="size-4" />}
+              label="Egg Size"
+              value={
+                <div className="flex items-center gap-2">
+                  <Badge className="bg-amber-100 px-3 py-1 font-semibold text-amber-800 hover:bg-amber-200">
+                    {EGG_SIZE_LABELS[eggSize]} ({EGG_SIZE_WEIGHTS[eggSize]})
+                  </Badge>
+                  <span className="text-xs text-muted-foreground">per egg</span>
+                </div>
+              }
+            />
+          )}
           <DetailItem
             containerClassName="p-2"
             icon={<Package className="size-4" />}

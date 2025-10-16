@@ -47,6 +47,24 @@ export function ContractTrackingHistory({
   tracking,
 }: ContractTrackingHistoryProps) {
   const currentStatus = tracking.status
+  // If end date (or extension) has passed, consider ENDED for marking the timeline
+  const effectiveEnded = (() => {
+    // Choose later of extensionEndDate and endDate
+    const finalEndIso = (() => {
+      const a = tracking.extensionEndDate
+      const b = tracking.endDate
+      if (a && b) {
+        return new Date(a).getTime() >= new Date(b).getTime() ? a : b
+      }
+      return a || b
+    })()
+    if (!finalEndIso) return false
+    try {
+      return Date.now() >= new Date(finalEndIso).getTime()
+    } catch {
+      return false
+    }
+  })()
 
   const formatDateOnly = (iso?: string) => {
     if (!iso) return null
@@ -89,7 +107,18 @@ export function ContractTrackingHistory({
     {
       key: "ENDED",
       label: "Ended",
-      time: tracking.timeline.endedAt,
+      time:
+        tracking.timeline.endedAt ||
+        (effectiveEnded
+          ? (() => {
+              const a = tracking.extensionEndDate
+              const b = tracking.endDate
+              if (a && b) {
+                return new Date(a).getTime() >= new Date(b).getTime() ? a : b
+              }
+              return a || b
+            })()
+          : undefined),
       icon: CheckCircle,
     },
   ]

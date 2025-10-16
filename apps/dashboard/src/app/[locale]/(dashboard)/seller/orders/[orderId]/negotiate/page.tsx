@@ -38,7 +38,7 @@ export default function SellerNegotiatePage({
               onClick={() => router.back()}
             >
               <ArrowLeft className="mr-2 size-4" />
-              <span className="hidden sm:inline">Back to Order</span>
+              <span className="hidden sm:inline">Back</span>
               <span className="sm:hidden">Back</span>
             </Button>
           </div>

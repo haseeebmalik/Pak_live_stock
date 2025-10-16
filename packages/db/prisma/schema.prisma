@@ -244,6 +244,28 @@ enum QuantityUnit {
     
 }
 
+enum EggSize {
+  SMALL
+  MEDIUM
+  LARGE
+  EXTRA_LARGE
+}
+
+// Egg high-level categories to distinguish table vs hatching eggs
+enum EggCategory {
+  TABLE_EGGS      // For eating
+  HATCHING_EGGS   // For breeding
+}
+
+// Canonical egg subtypes across categories
+enum EggSubtype {
+  DESI
+  POULTRY_LAYER
+  GOLDEN
+  FERTILE_LAYER_EGG
+  FERTILE_BROILER_EGG
+}
+
 model Farm {
   id                      String   @id @default(cuid())
   ownerId                 String
@@ -301,8 +323,13 @@ model Order {
   farmId              String?
   contractId          String?      // Link to contract if this is a recurring order
   productType         FarmType
+  productSubType      String?
   quantity            Json
   pricePerUnit        Decimal?     @db.Decimal(18, 2)
+  weightRangeInKgPerUnit       Json?   // for chicken, as some buyer tends to buy while keeping per chicken weight in mind
+  eggSize             EggSize?    // for eggs, size specification
+  eggCategory         EggCategory? // for eggs, table vs hatching category
+  eggSubtype          EggSubtype? // for eggs, canonical subtype within category
   totalAmount         Decimal?     @db.Decimal(18, 2)
   status              OrderStatus  @default(ORDER_PENDING)
   deliveryAddress     Json         // { coordinates: {lat, lng}, googleMapsUrl: string, fullAddress: string }
@@ -805,8 +832,13 @@ model Contract {
   farmId                String?
   sellerId              String?
   productType           FarmType
+  productSubType        String?
   quantity              Json                  // { unit: "kg"|"dozen"|"liters", value: number }  quantity per order
   pricePerUnit          Decimal?              @db.Decimal(18, 2) // Final price per unit after negotiation (per order basis)
+  weightRangeInKgPerUnit       Json?          // For chicken, as some buyer tends to buy while keeping per chicken weight in mind
+  eggSize               EggSize?              // for eggs, size specification
+  eggCategory           EggCategory?          // for eggs, table vs hatching category
+  eggSubtype            EggSubtype?           // for eggs, canonical subtype within category
   totalOrderValue       Decimal?              @db.Decimal(18, 2) // Computed: quantity per order x pricePerUnit
   totalContractValue    Decimal?              @db.Decimal(18, 2) // Computed: totalOrderValue x total number of orders
   status                ContractStatus        @default(CONTRACT_PENDING)

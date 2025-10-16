@@ -299,10 +299,22 @@ export function getEffectiveContractStatus(
     }
   }
 
-  // 2) If a contract is ACTIVE and the final end date is reached/passed,
-  // show ENDED on UI regardless of actual stored status (not for paused/confirmed)
-  if (status === ContractStatus.CONTRACT_ACTIVE) {
-    const finalEndIso = dates?.extensionEndDateIso || dates?.currentEndDateIso
+  // 2) If the final end date is reached/passed, show ENDED on UI regardless of stored status
+  // Applies for CONFIRMED, ACTIVE, and PAUSED states
+  if (
+    status === ContractStatus.CONTRACT_CONFIRMED ||
+    status === ContractStatus.CONTRACT_ACTIVE ||
+    status === ContractStatus.CONTRACT_PAUSED
+  ) {
+    // Choose the later of extensionEndDateIso and currentEndDateIso when both exist
+    const finalEndIso = (() => {
+      const a = dates?.extensionEndDateIso
+      const b = dates?.currentEndDateIso
+      if (a && b) {
+        return new Date(a).getTime() >= new Date(b).getTime() ? a : b
+      }
+      return a || b
+    })()
     if (finalEndIso) {
       const now = Date.now()
       const finalEnd = new Date(finalEndIso).getTime()

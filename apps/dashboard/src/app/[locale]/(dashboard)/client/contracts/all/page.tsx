@@ -296,6 +296,17 @@ export default function AllContractsPage() {
                 status={contract.status}
                 timeSlot={contract.timeSlot}
                 totalContractValue={contract.totalContractValue}
+                {...(() => {
+                  const endDateIso = (() => {
+                    const m = (contract.period || "").match(
+                      /^(\d{4}-\d{2}-\d{2})\s*→\s*(\d{4}-\d{2}-\d{2})$/
+                    )
+                    if (!m) return undefined
+                    const end = m[2]
+                    return new Date(`${end}T23:59:59.999Z`).toISOString()
+                  })()
+                  return { endDateIso }
+                })()}
               />
             ))}
           </div>

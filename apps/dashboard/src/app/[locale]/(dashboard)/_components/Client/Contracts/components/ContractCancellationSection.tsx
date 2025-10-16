@@ -145,6 +145,7 @@ export function ContractCancellationSection({
 
   const showImportant =
     status === "CONTRACT_CONFIRMED" || status === "CONTRACT_ACTIVE"
+  // In callers, we now pass effective status that already accounts for endDate/extensionEndDate
   const isCancellationDisabled =
     status === "CONTRACT_CANCELLED" ||
     status === "CONTRACT_EXPIRED" ||

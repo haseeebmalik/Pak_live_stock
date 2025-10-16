@@ -2,7 +2,12 @@
 
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import { type EggSize, formatProductDisplay, getUnitFor } from "@package/utils"
+import {
+  type ChickenWeightRange,
+  type EggSize,
+  formatProductDisplay,
+  getUnitFor,
+} from "@package/utils"
 import { CalendarDays, Save } from "lucide-react"
 
 import type { $Enums } from "@package/db"
@@ -13,6 +18,7 @@ type ContractSummaryProps = {
   productType: $Enums.FarmType
   subtype: string
   eggSize: EggSize | undefined
+  weightRange: ChickenWeightRange | undefined
   quantityValue: number
   frequency: $Enums.DeliveryFrequency
   startDate: Date | undefined
@@ -28,6 +34,7 @@ export function ContractSummary({
   productType,
   subtype,
   eggSize,
+  weightRange,
   quantityValue,
   frequency,
   startDate,
@@ -50,6 +57,7 @@ export function ContractSummary({
           <div>
             <span className="font-medium">Product:</span>{" "}
             {formatProductDisplay(productType, subtype, eggSize)}
+            {productType === "CHICKEN" && weightRange && ` (${weightRange} kg)`}
           </div>
           <div>
             <span className="font-medium">Quantity (per order):</span>{" "}

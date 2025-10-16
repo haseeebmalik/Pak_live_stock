@@ -12,11 +12,17 @@ import {
   SelectValue,
 } from "@package/ui/select"
 import {
+  CHICKEN_WEIGHT_RANGE_LABELS,
+  CHICKEN_WEIGHT_RANGES,
+  type ChickenWeightRange,
+  EGG_CATEGORIES,
   EGG_SIZE_WEIGHTS,
   EGG_SIZES,
+  type EggCategory,
   type EggSize,
   FARM_PRODUCT_TYPES,
   formatProductDisplay,
+  getEggSubtypesFor,
   getSubtypesFor,
   getUnitFor,
 } from "@package/utils"
@@ -31,9 +37,13 @@ type ProductQuantitySectionProps = {
   setSubtype: (subtype: string) => void
   eggSize: EggSize | undefined
   setEggSize: (size: EggSize | undefined) => void
+  weightRange: ChickenWeightRange | undefined
+  setWeightRange: (range: ChickenWeightRange | undefined) => void
   quantityValue: number
   setQuantityValue: (value: number) => void
   minQuantity: number
+  eggCategory?: EggCategory
+  setEggCategory?: (value: EggCategory | undefined) => void
 }
 
 export function ProductQuantitySection({
@@ -43,12 +53,19 @@ export function ProductQuantitySection({
   setSubtype,
   eggSize,
   setEggSize,
+  weightRange,
+  setWeightRange,
   quantityValue,
   setQuantityValue,
   minQuantity,
+  eggCategory,
+  setEggCategory,
 }: ProductQuantitySectionProps) {
   const unit = getUnitFor(productType)
-  const availableSubtypes = getSubtypesFor(productType)
+  const availableSubtypes =
+    productType === "EGG" && eggCategory
+      ? (getEggSubtypesFor(eggCategory as EggCategory) as readonly string[])
+      : getSubtypesFor(productType)
 
   const adjustQuantity = (delta: number) => {
     const next = Math.max(minQuantity, quantityValue + delta)
@@ -70,8 +87,17 @@ export function ProductQuantitySection({
                 const val = v as $Enums.FarmType
                 setProductType(val)
                 const subs = getSubtypesFor(val)
-                setSubtype(subs[0])
-                setEggSize(val === "EGG" ? "MEDIUM" : undefined)
+                if (val === "EGG") {
+                  const cat = "TABLE_EGGS" as EggCategory
+                  setEggCategory?.(cat)
+                  const eggSubs = getEggSubtypesFor(cat)
+                  setSubtype(eggSubs[0])
+                  setEggSize("MEDIUM")
+                } else {
+                  setEggCategory?.(undefined)
+                  setSubtype(subs[0])
+                  setEggSize(undefined)
+                }
                 setQuantityValue(minQuantity)
               }}
             >
@@ -87,6 +113,32 @@ export function ProductQuantitySection({
               </SelectContent>
             </Select>
           </div>
+
+          {productType === "EGG" && setEggCategory && (
+            <div className="space-y-2">
+              <div>Egg Category</div>
+              <Select
+                value={eggCategory as string | undefined}
+                onValueChange={(v) => {
+                  const cat = v as EggCategory
+                  setEggCategory(cat)
+                  const subs = getEggSubtypesFor(cat)
+                  setSubtype(subs[0])
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {EGG_CATEGORIES.map((cat) => (
+                    <SelectItem key={cat} value={cat}>
+                      {cat === "TABLE_EGGS" ? "Table Eggs" : "Hatching Eggs"}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           <div className="space-y-2">
             <div>Subtype</div>
@@ -118,6 +170,27 @@ export function ProductQuantitySection({
                   {EGG_SIZES.map((size) => (
                     <SelectItem key={size} value={size}>
                       {size} ({EGG_SIZE_WEIGHTS[size]})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
+          {productType === "CHICKEN" && (
+            <div className="space-y-2">
+              <div>Weight Range (per piece)</div>
+              <Select
+                value={weightRange}
+                onValueChange={(v) => setWeightRange(v as ChickenWeightRange)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select weight range" />
+                </SelectTrigger>
+                <SelectContent>
+                  {CHICKEN_WEIGHT_RANGES.map((range) => (
+                    <SelectItem key={range} value={range}>
+                      {CHICKEN_WEIGHT_RANGE_LABELS[range]}
                     </SelectItem>
                   ))}
                 </SelectContent>

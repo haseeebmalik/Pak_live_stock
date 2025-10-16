@@ -59,7 +59,17 @@ export function RecentContracts() {
                 const { expiresAt, expiresAtIso } = hasExpiryFields(contract)
                   ? contract
                   : ({} as { expiresAt?: string; expiresAtIso?: string })
-                return { expiresAt, expiresAtIso }
+                // Derive endDateIso from period string (YYYY-MM-DD → YYYY-MM-DD)
+                const endDateIso = (() => {
+                  const m = (contract.period || "").match(
+                    /^(\d{4}-\d{2}-\d{2})\s*→\s*(\d{4}-\d{2}-\d{2})$/
+                  )
+                  if (!m) return undefined
+                  const end = m[2]
+                  // Use end-of-day for safety
+                  return new Date(`${end}T23:59:59.999Z`).toISOString()
+                })()
+                return { expiresAt, expiresAtIso, endDateIso }
               })()}
             />
           ))}

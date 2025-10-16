@@ -3,6 +3,7 @@
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Separator } from "@package/ui/separator"
+import { EGG_SIZE_LABELS, EGG_SIZE_WEIGHTS } from "@package/utils"
 import {
   AlertCircle,
   Bell,
@@ -12,9 +13,10 @@ import {
   MapPin,
   Package,
   TrendingUp,
+  Weight,
 } from "lucide-react"
 
-import type { SellerContract } from "@package/utils"
+import type { EggSize, SellerContract } from "@package/utils"
 
 import { formatTimeSlot } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 
@@ -61,6 +63,77 @@ export function SellerContractSummaryCard({
       </CardHeader>
 
       <CardContent className="relative z-10 space-y-6">
+        {/* Weight Range Section - Only for Chicken/Egg products */}
+        {contract.productType === "CHICKEN" &&
+          contract.weightRangeInKgPerUnit && (
+            <div className="rounded-lg border-l-4 border-l-orange-200 bg-orange-50/50 p-4">
+              <div className="mb-2 flex items-center gap-2">
+                <Weight className="size-4 text-orange-600" />
+                <h4 className="font-semibold text-orange-800">
+                  Chicken Weight Specification
+                </h4>
+              </div>
+              <div className="mb-2 flex items-center gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-3 py-1 text-sm font-medium text-orange-800">
+                  <Weight className="size-3" />
+                  {contract.weightRangeInKgPerUnit} kg
+                </span>
+                <span className="text-sm font-medium text-orange-700">
+                  per chicken
+                </span>
+              </div>
+            </div>
+          )}
+        {contract.productType === "EGG" &&
+          (contract as { eggSize?: EggSize }).eggSize && (
+            <div className="rounded-lg border-l-4 border-l-amber-200 bg-amber-50/50 p-4">
+              <div className="mb-2 flex items-center gap-2">
+                <Weight className="size-4 text-amber-600" />
+                <h4 className="font-semibold text-amber-800">
+                  Egg Size Specification
+                </h4>
+              </div>
+              <div className="mb-2 flex items-center gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-sm font-medium text-amber-800">
+                  <Weight className="size-3" />
+                  {(() => {
+                    const eggSizeKey = (contract as { eggSize: EggSize })
+                      .eggSize
+                    return `${EGG_SIZE_LABELS[eggSizeKey]} (${EGG_SIZE_WEIGHTS[eggSizeKey]})`
+                  })()}
+                </span>
+                <span className="text-sm font-medium text-amber-700">
+                  per egg
+                </span>
+              </div>
+            </div>
+          )}
+
+        {contract.productType === "EGG" && (
+          <div className="rounded-lg border bg-amber-50/30 p-3">
+            <div className="mb-1 text-xs font-medium uppercase tracking-wider text-amber-700">
+              Egg Category / Subtype
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {(contract as { eggCategory?: "TABLE_EGGS" | "HATCHING_EGGS" })
+                .eggCategory && (
+                <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200">
+                  {(
+                    contract as { eggCategory?: "TABLE_EGGS" | "HATCHING_EGGS" }
+                  ).eggCategory === "TABLE_EGGS"
+                    ? "Table Eggs"
+                    : "Hatching Eggs"}
+                </span>
+              )}
+              {(contract as { eggSubtype?: string }).eggSubtype && (
+                <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200">
+                  {(contract as { eggSubtype?: string }).eggSubtype}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+
         {contract.status === "BUYER_COUNTER" && (
           <div className="rounded-lg border border-orange-200 bg-orange-50 p-4">
             <div className="flex items-start gap-3">

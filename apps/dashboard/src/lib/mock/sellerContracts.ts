@@ -43,6 +43,8 @@ export type SellerContract = {
     | "CONTRACT_CONFIRMED"
     | "CONTRACT_ACTIVE"
   createdAt: string
+  // Weight range for chicken products (matches schema field)
+  weightRangeInKgPerUnit?: string
 }
 
 const MOCK_ANCHOR_DATE = new Date("2024-01-20T12:00:00Z")
@@ -60,20 +62,22 @@ const SELLER_CONTRACTS: SellerContract[] = [
     totalContractValue: "PKR 12,960,000",
     timeSlot: { startTime: "08:00", endTime: "10:00" },
     status: "CONTRACT_ACTIVE",
+    weightRangeInKgPerUnit: "2-3",
     createdAt: new Date("2024-01-01T00:00:00Z").toISOString(),
   },
   {
     id: "SCNT-1002",
-    productType: "EGG",
-    subtype: "BROWN_EGGS",
-    quantity: "5,000 eggs",
+    productType: "CHICKEN",
+    subtype: "DESI",
+    quantity: "1,500 kg",
     buyerLocation: "Gulberg, Lahore",
     deliveryFrequency: "Weekly",
     period: "2024-01-10 → 2024-06-30",
-    pricePerUnit: "PKR 20/egg",
+    pricePerUnit: "PKR 720/kg",
     totalContractValue: "PKR 2,400,000",
     timeSlot: { startTime: "06:00", endTime: "08:00" },
     status: "CONTRACT_CONFIRMED",
+    weightRangeInKgPerUnit: "1-2",
     createdAt: new Date("2024-01-10T00:00:00Z").toISOString(),
   },
 ]

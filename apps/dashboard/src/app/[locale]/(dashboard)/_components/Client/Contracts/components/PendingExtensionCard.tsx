@@ -52,6 +52,12 @@ export function PendingExtensionCard({
     formatDateTime(dateString)
   const formatDateOnlyDisplay = (dateString: string) => formatDate(dateString)
 
+  // Helper function to capitalize the role for display
+  const getRequesterRole = (requestedBy: string): string => {
+    // Capitalize the first letter of the role
+    return requestedBy.charAt(0).toUpperCase() + requestedBy.slice(1)
+  }
+
   const getStatusBadge = (status: ContractExtensionStatus) => {
     return (
       <Badge className={getContractExtensionBadgeClass(status)}>
@@ -79,7 +85,7 @@ export function PendingExtensionCard({
         <div className="text-sm">
           <span className="font-medium">Requested By:</span>{" "}
           <Badge className="ml-1 uppercase" variant="outline">
-            {pendingExtension.requestedBy}
+            {getRequesterRole(pendingExtension.requestedBy)}
           </Badge>
         </div>
         <div className="text-sm">

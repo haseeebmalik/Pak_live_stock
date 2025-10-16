@@ -8,6 +8,10 @@ export type SellerContract = {
   productType: string
   subtype: string
   quantity: string
+  // Egg attributes (when productType is EGG)
+  eggSize?: string
+  eggCategory?: "TABLE_EGGS" | "HATCHING_EGGS"
+  eggSubtype?: string
   buyerName: string
   buyerPhone?: string
   buyerLocation: string
@@ -38,4 +42,6 @@ export type SellerContract = {
   expiresAtIso?: string
   confirmedAtIso?: string
   activatedAtIso?: string
+  // Weight range for chicken products (matches schema field)
+  weightRangeInKgPerUnit?: string
 }

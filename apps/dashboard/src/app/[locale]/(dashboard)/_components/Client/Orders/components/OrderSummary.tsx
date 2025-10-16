@@ -3,6 +3,7 @@
 type Props = {
   productLabel: string
   eggSizeLabel?: string
+  weightRangeLabel?: string
   quantityLabel: string
 
   deliveryDateLabel: string
@@ -11,6 +12,7 @@ type Props = {
 export function OrderSummary({
   productLabel,
   eggSizeLabel,
+  weightRangeLabel,
   quantityLabel,
 
   deliveryDateLabel,
@@ -24,6 +26,7 @@ export function OrderSummary({
           <span>
             {productLabel}
             {eggSizeLabel ? ` (${eggSizeLabel})` : ""}
+            {weightRangeLabel ? ` (${weightRangeLabel})` : ""}
           </span>
         </div>
         <div className="flex justify-between">

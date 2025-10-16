@@ -9,10 +9,13 @@ import {
   SelectValue,
 } from "@package/ui/select"
 import {
+  EGG_CATEGORIES,
   EGG_SIZE_WEIGHTS,
   EGG_SIZES,
+  type EggCategory,
   type EggSize,
   FARM_PRODUCT_TYPES,
+  getEggSubtypesFor,
   getSubtypesFor,
 } from "@package/utils"
 
@@ -25,6 +28,8 @@ type ProductSelectionProps = {
   onProductTypeChange: (value: $Enums.FarmType) => void
   onSubtypeChange: (value: string) => void
   onSizeChange: (value: EggSize) => void
+  eggCategory?: EggCategory
+  onEggCategoryChange?: (value: EggCategory) => void
 }
 
 export function ProductSelection({
@@ -34,8 +39,13 @@ export function ProductSelection({
   onProductTypeChange,
   onSubtypeChange,
   onSizeChange,
+  eggCategory,
+  onEggCategoryChange,
 }: ProductSelectionProps) {
-  const availableSubtypes = getSubtypesFor(productType)
+  const availableSubtypes =
+    productType === "EGG" && eggCategory
+      ? (getEggSubtypesFor(eggCategory as EggCategory) as readonly string[])
+      : getSubtypesFor(productType)
 
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -54,6 +64,27 @@ export function ProductSelection({
           </SelectContent>
         </Select>
       </div>
+
+      {productType === "EGG" && onEggCategoryChange && (
+        <div className="space-y-2">
+          <Label htmlFor="eggCategory">Egg Category</Label>
+          <Select
+            value={eggCategory as string | undefined}
+            onValueChange={(value) => onEggCategoryChange(value as EggCategory)}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {EGG_CATEGORIES.map((cat) => (
+                <SelectItem key={cat} value={cat}>
+                  {cat === "TABLE_EGGS" ? "Table Eggs" : "Hatching Eggs"}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
 
       <div className="space-y-2">
         <Label htmlFor="subtype">Subtype</Label>

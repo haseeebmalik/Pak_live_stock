@@ -543,6 +543,12 @@ export type SellerOrder = {
   driverPhone?: string
   vehicleNumber?: string
   whatsappLocationLink?: string
+  // Weight range for chicken products (matches schema field)
+  weightRangeInKgPerUnit?: string
+  // Egg size for egg products (matches schema enum)
+  eggSize?: $Enums.EggSize
+  eggCategory?: "TABLE_EGGS" | "HATCHING_EGGS"
+  eggSubtype?: string
 }
 
 export const mockSellerOrders: SellerOrder[] = [
@@ -613,6 +619,7 @@ export const mockSellerOrders: SellerOrder[] = [
     quantityFormatted: "1,200 kg",
     deliveryDateFormatted: ymd(addDays(base, 1)),
     deliveryTimeSlotFormatted: { startTime: "08:00", endTime: "10:00" },
+    weightRangeInKgPerUnit: "2-3",
     // Transport provider information
     driverName: "Muhammad Hassan",
     driverPhone: "+92-301-9876543",
@@ -691,6 +698,9 @@ export const mockSellerOrders: SellerOrder[] = [
     whatsappLocationLink: "https://wa.me/923023456789",
     deliveryDateFormatted: ymd(addDays(base, 0)),
     deliveryTimeSlotFormatted: { startTime: "06:00", endTime: "08:00" },
+    eggSize: "MEDIUM",
+    eggCategory: "TABLE_EGGS",
+    eggSubtype: "POULTRY_LAYER",
   },
   {
     // Core Order fields (schema-compliant)
@@ -838,6 +848,7 @@ export const mockSellerOrders: SellerOrder[] = [
     quantityFormatted: "800 kg",
     deliveryDateFormatted: ymd(addDays(base, -2)),
     deliveryTimeSlotFormatted: { startTime: "10:00", endTime: "12:00" },
+    weightRangeInKgPerUnit: "1-2",
     // Transport provider information
     driverName: "Ahmed Khan",
     driverPhone: "+92-304-1234567",
@@ -882,7 +893,7 @@ export const mockSellerOrders: SellerOrder[] = [
       id: "FARM-105",
       name: "Golden Eggs Farm",
       type: "EGG",
-      subType: "WHITE_EGGS",
+      subType: "GOLDEN",
       ownerId: "USER-2005",
     },
 
@@ -904,10 +915,13 @@ export const mockSellerOrders: SellerOrder[] = [
     buyerName: "Omar Sheikh",
     buyerPhone: "+92-304-5678901",
     buyerLocation: "Bahria Town, Lahore",
-    productSubtype: "WHITE_EGGS",
+    productSubtype: "GOLDEN",
     quantityFormatted: "1,800 eggs",
     deliveryDateFormatted: ymd(addDays(base, 2)),
     deliveryTimeSlotFormatted: { startTime: "07:00", endTime: "09:00" },
+    eggSize: "MEDIUM",
+    eggCategory: "TABLE_EGGS",
+    eggSubtype: "GOLDEN",
     // Transport provider information
     driverName: "Hassan Ali",
     driverPhone: "+92-305-2345678",
@@ -980,6 +994,7 @@ export const mockSellerOrders: SellerOrder[] = [
     quantityFormatted: "1,000 kg",
     deliveryDateFormatted: ymd(addDays(base, 3)),
     deliveryTimeSlotFormatted: { startTime: "09:00", endTime: "11:00" },
+    weightRangeInKgPerUnit: "2-3",
   },
   {
     // Core Order fields (schema-compliant)
@@ -1106,6 +1121,7 @@ export const mockSellerOrders: SellerOrder[] = [
     quantityFormatted: "600 kg",
     deliveryDateFormatted: ymd(addDays(base, 2)),
     deliveryTimeSlotFormatted: { startTime: "08:00", endTime: "10:00" },
+    weightRangeInKgPerUnit: "3-4",
   },
   {
     // Pending order where seller's bid expired
@@ -1168,6 +1184,9 @@ export const mockSellerOrders: SellerOrder[] = [
     quantityFormatted: "2,400 eggs",
     deliveryDateFormatted: ymd(addDays(base, 1)),
     deliveryTimeSlotFormatted: { startTime: "06:00", endTime: "08:00" },
+    eggSize: "SMALL",
+    eggCategory: "TABLE_EGGS",
+    eggSubtype: "DESI",
   },
   // Example of order that should be filtered out - bid rejected
   {
@@ -1229,6 +1248,7 @@ export const mockSellerOrders: SellerOrder[] = [
     quantityFormatted: "800 kg",
     deliveryDateFormatted: ymd(addDays(base, 2)),
     deliveryTimeSlotFormatted: { startTime: "10:00", endTime: "12:00" },
+    weightRangeInKgPerUnit: "1-2",
   },
   // Example of order that should be filtered out - bid expired
   {
@@ -1291,6 +1311,7 @@ export const mockSellerOrders: SellerOrder[] = [
     quantityFormatted: "1,200 eggs",
     deliveryDateFormatted: ymd(addDays(base, 1)),
     deliveryTimeSlotFormatted: { startTime: "08:00", endTime: "10:00" },
+    eggSize: "EXTRA_LARGE",
   },
   // Example of order that should be filtered out - withdrawn bid
   {
@@ -1415,6 +1436,7 @@ export const mockSellerOrders: SellerOrder[] = [
     quantityFormatted: "500 kg",
     deliveryDateFormatted: ymd(addDays(base, 2)),
     deliveryTimeSlotFormatted: { startTime: "09:00", endTime: "11:00" },
+    weightRangeInKgPerUnit: "2-3",
   },
   {
     // Order with no bid but has competing bids
@@ -1474,6 +1496,7 @@ export const mockSellerOrders: SellerOrder[] = [
     quantityFormatted: "3,000 eggs",
     deliveryDateFormatted: ymd(addDays(base, 3)),
     deliveryTimeSlotFormatted: { startTime: "07:00", endTime: "09:00" },
+    eggSize: "LARGE",
   },
   {
     // Order with no bids at all (available to bid)
@@ -1608,6 +1631,7 @@ export const mockSellerOrders: SellerOrder[] = [
     quantityFormatted: "800 kg",
     deliveryDateFormatted: ymd(addDays(base, 2)),
     deliveryTimeSlotFormatted: { startTime: "09:00", endTime: "11:00" },
+    weightRangeInKgPerUnit: "2-3",
   },
 ]
 

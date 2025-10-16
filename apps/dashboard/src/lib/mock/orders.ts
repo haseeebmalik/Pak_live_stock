@@ -31,6 +31,12 @@ export type OrderListItem = {
   driverName?: string
   driverPhone?: string
   vehicleNumber?: string
+  // Weight range for chicken products (matches schema field)
+  weightRangeInKgPerUnit?: string
+  // Egg size for egg products (matches schema enum)
+  eggSize?: $Enums.EggSize
+  eggCategory?: $Enums.EggCategory
+  eggSubtype?: $Enums.EggSubtype | string
 }
 
 export type OrderDetails = OrderListItem & {
@@ -84,6 +90,7 @@ const seedOrders: OrderDetails[] = [
     hasBids: true,
     expiresAt: addDays(base, -1).toISOString().slice(0, 16) + ":00Z",
     deliveryAddress: "123 Main Street, Lahore, Punjab, Pakistan",
+    weightRangeInKgPerUnit: "2-3",
     specialRequirements:
       "Fresh chickens, weight range 1.5-2.5 kg each. Halal certification required.",
   },
@@ -103,6 +110,9 @@ const seedOrders: OrderDetails[] = [
     hasBids: true,
     expiresAt: addDays(base, 2).toISOString().slice(0, 16) + ":00Z",
     deliveryAddress: "456 Business Ave, Karachi, Sindh, Pakistan",
+    eggSize: "MEDIUM",
+    eggCategory: "TABLE_EGGS",
+    eggSubtype: "DESI",
   },
   {
     id: "ORD-1021",
@@ -118,6 +128,7 @@ const seedOrders: OrderDetails[] = [
     deliveryTimeSlot: { startTime: "07:00", endTime: "09:00", timezone: "PKT" },
     bidsCount: 1,
     deliveryAddress: "456 Business Ave, Karachi, Sindh, Pakistan",
+    weightRangeInKgPerUnit: "2-3",
     sellerInfo: {
       id: "SELLER-001",
       name: "Ahmed Hassan",
@@ -158,7 +169,7 @@ const seedOrders: OrderDetails[] = [
   {
     id: "ORD-1019",
     productType: "EGG",
-    subtype: "POULTRY",
+    subtype: "POULTRY_LAYER",
     quantity: "1,000 dozen",
     totalAmount: "PKR 200,000",
     pricePerUnit: 200,
@@ -182,6 +193,9 @@ const seedOrders: OrderDetails[] = [
       phone: "+92-302-3456789",
       joinedDate: "2022-11-10T00:00:00Z",
     },
+    eggSize: "LARGE",
+    eggCategory: "TABLE_EGGS",
+    eggSubtype: "POULTRY_LAYER",
   },
   {
     id: "ORD-1018",
@@ -194,6 +208,7 @@ const seedOrders: OrderDetails[] = [
     createdAt: addDays(base, -7).toISOString(),
     deliveryDate: ymd(addDays(base, -2)),
     hasOwnVehicle: true,
+    weightRangeInKgPerUnit: "1-2",
     deliveryTimeSlot: { startTime: "08:00", endTime: "10:00", timezone: "PKT" },
     expiresAt: addDays(base, -1).toISOString(),
     cancellationReason: "Seller unable to fulfill due to supply constraints.",
@@ -214,6 +229,7 @@ const seedOrders: OrderDetails[] = [
     bidsCount: 0,
     expiresAt: addDays(base, -7).toISOString(),
     deliveryAddress: "Lahore, Pakistan",
+    weightRangeInKgPerUnit: "1-2",
   },
   {
     id: "ORD-1016",
@@ -229,6 +245,7 @@ const seedOrders: OrderDetails[] = [
     deliveryTimeSlot: { startTime: "09:00", endTime: "11:00", timezone: "PKT" },
     bidsCount: 3,
     deliveryAddress: "Rawalpindi, Pakistan",
+    weightRangeInKgPerUnit: "3-4",
     isRecurringOrder: true,
   },
   {
@@ -288,9 +305,11 @@ const generated: OrderDetails[] = Array.from({ length: 12 }, (_, i) => {
   const { value: qtyVal } = parseQuantity(qtyStr)
   const amtVal = parseAmount(totalAmountStr)
   const ppu = qtyVal > 0 ? Math.round(amtVal / qtyVal) : undefined
+  const productType = (["CHICKEN", "EGG", "MILK"] as $Enums.FarmType[])[i % 3]
+  const weightRanges = ["1-2", "2-3", "3-4"]
   return {
     id: `ORD-${idNum}`,
-    productType: (["CHICKEN", "EGG", "MILK"] as $Enums.FarmType[])[i % 3],
+    productType,
     subtype: ["BROILER", "DESI", "BUFFALO"][i % 3],
     quantity: qtyStr,
     totalAmount: totalAmountStr,
@@ -308,6 +327,16 @@ const generated: OrderDetails[] = Array.from({ length: 12 }, (_, i) => {
     expiresAt: addDays(created, 1).toISOString(),
     deliveryAddress: "Pakistan",
     isRecurringOrder: i % 5 === 0,
+    weightRangeInKgPerUnit:
+      productType === "CHICKEN"
+        ? weightRanges[i % weightRanges.length]
+        : undefined,
+    eggSize:
+      productType === "EGG"
+        ? (["SMALL", "MEDIUM", "LARGE", "EXTRA_LARGE"] as $Enums.EggSize[])[
+            i % 4
+          ]
+        : undefined,
   }
 })
 

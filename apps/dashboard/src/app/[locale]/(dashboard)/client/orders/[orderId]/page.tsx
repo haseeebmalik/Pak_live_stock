@@ -8,6 +8,7 @@ import { ArrowLeft } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 import type { $Enums } from "@package/db"
+import type { ChickenWeightRange } from "@package/utils"
 
 import { getEffectiveOrderStatus } from "@/lib/buyerStatusAndDateUtils"
 import {
@@ -235,6 +236,8 @@ export default function OrderDetailsPage({
         {/* Order Information */}
         <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
           <ProductDetailsCard
+            eggSize={orderDetails.eggSize}
+            eggSubtype={(orderDetails as { eggSubtype?: string }).eggSubtype}
             expiresAt={orderDetails.expiresAt}
             pricePerUnit={orderDetails.pricePerUnit}
             productType={orderDetails.productType}
@@ -242,6 +245,15 @@ export default function OrderDetailsPage({
             status={orderDetails.status}
             subtype={orderDetails.subtype}
             totalAmount={orderDetails.totalAmount}
+            eggCategory={
+              (orderDetails as { eggCategory?: "TABLE_EGGS" | "HATCHING_EGGS" })
+                .eggCategory
+            }
+            weightRangeInKgPerUnit={
+              orderDetails.weightRangeInKgPerUnit as
+                | ChickenWeightRange
+                | undefined
+            }
           />
           <DeliveryDetailsCard
             deliveryAddress={{

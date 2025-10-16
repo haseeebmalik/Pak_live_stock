@@ -53,7 +53,7 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
     const steps: TrackingStep[] = [
       {
         id: "order-placed",
-        title: "Order Placed",
+        title: "Created",
         description: "Order has been placed by buyer",
         status: "completed",
         timestamp: tracking.createdAt,
@@ -61,7 +61,7 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
       },
       {
         id: "order-confirmed",
-        title: "Order Confirmed",
+        title: "Confirmed",
         description: "Order has been confirmed",
         status: tracking.confirmedAt ? "completed" : "pending",
         timestamp: tracking.confirmedAt,
@@ -69,7 +69,7 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
       },
       {
         id: "order-dispatched",
-        title: "Order Dispatched",
+        title: "Dispatched",
         description: "Order has been dispatched for delivery",
         status: tracking.dispatchedAt ? "completed" : "pending",
         timestamp: tracking.dispatchedAt,
@@ -77,7 +77,7 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
       },
       {
         id: "order-arrived",
-        title: "Order Reached",
+        title: "Reached",
         description: "Order has reached at destination",
         status: tracking.arrivedAt ? "completed" : "pending",
         timestamp: tracking.arrivedAt,
@@ -85,7 +85,7 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
       },
       {
         id: "order-delivered",
-        title: "Order Delivered",
+        title: "Delivered",
         description: "Order has been delivered to buyer",
         status: tracking.deliveredAt ? "completed" : "pending",
         timestamp: tracking.deliveredAt,
