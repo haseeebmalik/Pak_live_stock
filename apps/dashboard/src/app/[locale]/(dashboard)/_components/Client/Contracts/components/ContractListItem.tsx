@@ -20,7 +20,7 @@ import {
 } from "@/lib/buyerStatusAndDateUtils"
 import { getBidsForContract } from "@/lib/mock/contracts"
 
-import { ContractActionButtons } from "./ContractActionButtons"
+// import { ContractActionButtons } from "./ContractActionButtons"
 
 export type ContractListItemProps = {
   id: string
@@ -196,7 +196,7 @@ export function ContractListItem({
 
         {/* Action Buttons */}
         <div className="mt-4 flex gap-2">
-          <ContractActionButtons contractId={id} size="sm" />
+          {/* ContractActionButtons for list item is handled in parent views with full props */}
         </div>
 
         {/* Expiration banner */}
