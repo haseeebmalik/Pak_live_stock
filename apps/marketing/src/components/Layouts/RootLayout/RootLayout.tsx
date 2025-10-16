@@ -1,5 +1,6 @@
 import { CrispChat } from "@package/crisp"
 import { featureFlags } from "@package/utils"
+import { Analytics } from "@vercel/analytics/react"
 import { Archivo_Black, Sarabun } from "next/font/google"
 import Script from "next/script"
 
@@ -34,6 +35,7 @@ export function RootLayout({ children }: { children: React.ReactNode }) {
         <Providers>
           <LandingLayout>{children}</LandingLayout>
         </Providers>
+        <Analytics />
       </body>
       {/* <!-- Pixel Code for tinybird analytics --> */}
       {process.env.NEXT_PUBLIC_APP_ENV === "production" && (
