@@ -220,11 +220,7 @@ export function ContractList() {
                     {fullContract && (
                       <ContractActionButtons
                         activeBidsCount={c.bidsCount ?? 0}
-                        contract={fullContract}
-                        locale={locale}
-                        router={router}
-                        setShowSchedule={() => {}}
-                        showSchedule={false}
+                        contractId={c.id}
                       />
                     )}
                   </div>
