@@ -10,6 +10,7 @@ import { useForm } from "react-hook-form"
 import type { Profile } from "@package/validations"
 
 import { useAuth } from "@/hooks/useAuth"
+import { defaultCountryCode } from "@/lib/countryCodes"
 import { api } from "@/lib/trpc/react"
 
 export function useUpdateProfile() {
@@ -21,16 +22,23 @@ export function useUpdateProfile() {
     resolver: zodResolver(profileSchema),
     defaultValues: {
       name: user?.name || "",
-      phone: user?.phone || "",
+      countryCode: defaultCountryCode.phoneCode,
+      phone: "",
     },
   })
 
   useEffect(() => {
-    if (user?.name || user?.phone) {
+    if (user?.name || user?.phone || user?.countryCode) {
       form.setValue("name", user.name || "")
+
+      // Use separate countryCode and phone fields from database
+      form.setValue(
+        "countryCode",
+        user.countryCode || defaultCountryCode.phoneCode
+      )
       form.setValue("phone", user.phone || "")
     }
-  }, [form, user?.name, user?.phone])
+  }, [form, user?.name, user?.phone, user?.countryCode])
 
   const updateProfileMutation = api.user.updateProfile.useMutation({
     onSuccess: async () => {
@@ -48,7 +56,9 @@ export function useUpdateProfile() {
     async (values: Profile) => {
       if (user?.id) {
         await updateProfileMutation.mutateAsync({
-          ...values,
+          name: values.name,
+          countryCode: values.countryCode,
+          phone: values.phone,
         })
       }
     },

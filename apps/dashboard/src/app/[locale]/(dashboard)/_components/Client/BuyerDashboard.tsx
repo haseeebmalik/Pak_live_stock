@@ -64,7 +64,7 @@ export function BuyerDashboard() {
               <CardTitle className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <span className="text-lg sm:text-xl">Order Management</span>
                 <Button
-                  className="w-full sm:w-auto"
+                  className="w-full bg-orange-600 text-white shadow hover:bg-orange-700 sm:w-auto"
                   onClick={() => router.push(`/${locale}/client/orders/new`)}
                 >
                   Create Order
@@ -92,7 +92,7 @@ export function BuyerDashboard() {
               <CardTitle className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <span className="text-lg sm:text-xl">Contract Management</span>
                 <Button
-                  className="w-full sm:w-auto"
+                  className="w-full bg-orange-600 text-white shadow hover:bg-orange-700 sm:w-auto"
                   onClick={() => router.push(`/${locale}/client/contracts/new`)}
                 >
                   Create Contract

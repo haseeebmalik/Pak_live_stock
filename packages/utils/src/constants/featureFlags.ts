@@ -31,7 +31,7 @@ export const featureFlags: FeatureFlags = {
   feedbackWidget: true,
   toast: true,
   onboardingFlow: true,
-  blog: true,
-  docs: true,
+  blog: false,
+  docs: false,
   themeToggle: false,
 }

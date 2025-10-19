@@ -2,7 +2,7 @@
 
 import { Badge } from "@package/ui/badge"
 import { Card, CardContent } from "@package/ui/card"
-import { Award } from "lucide-react"
+import { Award, Star } from "lucide-react"
 
 import type { ContractBid as MockContractBid } from "@/lib/mock/contracts"
 
@@ -91,6 +91,18 @@ export function ContractBidCard({
                 <Award className="mr-1 size-3" />
                 {formatSellerLevel(bid.sellerLevel)}
               </Badge>
+            </div>
+            {/* Seller Rating Display */}
+            <div className="mt-1 flex items-center gap-2">
+              <div className="flex items-center gap-1">
+                <Star className="size-4 fill-yellow-400 text-yellow-400" />
+                <span className="text-sm font-semibold text-gray-800">
+                  {bid.sellerRating}
+                </span>
+                <span className="text-xs text-gray-500">
+                  ({bid.sellerReviewCount} reviews)
+                </span>
+              </div>
             </div>
           </div>
         </div>

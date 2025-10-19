@@ -401,7 +401,7 @@ export function OrderPlacement() {
 
               {/* Submit Button */}
               <Button
-                className="w-full"
+                className="w-full bg-gradient-to-br from-orange-600 via-orange-700 to-red-700 hover:from-orange-700 hover:via-red-700 hover:to-red-800"
                 disabled={!isFormValid || isSubmitting}
                 size="lg"
                 onClick={handleSubmit}

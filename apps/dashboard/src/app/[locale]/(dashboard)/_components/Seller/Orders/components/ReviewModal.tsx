@@ -101,7 +101,7 @@ export function ReviewModal({
             Cancel
           </Button>
           <Button
-            className="bg-blue-600 hover:bg-blue-700"
+            className="bg-gradient-to-r from-orange-500 via-orange-600 to-red-600 text-white shadow hover:from-orange-600 hover:via-orange-700 hover:to-red-700"
             disabled={rating === 0}
             onClick={handleSubmit}
           >

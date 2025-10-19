@@ -17,7 +17,10 @@ export function SellerFarms() {
       <CardHeader>
         <CardTitle className="flex items-center justify-between">
           <span>My Farms</span>
-          <Button onClick={() => router.push(`/${locale}/seller/farms/new`)}>
+          <Button
+            className="bg-orange-600 text-white shadow hover:bg-orange-700"
+            onClick={() => router.push(`/${locale}/seller/farms/new`)}
+          >
             Add Farm
           </Button>
         </CardTitle>

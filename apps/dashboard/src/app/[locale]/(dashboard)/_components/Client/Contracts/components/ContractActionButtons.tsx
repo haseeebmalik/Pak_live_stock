@@ -1,42 +1,37 @@
 "use client"
 
 import { Button } from "@package/ui/button"
-import { Bell, CalendarCheck } from "lucide-react"
+import { Bell } from "lucide-react"
+import { useRouter } from "next/navigation"
 
-import type { ContractDetails } from "@/lib/mock/contracts"
-import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime"
+import { useLocale } from "@/hooks/useLocale"
 
 type ContractActionButtonsProps = {
-  showSchedule: boolean
-  setShowSchedule: (show: boolean) => void
-  contract?: ContractDetails
-  activeBidsCount: number
-  locale: string
-  router: AppRouterInstance
+  contractId: string
+  size?: "sm" | "default" | "lg"
+  className?: string
+  activeBidsCount?: number
 }
 
 export function ContractActionButtons({
-  showSchedule,
-  setShowSchedule,
-  contract,
-  activeBidsCount,
-  locale,
-  router,
+  contractId,
+  size = "sm",
+  activeBidsCount = 0,
 }: ContractActionButtonsProps) {
-  const showBidsButton = Boolean(
-    contract && contract.status === "CONTRACT_PENDING" && activeBidsCount > 0
-  )
-  const contractId = contract?.id
+  const router = useRouter()
+  const { locale } = useLocale()
+
+  const handleViewBids = () => {
+    router.push(`/${locale}/client/contracts/${contractId}/negotiate`)
+  }
+
   return (
     <div className="flex flex-wrap gap-2">
-      {showBidsButton && (
+      {activeBidsCount > 0 && (
         <Button
           className="relative border-green-600 bg-green-600 text-white hover:border-green-700 hover:bg-green-700"
-          size="sm"
-          onClick={() =>
-            contractId &&
-            router.push(`/${locale}/client/contracts/${contractId}/negotiate`)
-          }
+          size={size}
+          onClick={handleViewBids}
         >
           <span className="relative mr-2 inline-flex">
             <Bell className="size-4" />
@@ -47,14 +42,6 @@ export function ContractActionButtons({
           View all bids
         </Button>
       )}
-      <Button
-        size="sm"
-        variant="outline"
-        onClick={() => setShowSchedule(!showSchedule)}
-      >
-        <CalendarCheck className="mr-2 size-4" />{" "}
-        {showSchedule ? "Hide" : "View Schedule Orders"}
-      </Button>
     </div>
   )
 }

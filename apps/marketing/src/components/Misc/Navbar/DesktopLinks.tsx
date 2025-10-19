@@ -25,7 +25,7 @@ export function DesktopLinks({ className, onLinkClick }: LinksProps) {
         href={"/"}
         onClick={onLinkClick}
       >
-        <Logo color="currentColor" />
+        <Logo />
         <span className="sr-only">Acme</span>
       </Link>
       <Link

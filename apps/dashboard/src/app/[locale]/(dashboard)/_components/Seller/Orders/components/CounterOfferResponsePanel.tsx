@@ -209,7 +209,7 @@ export function CounterOfferResponsePanel({
 
         {/* Submit Button */}
         <Button
-          className="w-full bg-blue-600 hover:bg-blue-700"
+          className="w-full bg-gradient-to-r from-orange-500 via-orange-600 to-red-600 text-white shadow hover:from-orange-600 hover:via-orange-700 hover:to-red-700"
           disabled={isSubmitting}
           onClick={onSubmit}
         >

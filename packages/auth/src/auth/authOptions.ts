@@ -34,6 +34,7 @@ export type ExtendedSession = {
   hasOnboarded: boolean
   isBanned: boolean
   phone?: string | null
+  countryCode?: string | null
 }
 
 type RefreshAccessTokenError = "RefreshAccessTokenError"
@@ -264,6 +265,7 @@ const authOptions: NextAuthOptions = {
               hasOnboarded: true,
               isBanned: true,
               phone: true,
+              countryCode: true,
             },
           })
           if (dbUser) {
@@ -272,6 +274,7 @@ const authOptions: NextAuthOptions = {
             token.hasOnboarded = dbUser.hasOnboarded
             token.isBanned = dbUser.isBanned
             token.phone = dbUser.phone ?? null
+            token.countryCode = dbUser.countryCode ?? null
 
             // Onboarding status updated
           }
@@ -301,6 +304,7 @@ const authOptions: NextAuthOptions = {
               hasOnboarded: dbUser.hasOnboarded,
               isBanned: dbUser.isBanned,
               phone: dbUser.phone,
+              countryCode: dbUser.countryCode,
             }
           }
         }
@@ -332,6 +336,7 @@ const authOptions: NextAuthOptions = {
           hasOnboarded: dbUser.hasOnboarded,
           isBanned: dbUser.isBanned,
           phone: dbUser.phone,
+          countryCode: dbUser.countryCode,
         }
       }
 
@@ -350,6 +355,7 @@ const authOptions: NextAuthOptions = {
               hasOnboarded: true,
               isBanned: true,
               phone: true,
+              countryCode: true,
             },
           })
           if (dbUser) {
@@ -358,6 +364,7 @@ const authOptions: NextAuthOptions = {
             token.hasOnboarded = dbUser.hasOnboarded
             token.isBanned = dbUser.isBanned
             token.phone = dbUser.phone ?? null
+            token.countryCode = dbUser.countryCode ?? null
 
             // Onboarding status updated
           }
@@ -404,10 +411,13 @@ const authOptions: NextAuthOptions = {
         session.user.role = token.role
         session.user.hasOnboarded = token.hasOnboarded
         session.user.isBanned = token.isBanned
-        // propagate phone to session
+        // propagate phone and countryCode to session
         ;(session.user as UserSession).phone = (
           token as unknown as UserSession
         ).phone
+        ;(session.user as UserSession).countryCode = (
+          token as unknown as UserSession
+        ).countryCode
 
         // Session updated
       }

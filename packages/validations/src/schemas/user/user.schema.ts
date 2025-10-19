@@ -33,13 +33,16 @@ export const profileSchema = z.object({
     .refine((name) => /^[A-Za-z\s]+$/.test(name), {
       message: "Name must contain only alphabetic characters",
     }),
+  countryCode: z
+    .string({ required_error: "Please select a country code" })
+    .min(1, "Country code is required"),
   phone: z
     .string({ required_error: "Please enter your phone number" })
     .min(10, "Phone number must be at least 10 digits")
     .max(15, "Phone number must be at most 15 digits")
-    .refine((phone) => /^\+?[0-9\s\-()]+$/.test(phone), {
+    .refine((phone) => /^[0-9\s\-()]+$/.test(phone), {
       message:
-        "Phone number must contain only digits, spaces, hyphens, parentheses, and optional + prefix",
+        "Phone number must contain only digits, spaces, hyphens, and parentheses",
     }),
 })
 

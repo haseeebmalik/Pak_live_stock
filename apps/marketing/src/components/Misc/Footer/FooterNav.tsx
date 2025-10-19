@@ -8,17 +8,21 @@ type FooterNavProps = {
 
 export function FooterNav({ title, links }: FooterNavProps) {
   return (
-    <div className="flex flex-col gap-4 md:gap-3">
+    <div className="space-y-4">
       <Typography
-        className="text-foreground-grey text-base md:text-lg"
-        variant="h2"
+        className="text-base font-semibold text-white md:text-lg"
+        variant="h3"
       >
         {title}
       </Typography>
-      <div className="flex flex-col gap-3 md:gap-2">
+      <div className="space-y-2 md:space-y-3">
         {links.map((link) => (
-          <Link key={link.title} href={link.href}>
-            <Typography variant="body">{link.title}</Typography>
+          <Link
+            key={link.title}
+            className="block text-xs leading-relaxed text-slate-300 transition-colors duration-200 hover:text-orange-500 md:text-sm"
+            href={link.href}
+          >
+            {link.title}
           </Link>
         ))}
       </div>

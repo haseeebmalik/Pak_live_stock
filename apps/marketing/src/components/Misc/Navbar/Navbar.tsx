@@ -1,10 +1,8 @@
 import { Button } from "@package/ui/button"
-import { ThemeToggle } from "@package/ui/theme-toggle"
-import { cn, featureFlags } from "@package/utils"
+import { cn } from "@package/utils"
 
 import type { PageTree } from "fumadocs-core/server"
 
-import { DocsSearch } from "@/components/Elements"
 import { MobileSheet } from "@/components/Misc/Navbar/MobileSheet"
 
 import { DesktopLinks } from "./DesktopLinks"
@@ -28,14 +26,25 @@ export function Navbar({ docsPageTree }: NavbarProps) {
         </nav>
         <MobileSheet docsPageTree={docsPageTree} />
         <div className="flex items-center gap-4 lg:ml-auto lg:gap-4">
-          <section className="hidden gap-4 lg:flex">
+          {/* <section className="hidden gap-4 lg:flex">
             {(featureFlags.blog || featureFlags.docs) && <DocsSearch />}
             {featureFlags.themeToggle && <ThemeToggle />}
-          </section>
-          <Button asChild className={cn("w-fit lg:block")} variant="outline">
+          </section> */}
+          <Button
+            asChild
+            variant="outline"
+            className={cn(
+              "w-fit lg:block border-orange-300 text-orange-700 hover:bg-orange-50"
+            )}
+          >
             <a href={`${url}signin`}>Sign in</a>
           </Button>
-          <Button asChild className={cn("w-fit lg:block")}>
+          <Button
+            asChild
+            className={cn(
+              "w-fit lg:block bg-orange-600 text-white hover:bg-orange-700 shadow"
+            )}
+          >
             <a href={`${url}signup`}>Sign up</a>
           </Button>
         </div>

@@ -58,6 +58,7 @@ model User {
   role          Role      @default(CLIENT)
   password      String?
   phone         String?
+  countryCode   String?   @default("+92")
   isBanned Boolean @default(false)
   
   // Seller Level System (inspired by Fiverr)
@@ -114,6 +115,11 @@ model User {
   // Seller metrics and level history
   sellerMetrics         SellerMetrics[]
   sellerLevelHistory    SellerLevelHistory[]
+
+  // Customer support relations
+  supportTickets        CustomerSupport[]
+  assignedSupportTickets CustomerSupport[] @relation("SupportAssignedTo")
+  supportResponses      SupportResponse[] @relation("SupportResponder")
 
 }
 
@@ -932,6 +938,105 @@ model ContractExtension {
   @@index([contractId, status])
   @@index([requestedBy, status])
   @@index([status, expiresAt])
+}
+
+// ======================
+// Customer Support System
+// ======================
+
+enum SupportTicketStatus {
+  OPEN              // New ticket, waiting for response
+  IN_PROGRESS       // Being handled by support team
+  RESOLVED          // Issue resolved
+  CLOSED            // Ticket closed
+  ESCALATED         // Escalated to higher level support
+}
+
+enum SupportTicketCategory {
+  GENERAL           // General questions
+  TECHNICAL         // Technical support
+  PAYMENTS           // Payments inquiries
+  PARTNERSHIP       // Partnership inquiries
+ 
+}
+
+enum SupportTicketPriority {
+  LOW               // Non-urgent issues  General
+  MEDIUM            // Standard priority
+  HIGH              // Important issues   Billing, Technical, Partnership
+  URGENT            // Critical issues requiring immediate attention
+}
+
+model CustomerSupport {
+  id                String                  @id @default(cuid())
+  
+  // Customer Information
+  name              String
+  email             String?
+  phone             String?
+  
+  // Ticket Details
+  subject           String
+  message           String                  @db.Text
+  category          SupportTicketCategory   @default(GENERAL)
+  priority          SupportTicketPriority   @default(MEDIUM)
+  status            SupportTicketStatus     @default(OPEN)
+  
+  // Optional user association (if customer is registered)
+  userId            String?
+  
+  // Support team assignment
+  assignedToId      String?                 // Support agent assigned to this ticket
+  
+  // Response tracking
+  lastResponseAt    DateTime?
+  responseCount     Int                     @default(0)
+  
+  // Resolution tracking
+  resolvedAt        DateTime?
+  resolutionNotes   String?                 @db.Text
+  customerSatisfaction Int?                 // 1-5 rating from customer
+  
+  // Metadata
+  source            String?                 // e.g., "marketing_site", "dashboard", "email"
+  tags              String[]                // Array of tags for categorization
+  attachments       String[]                // Array of file URLs/IDs
+  
+  // Timestamps
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+  
+  // Relations
+  user              User?                   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  assignedTo        User?                   @relation("SupportAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+  responses         SupportResponse[]
+  
+  @@index([status, createdAt])
+  @@index([category, status])
+  @@index([priority, status])
+  @@index([assignedToId, status])
+  @@index([userId, createdAt])
+  @@index([email, createdAt])
+  @@index([phone, createdAt])
+}
+
+model SupportResponse {
+  id                String                  @id @default(cuid())
+  ticketId          String
+  responderId       String?                 // Support agent who responded (null for customer responses)
+  isCustomerResponse Boolean                 @default(false)
+  message           String                  @db.Text
+  isInternal        Boolean                 @default(false) // Internal notes not visible to customer
+  
+  // Timestamps
+  createdAt         DateTime                @default(now())
+  
+  // Relations
+  ticket            CustomerSupport         @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  responder         User?                   @relation("SupportResponder", fields: [responderId], references: [id], onDelete: SetNull)
+  
+  @@index([ticketId, createdAt])
+  @@index([responderId, createdAt])
 }
 
 // ======================

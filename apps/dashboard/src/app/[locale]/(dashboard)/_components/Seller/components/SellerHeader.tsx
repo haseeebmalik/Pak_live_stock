@@ -16,7 +16,7 @@ export function SellerHeader({
   formattedSellerLevel: string
 }): JSX.Element {
   return (
-    <div className="relative overflow-hidden bg-gradient-to-br from-blue-500 via-blue-600 to-blue-700 p-6">
+    <div className="relative overflow-hidden bg-orange-600 p-6">
       <div className="relative z-10">
         <div className="flex items-center justify-between text-white">
           <div className="flex items-center space-x-3">
@@ -27,7 +27,7 @@ export function SellerHeader({
               <h2 className="text-lg font-bold tracking-tight sm:text-2xl lg:text-3xl">
                 {levelName}
               </h2>
-              <p className="text-xs font-medium text-blue-100 sm:text-sm">
+              <p className="text-xs font-medium text-orange-100 sm:text-sm">
                 Since {formatDateConsistent(createdAt)}
               </p>
             </div>

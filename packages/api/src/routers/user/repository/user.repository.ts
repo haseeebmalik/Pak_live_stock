@@ -54,6 +54,7 @@ class UserRepository {
       data: {
         name: data.name,
         phone: data.phone,
+        countryCode: data.countryCode,
       },
     })
   }

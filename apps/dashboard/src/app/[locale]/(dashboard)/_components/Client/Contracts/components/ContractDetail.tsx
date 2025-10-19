@@ -39,7 +39,7 @@ export function ContractDetail() {
   const router = useRouter()
   const params = useParams() as { contractId?: string }
   const { locale } = useLocale()
-  const [showSchedule, setShowSchedule] = useState(false)
+  const [showSchedule] = useState(false)
 
   // Get contract first to check if it exists
   const contractId = params.contractId ?? "CON-3003"
@@ -122,11 +122,7 @@ export function ContractDetail() {
       <div className="flex flex-wrap gap-2">
         <ContractActionButtons
           activeBidsCount={activeBidsCount}
-          contract={contract}
-          locale={locale}
-          router={router}
-          setShowSchedule={setShowSchedule}
-          showSchedule={showSchedule}
+          contractId={contract.id}
         />
       </div>
 

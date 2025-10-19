@@ -483,6 +483,8 @@ export type ContractBid = {
   // Seller information
   sellerName: string
   sellerLevel: string
+  sellerRating: number
+  sellerReviewCount: number
 }
 
 export function getBidsForContract(contractId: string): ContractBid[] {
@@ -497,6 +499,8 @@ export function getBidsForContract(contractId: string): ContractBid[] {
       rating: 4.8,
       sellerName: "Ahmed Hassan",
       sellerLevel: "TOP_RATED",
+      sellerRating: 4.9,
+      sellerReviewCount: 127,
     },
     {
       id: "FARM-202",
@@ -504,6 +508,8 @@ export function getBidsForContract(contractId: string): ContractBid[] {
       rating: 4.6,
       sellerName: "Fatima Ali",
       sellerLevel: "LEVEL_2",
+      sellerRating: 4.7,
+      sellerReviewCount: 89,
     },
     {
       id: "FARM-203",
@@ -511,6 +517,8 @@ export function getBidsForContract(contractId: string): ContractBid[] {
       rating: 4.4,
       sellerName: "Muhammad Khan",
       sellerLevel: "LEVEL_1",
+      sellerRating: 4.5,
+      sellerReviewCount: 56,
     },
   ]
   const statuses: $Enums.ContractBidStatus[] = [
@@ -536,6 +544,8 @@ export function getBidsForContract(contractId: string): ContractBid[] {
     expiresAt: contractExpiresAt.toISOString(),
     sellerName: f.sellerName,
     sellerLevel: f.sellerLevel,
+    sellerRating: f.sellerRating,
+    sellerReviewCount: f.sellerReviewCount,
   }))
 }
 

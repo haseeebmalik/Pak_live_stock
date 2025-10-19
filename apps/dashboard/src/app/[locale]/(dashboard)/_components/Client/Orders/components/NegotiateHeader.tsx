@@ -10,7 +10,7 @@ export function NegotiateHeader({ orderId }: NegotiateHeaderProps) {
   const router = useRouter()
 
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-700 p-4 text-white shadow-2xl sm:p-6 lg:p-8">
+    <div className="relative overflow-hidden rounded-2xl bg-orange-600 p-4 text-white shadow-2xl sm:p-6 lg:p-8">
       {/* Background Pattern */}
       <div
         className="absolute inset-0 opacity-20"
@@ -55,14 +55,14 @@ export function NegotiateHeader({ orderId }: NegotiateHeaderProps) {
               <h1 className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
                 Negotiate
               </h1>
-              <p className="text-lg font-medium text-blue-100 sm:text-xl">
+              <p className="text-lg font-medium text-orange-100 sm:text-xl">
                 Order {orderId}
               </p>
             </div>
           </div>
         </div>
 
-        <p className="max-w-2xl text-base text-blue-100/90 sm:text-lg">
+        <p className="max-w-2xl text-base text-orange-100/90 sm:text-lg">
           Review offers and negotiate terms with sellers to get the best deal
           for your order
         </p>

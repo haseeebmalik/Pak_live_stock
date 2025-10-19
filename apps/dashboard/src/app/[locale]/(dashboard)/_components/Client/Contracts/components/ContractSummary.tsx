@@ -89,12 +89,14 @@ export function ContractSummary({
             this stage.
           </p>
           <div className="pt-2">
-            <Button className="w-full" onClick={onSave}>
+            <Button
+              className="w-full bg-orange-600 hover:bg-orange-700"
+              onClick={onSave}
+            >
               <Save className="mr-2 size-4" /> Save (dummy)
             </Button>
             <Button
-              className="mt-2 w-full"
-              variant="outline"
+              className="mt-2 w-full bg-gradient-to-br from-orange-600 via-orange-700 to-red-700 hover:from-orange-700 hover:via-red-700 hover:to-red-800"
               onClick={onCancel}
             >
               Cancel

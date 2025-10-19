@@ -64,6 +64,7 @@ class UserService {
     await userRepository.updateProfileById({
       name: args.input.name,
       phone: args.input.phone,
+      countryCode: args.input.countryCode,
       userId: args.session.id,
     })
   }

@@ -417,7 +417,7 @@ export function EditFarmForm({
 
               <div className="flex justify-center border-t border-gray-200 pt-8 sm:justify-end">
                 <Button
-                  className="h-12 bg-gradient-to-r from-blue-600 to-green-600 px-8 text-base font-medium text-white shadow-lg transition-all duration-200 hover:from-blue-700 hover:to-green-700 hover:shadow-xl"
+                  className="h-12 bg-gradient-to-r from-orange-500 via-orange-600 to-red-600 px-8 text-base font-medium text-white shadow-lg transition-all duration-200 hover:from-orange-600 hover:via-orange-700 hover:to-red-700 hover:shadow-xl"
                   disabled={loading}
                   type="submit"
                 >

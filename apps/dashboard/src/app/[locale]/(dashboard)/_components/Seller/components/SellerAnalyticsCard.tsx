@@ -52,9 +52,9 @@ export function SellerAnalyticsCard({
       },
       LEVEL_1: {
         name: "Level 1 Seller",
-        color: "bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-700",
+        color: "bg-orange-600",
         badge: "⭐",
-        accent: "from-blue-400/20 to-indigo-500/30",
+        accent: "from-orange-400/20 to-orange-500/30",
       },
       LEVEL_2: {
         name: "Level 2 Seller",
@@ -64,9 +64,9 @@ export function SellerAnalyticsCard({
       },
       TOP_RATED: {
         name: "Top Rated Seller",
-        color: "bg-gradient-to-br from-amber-500 via-orange-500 to-red-500",
+        color: "bg-orange-600",
         badge: "👑",
-        accent: "from-amber-400/20 to-red-400/30",
+        accent: "from-orange-400/20 to-orange-500/30",
       },
       ACE: {
         name: "Ace Seller",
@@ -160,7 +160,7 @@ export function SellerAnalyticsCard({
                     </span>
                   </div>
                   <Progress
-                    className="h-4"
+                    className="h-2"
                     value={progressToNextLevel.overallProgress}
                   />
                 </div>
@@ -192,7 +192,7 @@ export function SellerAnalyticsCard({
                     </div>
                     <div className="flex items-center space-x-3">
                       <Progress
-                        className="h-2 w-20"
+                        className="h-[5px] w-20"
                         value={Math.min(
                           100,
                           (progressToNextLevel.requirements.ordersCompleted
@@ -237,7 +237,7 @@ export function SellerAnalyticsCard({
                     </div>
                     <div className="flex items-center space-x-3">
                       <Progress
-                        className="h-2 w-20"
+                        className="h-[5px] w-20"
                         value={Math.min(
                           100,
                           (parseFloat(
@@ -290,7 +290,7 @@ export function SellerAnalyticsCard({
                     </div>
                     <div className="flex items-center space-x-3">
                       <Progress
-                        className="h-2 w-20"
+                        className="h-[5px] w-20"
                         value={Math.min(
                           100,
                           (progressToNextLevel.requirements.rating.current /
@@ -334,7 +334,7 @@ export function SellerAnalyticsCard({
                     </div>
                     <div className="flex items-center space-x-3">
                       <Progress
-                        className="h-2 w-20"
+                        className="h-[5px] w-20"
                         value={Math.min(
                           100,
                           (progressToNextLevel.requirements.onTimeDelivery
@@ -379,7 +379,7 @@ export function SellerAnalyticsCard({
                     </div>
                     <div className="flex items-center space-x-3">
                       <Progress
-                        className="h-2 w-20"
+                        className="h-[5px] w-20"
                         value={
                           progressToNextLevel.requirements.reports.current === 0
                             ? 100
