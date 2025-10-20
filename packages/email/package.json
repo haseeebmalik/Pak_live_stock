@@ -15,6 +15,7 @@
     "@package/utils": "workspace:*",
     "@react-email/components": "0.0.16",
     "react": "^18.3.1",
+    "react-dom": "^18.3.1",
     "react-email": "2.1.1",
     "resend": "^3.5.0",
     "zod": "^3.23.8"
@@ -31,6 +32,7 @@
     "tailwindcss": "3.4.1"
   },
   "peerDependencies": {
-    "react": "^18.2.0"
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
   }
 }
