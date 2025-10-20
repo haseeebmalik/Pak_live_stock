@@ -8,7 +8,6 @@ module.exports = {
     "next/core-web-vitals",
     "eslint:recommended",
     require.resolve("@vercel/style-guide/eslint/next"),
-    "eslint-config-turbo",
     "plugin:@typescript-eslint/recommended",
     "plugin:jsx-a11y/recommended",
     "plugin:import/typescript",

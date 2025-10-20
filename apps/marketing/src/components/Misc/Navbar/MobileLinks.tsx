@@ -58,7 +58,7 @@ export function MobileLinks({ onLinkClick, docsPageTree }: LinksProps) {
         href="/"
         onClick={onLinkClick}
       >
-        <Logo color="currentColor" />
+        <Logo />
       </Link>
       <section className="flex justify-center">
         {(featureFlags.blog || featureFlags.docs) && (

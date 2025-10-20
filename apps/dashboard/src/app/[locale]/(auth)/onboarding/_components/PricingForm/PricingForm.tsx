@@ -30,15 +30,13 @@ import { useAuth } from "@/hooks/useAuth"
 import { useOnboardingContext } from "../../_contexts/onboardingContext"
 import { PricingInfo } from "../PricingInfo/PricingInfo"
 
+type FormData = {
+  plan: "BASIC" | "PRO" | "PREMIUM"
+  interval: "monthly" | "yearly"
+}
+
 type PricingFormProps = {
-  form: UseFormReturn<
-    {
-      plan: "BASIC" | "PRO" | "PREMIUM"
-      interval: "monthly" | "yearly"
-    },
-    unknown,
-    undefined
-  >
+  form: UseFormReturn<FormData>
   showUpgradesOnly?: boolean
   children?: React.ReactNode
 }
@@ -87,7 +85,7 @@ export function PricingForm({
         onSubmit={(e) => e.preventDefault()}
       >
         <section className="grid grid-cols-2 items-center gap-3">
-          <FormField
+          <FormField<FormData>
             control={form.control}
             name="plan"
             render={({ field }) => (
@@ -131,7 +129,7 @@ export function PricingForm({
               </FormItem>
             )}
           />
-          <FormField
+          <FormField<FormData>
             control={form.control}
             name="interval"
             render={({ field }) => (
