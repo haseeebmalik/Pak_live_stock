@@ -1,5 +1,5 @@
 import { defaultLocale, LOCALE_STORAGE_KEY, locales } from "@package/utils"
-import i18nextInstance from "i18next"
+import { default as i18nextInstance } from "i18next"
 import LanguageDetector from "i18next-browser-languagedetector"
 import { initReactI18next } from "react-i18next"
 
