@@ -19,6 +19,7 @@ import { MobileLink } from "./MobileLink"
 type LinksProps = {
   onLinkClick?: () => void
   docsPageTree: PageTree.Node[]
+  //
 }
 
 export function MobileLinks({ onLinkClick, docsPageTree }: LinksProps) {
