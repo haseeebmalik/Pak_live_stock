@@ -38,6 +38,7 @@ export function MobileLinks({ onLinkClick, docsPageTree }: LinksProps) {
           text: node.name,
         }
       }
+      //
 
       if (node.type === "folder") {
         return {
