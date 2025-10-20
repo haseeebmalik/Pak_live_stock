@@ -54,6 +54,7 @@ export function ContractList() {
   }, [statusFilter, searchQuery])
 
   // Removed getStatusBadge function - now using utility functions
+  //
 
   return (
     <div className="space-y-6">
