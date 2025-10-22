@@ -8,7 +8,7 @@
 // ============================================
 
 /**
- * Format date and time in dd/mm/yyyy h:mm AM/PM PKT format
+ * Format date and time in dd/mm/yyyy h:mm AM/PM format
  * This matches the seller side format for consistency
  */
 export function formatDateTimeConsistent(dateString: string): string {
@@ -26,7 +26,7 @@ export function formatDateTimeConsistent(dateString: string): string {
   hours = hours % 12
   hours = hours ? hours : 12 // 0 should be 12
 
-  return `${day}/${month}/${year} ${hours}:${minutes} ${ampm} PKT`
+  return `${day}/${month}/${year} ${hours}:${minutes} ${ampm}`
 }
 
 /**
@@ -45,7 +45,7 @@ export function formatDateConsistent(dateString: string): string {
 }
 
 /**
- * Format time only in h:mm AM/PM PKT format
+ * Format time only in h:mm AM/PM format
  */
 export function formatTimeConsistent(dateString: string): string {
   const date = new Date(dateString)
@@ -58,7 +58,7 @@ export function formatTimeConsistent(dateString: string): string {
   hours = hours % 12
   hours = hours ? hours : 12 // 0 should be 12
 
-  return `${hours}:${minutes} ${ampm} PKT`
+  return `${hours}:${minutes} ${ampm}`
 }
 
 // ============================================

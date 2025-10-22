@@ -13,6 +13,7 @@ Target flows:
 - Sign up (email/password registration)
 - Forgot password (reset request)
 - Optional: Reset password (token verification + new password)
+- Order creation (order placement form)
 
 This plan is implementation-ready and references current project structure in `apps/dashboard`, `packages/auth`, and `packages/utils`.
 
@@ -72,6 +73,7 @@ Recommended presets:
 - Integration points
   - Credentials sign-in path: validate token in `CredentialsProvider.authorize` before password check. Token is produced on-demand during submit (single click) and sent with the same request — no pre-verify call.
   - API routes (register, password/reset, password/verify): validate token early, then proceed.
+  - Order creation: validate token in tRPC mutation before order processing.
 
 - Rate limiting (optional but recommended)
   - Central utility for IP+route throttling to pair with Turnstile on sensitive routes.
@@ -96,12 +98,15 @@ Edit (integration):
 - `apps/dashboard/src/app/api/auth/register/route.ts` — validate token before user creation.
 - `apps/dashboard/src/app/api/auth/password/reset/route.ts` — validate token before issuing reset.
 - `apps/dashboard/src/app/api/auth/password/verify/route.ts` — optional validation if you protect the final reset step.
+- `packages/api/src/routers/order/order.router.ts` — validate token in order creation mutation.
 - All auth forms (`EmailPasswordForm`, `EmailSignupForm`, `PasswordResetForm`) have been updated to be self-contained components. They manage their own loading, error, and verification states, and use the `TurnstileWidget` for a single-click verification and submission flow.
+- Order creation form (`OrderPlacement.tsx`) has been updated with Turnstile integration for order placement protection.
 
 Implemented components and hooks (client):
 - `apps/dashboard/src/app/[locale]/(auth)/_components/Auth/EmailPasswordForm.tsx` — added Turnstile widget and state management for a robust single-click submit flow.
 - `apps/dashboard/src/app/[locale]/(auth)/_components/Auth/EmailSignupForm.tsx` — added Turnstile widget and state management.
 - `apps/dashboard/src/app/[locale]/(auth)/_components/Auth/PasswordResetForm.tsx` — added Turnstile widget and state management to both request and verify flows.
+- `apps/dashboard/src/app/[locale]/(dashboard)/_components/Client/Orders/components/OrderPlacement.tsx` — added Turnstile widget and state management for order creation protection.
 - `apps/dashboard/src/app/[locale]/(auth)/_hooks/useSignIn.ts` — updated handlers to accept tokens from the forms and manage the overall auth state.
   - `handleEmailPasswordSignIn(..., turnstileToken)` → attaches `turnstileToken` to `signIn("credentials", ...)`.
   - `handleEmailPasswordSignUp(..., turnstileToken)` → sends `cf-turnstile-response` in POST body.
@@ -188,6 +193,15 @@ Implemented in:
 - Handler: `handlePasswordReset` in `apps/dashboard/src/app/[locale]/(auth)/_hooks/useSignIn.ts`
 - API: `apps/dashboard/src/app/api/auth/password/verify/route.ts`
 
+E) Order creation (order placement) — protection against spam orders
+1. UI: Add `TurnstileWidget` to order placement form.
+2. Submit: Include `cf-turnstile-response` in tRPC mutation data.
+3. Server: Verify token in order creation mutation before processing.
+Implemented in:
+- UI: `OrderPlacement.tsx` with integrated `TurnstileWidget` and state management
+- Handler: Form submission includes Turnstile token in order data
+- API: `packages/api/src/routers/order/order.router.ts` verifies token before order creation
+
 
 ## 8) API Contracts (token field names)
 
@@ -215,6 +229,7 @@ Client → Server field mapping currently implemented:
   - `/api/auth/register`
   - `/api/auth/password/reset`
   - `/api/auth/password/verify` (if enabled)
+  - Order creation (tRPC mutation)
   - Credentials sign-in (either wrap with a thin pre-route or add a shared limiter if you already have one)
 - Maintain input validation with Zod on all routes (length, format, normalization).
 - Implemented Zod schemas for all auth flows (client + server):
@@ -222,6 +237,7 @@ Client → Server field mapping currently implemented:
   - Sign up: `signupSchema` (name length, email format, strong password, token)
   - Forgot: `forgotPasswordSchema` (email format, token)
   - Reset: `resetPasswordSchema` (token, strong password, token)
+  - Order: `orderSchema` (product details, delivery info, optional Turnstile token)
   - Client handlers use `safeParse` before submit; server routes validate again
 - Continue relying on NextAuth CSRF for auth routes.
 - Use consistent error responses; log details server-side only.
@@ -246,6 +262,7 @@ Integration tests:
 - Sign in with credentials: valid token → OK, invalid → blocked.
 - Sign up: valid token → user created, invalid → blocked.
 - Forgot/reset: valid → email issued / password changed; invalid → blocked.
+- Order creation: valid token → order created, invalid → blocked.
 
 E2E tests:
 - Use Turnstile test keys in CI.
@@ -277,7 +294,11 @@ Load tests:
 - Phase 3 (Expand to Signin + Forgot):
   - Enable for credentials sign-in and forgot password.
 
-- Phase 4 (Hardening):
+- Phase 4 (Order Protection):
+  - Enable Turnstile for order creation to prevent spam orders.
+  - Monitor order creation patterns and abuse.
+
+- Phase 5 (Hardening):
   - Enable rate limiter in prod.
   - Tune thresholds; monitor error rates.
 
@@ -296,11 +317,13 @@ Client:
 - [x] Integrate widget into Signup form (`EmailSignupForm.tsx`)
 - [x] Integrate widget into Forgot Password request (`PasswordResetForm.tsx` → `PasswordResetRequest`)
 - [x] Integrate widget into Reset Password verify (`PasswordResetForm.tsx` → `PasswordResetVerify`)
+- [x] Integrate widget into Order creation form (`OrderPlacement.tsx`)
 
 Server:
 - [x] Create `packages/auth/src/utils/turnstile.ts`
 - [x] Call `verifyTurnstileToken` in CredentialsProvider.authorize
 - [x] Call `verifyTurnstileToken` in register/reset/verify routes
+- [x] Call `verifyTurnstileToken` in order creation mutation
 - [ ] Add optional rate limiter and wire to routes
 
 QA:
@@ -379,6 +402,10 @@ Covered forms and flows (UI + handlers + server):
   - UI: `PasswordResetVerify` (self-contained with internal state management).
   - Handler: `useSignIn.handlePasswordReset` sends `cf-turnstile-response`.
   - Server: `/api/auth/password/verify` verifies token.
+- Order Creation (order placement)
+  - UI: `OrderPlacement.tsx` with integrated `TurnstileWidget` and comprehensive state management for order form protection.
+  - Handler: Form submission includes Turnstile token in order data via tRPC mutation.
+  - Server: `packages/api/src/routers/order/order.router.ts` verifies token before order creation.
 
 Remaining (optional/next steps):
 - Rate limiter utility and application to protected routes
@@ -498,9 +525,51 @@ These are already used throughout the codebase; mirror them for any new forms/ro
 - Add rate limiting in front of sensitive routes (utility can live in `packages/utils/src/functions/`)
 - For authenticated forms (e.g., update password), Turnstile is optional; enable if you see abuse patterns
 
-### G) Smoke test checklist
+### G) Order creation integration (tRPC pattern)
+For tRPC mutations like order creation, the pattern is:
+
+1) Frontend form integration:
+```tsx
+// In OrderPlacement.tsx
+const onSubmit = async (data: OrderInput, turnstileToken?: string) => {
+  const orderData = turnstileToken 
+    ? { ...data, "cf-turnstile-response": turnstileToken }
+    : data
+  
+  await createOrderMutation.mutateAsync(orderData)
+}
+```
+
+2) Backend tRPC mutation:
+```ts
+// In order.router.ts
+createOrder: protectedProcedure
+  .input(orderSchema)
+  .mutation(async ({ input, ctx }) => {
+    const turnstileToken = input["cf-turnstile-response"]
+    if (turnstileToken) {
+      const verification = await verifyTurnstileToken({ token: turnstileToken })
+      if (!verification.success) {
+        throw new Error("Verification failed. Please try again.")
+      }
+    }
+    
+    return orderService.createOrder({ input, session: ctx.session.user })
+  })
+```
+
+3) Schema validation:
+```ts
+// In order.schema.ts
+export const orderSchema = z.object({
+  // ... other fields
+  "cf-turnstile-response": z.string().optional(),
+})
+```
+
+### H) Smoke test checklist
 - With `NEXT_PUBLIC_TURNSTILE_ENABLED=true` and valid site key:
   - Widget loads and transitions: idle → loading → ready, submit sets verifying
-  - Token is included in request: REST as `"cf-turnstile-response"`, credentials as `turnstileToken`
+  - Token is included in request: REST as `"cf-turnstile-response"`, credentials as `turnstileToken`, tRPC as `"cf-turnstile-response"`
   - Invalid token returns `{ message: "Verification failed. Please try again." }`
   - Turn `TURNSTILE_BYPASS_FOR_DEV=true` in dev to bypass server verification during local testing

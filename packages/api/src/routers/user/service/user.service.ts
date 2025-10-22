@@ -54,6 +54,17 @@ class UserService {
   }
 
   public async changePhone(args: ChangePhoneArgs) {
+    // Get current user to check if phone number already exists
+    const currentUser = await userRepository.getUserById(args.session.id)
+
+    if (currentUser?.phone) {
+      throw new TRPCError({
+        message:
+          "Mobile number cannot be changed once set. It is permanently linked to your account for security purposes.",
+        code: "FORBIDDEN",
+      })
+    }
+
     await userRepository.changePhoneById({
       phone: args.input.phone,
       userId: args.session.id,
@@ -61,6 +72,17 @@ class UserService {
   }
 
   public async updateProfile(args: UpdateProfileArgs) {
+    // Get current user to check if phone number already exists
+    const currentUser = await userRepository.getUserById(args.session.id)
+
+    if (currentUser?.phone && args.input.phone !== currentUser.phone) {
+      throw new TRPCError({
+        message:
+          "Mobile number cannot be changed once set. It is permanently linked to your account for security purposes.",
+        code: "FORBIDDEN",
+      })
+    }
+
     await userRepository.updateProfileById({
       name: args.input.name,
       phone: args.input.phone,

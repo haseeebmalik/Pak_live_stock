@@ -11,6 +11,11 @@ import type { Profile } from "@package/validations"
 
 import { useAuth } from "@/hooks/useAuth"
 import { defaultCountryCode } from "@/lib/countryCodes"
+import {
+  formatPhoneForDisplay,
+  formatPhoneForStorage,
+  parsePhoneNumber,
+} from "@/lib/phoneUtils"
 import { api } from "@/lib/trpc/react"
 
 export function useUpdateProfile() {
@@ -31,18 +36,26 @@ export function useUpdateProfile() {
     if (user?.name || user?.phone || user?.countryCode) {
       form.setValue("name", user.name || "")
 
-      // Use separate countryCode and phone fields from database
-      form.setValue(
-        "countryCode",
-        user.countryCode || defaultCountryCode.phoneCode
-      )
-      form.setValue("phone", user.phone || "")
+      // Parse existing phone number to extract country code and local number
+      if (user.phone) {
+        const { countryCode, phoneNumber } = parsePhoneNumber(user.phone)
+        form.setValue("countryCode", countryCode)
+        // Format phone number for display (with leading zero for Pakistan)
+        const displayPhone = formatPhoneForDisplay(countryCode, phoneNumber)
+        form.setValue("phone", displayPhone)
+      } else {
+        form.setValue(
+          "countryCode",
+          user.countryCode || defaultCountryCode.phoneCode
+        )
+        form.setValue("phone", "")
+      }
     }
   }, [form, user?.name, user?.phone, user?.countryCode])
 
   const updateProfileMutation = api.user.updateProfile.useMutation({
     onSuccess: async () => {
-      form.reset()
+      // Don't reset the form - keep the current values
       await utils.user.getMe.invalidate()
       toast({
         variant: "success",
@@ -55,14 +68,37 @@ export function useUpdateProfile() {
   const onUpdateProfile = useCallback(
     async (values: Profile) => {
       if (user?.id) {
-        await updateProfileMutation.mutateAsync({
-          name: values.name,
-          countryCode: values.countryCode,
-          phone: values.phone,
-        })
+        // If user already has a phone number, don't allow changing it
+        if (user.phone) {
+          await updateProfileMutation.mutateAsync({
+            name: values.name,
+            countryCode: user.countryCode || "+92", // Keep existing country code
+            phone: user.phone, // Keep existing phone number
+          })
+        } else {
+          // Store the phone number with country code in the phone field
+          // and keep the countryCode field for UI purposes
+          const phoneWithCountryCode = values.phone
+            ? formatPhoneForStorage(values.countryCode, values.phone)
+            : ""
+
+          await updateProfileMutation.mutateAsync({
+            name: values.name,
+            countryCode: values.countryCode,
+            phone: phoneWithCountryCode,
+          })
+
+          // After successful save, update the form with the formatted phone for display
+          if (phoneWithCountryCode) {
+            const { countryCode, phoneNumber } =
+              parsePhoneNumber(phoneWithCountryCode)
+            const displayPhone = formatPhoneForDisplay(countryCode, phoneNumber)
+            form.setValue("phone", displayPhone)
+          }
+        }
       }
     },
-    [updateProfileMutation, user?.id]
+    [updateProfileMutation, user?.id, user?.phone, user?.countryCode, form]
   )
 
   return { form, onUpdateProfile, updateProfileMutation }

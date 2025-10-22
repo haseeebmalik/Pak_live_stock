@@ -1,0 +1,20 @@
+import type { EggCategory, EggSize, FarmType } from "@package/db"
+
+export type CreateOrderData = {
+  buyerId: string
+  productType: FarmType
+  productSubType: string
+  quantity: string
+  eggSize?: EggSize
+  eggCategory?: EggCategory
+  weightRangeInKgPerUnit?: string
+  buyerPhone: string
+  deliveryProvince: string
+  deliveryDistrict: string
+  deliveryTehsil: string
+  deliveryAddress: string
+  deliveryDate: Date
+  deliveryTimeSlotStart: string
+  deliveryTimeSlotEnd: string
+  hasOwnVehicle: boolean
+}

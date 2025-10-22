@@ -239,11 +239,11 @@ export function ContractCreateForm() {
   const getMinQuantity = (type: $Enums.FarmType) => {
     switch (type) {
       case "CHICKEN":
-        return 500
+        return 100
       case "EGG":
         return 100
       case "MILK":
-        return 50
+        return 100
       default:
         return 1
     }

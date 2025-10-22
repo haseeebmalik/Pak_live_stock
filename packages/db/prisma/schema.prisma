@@ -57,7 +57,7 @@ model User {
   updatedAt     DateTime  @updatedAt
   role          Role      @default(CLIENT)
   password      String?
-  phone         String?
+  phone         String?   @unique
   countryCode   String?   @default("+92")
   isBanned Boolean @default(false)
   
@@ -330,17 +330,22 @@ model Order {
   contractId          String?      // Link to contract if this is a recurring order
   productType         FarmType
   productSubType      String?
-  quantity            Json
+  quantity            String         // "100" 
   pricePerUnit        Decimal?     @db.Decimal(18, 2)
-  weightRangeInKgPerUnit       Json?   // for chicken, as some buyer tends to buy while keeping per chicken weight in mind
+  weightRangeInKgPerUnit       String?   // eg"1-2" for chicken, as some buyer tends to buy while keeping per chicken weight in mind
   eggSize             EggSize?    // for eggs, size specification
   eggCategory         EggCategory? // for eggs, table vs hatching category
-  eggSubtype          EggSubtype? // for eggs, canonical subtype within category
+  // eggSubtype          EggSubtype? // for eggs, canonical subtype within category
   totalAmount         Decimal?     @db.Decimal(18, 2)
   status              OrderStatus  @default(ORDER_PENDING)
-  deliveryAddress     Json         // { coordinates: {lat, lng}, googleMapsUrl: string, fullAddress: string }
+  buyerPhone          String
+  deliveryProvince String
+  deliveryDistrict String
+  deliveryTehsil String
+  deliveryAddress     String         //  googleMapsUrl
   deliveryDate        DateTime     // Date of delivery
-  deliveryTimeSlot    Json        // { startTime: "08:00", endTime: "10:00", timezone: "PKT" }
+  deliveryTimeSlotStart    String        // "08:00AM"
+  deliveryTimeSlotEnd    String        // "10:00PM"
   hasOwnVehicle       Boolean      @default(false)
  
   expiresAt           DateTime?     // 24hr after creation if not confirmed
@@ -356,7 +361,7 @@ model Order {
    sellerProvince String?
    sellerDistrict String?
    sellerTehsil String?
-   sellerLocation Json?
+   sellerLocation String?   // googlemapurl
    sellerPhone String?
 
  
@@ -839,9 +844,9 @@ model Contract {
   sellerId              String?
   productType           FarmType
   productSubType        String?
-  quantity              Json                  // { unit: "kg"|"dozen"|"liters", value: number }  quantity per order
+  quantity              String     //"100"
   pricePerUnit          Decimal?              @db.Decimal(18, 2) // Final price per unit after negotiation (per order basis)
-  weightRangeInKgPerUnit       Json?          // For chicken, as some buyer tends to buy while keeping per chicken weight in mind
+  weightRangeInKgPerUnit       String?          // eg"1-2" For chicken, as some buyer tends to buy while keeping per chicken weight in mind
   eggSize               EggSize?              // for eggs, size specification
   eggCategory           EggCategory?          // for eggs, table vs hatching category
   eggSubtype            EggSubtype?           // for eggs, canonical subtype within category
@@ -850,7 +855,7 @@ model Contract {
   status                ContractStatus        @default(CONTRACT_PENDING)
   
   // Delivery Configuration (with better abbreviations)
-  deliveryAddress       Json                  // { coordinates: {lat, lng}, googleMapsUrl: string, fullAddress: string }
+  deliveryAddress       String                  //  googlemapurl
   deliveryFrequency     DeliveryFrequency
   startDate             DateTime
   endDate               DateTime  // end date of the original contrcat
@@ -861,11 +866,12 @@ model Contract {
    sellerProvince String?
    sellerDistrict String?
    sellerTehsil String?
-   sellerLocation Json?
+   sellerLocation String?   // googlemapurl
    sellerPhone String?
 
   // Delivery Time Configuration
-  deliveryTimeSlot      Json                  // { startTime: "08:00", endTime: "10:00", timezone: "PKT" }
+  deliveryTimeSlotStart      String   //"08:00AM"
+  deliveryTimeSlotEnd        String   //"10:00PM"                
  
   
   // Contract Terms

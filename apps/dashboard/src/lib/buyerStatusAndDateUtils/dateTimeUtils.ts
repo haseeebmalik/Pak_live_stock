@@ -154,7 +154,7 @@ export function formatTimeString(timeStr?: string): string {
 }
 
 /**
- * Format time range (e.g., "08:00 AM–10:00 AM PKT")
+ * Format time range (e.g., "08:00 AM–10:00 AM")
  */
 export function formatTimeRange(
   startTime?: string,
@@ -190,8 +190,8 @@ export function formatPeriodRangeString(period?: string): string {
 }
 
 /**
- * Parse and format a time-slot string like "08:00 - 10:00 PKT" to a
- * standardized "08:00 AM–10:00 AM PKT" using formatTimeRange. If input
+ * Parse and format a time-slot string like "08:00 - 10:00" to a
+ * standardized "08:00 AM–10:00 AM" using formatTimeRange. If input
  * doesn't match expected pattern, return it unchanged.
  */
 export function formatTimeSlotString(timeSlot?: string): string {
