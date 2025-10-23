@@ -1,10 +1,16 @@
+/* eslint-disable @typescript-eslint/no-unnecessary-condition */
 "use client"
 
 import { Button } from "@package/ui/button"
 import { Calendar } from "@package/ui/calendar"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import { Input } from "@package/ui/input"
-import { Label } from "@package/ui/label"
+import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@package/ui/form"
 import { Popover, PopoverContent, PopoverTrigger } from "@package/ui/popover"
 import {
   Select,
@@ -15,28 +21,21 @@ import {
 } from "@package/ui/select"
 import { cn } from "@package/utils"
 
-import type { $Enums } from "@package/db"
+import type { ContractInput } from "@package/validations"
+import type { UseFormReturn } from "react-hook-form"
 
 import { formatDate } from "@/lib/buyerStatusAndDateUtils"
 
-type DeliveryFrequency = $Enums.DeliveryFrequency
+import { DeliveryDateAndTime } from "./DeliveryDateAndTime"
 
 type DeliveryScheduleSectionProps = {
-  frequency: DeliveryFrequency
-  setFrequency: (frequency: DeliveryFrequency) => void
-  startDate: Date | undefined
-  setStartDate: (date: Date | undefined) => void
-  endDate: Date | undefined
-  setEndDate: (date: Date | undefined) => void
+  form: UseFormReturn<ContractInput>
+  isTimeSlotValid: boolean
 }
 
 export function DeliveryScheduleSection({
-  frequency,
-  setFrequency,
-  startDate,
-  setStartDate,
-  endDate,
-  setEndDate,
+  form,
+  isTimeSlotValid,
 }: DeliveryScheduleSectionProps) {
   return (
     <Card>
@@ -45,90 +44,118 @@ export function DeliveryScheduleSection({
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div>
-            <div>Frequency</div>
-            <Select
-              value={frequency}
-              onValueChange={(v) => setFrequency(v as DeliveryFrequency)}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select frequency" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="DAILY">Daily</SelectItem>
-                <SelectItem value="EVERY_2_DAYS">Every 2 days</SelectItem>
-                <SelectItem value="EVERY_3_DAYS">Every 3 days</SelectItem>
-                <SelectItem value="WEEKLY">Weekly</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <div>Start Date</div>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  className={cn(
-                    "w-full justify-start text-left font-normal",
-                    !startDate && "text-muted-foreground"
-                  )}
-                >
-                  {startDate ? formatDate(startDate) : <span>Pick a date</span>}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0">
-                <Calendar
-                  initialFocus
-                  disabled={(date) => date < new Date()}
-                  mode="single"
-                  selected={startDate}
-                  onSelect={(date) => setStartDate(date)}
-                />
-              </PopoverContent>
-            </Popover>
-          </div>
-          <div className="space-y-2">
-            <div>End Date</div>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  className={cn(
-                    "w-full justify-start text-left font-normal",
-                    !endDate && "text-muted-foreground"
-                  )}
-                >
-                  {endDate ? formatDate(endDate) : <span>Pick a date</span>}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0">
-                <Calendar
-                  initialFocus
-                  mode="single"
-                  selected={endDate}
-                  disabled={(date) =>
-                    startDate ? date < startDate : date < new Date()
-                  }
-                  onSelect={(date) => setEndDate(date)}
-                />
-              </PopoverContent>
-            </Popover>
-          </div>
+          <FormField
+            control={form.control}
+            name="deliveryFrequency"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Frequency</FormLabel>
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <FormControl>
+                    <SelectTrigger
+                      data-field="deliveryFrequency"
+                      data-name="deliveryFrequency"
+                    >
+                      <SelectValue placeholder="Select frequency" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="DAILY">Daily</SelectItem>
+                    <SelectItem value="WEEKLY">Weekly</SelectItem>
+                    <SelectItem value="MONTHLY">Monthly</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="startDate"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Start Date</FormLabel>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <FormControl>
+                      <Button
+                        data-field="startDate"
+                        data-name="startDate"
+                        variant="outline"
+                        className={cn(
+                          "w-full justify-start text-left font-normal",
+                          !field.value && "text-muted-foreground"
+                        )}
+                      >
+                        {field.value ? (
+                          formatDate(field.value)
+                        ) : (
+                          <span>Pick a date</span>
+                        )}
+                      </Button>
+                    </FormControl>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0">
+                    <Calendar
+                      initialFocus
+                      disabled={(date) => date < new Date()}
+                      mode="single"
+                      selected={field.value}
+                      onSelect={field.onChange}
+                    />
+                  </PopoverContent>
+                </Popover>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="endDate"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>End Date</FormLabel>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <FormControl>
+                      <Button
+                        data-field="endDate"
+                        data-name="endDate"
+                        variant="outline"
+                        className={cn(
+                          "w-full justify-start text-left font-normal",
+                          !field.value && "text-muted-foreground"
+                        )}
+                      >
+                        {field.value ? (
+                          formatDate(field.value)
+                        ) : (
+                          <span>Pick a date</span>
+                        )}
+                      </Button>
+                    </FormControl>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0">
+                    <Calendar
+                      initialFocus
+                      mode="single"
+                      selected={field.value}
+                      disabled={(date) => {
+                        const startDate = form.watch("startDate")
+                        return startDate ? date < startDate : date < new Date()
+                      }}
+                      onSelect={field.onChange}
+                    />
+                  </PopoverContent>
+                </Popover>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
         </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div>
-            <Label htmlFor="time-start">Time Slot Start</Label>
-            <Input defaultValue="08:00" id="time-start" type="time" />
-          </div>
-          <div>
-            <Label htmlFor="time-end">Time Slot End</Label>
-            <Input defaultValue="10:00" id="time-end" type="time" />
-          </div>
-          <div>
-            <Label htmlFor="timezone">Timezone</Label>
-            <Input defaultValue="PKT" id="timezone" />
-          </div>
-        </div>
+        <DeliveryDateAndTime form={form} isTimeSlotValid={isTimeSlotValid} />
       </CardContent>
     </Card>
   )

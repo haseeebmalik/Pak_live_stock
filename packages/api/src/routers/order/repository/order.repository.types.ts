@@ -12,7 +12,7 @@ export type CreateOrderData = {
   deliveryProvince: string
   deliveryDistrict: string
   deliveryTehsil: string
-  deliveryAddress: string
+  deliveryLocation: string
   deliveryDate: Date
   deliveryTimeSlotStart: string
   deliveryTimeSlotEnd: string

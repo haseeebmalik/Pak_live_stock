@@ -167,7 +167,7 @@ export function SellerContractNegotiationPanel({
                 subtype: contract.subtype,
                 quantityText: contract.quantity,
                 buyerName: contract.buyerName,
-                deliveryAddress: contract.buyerLocation,
+                deliveryLocation: contract.buyerLocation,
                 timeSlotText: ampmTimeSlot,
                 periodText: formattedPeriodDmy,
                 transportNeeded: !contract.hasOwnVehicle,

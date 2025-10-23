@@ -451,7 +451,7 @@ export type SellerOrder = {
   pricePerUnit?: number
   totalAmount?: number
   status: $Enums.OrderStatus
-  deliveryAddress: {
+  deliveryLocation: {
     coordinates: { lat: number; lng: number }
     googleMapsUrl: string
     fullAddress: string
@@ -532,7 +532,7 @@ export type SellerOrder = {
   // UI-specific fields (derived from related data)
   buyerName: string // From buyer.name
   buyerPhone: string // From buyer.phone
-  buyerLocation: string // From deliveryAddress.fullAddress
+  buyerLocation: string // From deliveryLocation.fullAddress
   productSubtype: string // From farm.subType
   quantityFormatted: string // Formatted from quantity JSON
   deliveryDateFormatted: string // Formatted from deliveryDate
@@ -562,7 +562,7 @@ export const mockSellerOrders: SellerOrder[] = [
     pricePerUnit: 540,
     totalAmount: 648000,
     status: "ORDER_CONFIRMED",
-    deliveryAddress: {
+    deliveryLocation: {
       coordinates: { lat: 31.5204, lng: 74.3587 },
       googleMapsUrl: "https://maps.google.com/?q=31.5204,74.3587",
       fullAddress: "DHA Phase 2, Lahore, Pakistan",
@@ -635,7 +635,7 @@ export const mockSellerOrders: SellerOrder[] = [
     pricePerUnit: 24,
     totalAmount: 60000,
     status: "ORDER_DISPATCHED",
-    deliveryAddress: {
+    deliveryLocation: {
       coordinates: { lat: 31.5497, lng: 74.3436 },
       googleMapsUrl: "https://maps.google.com/?q=31.5497,74.3436",
       fullAddress: "Gulberg, Lahore, Pakistan",
@@ -712,7 +712,7 @@ export const mockSellerOrders: SellerOrder[] = [
     pricePerUnit: 180,
     totalAmount: 27000,
     status: "ORDER_DELIVERED",
-    deliveryAddress: {
+    deliveryLocation: {
       coordinates: { lat: 33.6844, lng: 73.0479 },
       googleMapsUrl: "https://maps.google.com/?q=33.6844,73.0479",
       fullAddress: "F-8, Islamabad, Pakistan",
@@ -788,7 +788,7 @@ export const mockSellerOrders: SellerOrder[] = [
     pricePerUnit: 540,
     totalAmount: 432000,
     status: "ORDER_ARRIVED",
-    deliveryAddress: {
+    deliveryLocation: {
       coordinates: { lat: 31.5204, lng: 74.3587 },
       googleMapsUrl: "https://maps.google.com/?q=31.5204,74.3587",
       fullAddress: "Model Town, Lahore, Pakistan",
@@ -864,7 +864,7 @@ export const mockSellerOrders: SellerOrder[] = [
     pricePerUnit: 24,
     totalAmount: 43200,
     status: "ORDER_CONFIRMED",
-    deliveryAddress: {
+    deliveryLocation: {
       coordinates: { lat: 31.5204, lng: 74.3587 },
       googleMapsUrl: "https://maps.google.com/?q=31.5204,74.3587",
       fullAddress: "Bahria Town, Lahore, Pakistan",
@@ -937,7 +937,7 @@ export const mockSellerOrders: SellerOrder[] = [
     pricePerUnit: 520,
     totalAmount: 520000,
     status: "ORDER_PENDING",
-    deliveryAddress: {
+    deliveryLocation: {
       coordinates: { lat: 31.5204, lng: 74.3587 },
       googleMapsUrl: "https://maps.google.com/?q=31.5204,74.3587",
       fullAddress: "Johar Town, Lahore, Pakistan",
@@ -1006,7 +1006,7 @@ export const mockSellerOrders: SellerOrder[] = [
     pricePerUnit: 25,
     totalAmount: 37500,
     status: "ORDER_PENDING",
-    deliveryAddress: {
+    deliveryLocation: {
       coordinates: { lat: 31.5204, lng: 74.3587 },
       googleMapsUrl: "https://maps.google.com/?q=31.5204,74.3587",
       fullAddress: "Defence, Lahore, Pakistan",
@@ -1071,7 +1071,7 @@ export const mockSellerOrders: SellerOrder[] = [
     pricePerUnit: 515,
     totalAmount: 309000,
     status: "ORDER_PENDING",
-    deliveryAddress: {
+    deliveryLocation: {
       coordinates: { lat: 31.5204, lng: 74.3587 },
       googleMapsUrl: "https://maps.google.com/?q=31.5204,74.3587",
       fullAddress: "Township, Lahore, Pakistan",
@@ -1133,7 +1133,7 @@ export const mockSellerOrders: SellerOrder[] = [
     pricePerUnit: 23,
     totalAmount: 55200,
     status: "ORDER_PENDING",
-    deliveryAddress: {
+    deliveryLocation: {
       coordinates: { lat: 31.5497, lng: 74.3436 },
       googleMapsUrl: "https://maps.google.com/?q=31.5497,74.3436",
       fullAddress: "Gulshan-e-Ravi, Lahore, Pakistan",
@@ -1198,7 +1198,7 @@ export const mockSellerOrders: SellerOrder[] = [
     pricePerUnit: 550,
     totalAmount: 440000,
     status: "ORDER_PENDING",
-    deliveryAddress: {
+    deliveryLocation: {
       coordinates: { lat: 31.5204, lng: 74.3587 },
       googleMapsUrl: "https://maps.google.com/?q=31.5204,74.3587",
       fullAddress: "Model Town, Lahore, Pakistan",
@@ -1260,7 +1260,7 @@ export const mockSellerOrders: SellerOrder[] = [
     pricePerUnit: 22,
     totalAmount: 22000,
     status: "ORDER_PENDING",
-    deliveryAddress: {
+    deliveryLocation: {
       coordinates: { lat: 31.5497, lng: 74.3436 },
       googleMapsUrl: "https://maps.google.com/?q=31.5497,74.3436",
       fullAddress: "Gulberg, Lahore, Pakistan",
@@ -1323,7 +1323,7 @@ export const mockSellerOrders: SellerOrder[] = [
     pricePerUnit: 190,
     totalAmount: 38000,
     status: "ORDER_PENDING",
-    deliveryAddress: {
+    deliveryLocation: {
       coordinates: { lat: 33.6844, lng: 73.0479 },
       googleMapsUrl: "https://maps.google.com/?q=33.6844,73.0479",
       fullAddress: "F-10, Islamabad, Pakistan",
@@ -1385,7 +1385,7 @@ export const mockSellerOrders: SellerOrder[] = [
     pricePerUnit: 530,
     totalAmount: 265000,
     status: "ORDER_PENDING",
-    deliveryAddress: {
+    deliveryLocation: {
       coordinates: { lat: 31.5204, lng: 74.3587 },
       googleMapsUrl: "https://maps.google.com/?q=31.5204,74.3587",
       fullAddress: "Cantt, Lahore, Pakistan",
@@ -1448,7 +1448,7 @@ export const mockSellerOrders: SellerOrder[] = [
     pricePerUnit: 26,
     totalAmount: 78000,
     status: "ORDER_PENDING",
-    deliveryAddress: {
+    deliveryLocation: {
       coordinates: { lat: 31.5497, lng: 74.3436 },
       googleMapsUrl: "https://maps.google.com/?q=31.5497,74.3436",
       fullAddress: "Wapda Town, Lahore, Pakistan",
@@ -1508,7 +1508,7 @@ export const mockSellerOrders: SellerOrder[] = [
     pricePerUnit: 200,
     totalAmount: 20000,
     status: "ORDER_PENDING",
-    deliveryAddress: {
+    deliveryLocation: {
       coordinates: { lat: 33.6844, lng: 73.0479 },
       googleMapsUrl: "https://maps.google.com/?q=33.6844,73.0479",
       fullAddress: "G-9, Islamabad, Pakistan",
@@ -1567,7 +1567,7 @@ export const mockSellerOrders: SellerOrder[] = [
     pricePerUnit: 520,
     totalAmount: 416000,
     status: "ORDER_PENDING",
-    deliveryAddress: {
+    deliveryLocation: {
       coordinates: { lat: 31.4504, lng: 74.3587 },
       googleMapsUrl: "https://maps.google.com/?q=31.4504,74.3587",
       fullAddress: "Johar Town, Lahore, Pakistan",

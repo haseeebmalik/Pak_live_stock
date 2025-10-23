@@ -20,7 +20,7 @@ import { GetCurrentLocationButton } from "./GetCurrentLocationButton"
 import { LocationConfirmedBanner } from "./LocationConfirmedBanner"
 
 type DeliveryAddressInputProps = {
-  deliveryAddress: string
+  deliveryLocation: string
   deliveryProvince: string
   deliveryDistrict: string
   deliveryTehsil: string
@@ -164,9 +164,9 @@ export function DeliveryAddressInput({
     <div className="space-y-4">
       <FormField
         control={control}
-        name="deliveryAddress"
+        name="deliveryLocation"
         render={({ field }) => (
-          <FormItem data-field="deliveryAddress">
+          <FormItem data-field="deliveryLocation">
             <FormLabel>Google Maps Location</FormLabel>
             <div className="relative">
               <FormControl>

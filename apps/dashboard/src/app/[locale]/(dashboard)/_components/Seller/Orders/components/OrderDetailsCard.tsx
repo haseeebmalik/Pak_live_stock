@@ -180,7 +180,7 @@ export function OrderDetailsCard({
             </div>
             <div className="min-w-0 flex-1 text-right">
               <span className="break-words text-sm font-medium leading-snug text-purple-800">
-                {order.deliveryAddress}
+                {order.deliveryLocation}
               </span>
             </div>
           </div>

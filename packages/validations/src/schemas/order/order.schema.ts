@@ -35,7 +35,7 @@ export const orderSchema = z
     deliveryTimeSlotEnd: z.string().min(1, "End time is required"),
 
     // Address Information (Required)
-    deliveryAddress: z.string().min(1, "Delivery address is required"),
+    deliveryLocation: z.string().min(1, "Delivery location is required"),
     placeId: z.string().optional(),
 
     // Location Details (Required) - Using exact database field names

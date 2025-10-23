@@ -19,7 +19,7 @@ type ContractContext = {
   buyerName?: string
   timeSlotText?: string
   periodText?: string
-  deliveryAddress?: string
+  deliveryLocation?: string
   transportNeeded?: boolean
 }
 
@@ -179,7 +179,7 @@ export function ContractSimpleBidForm({
           subtype: contract.subtype,
           quantityText: contract.quantityText,
           buyerName: contract.buyerName,
-          deliveryAddress: contract.deliveryAddress,
+          deliveryLocation: contract.deliveryLocation,
           deliveryFrequency: undefined,
           timeSlotText: contract.timeSlotText,
           periodText: contract.periodText,

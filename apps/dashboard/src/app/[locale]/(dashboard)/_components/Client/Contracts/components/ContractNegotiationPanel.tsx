@@ -30,7 +30,7 @@ type ContractContext = {
   id: string
   productType: $Enums.FarmType
   quantityText: string
-  deliveryAddress?: string
+  deliveryLocation?: string
   deliveryFrequency?: $Enums.DeliveryFrequency
   timeSlotText?: string
   periodText?: string
@@ -102,7 +102,7 @@ export function ContractNegotiationPanel({
           id: contract.id,
           productType: contract.productType,
           quantityText: String(contract.quantity),
-          deliveryAddress: contract.address,
+          deliveryLocation: contract.address,
           deliveryFrequency: contract.deliveryFrequency,
           timeSlotText: contract.timeSlot,
           periodText: contract.period,

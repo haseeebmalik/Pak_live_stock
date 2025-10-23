@@ -252,8 +252,8 @@ export default function SellerOrderDetailsPage({
           <DeliveryDetailsCard
             buyerName={orderDetails.buyerName}
             buyerPhone={orderDetails.buyerPhone}
-            deliveryAddress={orderDetails.deliveryAddress}
             deliveryDate={orderDetails.deliveryDate}
+            deliveryLocation={orderDetails.deliveryLocation}
             deliveryTimeSlot={orderDetails.deliveryTimeSlot}
             orderStatus={orderDetails.status}
           />

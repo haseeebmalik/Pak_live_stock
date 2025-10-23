@@ -15,7 +15,7 @@ type Props = {
   quantityLabel: string
   deliveryDateLabel: string
   locationLabel?: string
-  deliveryAddress?: string
+  deliveryLocation?: string
   hasOwnVehicle?: string
   phoneNumber?: string
   phoneNumberError?: string
@@ -29,7 +29,7 @@ export function OrderSummary({
   quantityLabel,
   deliveryDateLabel,
   locationLabel,
-  deliveryAddress,
+  deliveryLocation,
   hasOwnVehicle,
   phoneNumber,
   phoneNumberError,
@@ -106,11 +106,18 @@ export function OrderSummary({
                 <span className="font-medium">{locationLabel}</span>
               </div>
             )}
-            {deliveryAddress && (
+            {deliveryLocation && (
               <div className="flex justify-between">
                 <span>Location:</span>
                 <span className="max-w-[200px] truncate text-right font-medium">
-                  {deliveryAddress}
+                  <a
+                    className="text-blue-600 hover:underline"
+                    href={deliveryLocation}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    View Location
+                  </a>
                 </span>
               </div>
             )}
@@ -118,7 +125,7 @@ export function OrderSummary({
               <div className="flex justify-between">
                 <span>Transport:</span>
                 <span className="font-medium">
-                  {hasOwnVehicle === "yes" ? "Own Vehicle" : "Need Delivery"}
+                  {hasOwnVehicle === "yes" ? "Own Vehicle" : "Need Transport"}
                 </span>
               </div>
             )}

@@ -63,15 +63,15 @@ function useSellerNegotiationContext(): {
     buyerRating: 4.2, // Mock rating
     deliveryDate: orderDetails.deliveryDate,
     deliveryTimeSlot: orderDetails.deliveryTimeSlot,
-    // Some mock orders have `deliveryAddress` as an object; normalize to string
-    deliveryAddress: (() => {
-      const deliveryAddress = (
-        orderDetails as { deliveryAddress?: string | { fullAddress?: string } }
-      ).deliveryAddress
-      if (typeof deliveryAddress === "string") {
-        return deliveryAddress
+    // Some mock orders have `deliveryLocation` as an object; normalize to string
+    deliveryLocation: (() => {
+      const deliveryLocation = (
+        orderDetails as { deliveryLocation?: string | { fullAddress?: string } }
+      ).deliveryLocation
+      if (typeof deliveryLocation === "string") {
+        return deliveryLocation
       }
-      return deliveryAddress?.fullAddress || ""
+      return deliveryLocation?.fullAddress || ""
     })(),
     hasOwnVehicle: orderDetails.hasOwnVehicle,
     orderStatus: orderDetails.status,

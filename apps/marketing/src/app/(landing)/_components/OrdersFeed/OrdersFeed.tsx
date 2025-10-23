@@ -30,7 +30,7 @@ type MockOrder = {
   quantity: { unit: "KG" | "DOZEN" | "LITER"; value: number }
   deliveryDate: string // ISO
   deliveryTimeSlot: { startTime: string; endTime: string; timezone: string }
-  deliveryAddress: { fullAddress: string }
+  deliveryLocation: { fullAddress: string }
   pricePerUnit?: string
   isRecurringOrder: boolean
   contractId?: string | null
@@ -56,7 +56,7 @@ export function OrdersFeed({ onPostBid, onViewDetails }: OrdersFeedProps) {
           endTime: "10:00",
           timezone: "PKT",
         },
-        deliveryAddress: { fullAddress: "Johar Town, Lahore" },
+        deliveryLocation: { fullAddress: "Johar Town, Lahore" },
         pricePerUnit: undefined,
         isRecurringOrder: false,
         contractId: null,
@@ -73,7 +73,7 @@ export function OrdersFeed({ onPostBid, onViewDetails }: OrdersFeedProps) {
           endTime: "11:00",
           timezone: "PKT",
         },
-        deliveryAddress: { fullAddress: "Saddar, Karachi" },
+        deliveryLocation: { fullAddress: "Saddar, Karachi" },
         pricePerUnit: undefined,
         isRecurringOrder: true,
         contractId: "con_1",
@@ -90,7 +90,7 @@ export function OrdersFeed({ onPostBid, onViewDetails }: OrdersFeedProps) {
           endTime: "09:00",
           timezone: "PKT",
         },
-        deliveryAddress: { fullAddress: "Gulberg, Islamabad" },
+        deliveryLocation: { fullAddress: "Gulberg, Islamabad" },
         pricePerUnit: undefined,
         isRecurringOrder: true,
         contractId: "con_2",
@@ -399,7 +399,7 @@ export function OrdersFeed({ onPostBid, onViewDetails }: OrdersFeedProps) {
                 <div className="flex items-center gap-2 text-sm text-gray-600">
                   <MapPin className="size-4 text-gray-400" />
                   <span className="truncate">
-                    {o.deliveryAddress.fullAddress}
+                    {o.deliveryLocation.fullAddress}
                   </span>
                 </div>
               </div>

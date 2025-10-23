@@ -40,7 +40,7 @@ export type OrderListItem = {
 }
 
 export type OrderDetails = OrderListItem & {
-  deliveryAddress: string
+  deliveryLocation: string
   specialRequirements?: string
   offersCount?: number
   negotiationsCount?: number
@@ -89,7 +89,7 @@ const seedOrders: OrderDetails[] = [
     bidsCount: 4,
     hasBids: true,
     expiresAt: addDays(base, -1).toISOString().slice(0, 16) + ":00Z",
-    deliveryAddress: "123 Main Street, Lahore, Punjab, Pakistan",
+    deliveryLocation: "123 Main Street, Lahore, Punjab, Pakistan",
     weightRangeInKgPerUnit: "2-3",
     specialRequirements:
       "Fresh chickens, weight range 1.5-2.5 kg each. Halal certification required.",
@@ -109,7 +109,7 @@ const seedOrders: OrderDetails[] = [
     bidsCount: 2,
     hasBids: true,
     expiresAt: addDays(base, 2).toISOString().slice(0, 16) + ":00Z",
-    deliveryAddress: "456 Business Ave, Karachi, Sindh, Pakistan",
+    deliveryLocation: "456 Business Ave, Karachi, Sindh, Pakistan",
     eggSize: "MEDIUM",
     eggCategory: "TABLE_EGGS",
     eggSubtype: "DESI",
@@ -127,7 +127,7 @@ const seedOrders: OrderDetails[] = [
     hasOwnVehicle: false,
     deliveryTimeSlot: { startTime: "07:00", endTime: "09:00", timezone: "PKT" },
     bidsCount: 1,
-    deliveryAddress: "456 Business Ave, Karachi, Sindh, Pakistan",
+    deliveryLocation: "456 Business Ave, Karachi, Sindh, Pakistan",
     weightRangeInKgPerUnit: "2-3",
     sellerInfo: {
       id: "SELLER-001",
@@ -151,7 +151,7 @@ const seedOrders: OrderDetails[] = [
     deliveryDate: ymd(addDays(base, 0)),
     hasOwnVehicle: false,
     deliveryTimeSlot: { startTime: "08:00", endTime: "10:00", timezone: "PKT" },
-    deliveryAddress: "House 12, F-8, Islamabad, Pakistan",
+    deliveryLocation: "House 12, F-8, Islamabad, Pakistan",
     whatsappLocationLink: "https://wa.me/923001234567",
     driverName: "Ahmad Ali",
     driverPhone: "+92-300-1234567",
@@ -179,7 +179,7 @@ const seedOrders: OrderDetails[] = [
     hasOwnVehicle: false,
     deliveryTimeSlot: { startTime: "10:00", endTime: "12:00", timezone: "PKT" },
     deliveredAt: addDays(base, -0).toISOString(),
-    deliveryAddress: "789 Market St, Islamabad, Pakistan",
+    deliveryLocation: "789 Market St, Islamabad, Pakistan",
     hasReview: false,
     driverName: "Muhammad Hassan",
     driverPhone: "+92-301-9876543",
@@ -214,7 +214,7 @@ const seedOrders: OrderDetails[] = [
     cancellationReason: "Seller unable to fulfill due to supply constraints.",
     cancelledBy: "SELLER",
     cancelledAtStage: "ORDER_CONFIRMED",
-    deliveryAddress: "123 Main Street, Lahore, Punjab, Pakistan",
+    deliveryLocation: "123 Main Street, Lahore, Punjab, Pakistan",
   },
   {
     id: "ORD-1017",
@@ -228,7 +228,7 @@ const seedOrders: OrderDetails[] = [
     hasOwnVehicle: false,
     bidsCount: 0,
     expiresAt: addDays(base, -7).toISOString(),
-    deliveryAddress: "Lahore, Pakistan",
+    deliveryLocation: "Lahore, Pakistan",
     weightRangeInKgPerUnit: "1-2",
   },
   {
@@ -244,7 +244,7 @@ const seedOrders: OrderDetails[] = [
     hasOwnVehicle: true,
     deliveryTimeSlot: { startTime: "09:00", endTime: "11:00", timezone: "PKT" },
     bidsCount: 3,
-    deliveryAddress: "Rawalpindi, Pakistan",
+    deliveryLocation: "Rawalpindi, Pakistan",
     weightRangeInKgPerUnit: "3-4",
     isRecurringOrder: true,
   },
@@ -260,7 +260,7 @@ const seedOrders: OrderDetails[] = [
     deliveryDate: ymd(addDays(base, 0)),
     hasOwnVehicle: false,
     deliveryTimeSlot: { startTime: "06:00", endTime: "08:00", timezone: "PKT" },
-    deliveryAddress: "Karachi, Pakistan",
+    deliveryLocation: "Karachi, Pakistan",
     driverName: "Ali Raza",
     driverPhone: "+92-302-5555555",
     vehicleNumber: "KHI-9999",
@@ -325,7 +325,7 @@ const generated: OrderDetails[] = Array.from({ length: 12 }, (_, i) => {
     hasOwnVehicle: i % 2 === 0,
     bidsCount: i % 4,
     expiresAt: addDays(created, 1).toISOString(),
-    deliveryAddress: "Pakistan",
+    deliveryLocation: "Pakistan",
     isRecurringOrder: i % 5 === 0,
     weightRangeInKgPerUnit:
       productType === "CHICKEN"

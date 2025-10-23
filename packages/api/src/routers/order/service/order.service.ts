@@ -29,7 +29,7 @@ class OrderService {
       deliveryProvince: args.input.deliveryProvince,
       deliveryDistrict: args.input.deliveryDistrict,
       deliveryTehsil: args.input.deliveryTehsil,
-      deliveryAddress: args.input.deliveryAddress,
+      deliveryLocation: args.input.deliveryLocation,
       deliveryDate: args.input.deliveryDate,
       deliveryTimeSlotStart: args.input.deliveryTimeSlotStart,
       deliveryTimeSlotEnd: args.input.deliveryTimeSlotEnd,

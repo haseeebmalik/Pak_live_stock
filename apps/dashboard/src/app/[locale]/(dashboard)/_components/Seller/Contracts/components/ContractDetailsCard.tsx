@@ -16,7 +16,7 @@ type ContractDetailsCardProps = {
     subtype?: string
     quantityText: string
     buyerName?: string
-    deliveryAddress?: string
+    deliveryLocation?: string
     deliveryFrequency?: string
     timeSlotText?: string
     periodText?: string
@@ -203,7 +203,7 @@ export function ContractDetailsCard({
           )}
 
           {/* Location */}
-          {contract.deliveryAddress && (
+          {contract.deliveryLocation && (
             <div className="flex items-start justify-between rounded-xl border border-purple-200/60 bg-gradient-to-r from-purple-50 to-pink-50 p-4 md:col-span-2">
               <div className="flex items-center gap-3">
                 <div className="rounded-lg bg-white p-2 shadow-sm">
@@ -213,7 +213,7 @@ export function ContractDetailsCard({
               </div>
               <div className="max-w-[60%] text-right">
                 <span className="break-words text-sm font-medium leading-snug text-purple-800">
-                  {contract.deliveryAddress}
+                  {contract.deliveryLocation}
                 </span>
               </div>
             </div>

@@ -17,7 +17,7 @@ export type SellerOrderListItem = {
   pricePerUnit?: number
   totalAmount?: number
   status: SellerOrderStatus
-  deliveryAddress: {
+  deliveryLocation: {
     coordinates: { lat: number; lng: number }
     googleMapsUrl: string
     fullAddress: string
@@ -80,7 +80,7 @@ export type SellerOrderListItem = {
   // UI-specific fields (derived from related data)
   buyerName: string // From buyer.name
   buyerPhone: string // From buyer.phone
-  buyerLocation: string // From deliveryAddress.fullAddress
+  buyerLocation: string // From deliveryLocation.fullAddress
   productSubtype: string // From farm.subType
   quantityFormatted: string // Formatted from quantity JSON
   deliveryDateFormatted: string // Formatted from deliveryDate

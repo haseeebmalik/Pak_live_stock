@@ -1,4 +1,5 @@
 import { adminRouter } from "./routers/admin/admin.router"
+import { contractRouter } from "./routers/contract/contract.router"
 import { orderRouter } from "./routers/order/order.router"
 import { paymentsRouter } from "./routers/payments/payments.router"
 import { userRouter } from "./routers/user/user.router"
@@ -9,6 +10,7 @@ export const appRouter = createTRPCRouter({
   admin: adminRouter,
   payments: paymentsRouter,
   order: orderRouter,
+  contract: contractRouter,
 })
 
 // export type definition of API

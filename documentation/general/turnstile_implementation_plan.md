@@ -14,6 +14,7 @@ Target flows:
 - Forgot password (reset request)
 - Optional: Reset password (token verification + new password)
 - Order creation (order placement form)
+- Contract creation (contract placement form)
 
 This plan is implementation-ready and references current project structure in `apps/dashboard`, `packages/auth`, and `packages/utils`.
 
@@ -74,6 +75,7 @@ Recommended presets:
   - Credentials sign-in path: validate token in `CredentialsProvider.authorize` before password check. Token is produced on-demand during submit (single click) and sent with the same request — no pre-verify call.
   - API routes (register, password/reset, password/verify): validate token early, then proceed.
   - Order creation: validate token in tRPC mutation before order processing.
+- Contract creation: validate token in tRPC mutation before contract processing.
 
 - Rate limiting (optional but recommended)
   - Central utility for IP+route throttling to pair with Turnstile on sensitive routes.
@@ -99,14 +101,17 @@ Edit (integration):
 - `apps/dashboard/src/app/api/auth/password/reset/route.ts` — validate token before issuing reset.
 - `apps/dashboard/src/app/api/auth/password/verify/route.ts` — optional validation if you protect the final reset step.
 - `packages/api/src/routers/order/order.router.ts` — validate token in order creation mutation.
+- `packages/api/src/routers/contract/contract.router.ts` — validate token in contract creation mutation.
 - All auth forms (`EmailPasswordForm`, `EmailSignupForm`, `PasswordResetForm`) have been updated to be self-contained components. They manage their own loading, error, and verification states, and use the `TurnstileWidget` for a single-click verification and submission flow.
 - Order creation form (`OrderPlacement.tsx`) has been updated with Turnstile integration for order placement protection.
+- Contract creation form (`ContractCreateForm.tsx`) has been updated with Turnstile integration for contract placement protection.
 
 Implemented components and hooks (client):
 - `apps/dashboard/src/app/[locale]/(auth)/_components/Auth/EmailPasswordForm.tsx` — added Turnstile widget and state management for a robust single-click submit flow.
 - `apps/dashboard/src/app/[locale]/(auth)/_components/Auth/EmailSignupForm.tsx` — added Turnstile widget and state management.
 - `apps/dashboard/src/app/[locale]/(auth)/_components/Auth/PasswordResetForm.tsx` — added Turnstile widget and state management to both request and verify flows.
 - `apps/dashboard/src/app/[locale]/(dashboard)/_components/Client/Orders/components/OrderPlacement.tsx` — added Turnstile widget and state management for order creation protection.
+- `apps/dashboard/src/app/[locale]/(dashboard)/_components/Client/Contracts/components/ContractCreateForm.tsx` — added Turnstile widget and state management for contract creation protection.
 - `apps/dashboard/src/app/[locale]/(auth)/_hooks/useSignIn.ts` — updated handlers to accept tokens from the forms and manage the overall auth state.
   - `handleEmailPasswordSignIn(..., turnstileToken)` → attaches `turnstileToken` to `signIn("credentials", ...)`.
   - `handleEmailPasswordSignUp(..., turnstileToken)` → sends `cf-turnstile-response` in POST body.
@@ -209,6 +214,15 @@ Implemented in:
 - Handler: Form submission includes Turnstile token in order data
 - API: `packages/api/src/routers/order/order.router.ts` verifies token before order creation
 
+F) Contract creation (contract placement) — protection against spam contracts
+1. UI: Add `TurnstileWidget` to contract creation form.
+2. Submit: Include `cf-turnstile-response` in tRPC mutation data.
+3. Server: Verify token in contract creation mutation before processing.
+Implemented in:
+- UI: `ContractCreateForm.tsx` with integrated `TurnstileWidget` and state management
+- Handler: Form submission includes Turnstile token in contract data
+- API: `packages/api/src/routers/contract/contract.router.ts` verifies token before contract creation
+
 
 ## 8) API Contracts (token field names)
 
@@ -274,6 +288,7 @@ Integration tests:
 - Sign up: valid token → user created, invalid → blocked.
 - Forgot/reset: valid → email issued / password changed; invalid → blocked.
 - Order creation: valid token → order created, invalid → blocked.
+- Contract creation: valid token → contract created, invalid → blocked.
 
 E2E tests:
 - Use Turnstile test keys in CI.
@@ -305,9 +320,10 @@ Load tests:
 - Phase 3 (Expand to Signin + Forgot):
   - Enable for credentials sign-in and forgot password.
 
-- Phase 4 (Order Protection):
+- Phase 4 (Order & Contract Protection):
   - Enable Turnstile for order creation to prevent spam orders.
-  - Monitor order creation patterns and abuse.
+  - Enable Turnstile for contract creation to prevent spam contracts.
+  - Monitor order and contract creation patterns and abuse.
 
 - Phase 5 (Hardening):
   - Enable rate limiter in prod.
@@ -330,12 +346,14 @@ Client:
 - [x] Integrate widget into Forgot Password request (`PasswordResetForm.tsx` → `PasswordResetRequest`)
 - [x] Integrate widget into Reset Password verify (`PasswordResetForm.tsx` → `PasswordResetVerify`)
 - [x] Integrate widget into Order creation form (`OrderPlacement.tsx`)
+- [x] Integrate widget into Contract creation form (`ContractCreateForm.tsx`)
 
 Server:
 - [x] Create `packages/auth/src/utils/turnstile.ts`
 - [x] Call `verifyTurnstileToken` in CredentialsProvider.authorize
 - [x] Call `verifyTurnstileToken` in register/reset/verify routes
 - [x] Call `verifyTurnstileToken` in order creation mutation
+- [x] Call `verifyTurnstileToken` in contract creation mutation
 - [x] Enhanced error handling with specific error messages
 - [x] Comprehensive logging for debugging
 - [x] Environment variable consistency verified (uses NEXT_PUBLIC_APP_ENV)
@@ -421,6 +439,10 @@ Covered forms and flows (UI + handlers + server):
   - UI: `OrderPlacement.tsx` with integrated `TurnstileWidget` and comprehensive state management for order form protection.
   - Handler: Form submission includes Turnstile token in order data via tRPC mutation.
   - Server: `packages/api/src/routers/order/order.router.ts` verifies token before order creation with enhanced error handling.
+- Contract Creation (contract placement)
+  - UI: `ContractCreateForm.tsx` with integrated `TurnstileWidget` and comprehensive state management for contract form protection.
+  - Handler: Form submission includes Turnstile token in contract data via tRPC mutation.
+  - Server: `packages/api/src/routers/contract/contract.router.ts` verifies token before contract creation with enhanced error handling.
 
 ### Enhanced Error Handling (Implemented):
 - **Specific Error Messages**: All endpoints now return user-friendly Turnstile error messages instead of generic "Invalid credentials".
@@ -431,7 +453,7 @@ Covered forms and flows (UI + handlers + server):
 ### Field Name Consistency (Verified):
 - **Credentials Sign-in**: `turnstileToken` (NextAuth CredentialsProvider)
 - **REST API Routes**: `cf-turnstile-response` (register, password reset, password verify)
-- **tRPC Mutations**: `cf-turnstile-response` (order creation)
+- **tRPC Mutations**: `cf-turnstile-response` (order creation, contract creation)
 
 Remaining (optional/next steps):
 - Rate limiter utility and application to protected routes

@@ -1,26 +1,30 @@
 "use client"
 
-import { useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
+import { zodResolver } from "@hookform/resolvers/zod"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import {
-  type ChickenWeightRange,
-  type EggCategory,
-  type EggSize,
-  getSubtypesFor,
-} from "@package/utils"
+import { Form } from "@package/ui/form"
+import { useToast } from "@package/ui/toast"
+import { getSubtypesFor } from "@package/utils"
+import { type ContractInput, contractSchema } from "@package/validations"
 import { ArrowLeft } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { useForm } from "react-hook-form"
 
+import type { TurnstileStatus } from "@/hooks/useTurnstile"
 import type { $Enums } from "@package/db"
+import type { UseFormReturn } from "react-hook-form"
+
+import { useAuth } from "@/hooks/useAuth"
+import { api } from "@/lib/trpc/react"
+import { isTurnstileEnabled } from "@/lib/turnstile.client"
 
 import { AddressTransportSection } from "./AddressTransportSection"
 import { ContractSummary } from "./ContractSummary"
 import { DeliveryScheduleSection } from "./DeliveryScheduleSection"
 import { ProductQuantitySection } from "./ProductQuantitySection"
-
-type DeliveryFrequency = $Enums.DeliveryFrequency
 
 function ContractHeader() {
   const router = useRouter()
@@ -88,90 +92,31 @@ function ContractHeader() {
 }
 
 function ContractFormContent({
-  productType,
-  setProductType,
-  subtype,
-  setSubtype,
-  eggSize,
-  setEggSize,
-  eggCategory,
-  setEggCategory,
-  weightRange,
-  setWeightRange,
-  quantityValue,
-  setQuantityValue,
-  frequency,
-  setFrequency,
-  startDate,
-  setStartDate,
-  endDate,
-  setEndDate,
-  deliveryAddress,
-  setDeliveryAddress,
-  hasOwnVehicle,
-  setHasOwnVehicle,
-  latitude,
-  setLatitude,
-  longitude,
-  setLongitude,
-  parseGoogleMapsUrl,
+  form,
   minQuantity,
+  parseGoogleMapsUrl,
+  isTimeSlotValid,
 }: {
-  productType: $Enums.FarmType
-  setProductType: (type: $Enums.FarmType) => void
-  subtype: string
-  setSubtype: (subtype: string) => void
-  eggSize: EggSize | undefined
-  setEggSize: (size: EggSize | undefined) => void
-  eggCategory: EggCategory | undefined
-  setEggCategory: (category: EggCategory | undefined) => void
-  weightRange: ChickenWeightRange | undefined
-  setWeightRange: (range: ChickenWeightRange | undefined) => void
-  quantityValue: number
-  setQuantityValue: (value: number) => void
-  frequency: DeliveryFrequency
-  setFrequency: (freq: DeliveryFrequency) => void
-  startDate: Date | undefined
-  setStartDate: (date: Date | undefined) => void
-  endDate: Date | undefined
-  setEndDate: (date: Date | undefined) => void
-  deliveryAddress: string
-  setDeliveryAddress: (address: string) => void
-  hasOwnVehicle: string
-  setHasOwnVehicle: (vehicle: string) => void
-  latitude: number | undefined
-  setLatitude: (lat: number | undefined) => void
-  longitude: number | undefined
-  setLongitude: (lng: number | undefined) => void
-  parseGoogleMapsUrl: (url: string) => { lat: number; lng: number } | null
+  form: UseFormReturn<ContractInput>
+  watchedProductType: $Enums.FarmType
+  watchedQuantity: string
+  watchedStartDate: Date | undefined
+  watchedEndDate: Date | undefined
+  watchedDeliveryTimeStart: string
+  watchedDeliveryTimeEnd: string
+  watchedDeliveryAddress: string
+  watchedDeliveryProvince: string
+  watchedDeliveryDistrict: string
+  watchedDeliveryTehsil: string
   minQuantity: number
+  parseGoogleMapsUrl: (url: string) => { lat: number; lng: number } | null
+  isTimeSlotValid: boolean
 }) {
   return (
     <div className="space-y-6 lg:col-span-2">
-      <ProductQuantitySection
-        eggCategory={eggCategory}
-        eggSize={eggSize}
-        minQuantity={minQuantity}
-        productType={productType}
-        quantityValue={quantityValue}
-        setEggCategory={setEggCategory}
-        setEggSize={setEggSize}
-        setProductType={setProductType}
-        setQuantityValue={setQuantityValue}
-        setSubtype={setSubtype}
-        setWeightRange={setWeightRange}
-        subtype={subtype}
-        weightRange={weightRange}
-      />
+      <ProductQuantitySection form={form} minQuantity={minQuantity} />
 
-      <DeliveryScheduleSection
-        endDate={endDate}
-        frequency={frequency}
-        setEndDate={setEndDate}
-        setFrequency={setFrequency}
-        setStartDate={setStartDate}
-        startDate={startDate}
-      />
+      <DeliveryScheduleSection form={form} isTimeSlotValid={isTimeSlotValid} />
 
       <Card>
         <CardHeader>
@@ -179,15 +124,8 @@ function ContractFormContent({
         </CardHeader>
         <CardContent>
           <AddressTransportSection
-            deliveryAddress={deliveryAddress}
-            hasOwnVehicle={hasOwnVehicle}
-            latitude={latitude}
-            longitude={longitude}
+            form={form}
             parseGoogleMapsUrl={parseGoogleMapsUrl}
-            setDeliveryAddress={setDeliveryAddress}
-            setHasOwnVehicle={setHasOwnVehicle}
-            setLatitude={setLatitude}
-            setLongitude={setLongitude}
           />
         </CardContent>
       </Card>
@@ -196,27 +134,64 @@ function ContractFormContent({
 }
 
 export function ContractCreateForm() {
-  // const router = useRouter()
-  const [productType, setProductType] = useState<$Enums.FarmType>("CHICKEN")
-  const [subtype, setSubtype] = useState<string>(
-    () => getSubtypesFor("CHICKEN")[0]
-  )
-  const [eggSize, setEggSize] = useState<EggSize | undefined>(undefined)
-  const [eggCategory, setEggCategory] = useState<EggCategory | undefined>(
-    undefined
-  )
-  const [weightRange, setWeightRange] = useState<
-    ChickenWeightRange | undefined
-  >(undefined)
-  const [quantityValue, setQuantityValue] = useState(500)
-  const [hasOwnVehicle, setHasOwnVehicle] = useState("no")
-  const [frequency, setFrequency] = useState<DeliveryFrequency>("DAILY")
-  const [startDate, setStartDate] = useState<Date | undefined>(undefined)
-  const [endDate, setEndDate] = useState<Date | undefined>(undefined)
-  const [deliveryAddress, setDeliveryAddress] = useState("")
-  const [latitude, setLatitude] = useState<number | undefined>(undefined)
-  const [longitude, setLongitude] = useState<number | undefined>(undefined)
-  // weekend/holiday options removed
+  const router = useRouter()
+  const { toast } = useToast()
+  const { user } = useAuth()
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null)
+
+  // Turnstile state management
+  const [turnstileStatus] = useState<TurnstileStatus>("idle")
+  const [isVerifying, setIsVerifying] = useState(false)
+  const executeTurnstile = useRef<() => void>()
+  const enabled = isTurnstileEnabled()
+
+  // Button text logic
+  const getButtonText = () => {
+    if (isVerifying) return "Verifying..."
+    if (createContractMutation.isPending) return "Creating Contract..."
+    return "Create Contract"
+  }
+
+  const form = useForm<ContractInput>({
+    resolver: zodResolver(contractSchema),
+    defaultValues: {
+      productType: "CHICKEN",
+      productSubType: getSubtypesFor("CHICKEN")[0],
+      weightRangeInKgPerUnit: "1-2kg",
+      quantity: "100",
+      startDate: undefined,
+      endDate: undefined,
+      deliveryFrequency: "DAILY",
+      deliveryTimeSlotStart: "",
+      deliveryTimeSlotEnd: "",
+      deliveryLocation: "",
+      placeId: undefined,
+      hasOwnVehicle: "no",
+      eggCategory: undefined,
+      deliveryProvince: "",
+      deliveryDistrict: "",
+      deliveryTehsil: "",
+      buyerPhone: user?.phone || "",
+    },
+  })
+
+  const watchedProductType = form.watch("productType")
+  const watchedQuantity = form.watch("quantity")
+  const watchedStartDate = form.watch("startDate")
+  const watchedEndDate = form.watch("endDate")
+  const watchedDeliveryTimeStart = form.watch("deliveryTimeSlotStart")
+  const watchedDeliveryTimeEnd = form.watch("deliveryTimeSlotEnd")
+  const watchedDeliveryAddress = form.watch("deliveryLocation")
+  const watchedDeliveryProvince = form.watch("deliveryProvince")
+  const watchedDeliveryDistrict = form.watch("deliveryDistrict")
+  const watchedDeliveryTehsil = form.watch("deliveryTehsil")
+
+  // Update phone number when user data loads (same as OrderPlacement)
+  useEffect(() => {
+    if (user?.phone && !form.getValues("buyerPhone")) {
+      form.setValue("buyerPhone", user.phone)
+    }
+  }, [user?.phone, form])
 
   // Parse coordinates from various Google Maps URL formats (same as OrderPlacement)
   function parseGoogleMapsUrl(
@@ -248,62 +223,211 @@ export function ContractCreateForm() {
         return 1
     }
   }
-  const minQuantity = getMinQuantity(productType)
+  const minQuantity = getMinQuantity(watchedProductType)
+
+  // Validate time slot duration (minimum 2 hours) - same logic as OrderPlacement
+  const isTimeSlotValid = (() => {
+    if (!watchedDeliveryTimeStart || !watchedDeliveryTimeEnd) return false
+
+    // Parse time strings (handle both HH:MM and HH:MM:SS formats)
+    const parseTime = (timeStr: string) => {
+      const parts = timeStr.split(":")
+      const hours = parseInt(parts[0], 10)
+      const minutes = parseInt(parts[1], 10)
+      return hours * 60 + minutes
+    }
+
+    const startMinutes = parseTime(watchedDeliveryTimeStart)
+    const endMinutes = parseTime(watchedDeliveryTimeEnd)
+
+    // Calculate difference in minutes
+    let diffInMinutes = endMinutes - startMinutes
+
+    // Handle case where end time is next day (crossing midnight)
+    if (diffInMinutes <= 0) {
+      diffInMinutes += 24 * 60 // Add 24 hours in minutes
+    }
+
+    // Must be at least 2 hours (120 minutes) and not the same time
+    return diffInMinutes >= 120 && startMinutes !== endMinutes
+  })()
+
+  // Function to scroll to first error field
+  const scrollToFirstError = useCallback(() => {
+    const firstErrorField = Object.keys(form.formState.errors)[0]
+    if (firstErrorField) {
+      setTimeout(() => {
+        // Try multiple selectors to find the error field
+        let errorElement = document.querySelector(`[name="${firstErrorField}"]`)
+
+        // If not found, try to find by data attribute or form field
+        if (!errorElement) {
+          errorElement = document.querySelector(
+            `[data-field="${firstErrorField}"]`
+          )
+        }
+
+        // If still not found, try to find the form field container
+        if (!errorElement) {
+          errorElement = document.querySelector(
+            `[data-name="${firstErrorField}"]`
+          )
+        }
+
+        // If still not found, try to find by the field name in a form control
+        if (!errorElement) {
+          errorElement = document.querySelector(
+            `input[name="${firstErrorField}"], select[name="${firstErrorField}"], textarea[name="${firstErrorField}"]`
+          )
+        }
+
+        if (errorElement) {
+          // eslint-disable-next-line @typescript-eslint/ban-ts-comment -- scrollIntoView expects Element
+          // @ts-ignore
+          errorElement.scrollIntoView({
+            behavior: "smooth",
+            block: "center",
+          })
+          // Focus the field for better UX
+          if (errorElement instanceof HTMLElement) {
+            errorElement.focus()
+          }
+        }
+      }, 100)
+    }
+  }, [form.formState.errors])
+
+  // Handle scrolling to first error field when validation fails
+  useEffect(() => {
+    if (
+      form.formState.isSubmitted &&
+      Object.keys(form.formState.errors).length > 0
+    ) {
+      scrollToFirstError()
+    }
+  }, [form.formState.isSubmitted, form.formState.errors, scrollToFirstError])
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current)
+      }
+    }
+  }, [])
+
+  // tRPC mutation for creating contract
+  const createContractMutation = api.contract.createContract.useMutation({
+    onSuccess: () => {
+      toast({
+        variant: "success",
+        title: "🎉 Congratulations! Contract Created Successfully!",
+        description:
+          "Your contract is now live and ready for business! Sellers will start sending offers soon. Let the deals begin!",
+      })
+
+      // Clear any existing timeout to prevent bugs
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current)
+      }
+
+      // Navigate after toast disappears (default is 5 seconds)
+      timeoutRef.current = setTimeout(() => {
+        router.push("/?tab=contracts")
+      }, 5000)
+    },
+    onError: (error) => {
+      toast({
+        variant: "destructive",
+        title: "Failed to Create Contract",
+        description:
+          error.message ||
+          "An error occurred while creating your contract. Please try again.",
+      })
+    },
+  })
+
+  // Handle form submission with Turnstile token
+  const onSubmit = async (data: ContractInput, turnstileToken?: string) => {
+    try {
+      // Add Turnstile token to the data if provided
+      const contractData = turnstileToken
+        ? { ...data, "cf-turnstile-response": turnstileToken }
+        : data
+
+      // Call the tRPC mutation with the form data
+      await createContractMutation.mutateAsync(contractData)
+    } catch (error) {
+      // Error handling is done in the mutation's onError callback
+      // console.log('Contract creation failed:', error)
+    }
+  }
+
+  // Handle form submission with error scrolling
+  const handleFormSubmit = async (data: ContractInput) => {
+    try {
+      if (enabled) {
+        // If Turnstile is enabled, trigger the widget
+        setIsVerifying(true) // Start Turnstile verification
+        executeTurnstile.current?.()
+      } else {
+        // If Turnstile is disabled, submit directly
+        await onSubmit(data)
+      }
+    } catch (error) {
+      // Error handling is now done in useEffect
+      // console.error('Form submission error:', error)
+    }
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 to-amber-50/30">
       <div className="container mx-auto space-y-8 p-4">
         <ContractHeader />
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <ContractFormContent
-            deliveryAddress={deliveryAddress}
-            eggCategory={eggCategory}
-            eggSize={eggSize}
-            endDate={endDate}
-            frequency={frequency}
-            hasOwnVehicle={hasOwnVehicle}
-            latitude={latitude}
-            longitude={longitude}
-            minQuantity={minQuantity}
-            parseGoogleMapsUrl={parseGoogleMapsUrl}
-            productType={productType}
-            quantityValue={quantityValue}
-            setDeliveryAddress={setDeliveryAddress}
-            setEggCategory={setEggCategory}
-            setEggSize={setEggSize}
-            setEndDate={setEndDate}
-            setFrequency={setFrequency}
-            setHasOwnVehicle={setHasOwnVehicle}
-            setLatitude={setLatitude}
-            setLongitude={setLongitude}
-            setProductType={setProductType}
-            setQuantityValue={setQuantityValue}
-            setStartDate={setStartDate}
-            setSubtype={setSubtype}
-            setWeightRange={setWeightRange}
-            startDate={startDate}
-            subtype={subtype}
-            weightRange={weightRange}
-          />
+        <Form {...form}>
+          <form
+            className="grid grid-cols-1 gap-6 lg:grid-cols-3"
+            onSubmit={form.handleSubmit(handleFormSubmit)}
+          >
+            <ContractFormContent
+              form={form}
+              isTimeSlotValid={isTimeSlotValid}
+              minQuantity={minQuantity}
+              parseGoogleMapsUrl={parseGoogleMapsUrl}
+              watchedDeliveryAddress={watchedDeliveryAddress}
+              watchedDeliveryDistrict={watchedDeliveryDistrict}
+              watchedDeliveryProvince={watchedDeliveryProvince}
+              watchedDeliveryTehsil={watchedDeliveryTehsil}
+              watchedDeliveryTimeEnd={watchedDeliveryTimeEnd}
+              watchedDeliveryTimeStart={watchedDeliveryTimeStart}
+              watchedEndDate={watchedEndDate}
+              watchedProductType={watchedProductType}
+              watchedQuantity={watchedQuantity}
+              watchedStartDate={watchedStartDate}
+            />
 
-          <ContractSummary
-            eggSize={eggSize}
-            endDate={endDate}
-            frequency={frequency}
-            hasOwnVehicle={hasOwnVehicle}
-            latitude={latitude}
-            longitude={longitude}
-            productType={productType}
-            quantityValue={quantityValue}
-            startDate={startDate}
-            subtype={subtype}
-            weightRange={weightRange}
-            onSave={() => {
-              // Dummy save action
-            }}
-          />
-        </div>
+            <ContractSummary
+              executeTurnstile={executeTurnstile}
+              form={form}
+              getButtonText={getButtonText}
+              isFormSubmitted={form.formState.isSubmitted}
+              isPending={createContractMutation.isPending}
+              isVerifying={isVerifying}
+              phoneNumber={form.watch("buyerPhone")}
+              phoneNumberError={form.formState.errors.buyerPhone?.message}
+              turnstileStatus={turnstileStatus}
+              onSave={() => {
+                void form.handleSubmit(handleFormSubmit)()
+              }}
+              onTurnstileToken={async (token) => {
+                setIsVerifying(false) // Turnstile verification completed
+                const formData = form.getValues()
+                await onSubmit(formData, token)
+              }}
+            />
+          </form>
+        </Form>
       </div>
     </div>
   )

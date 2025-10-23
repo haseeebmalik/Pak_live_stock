@@ -23,7 +23,7 @@ export type SellerNegotiationContext = {
     endTime: string
     timezone: string
   }
-  deliveryAddress: string
+  deliveryLocation: string
   hasOwnVehicle: boolean
   orderStatus: $Enums.OrderStatus
   orderExpiresAt?: string

@@ -33,7 +33,7 @@ type DeliveryTimeSlot = {
 }
 
 type DeliveryDetailsCardProps = {
-  deliveryAddress: DeliveryAddress
+  deliveryLocation: DeliveryAddress
   deliveryDate: string
   deliveryTimeSlot: DeliveryTimeSlot
   orderStatus: $Enums.OrderStatus
@@ -55,9 +55,9 @@ function ViewOnMapButton({ googleMapsUrl }: { googleMapsUrl: string }) {
 }
 
 function DeliveryAddressSection({
-  deliveryAddress,
+  deliveryLocation,
 }: {
-  deliveryAddress: DeliveryAddress
+  deliveryLocation: DeliveryAddress
 }) {
   return (
     <div className="space-y-2">
@@ -69,10 +69,10 @@ function DeliveryAddressSection({
       </div>
       <div className="rounded-lg bg-gray-50 p-3">
         <p className="text-sm font-medium text-gray-900">
-          {deliveryAddress.fullAddress}
+          {deliveryLocation.fullAddress}
         </p>
         <div className="mt-2 flex gap-2">
-          <ViewOnMapButton googleMapsUrl={deliveryAddress.googleMapsUrl} />
+          <ViewOnMapButton googleMapsUrl={deliveryLocation.googleMapsUrl} />
         </div>
       </div>
     </div>
@@ -221,7 +221,7 @@ function DeliveryDetailsHeader() {
 }
 
 export function DeliveryDetailsCard({
-  deliveryAddress,
+  deliveryLocation,
   deliveryDate,
   deliveryTimeSlot,
   orderStatus,
@@ -238,7 +238,7 @@ export function DeliveryDetailsCard({
       </CardHeader>
       <CardContent className="p-4">
         <div className="space-y-4">
-          <DeliveryAddressSection deliveryAddress={deliveryAddress} />
+          <DeliveryAddressSection deliveryLocation={deliveryLocation} />
           <DeliveryDateSection deliveryDate={deliveryDate} />
           <DeliveryTimeSection deliveryTimeSlot={deliveryTimeSlot} />
           <BuyerInfoSection

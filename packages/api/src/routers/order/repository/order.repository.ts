@@ -17,7 +17,7 @@ class OrderRepository {
         deliveryProvince: data.deliveryProvince,
         deliveryDistrict: data.deliveryDistrict,
         deliveryTehsil: data.deliveryTehsil,
-        deliveryAddress: data.deliveryAddress,
+        deliveryLocation: data.deliveryLocation,
         deliveryDate: data.deliveryDate,
         deliveryTimeSlotStart: data.deliveryTimeSlotStart,
         deliveryTimeSlotEnd: data.deliveryTimeSlotEnd,

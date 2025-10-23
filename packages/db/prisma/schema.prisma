@@ -342,7 +342,7 @@ model Order {
   deliveryProvince String
   deliveryDistrict String
   deliveryTehsil String
-  deliveryAddress     String         //  googleMapsUrl
+  deliveryLocation    String         //  googleMapsUrl
   deliveryDate        DateTime     // Date of delivery
   deliveryTimeSlotStart    String        // "08:00AM"
   deliveryTimeSlotEnd    String        // "10:00PM"
@@ -855,14 +855,18 @@ model Contract {
   status                ContractStatus        @default(CONTRACT_PENDING)
   
   // Delivery Configuration (with better abbreviations)
-  deliveryAddress       String                  //  googlemapurl
+  deliveryLocation       String                  //  googlemapurl
+  deliveryProvince       String
+  deliveryDistrict       String
+  deliveryTehsil         String
+  buyerPhone             String
   deliveryFrequency     DeliveryFrequency
   startDate             DateTime
   endDate               DateTime  // end date of the original contrcat
   extensionEndDate      DateTime?             // Extension end date if contract is extended
   hasOwnVehicle         Boolean               @default(false)
   
-  // seller basic location info
+  // seller basic address info
    sellerProvince String?
    sellerDistrict String?
    sellerTehsil String?

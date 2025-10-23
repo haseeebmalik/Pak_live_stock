@@ -256,14 +256,14 @@ export default function OrderDetailsPage({
             }
           />
           <DeliveryDetailsCard
-            deliveryAddress={{
-              fullAddress: orderDetails.deliveryAddress,
-              googleMapsUrl: orderDetails.whatsappLocationLink ?? "",
-              coordinates: { lat: 0, lng: 0 },
-            }}
             deliveryDate={
               orderDetails.deliveryDate ?? new Date().toISOString().slice(0, 10)
             }
+            deliveryLocation={{
+              fullAddress: orderDetails.deliveryLocation,
+              googleMapsUrl: orderDetails.whatsappLocationLink ?? "",
+              coordinates: { lat: 0, lng: 0 },
+            }}
             deliveryTimeSlot={
               orderDetails.deliveryTimeSlot ?? {
                 startTime: "08:00",

@@ -48,7 +48,7 @@ export type SellerBid = {
       endTime: string
       timezone: string
     }
-    deliveryAddress: string
+    deliveryLocation: string
     buyerName: string
     buyerPhone: string
     buyerLocation: string
@@ -112,7 +112,7 @@ const MOCK_SELLER_BIDS: SellerBid[] = [
         endTime: "07:00",
         timezone: "PKT",
       },
-      deliveryAddress: "789 Pending Avenue, Islamabad",
+      deliveryLocation: "789 Pending Avenue, Islamabad",
       buyerName: "Hassan",
       buyerPhone: "+92-333-3333333",
       buyerLocation: "Islamabad",

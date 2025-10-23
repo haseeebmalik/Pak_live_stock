@@ -18,13 +18,13 @@ type DeliveryTimeSlot = {
 }
 
 type DeliveryDetailsCardProps = {
-  deliveryAddress: DeliveryAddress
+  deliveryLocation: DeliveryAddress
   deliveryDate: string
   deliveryTimeSlot: DeliveryTimeSlot
 }
 
 export function DeliveryDetailsCard({
-  deliveryAddress,
+  deliveryLocation,
   deliveryDate,
   deliveryTimeSlot,
 }: DeliveryDetailsCardProps) {
@@ -53,14 +53,14 @@ export function DeliveryDetailsCard({
             </div>
             <div className="rounded-lg bg-gray-50 p-3">
               <p className="text-sm font-medium text-gray-900">
-                {deliveryAddress.fullAddress}
+                {deliveryLocation.fullAddress}
               </p>
               <Button
                 className="mt-2"
                 size="sm"
                 variant="outline"
                 onClick={() =>
-                  window.open(deliveryAddress.googleMapsUrl, "_blank")
+                  window.open(deliveryLocation.googleMapsUrl, "_blank")
                 }
               >
                 <Navigation className="mr-1 size-3" />
