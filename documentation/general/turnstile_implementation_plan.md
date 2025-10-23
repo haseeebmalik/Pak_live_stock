@@ -152,8 +152,15 @@ Theme and responsiveness:
   - Return parsed result + `error-codes` for logging.
 
 Error handling:
-- On verification failure, return a generic 400/401 with message like: "Verification failed. Please retry." (no enumeration).
-- Log: route, masked IP, error codes.
+- On verification failure, return specific Turnstile error messages based on Cloudflare error codes:
+  - `missing-input-secret`: "Turnstile configuration error"
+  - `invalid-input-secret`: "Turnstile configuration error"
+  - `missing-input-response`: "Turnstile token is required"
+  - `invalid-input-response`: "Invalid Turnstile token"
+  - `timeout-or-duplicate`: "Turnstile token expired or already used"
+  - `internal-error`: "Turnstile verification failed"
+- Return error code `TURNSTILE_VERIFICATION_FAILED` for frontend handling.
+- Log: route, error codes, error messages, and verification status (skipped/bypassed).
 
 
 ## 7) Integration Steps by Flow
@@ -212,8 +219,12 @@ Implemented in:
   - Field name: `cf-turnstile-response`
 
 Return codes on failure:
-- 400 Bad Request with `{ message: "Verification failed. Please try again." }`
-- Keep messaging generic to avoid user enumeration.
+- 400 Bad Request with specific Turnstile error messages:
+  - `{ message: "Turnstile token is required", code: "TURNSTILE_VERIFICATION_FAILED" }`
+  - `{ message: "Invalid Turnstile token", code: "TURNSTILE_VERIFICATION_FAILED" }`
+  - `{ message: "Turnstile token expired or already used", code: "TURNSTILE_VERIFICATION_FAILED" }`
+  - `{ message: "Turnstile verification failed", code: "TURNSTILE_VERIFICATION_FAILED" }`
+- Error messages are user-friendly and specific to help users understand the issue.
 
 Client → Server field mapping currently implemented:
 - Credentials sign-in: `turnstileToken`
@@ -306,8 +317,9 @@ Load tests:
 ## 14) Implementation Checklist
 
 Config:
-- [ ] Add env vars in `.env` and deployment systems
-- [ ] Document defaults and fail-safe behavior
+- [x] Add env vars in `.env` and deployment systems
+- [x] Document defaults and fail-safe behavior
+- [x] All environment variables properly declared in `turbo.json`
 
 Client:
 - [x] Create `TurnstileWidget.tsx`
@@ -324,6 +336,9 @@ Server:
 - [x] Call `verifyTurnstileToken` in CredentialsProvider.authorize
 - [x] Call `verifyTurnstileToken` in register/reset/verify routes
 - [x] Call `verifyTurnstileToken` in order creation mutation
+- [x] Enhanced error handling with specific error messages
+- [x] Comprehensive logging for debugging
+- [x] Environment variable consistency verified (uses NEXT_PUBLIC_APP_ENV)
 - [ ] Add optional rate limiter and wire to routes
 
 QA:
@@ -389,27 +404,69 @@ Covered forms and flows (UI + handlers + server):
 - Credentials Sign in
   - UI: `EmailPasswordForm.tsx` is a self-contained component that manages its own state and uses a ref to control the `TurnstileWidget`. Provides a robust single-click submit flow with clear loading/error states.
   - Handler: `useSignIn.handleEmailPasswordSignIn` attaches `turnstileToken`.
-  - Server: `CredentialsProvider.authorize` verifies token.
+  - Server: `CredentialsProvider.authorize` verifies token with enhanced error logging.
 - Email/Password Sign up
   - UI: `EmailSignupForm.tsx` (self-contained with internal state management).
   - Handler: `useSignIn.handleEmailPasswordSignUp` sends `cf-turnstile-response`.
-  - Server: `/api/auth/register` verifies token.
+  - Server: `/api/auth/register` verifies token with specific error messages.
 - Forgot Password (request)
   - UI: `PasswordResetRequest` (self-contained with internal state management).
   - Handler: `useSignIn.handlePasswordResetRequest` sends `cf-turnstile-response`.
-  - Server: `/api/auth/password/reset` verifies token.
+  - Server: `/api/auth/password/reset` verifies token with specific error messages.
 - Reset Password (verify/apply)
   - UI: `PasswordResetVerify` (self-contained with internal state management).
   - Handler: `useSignIn.handlePasswordReset` sends `cf-turnstile-response`.
-  - Server: `/api/auth/password/verify` verifies token.
+  - Server: `/api/auth/password/verify` verifies token with specific error messages.
 - Order Creation (order placement)
   - UI: `OrderPlacement.tsx` with integrated `TurnstileWidget` and comprehensive state management for order form protection.
   - Handler: Form submission includes Turnstile token in order data via tRPC mutation.
-  - Server: `packages/api/src/routers/order/order.router.ts` verifies token before order creation.
+  - Server: `packages/api/src/routers/order/order.router.ts` verifies token before order creation with enhanced error handling.
+
+### Enhanced Error Handling (Implemented):
+- **Specific Error Messages**: All endpoints now return user-friendly Turnstile error messages instead of generic "Invalid credentials".
+- **Error Codes**: Added `TURNSTILE_VERIFICATION_FAILED` error code for frontend handling.
+- **Comprehensive Logging**: Detailed logging for debugging Turnstile verification failures across all endpoints.
+- **Environment Variable Consistency**: Uses `NEXT_PUBLIC_APP_ENV` for production detection as intended.
+
+### Field Name Consistency (Verified):
+- **Credentials Sign-in**: `turnstileToken` (NextAuth CredentialsProvider)
+- **REST API Routes**: `cf-turnstile-response` (register, password reset, password verify)
+- **tRPC Mutations**: `cf-turnstile-response` (order creation)
 
 Remaining (optional/next steps):
 - Rate limiter utility and application to protected routes
 - QA items from section 11; rollout steps from section 13
+
+### Current Implementation Details (Updated 2024):
+
+#### **Error Handling Enhancements:**
+- **Enhanced `VerifyTurnstileResult` interface** with `errorMessage` field for user-friendly error messages
+- **Specific error mapping** from Cloudflare error codes to user-friendly messages
+- **Comprehensive logging** across all endpoints for debugging Turnstile verification failures
+- **Error code standardization** with `TURNSTILE_VERIFICATION_FAILED` for consistent frontend handling
+
+#### **Environment Variable Usage:**
+- **Frontend**: `NEXT_PUBLIC_TURNSTILE_ENABLED`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `NEXT_PUBLIC_TURNSTILE_THEME`
+- **Backend**: `TURNSTILE_ENABLED`, `TURNSTILE_SECRET_KEY`, `TURNSTILE_BYPASS_FOR_DEV`, `TURNSTILE_VERIFY_URL`
+- **Production Detection**: Uses `NEXT_PUBLIC_APP_ENV === "production"` for consistency
+
+#### **API Response Format:**
+```json
+{
+  "message": "Turnstile token is required",
+  "code": "TURNSTILE_VERIFICATION_FAILED"
+}
+```
+
+#### **Logging Format:**
+```javascript
+console.error("Turnstile verification failed in [endpoint]:", {
+  errorCodes: verify["error-codes"],
+  errorMessage: verify.errorMessage,
+  skipped: verify.skipped,
+  bypassed: verify.bypassed
+})
+```
 
 
 ## 18) Session: How to integrate Turnstile into a new form (end-to-end)

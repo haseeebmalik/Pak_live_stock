@@ -165,6 +165,13 @@ const authOptions: NextAuthOptions = {
             token: parsed.data.turnstileToken,
           })
           if (!verifyResult.success) {
+            // Log Turnstile verification failure for debugging
+            console.error("Turnstile verification failed:", {
+              errorCodes: verifyResult["error-codes"],
+              errorMessage: verifyResult.errorMessage,
+              skipped: verifyResult.skipped,
+              bypassed: verifyResult.bypassed,
+            })
             return null
           }
 

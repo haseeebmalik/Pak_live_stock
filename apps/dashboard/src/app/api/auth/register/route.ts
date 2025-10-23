@@ -39,8 +39,20 @@ export async function POST(req: Request) {
       token: turnstileToken || undefined,
     })
     if (!verify.success) {
+      // Log Turnstile verification failure for debugging
+      console.log("Turnstile verification failed in register:", {
+        errorCodes: verify["error-codes"],
+        errorMessage: verify.errorMessage,
+        skipped: verify.skipped,
+        bypassed: verify.bypassed,
+      })
+
       return NextResponse.json(
-        { message: "Verification failed. Please try again." },
+        {
+          message:
+            verify.errorMessage || "Verification failed. Please try again.",
+          code: "TURNSTILE_VERIFICATION_FAILED",
+        },
         { status: 400 }
       )
     }

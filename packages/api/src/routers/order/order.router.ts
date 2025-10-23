@@ -15,7 +15,18 @@ export const orderRouter = createTRPCRouter({
           token: turnstileToken,
         })
         if (!verification.success) {
-          throw new Error("Verification failed. Please try again.")
+          // Log Turnstile verification failure for debugging
+          console.error("Turnstile verification failed in order creation:", {
+            errorCodes: verification["error-codes"],
+            errorMessage: verification.errorMessage,
+            skipped: verification.skipped,
+            bypassed: verification.bypassed,
+          })
+
+          throw new Error(
+            verification.errorMessage ||
+              "Verification failed. Please try again."
+          )
         }
       }
 
