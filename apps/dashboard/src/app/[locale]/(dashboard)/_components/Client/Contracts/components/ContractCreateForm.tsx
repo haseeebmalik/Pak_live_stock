@@ -26,7 +26,7 @@ function ContractHeader() {
   const router = useRouter()
 
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-orange-600 via-orange-700 to-red-700 p-4 text-white shadow-2xl sm:p-6 lg:p-8">
+    <div className="relative overflow-hidden rounded-2xl bg-orange-600 p-4 text-white shadow-2xl sm:p-6 lg:p-8">
       {/* Background Pattern */}
       <div
         className="absolute inset-0 opacity-20"
@@ -196,7 +196,7 @@ function ContractFormContent({
 }
 
 export function ContractCreateForm() {
-  const router = useRouter()
+  // const router = useRouter()
   const [productType, setProductType] = useState<$Enums.FarmType>("CHICKEN")
   const [subtype, setSubtype] = useState<string>(
     () => getSubtypesFor("CHICKEN")[0]
@@ -251,7 +251,7 @@ export function ContractCreateForm() {
   const minQuantity = getMinQuantity(productType)
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50/30">
+    <div className="min-h-screen bg-gradient-to-br from-orange-50 to-amber-50/30">
       <div className="container mx-auto space-y-8 p-4">
         <ContractHeader />
 
@@ -299,7 +299,6 @@ export function ContractCreateForm() {
             startDate={startDate}
             subtype={subtype}
             weightRange={weightRange}
-            onCancel={() => router.back()}
             onSave={() => {
               // Dummy save action
             }}
