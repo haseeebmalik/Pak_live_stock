@@ -14,9 +14,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <I18nextProvider i18n={i18n}>
         <ThemeProvider
           disableTransitionOnChange
-          enableSystem
           attribute="class"
-          defaultTheme="system"
+          defaultTheme="light"
+          enableSystem={false}
+          forcedTheme="light"
         >
           <SessionProvider>
             <TRPCReactProvider>{children}</TRPCReactProvider>
