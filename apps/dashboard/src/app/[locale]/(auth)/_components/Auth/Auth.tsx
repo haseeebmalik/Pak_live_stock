@@ -80,7 +80,7 @@ function MagicLinkForm({
   onSubmit: (e: React.FormEvent<HTMLFormElement>) => Promise<void>
 }) {
   return (
-    <form className="space-y-4" onSubmit={onSubmit}>
+    <form className="space-y-4 px-1" onSubmit={onSubmit}>
       <p className="mb-2 text-sm text-muted-foreground">
         We&apos;ll email you a magic link for password-free sign{" "}
         {isSignUp ? "up" : "in"}.
@@ -134,7 +134,7 @@ export function Auth({ isSignUp = false }: AuthProps) {
 
   return (
     <>
-      <Card className="mx-auto w-full max-w-sm">
+      <Card className="w-full overflow-hidden">
         <CardHeader>
           <CardTitle className="text-2xl">
             {isSignUp ? "Sign Up" : "Sign In"}
@@ -143,7 +143,7 @@ export function Auth({ isSignUp = false }: AuthProps) {
             {`Enter your details below to ${isSignUp ? "create an account" : "login to your account"}`}
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="overflow-hidden px-4 sm:px-6">
           <Tabs
             className="w-full"
             value={authMethod}
@@ -159,7 +159,7 @@ export function Auth({ isSignUp = false }: AuthProps) {
             </TabsList>
 
             <TabsContent className="mt-0" value="password">
-              <div className="grid gap-4">
+              <div className="grid gap-4 overflow-hidden">
                 {isSignUp ? (
                   <EmailSignupForm
                     email={email}
@@ -183,7 +183,7 @@ export function Auth({ isSignUp = false }: AuthProps) {
             </TabsContent>
 
             <TabsContent className="mt-0" value="magic-link">
-              <div className="grid gap-4">
+              <div className="grid gap-4 overflow-hidden">
                 <MagicLinkForm
                   email={email}
                   error={error}

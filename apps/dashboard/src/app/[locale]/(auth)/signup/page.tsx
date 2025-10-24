@@ -11,8 +11,10 @@ export const metadata: Metadata = {
 
 export default function SignUpPage() {
   return (
-    <Container className="flex flex-col items-center justify-center min-h-dynamic-screen">
-      <Auth isSignUp />
+    <Container className="flex flex-col items-center justify-center px-6 min-h-dynamic-screen sm:px-4">
+      <div className="w-full max-w-sm">
+        <Auth isSignUp />
+      </div>
     </Container>
   )
 }

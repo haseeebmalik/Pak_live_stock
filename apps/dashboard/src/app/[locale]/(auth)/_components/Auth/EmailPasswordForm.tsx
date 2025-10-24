@@ -75,7 +75,10 @@ export function EmailPasswordForm({
   }
 
   return (
-    <form className="space-y-4" onSubmit={handleFormSubmit}>
+    <form
+      className="space-y-4 overflow-hidden px-1"
+      onSubmit={handleFormSubmit}
+    >
       <div className="grid gap-2">
         <Label htmlFor="email">Email</Label>
         <Input
@@ -138,12 +141,14 @@ export function EmailPasswordForm({
       {error && <p className="text-sm text-destructive">{error}</p>}
 
       {enabled && (
-        <TurnstileWidget
-          className="pt-1"
-          execute={executeTurnstile}
-          onStatusChange={setTurnstileStatus}
-          onToken={async (token) => await handleSubmit(token)}
-        />
+        <div className="w-full">
+          <TurnstileWidget
+            className="w-full pt-2"
+            execute={executeTurnstile}
+            onStatusChange={setTurnstileStatus}
+            onToken={async (token) => await handleSubmit(token)}
+          />
+        </div>
       )}
 
       <Button

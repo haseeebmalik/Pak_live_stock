@@ -54,10 +54,16 @@ export function TurnstileWidget({
       <div
         ref={containerRef}
         className={cn(
-          "flex w-full items-center justify-center px-1 py-1 transition-all",
-          size === "normal" ? "min-h-[65px]" : "min-h-[58px]",
+          "flex w-full items-center justify-center transition-all",
+          "max-w-full", // Prevent overflow
+          size === "normal" ? "min-h-[65px] py-3" : "min-h-[58px] py-2",
           { "opacity-50 pointer-events-none": status === "error" }
         )}
+        style={{
+          // Ensure the widget doesn't break out of its container
+          maxWidth: "100%",
+          width: "100%",
+        }}
       />
       {status === "error" && (
         <div className="text-center text-xs text-destructive">
