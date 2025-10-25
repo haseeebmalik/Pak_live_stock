@@ -1,0 +1,244 @@
+"use client"
+
+import { useCallback, useEffect, useRef, useState } from "react"
+
+import { zodResolver } from "@hookform/resolvers/zod"
+import { useToast } from "@package/ui/toast"
+import { farmFormSchema } from "@package/validations"
+import { useRouter } from "next/navigation"
+import { useForm } from "react-hook-form"
+
+import type { z } from "zod"
+
+import { useAuth } from "@/hooks/useAuth"
+import { useLocale } from "@/hooks/useLocale"
+import { api } from "@/lib/trpc/react"
+
+export type FarmFormData = z.infer<typeof farmFormSchema>
+
+export function useFarmForm() {
+  const router = useRouter()
+  const { toast } = useToast()
+  const { user } = useAuth()
+  const { locale } = useLocale()
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null)
+  const utils = api.useUtils()
+
+  const [farmType, setFarmType] = useState<"CHICKEN" | "EGG" | "MILK">(
+    "CHICKEN"
+  )
+
+  // Location state management
+  const [watchedProvince, setWatchedProvince] = useState("")
+  const [watchedDistrict, setWatchedDistrict] = useState("")
+  const [watchedTehsil, setWatchedTehsil] = useState("")
+  const [watchedAddress, setWatchedAddress] = useState("")
+
+  const form = useForm<FarmFormData>({
+    resolver: zodResolver(farmFormSchema),
+    defaultValues: {
+      name: "",
+      type: "CHICKEN",
+      subType: "",
+      location: "",
+      province: "",
+      tehsil: "",
+      district: "",
+      availableSellingCapacity: 0,
+      totalDailyCapacity: 0,
+      capacityUnit: "KG",
+      ownerPhone: user?.phone || "",
+    },
+  })
+
+  // Function to scroll to first error field
+  const scrollToFirstError = useCallback(() => {
+    const firstErrorField = Object.keys(form.formState.errors)[0]
+    if (firstErrorField) {
+      setTimeout(() => {
+        let errorElement = document.querySelector(`[name="${firstErrorField}"]`)
+        if (!errorElement) {
+          errorElement = document.querySelector(
+            `[data-field="${firstErrorField}"]`
+          )
+        }
+        if (!errorElement) {
+          errorElement = document.querySelector(
+            `[data-name="${firstErrorField}"]`
+          )
+        }
+        if (!errorElement) {
+          errorElement = document.querySelector(
+            `input[name="${firstErrorField}"], select[name="${firstErrorField}"], textarea[name="${firstErrorField}"]`
+          )
+        }
+        if (errorElement) {
+          // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+          // @ts-ignore
+          errorElement.scrollIntoView({
+            behavior: "smooth",
+            block: "center",
+          })
+          if (errorElement instanceof HTMLElement) {
+            errorElement.focus()
+          }
+        }
+      }, 100)
+    }
+  }, [form.formState.errors])
+
+  // Handle scrolling to first error field when validation fails
+  useEffect(() => {
+    if (
+      form.formState.isSubmitted &&
+      Object.keys(form.formState.errors).length > 0
+    ) {
+      scrollToFirstError()
+    }
+  }, [form.formState.isSubmitted, form.formState.errors, scrollToFirstError])
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current)
+      }
+    }
+  }, [])
+
+  // Handle farm type change
+  const handleFarmTypeChange = (value: "CHICKEN" | "EGG" | "MILK") => {
+    setFarmType(value)
+    form.setValue("type", value)
+
+    // Update capacity unit based on farm type
+    const unitMap = {
+      CHICKEN: "KG" as const,
+      EGG: "DOZEN" as const,
+      MILK: "LITER" as const,
+    }
+    form.setValue("capacityUnit", unitMap[value])
+
+    // Reset capacity fields when type changes
+    form.setValue("availableSellingCapacity", 0)
+    form.setValue("totalDailyCapacity", 0)
+  }
+
+  // Location change handlers
+  const handleProvinceChange = (value: string) => {
+    setWatchedProvince(value)
+    form.setValue("province", value)
+  }
+
+  const handleDistrictChange = (value: string) => {
+    setWatchedDistrict(value)
+    form.setValue("district", value)
+  }
+
+  const handleTehsilChange = (value: string) => {
+    setWatchedTehsil(value)
+    form.setValue("tehsil", value)
+  }
+
+  const handleAddressChange = (value: string) => {
+    setWatchedAddress(value)
+    form.setValue("location", value)
+  }
+
+  // tRPC mutation for creating farm
+  const createFarmMutation = api.farm.create.useMutation({
+    onSuccess: async (data) => {
+      toast({
+        variant: "success",
+        title: "🎉 Farm Created Successfully!",
+        description:
+          "Your farm has been created and is now ready to start selling products!",
+      })
+
+      // Clear any existing timeout to prevent bugs
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current)
+      }
+
+      // Invalidate and refetch farm queries
+      await utils.farm.getMyFarms.invalidate()
+
+      // Navigate to farm detail page after toast disappears (default is 5 seconds)
+      timeoutRef.current = setTimeout(() => {
+        router.push(`/${locale}/seller/farms/${data.id}`)
+      }, 5000)
+    },
+    onError: (error) => {
+      toast({
+        variant: "destructive",
+        title: "Failed to Create Farm",
+        description:
+          error.message ||
+          "An error occurred while creating your farm. Please try again.",
+      })
+    },
+  })
+
+  // Handle form submission
+  const onSubmit = async (
+    data: FarmFormData & { "cf-turnstile-response"?: string }
+  ) => {
+    try {
+      // Transform form data to match API schema
+      const createFarmData = {
+        name: data.name,
+        type: data.type,
+        subType: data.subType,
+        location: data.location,
+        province: data.province,
+        district: data.district,
+        tehsil: data.tehsil,
+        capacityMode:
+          data.type === "CHICKEN"
+            ? ("ONE_TIME" as const)
+            : ("PER_DAY" as const),
+        capacityUnit: data.capacityUnit,
+        availableSellingCapacity: data.availableSellingCapacity,
+        availableDailyCapacity:
+          data.type === "CHICKEN" ? 0 : data.totalDailyCapacity || 0,
+        totalDailyCapacity:
+          data.type === "CHICKEN" ? undefined : data.totalDailyCapacity,
+        ownerPhone: data.ownerPhone,
+        // Include Turnstile token if present
+        "cf-turnstile-response": data["cf-turnstile-response"],
+      }
+
+      await createFarmMutation.mutateAsync(createFarmData)
+    } catch (error) {
+      // Error handling is done in onError callback
+    }
+  }
+
+  // Handle form submission with error scrolling
+  const handleFormSubmit = async (
+    data: FarmFormData & { "cf-turnstile-response"?: string }
+  ) => {
+    try {
+      await onSubmit(data)
+    } catch (error) {
+      // Error handling is now done in useEffect
+    }
+  }
+
+  return {
+    form,
+    loading: createFarmMutation.isPending,
+    farmType,
+    watchedProvince,
+    watchedDistrict,
+    watchedTehsil,
+    watchedAddress,
+    handleFarmTypeChange,
+    handleProvinceChange,
+    handleDistrictChange,
+    handleTehsilChange,
+    handleAddressChange,
+    onSubmit,
+    handleFormSubmit,
+  }
+}

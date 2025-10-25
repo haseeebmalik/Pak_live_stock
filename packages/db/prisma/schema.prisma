@@ -120,6 +120,9 @@ model User {
   supportTickets        CustomerSupport[]
   assignedSupportTickets CustomerSupport[] @relation("SupportAssignedTo")
   supportResponses      SupportResponse[] @relation("SupportResponder")
+  
+  // Farm capacity update relations
+  farmCapacityUpdates   FarmCapacityUpdate[]
 
 }
 
@@ -278,7 +281,7 @@ model Farm {
   name                    String
   type                    FarmType
   subType                 String?
-  location                Json
+  location                String    // googleMapsUrl
   province                String
   district                   String
   tehsil                    String
@@ -293,9 +296,11 @@ model Farm {
  
   // isVerified              Boolean  @default(false)
   // Removed farm-level rating - now tracked at seller level
-  totalOrders             Int      @default(0)
+  // Removed stored performance metrics - now calculated in real-time from orders and contracts
+  lastOrderDate           DateTime? // last order date of the farm
   createdAt               DateTime @default(now())
   updatedAt               DateTime @updatedAt
+  ownerPhone              String   // owner phone number
   farmStatus              FarmStatus @default(ACTIVE)
   owner                   User     @relation(name: "FarmOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   orders                  Order[]
@@ -303,9 +308,38 @@ model Farm {
   contractBids            ContractBid[]
   // Removed reviews relation - now at seller level
   contracts               Contract[]
+  capacityUpdates         FarmCapacityUpdate[]
 }
 
-// Removed detailed capacity update history for simplicity
+// Farm capacity update tracking for historical data
+model FarmCapacityUpdate {
+  id                      String   @id @default(cuid())
+  farmId                  String
+  updatedBy               String   // User ID who made the update
+  
+  // Previous capacity values
+  previousAvailableSellingCapacity Decimal? @db.Decimal(18, 2)  // previous available selling capacity in case of chicken farms
+  previousAvailableDailyCapacity   Decimal? @db.Decimal(18, 2)  // previous available daily capacity in case of eggs and milk farms
+  previousTotalDailyCapacity Decimal? @db.Decimal(18, 2)  // previous total daily capacity in case of eggs and milk farms
+  
+  // New capacity values
+  newAvailableSellingCapacity      Decimal? @db.Decimal(18, 2)  // new available selling capacity in case of chicken farms
+  newAvailableDailyCapacity        Decimal? @db.Decimal(18, 2)  // new available daily capacity in case of eggs and milk farms
+  newTotalDailyCapacity   Decimal? @db.Decimal(18, 2)  // new total daily capacity in case of eggs and milk farms
+  
+  // Update metadata
+  updateReason            String?  // Optional reason for the update
+  updateType              String   @default("MANUAL") // MANUAL, SYSTEM, ORDER_DEDUCTION, etc.
+  
+  createdAt               DateTime @default(now())
+  
+  // Relations
+  farm                    Farm     @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  updatedByUser           User     @relation(fields: [updatedBy], references: [id], onDelete: Cascade)
+  
+  @@index([farmId, createdAt])
+  @@index([createdAt])
+}
 
 enum OrderStatus {
   ORDER_PENDING           // Order created, waiting for bids (also used for contract orders opened for bidding)

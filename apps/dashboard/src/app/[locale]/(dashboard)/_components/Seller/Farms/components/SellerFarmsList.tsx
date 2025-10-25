@@ -16,7 +16,7 @@ import { Filter, Search } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 import { useLocale } from "@/hooks/useLocale"
-import { getSellerFarms } from "@/lib/sellerStatusAndDateUtils"
+import { api } from "@/lib/trpc/react"
 
 import { SellerFarmListItem } from "./SellerFarmListItem"
 
@@ -43,11 +43,47 @@ export function SellerFarmsList() {
   const [statusFilter, setStatusFilter] = useState<string>("all")
   const [searchQuery, setSearchQuery] = useState("")
 
-  // Get all farms
-  const allFarms = getSellerFarms()
+  // Get all farms using tRPC
+  const {
+    data: allFarms = [],
+    isLoading,
+    error,
+  } = api.farm.getMyFarms.useQuery()
 
   const handleViewDetails = (farmId: string) => {
     router.push(`/${locale}/seller/farms/${farmId}`)
+  }
+
+  // Show loading state
+  if (isLoading) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col items-center justify-center py-12">
+          <div className="space-y-4 text-center">
+            <div className="text-6xl">⏳</div>
+            <h3 className="text-xl font-semibold">Loading farms...</h3>
+            <p className="text-muted-foreground">
+              Please wait while we fetch your farms.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  // Show error state
+  if (error) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col items-center justify-center py-12">
+          <div className="space-y-4 text-center">
+            <div className="text-6xl">❌</div>
+            <h3 className="text-xl font-semibold">Failed to load farms</h3>
+            <p className="text-muted-foreground">{error.message}</p>
+          </div>
+        </CardContent>
+      </Card>
+    )
   }
 
   // Filter farms
@@ -58,7 +94,7 @@ export function SellerFarmsList() {
     }
 
     // Status filter
-    if (statusFilter !== "all" && farm.status !== statusFilter) {
+    if (statusFilter !== "all" && farm.farmStatus !== statusFilter) {
       return false
     }
 
@@ -69,8 +105,7 @@ export function SellerFarmsList() {
         farm.name.toLowerCase().includes(query) ||
         farm.type.toLowerCase().includes(query) ||
         (farm.subType && farm.subType.toLowerCase().includes(query)) ||
-        (farm.location &&
-          farm.location.toString().toLowerCase().includes(query))
+        (farm.location && farm.location.toLowerCase().includes(query))
       )
     }
 
@@ -155,24 +190,33 @@ export function SellerFarmsList() {
           {filteredFarms.map((farm) => (
             <SellerFarmListItem
               key={farm.id}
-              averageOrderValue={farm.averageOrderValue}
-              averageRating={farm.averageRating}
               capacityMode={farm.capacityMode}
               capacityUnit={farm.capacityUnit}
               capacityUtilization={farm.capacityUtilization}
-              createdAt={farm.createdAt}
-              currentCapacity={farm.currentCapacity}
+              createdAt={farm.createdAt.toISOString()}
               id={farm.id}
-              isVerified={farm.isVerified}
-              lastOrderDate={farm.lastOrderDate}
-              location={farm.location}
+              isVerified={farm.farmStatus === "ACTIVE"} // TODO: Add proper verification field
+              lastOrderDate={farm.orders[0]?.createdAt?.toISOString() || null}
               name={farm.name}
-              status={farm.status}
+              status={farm.farmStatus}
               subType={farm.subType}
-              totalCapacityDaily={farm.totalCapacityDaily}
-              totalContracts={farm.totalContracts}
-              totalOrders={farm.totalOrders}
+              totalCompletedContracts={farm._count.contracts || 0}
+              totalCompletedOrders={farm._count.orders || 0}
               type={farm.type}
+              currentCapacity={
+                farm.capacityMode === "PER_DAY"
+                  ? Number(farm.availableDailyCapacity)
+                  : Number(farm.availableSellingCapacity)
+              }
+              location={{
+                fullAddress: farm.location,
+                province: farm.province,
+                district: farm.district,
+                tehsil: farm.tehsil,
+              }}
+              totalCapacityDaily={
+                farm.totalDailyCapacity ? Number(farm.totalDailyCapacity) : null
+              }
               onViewDetails={handleViewDetails}
             />
           ))}

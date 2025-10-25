@@ -25,7 +25,17 @@ export default function FarmDetailPage({ params }: FarmDetailPageProps) {
     router.push(`/${locale}/seller/farms/${farmId}/edit`)
   }
 
+  const handleDelete = () => {
+    // Navigate back to farms list after deletion
+    router.push(`/${locale}?tab=farms`)
+  }
+
   return (
-    <FarmDetailView farmId={farmId} onBack={handleBack} onEdit={handleEdit} />
+    <FarmDetailView
+      farmId={farmId}
+      onBack={handleBack}
+      onDelete={handleDelete}
+      onEdit={handleEdit}
+    />
   )
 }

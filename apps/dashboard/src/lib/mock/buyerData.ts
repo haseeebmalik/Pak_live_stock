@@ -20,7 +20,6 @@ export type BuyerMetrics = {
   totalOrdersCompleted: number
   totalOrdersCancelled: number
   totalSpent: string
-  averageOrderValue: string
 
   // Contract metrics
   totalContractsCreated: number
@@ -60,7 +59,6 @@ export const mockBuyerMetrics: BuyerMetrics = {
   totalOrdersCompleted: 42,
   totalOrdersCancelled: 3,
   totalSpent: "PKR 1,250,000",
-  averageOrderValue: "PKR 29,761",
 
   // Contract metrics
   totalContractsCreated: 8,

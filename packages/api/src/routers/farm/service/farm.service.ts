@@ -1,0 +1,456 @@
+/* eslint-disable @typescript-eslint/no-unnecessary-condition */
+import { db } from "@package/db"
+import { TRPCError } from "@trpc/server"
+
+import type {
+  CreateFarmArgs,
+  DebugFarmCapacityRecordsArgs,
+  DeleteFarmArgs,
+  GetFarmByIdArgs,
+  GetFarmCapacityDataArgs,
+  GetFarmCapacityHistoryArgs,
+  GetFarmDetailArgs,
+  GetFarmPerformanceMetricsArgs,
+  GetFarmsByOwnerArgs,
+  GetFarmStatsArgs,
+  UpdateFarmArgs,
+} from "./farm.service.types"
+
+import { farmRepository } from "../repository/farm.repository"
+
+class FarmService {
+  public async createFarm(args: CreateFarmArgs) {
+    if (!args.session) {
+      throw new TRPCError({
+        message: "You need to be logged in to create a farm.",
+        code: "UNAUTHORIZED",
+      })
+    }
+
+    // Check if user has SELLER role
+    if (args.session.role !== "SELLER") {
+      throw new TRPCError({
+        message: "Only sellers can create farms.",
+        code: "FORBIDDEN",
+      })
+    }
+
+    // Validate that user has completed onboarding
+    if (!args.session.hasOnboarded) {
+      throw new TRPCError({
+        message: "You must complete onboarding before creating a farm.",
+        code: "FORBIDDEN",
+      })
+    }
+
+    // Create the farm
+    const farm = await farmRepository.createFarm({
+      ownerId: args.session.id,
+      farmData: args.input,
+    })
+
+    return farm
+  }
+
+  public async getFarmById(args: GetFarmByIdArgs) {
+    if (!args.session) {
+      throw new TRPCError({
+        message: "You need to be logged in to view farm details.",
+        code: "UNAUTHORIZED",
+      })
+    }
+
+    const farm = await farmRepository.getFarmById({
+      farmId: args.farmId,
+    })
+
+    if (!farm) {
+      throw new TRPCError({
+        message: "Farm not found.",
+        code: "NOT_FOUND",
+      })
+    }
+
+    // Check if user is the owner or has admin role
+    if (farm.ownerId !== args.session.id && args.session.role !== "ADMIN") {
+      throw new TRPCError({
+        message: "You don't have permission to view this farm.",
+        code: "FORBIDDEN",
+      })
+    }
+
+    return farm
+  }
+
+  public async getFarmsByOwner(args: GetFarmsByOwnerArgs) {
+    if (!args.session) {
+      throw new TRPCError({
+        message: "You need to be logged in to view your farms.",
+        code: "UNAUTHORIZED",
+      })
+    }
+
+    // Check if user has SELLER role
+    if (args.session.role !== "SELLER" && args.session.role !== "ADMIN") {
+      throw new TRPCError({
+        message: "Only sellers can view their farms.",
+        code: "FORBIDDEN",
+      })
+    }
+
+    const farms = await farmRepository.getFarmsByOwner({
+      ownerId: args.session.id,
+    })
+
+    return farms
+  }
+
+  public async updateFarm(args: UpdateFarmArgs) {
+    if (!args.session) {
+      throw new TRPCError({
+        message: "You need to be logged in to update a farm.",
+        code: "UNAUTHORIZED",
+      })
+    }
+
+    // Check if user has SELLER role
+    if (args.session.role !== "SELLER" && args.session.role !== "ADMIN") {
+      throw new TRPCError({
+        message: "Only sellers can update farms.",
+        code: "FORBIDDEN",
+      })
+    }
+
+    // Check farm ownership (unless admin)
+    if (args.session.role !== "ADMIN") {
+      const isOwner = await farmRepository.checkFarmOwnership(
+        args.farmId,
+        args.session.id
+      )
+      if (!isOwner) {
+        throw new TRPCError({
+          message: "You don't have permission to update this farm.",
+          code: "FORBIDDEN",
+        })
+      }
+    }
+
+    // Check if farm exists
+    const existingFarm = await farmRepository.getFarmById({
+      farmId: args.farmId,
+    })
+
+    if (!existingFarm) {
+      throw new TRPCError({
+        message: "Farm not found.",
+        code: "NOT_FOUND",
+      })
+    }
+
+    // Check location update restrictions (30-day cooldown)
+    if (args.input.location && existingFarm.locationUpdatedAt) {
+      const daysSinceLastUpdate = Math.floor(
+        (Date.now() - existingFarm.locationUpdatedAt.getTime()) /
+          (1000 * 60 * 60 * 24)
+      )
+
+      if (daysSinceLastUpdate < 30) {
+        throw new TRPCError({
+          message:
+            "Farm location can only be updated once every 30 days. Please wait before making another location change.",
+          code: "FORBIDDEN",
+        })
+      }
+    }
+
+    const updatedFarm = await farmRepository.updateFarm({
+      farmId: args.farmId,
+      farmData: args.input,
+      updatedBy: args.session.id,
+    })
+
+    return updatedFarm
+  }
+
+  public async deleteFarm(args: DeleteFarmArgs) {
+    if (!args.session) {
+      throw new TRPCError({
+        message: "You need to be logged in to delete a farm.",
+        code: "UNAUTHORIZED",
+      })
+    }
+
+    // Check if user has SELLER role
+    if (args.session.role !== "SELLER" && args.session.role !== "ADMIN") {
+      throw new TRPCError({
+        message: "Only sellers can delete farms.",
+        code: "FORBIDDEN",
+      })
+    }
+
+    // Check farm ownership (unless admin)
+    if (args.session.role !== "ADMIN") {
+      const isOwner = await farmRepository.checkFarmOwnership(
+        args.farmId,
+        args.session.id
+      )
+      if (!isOwner) {
+        throw new TRPCError({
+          message: "You don't have permission to delete this farm.",
+          code: "FORBIDDEN",
+        })
+      }
+    }
+
+    // Check if farm exists
+    const existingFarm = await farmRepository.getFarmById({
+      farmId: args.farmId,
+    })
+
+    if (!existingFarm) {
+      throw new TRPCError({
+        message: "Farm not found.",
+        code: "NOT_FOUND",
+      })
+    }
+
+    // Check for confirmed but not delivered orders
+    const confirmedOrders = await db.order.count({
+      where: {
+        farmId: args.farmId,
+        status: {
+          in: ["ORDER_CONFIRMED", "ORDER_DISPATCHED", "ORDER_ARRIVED"],
+        },
+      },
+    })
+
+    // Check for active contracts with valid end dates
+    const activeContracts = await db.contract.findMany({
+      where: {
+        farmId: args.farmId,
+        status: {
+          in: ["CONTRACT_CONFIRMED", "CONTRACT_ACTIVE"],
+        },
+      },
+      select: {
+        id: true,
+        status: true,
+        endDate: true,
+        extensionEndDate: true,
+      },
+    })
+
+    // Filter contracts that are still active (not expired)
+    const nonExpiredContracts = activeContracts.filter((contract) => {
+      const now = new Date()
+      const effectiveEndDate = contract.extensionEndDate || contract.endDate
+      return effectiveEndDate > now
+    })
+
+    // Build specific error messages
+    const errorMessages = []
+
+    if (confirmedOrders > 0) {
+      errorMessages.push(
+        `You have ${confirmedOrders} confirmed order(s) that are not yet delivered. Please wait for delivery completion.`
+      )
+    }
+
+    if (nonExpiredContracts.length > 0) {
+      errorMessages.push(
+        `You have ${nonExpiredContracts.length} active contract(s) that haven't ended yet. Please cancel the contract(s) first.`
+      )
+    }
+
+    if (errorMessages.length > 0) {
+      throw new TRPCError({
+        message: `Cannot delete farm: ${errorMessages.join(" ")}`,
+        code: "FORBIDDEN",
+      })
+    }
+
+    await farmRepository.deleteFarm({
+      farmId: args.farmId,
+    })
+
+    return { success: true, message: "Farm deleted successfully." }
+  }
+
+  public async getFarmStats(args: GetFarmStatsArgs) {
+    if (!args.session) {
+      throw new TRPCError({
+        message: "You need to be logged in to view farm statistics.",
+        code: "UNAUTHORIZED",
+      })
+    }
+
+    // Check farm ownership (unless admin)
+    if (args.session.role !== "ADMIN") {
+      const isOwner = await farmRepository.checkFarmOwnership(
+        args.farmId,
+        args.session.id
+      )
+      if (!isOwner) {
+        throw new TRPCError({
+          message: "You don't have permission to view this farm's statistics.",
+          code: "FORBIDDEN",
+        })
+      }
+    }
+
+    const stats = await farmRepository.getFarmStats(args.farmId)
+    return stats
+  }
+
+  public async getFarmDetail(args: GetFarmDetailArgs) {
+    if (!args.session) {
+      throw new TRPCError({
+        message: "You need to be logged in to view farm details.",
+        code: "UNAUTHORIZED",
+      })
+    }
+
+    // Check farm ownership (unless admin)
+    if (args.session.role !== "ADMIN") {
+      const isOwner = await farmRepository.checkFarmOwnership(
+        args.farmId,
+        args.session.id
+      )
+      if (!isOwner) {
+        throw new TRPCError({
+          message: "You don't have permission to view this farm's details.",
+          code: "FORBIDDEN",
+        })
+      }
+    }
+
+    const farmDetail = await farmRepository.getFarmDetail({
+      farmId: args.farmId,
+    })
+    return farmDetail
+  }
+
+  public async getFarmPerformanceMetrics(args: GetFarmPerformanceMetricsArgs) {
+    if (!args.session) {
+      throw new TRPCError({
+        message: "You need to be logged in to view farm performance metrics.",
+        code: "UNAUTHORIZED",
+      })
+    }
+
+    // Check farm ownership (unless admin)
+    if (args.session.role !== "ADMIN") {
+      const isOwner = await farmRepository.checkFarmOwnership(
+        args.farmId,
+        args.session.id
+      )
+      if (!isOwner) {
+        throw new TRPCError({
+          message:
+            "You don't have permission to view this farm's performance metrics.",
+          code: "FORBIDDEN",
+        })
+      }
+    }
+
+    const metrics = await farmRepository.getFarmPerformanceMetrics({
+      farmId: args.farmId,
+      fromDate: args.fromDate,
+      toDate: args.toDate,
+    })
+    return metrics
+  }
+
+  public async getFarmCapacityData(args: GetFarmCapacityDataArgs) {
+    if (!args.session) {
+      throw new TRPCError({
+        message: "You need to be logged in to view farm capacity data.",
+        code: "UNAUTHORIZED",
+      })
+    }
+
+    // Check farm ownership (unless admin)
+    if (args.session.role !== "ADMIN") {
+      const isOwner = await farmRepository.checkFarmOwnership(
+        args.farmId,
+        args.session.id
+      )
+      if (!isOwner) {
+        throw new TRPCError({
+          message:
+            "You don't have permission to view this farm's capacity data.",
+          code: "FORBIDDEN",
+        })
+      }
+    }
+
+    const capacityData = await farmRepository.getFarmCapacityData({
+      farmId: args.farmId,
+      date: args.date,
+    })
+    return capacityData
+  }
+
+  public async getFarmCapacityHistory(args: GetFarmCapacityHistoryArgs) {
+    if (!args.session) {
+      throw new TRPCError({
+        message: "You need to be logged in to view farm capacity history.",
+        code: "UNAUTHORIZED",
+      })
+    }
+
+    // Check farm ownership (unless admin)
+    if (args.session.role !== "ADMIN") {
+      const isOwner = await farmRepository.checkFarmOwnership(
+        args.farmId,
+        args.session.id
+      )
+      if (!isOwner) {
+        throw new TRPCError({
+          message:
+            "You don't have permission to view this farm's capacity history.",
+          code: "FORBIDDEN",
+        })
+      }
+    }
+
+    const capacityHistory = await farmRepository.getFarmCapacityHistory({
+      farmId: args.farmId,
+      fromDate: args.fromDate,
+      toDate: args.toDate,
+    })
+    return capacityHistory
+  }
+
+  public async debugFarmCapacityRecords(args: DebugFarmCapacityRecordsArgs) {
+    if (!args.session) {
+      throw new TRPCError({
+        message: "You need to be logged in to debug farm capacity records.",
+        code: "UNAUTHORIZED",
+      })
+    }
+
+    // Check farm ownership (unless admin)
+    if (args.session.role !== "ADMIN") {
+      const isOwner = await farmRepository.checkFarmOwnership(
+        args.farmId,
+        args.session.id
+      )
+      if (!isOwner) {
+        throw new TRPCError({
+          message:
+            "You don't have permission to debug this farm's capacity records.",
+          code: "FORBIDDEN",
+        })
+      }
+    }
+
+    const capacityRecords = await farmRepository.debugFarmCapacityRecords(
+      args.farmId,
+      args.targetDate
+    )
+    return capacityRecords
+  }
+}
+
+export const farmService = new FarmService()

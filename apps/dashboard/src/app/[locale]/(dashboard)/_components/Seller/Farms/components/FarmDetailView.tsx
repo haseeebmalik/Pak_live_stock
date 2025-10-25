@@ -1,16 +1,27 @@
 /* eslint-disable react/jsx-max-depth */
+/* eslint-disable max-lines */
+/* eslint-disable @typescript-eslint/no-unnecessary-condition */
 "use client"
 
 import { useEffect, useState } from "react"
 
-import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Calendar as UiCalendar } from "@package/ui/calendar"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { DatePickerWithRange } from "@package/ui/date-range-picker"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@package/ui/dialog"
 import { Popover, PopoverContent, PopoverTrigger } from "@package/ui/popover"
 import { Progress } from "@package/ui/progress"
 import { Separator } from "@package/ui/separator"
+import { useToast } from "@package/ui/toast"
 import { formatCurrency } from "@package/utils"
 import {
   AlertCircle,
@@ -20,165 +31,111 @@ import {
   Edit,
   MapPin,
   Package,
+  Trash2,
   TrendingUp,
 } from "lucide-react"
 
 import type { $Enums } from "@prisma/client"
 
-import { mockFarmAnalytics, mockFarms } from "@/lib/mock/sellerData"
 import { formatDateConsistent } from "@/lib/sellerStatusAndDateUtils/dateUtils"
-
-type Json = Record<string, unknown>
+import { api } from "@/lib/trpc/react"
 
 interface FarmDetailViewProps {
   farmId: string
   onBack: () => void
   onEdit?: (farmId: string) => void
-}
-
-interface FarmData {
-  id: string
-  name: string
-  type: $Enums.FarmType
-  subType: string | null
-  location: Json | null
-  province: string
-  district: string
-  tehsil: string
-  capacityMode: $Enums.CapacityMode
-  capacityUnit: $Enums.QuantityUnit
-  availableSellingCapacity: number
-  availableDailyCapacity: number
-  totalDailyCapacity: number | null
-  totalOrders: number
-  totalContracts: number
-  farmStatus: $Enums.FarmStatus
-  createdAt: string
-  updatedAt: string
-  // Analytics data
-  averageOrderValue: number
-  averageRating: number
-  totalRevenue: number
-  lastOrderDate: string | null
-  ordersThisMonth: number
-  capacityUtilization: number
-  // Owner information
-  owner: {
-    id: string
-    name: string | null
-    email: string | null
-    sellerLevel: $Enums.SellerLevel
-  }
-  // Recent orders
-  recentOrders: Array<{
-    id: string
-    status: $Enums.OrderStatus
-    totalAmount: number | null
-    deliveryDate: string
-    buyer: {
-      name: string | null
-    }
-  }>
+  onDelete?: () => void
 }
 
 export function FarmDetailView({
   farmId,
   onBack,
   onEdit,
+  onDelete,
 }: FarmDetailViewProps): JSX.Element {
+  const { toast } = useToast()
+
   type LocalDateRange =
     | { from: Date | undefined; to?: Date | undefined }
     | undefined
-  const [farm, setFarm] = useState<FarmData | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   const [performanceRange, setPerformanceRange] =
     useState<LocalDateRange>(undefined)
   const [capacityDate, setCapacityDate] = useState<Date | undefined>(undefined)
 
+  // Use tRPC to fetch farm details
+  const {
+    data: farm,
+    isLoading: loading,
+    error: apiError,
+  } = api.farm.getDetail.useQuery({ farmId })
+
+  // Fetch performance metrics with date filtering
+  const {
+    data: performanceMetrics,
+    isLoading: performanceLoading,
+    refetch: refetchPerformance,
+  } = api.farm.getPerformanceMetrics.useQuery({
+    farmId,
+    fromDate: performanceRange?.from,
+    toDate: performanceRange?.to,
+  })
+
+  // Fetch capacity data with date filtering
+  const {
+    data: capacityData,
+    isLoading: capacityLoading,
+    refetch: refetchCapacity,
+  } = api.farm.getCapacityData.useQuery({
+    farmId,
+    date: capacityDate,
+  })
+
+  // Delete farm mutation
+  const deleteFarmMutation = api.farm.delete.useMutation({
+    onSuccess: () => {
+      toast({
+        variant: "success",
+        title: "🗑️ Farm Deleted Successfully!",
+        description: "Your farm has been deleted successfully!",
+      })
+
+      // Call the onDelete callback if provided
+      if (onDelete) {
+        onDelete()
+      }
+    },
+    onError: (error) => {
+      toast({
+        variant: "destructive",
+        title: "Failed to Delete Farm",
+        description:
+          error.message ||
+          "An error occurred while deleting your farm. Please try again.",
+      })
+    },
+  })
+
+  const error = apiError?.message || null
+
+  // Refetch performance metrics when date range changes
   useEffect(() => {
-    const fetchFarmDetails = async () => {
-      try {
-        setLoading(true)
-
-        // Get mock farm data
-        const mockFarm = mockFarms.find((farm) => farm.id === farmId)
-        const mockAnalytics = mockFarmAnalytics[farmId]
-
-        if (!mockFarm) {
-          setError("Farm not found")
-          return
-        }
-
-        // Transform the mock data to match the expected FarmData interface
-        const farmData: FarmData = {
-          id: mockFarm.id,
-          name: mockFarm.name,
-          type: mockFarm.type,
-          subType: mockFarm.subType,
-          location: mockFarm.location,
-          province: mockFarm.location?.province || "Unknown",
-          district: mockFarm.location?.city || "Unknown",
-          tehsil: mockFarm.location?.city || "Unknown",
-          capacityMode: mockFarm.capacityMode,
-          capacityUnit: mockFarm.capacityUnit,
-          availableSellingCapacity: mockFarm.currentCapacity,
-          availableDailyCapacity: mockFarm.currentCapacity,
-          totalDailyCapacity: mockFarm.totalCapacityDaily ?? null,
-          totalOrders: mockFarm.totalOrders,
-          totalContracts: mockAnalytics.totalContracts || 0,
-          farmStatus: mockFarm.isVerified ? "ACTIVE" : "INACTIVE",
-          createdAt: mockFarm.createdAt,
-          updatedAt: mockFarm.createdAt, // Using createdAt as updatedAt for mock
-          // Analytics data from mockFarmAnalytics
-          averageOrderValue: mockAnalytics.averageOrderValue
-            ? parseFloat(mockAnalytics.averageOrderValue.replace(/[^\d]/g, ""))
-            : 0,
-          averageRating: mockAnalytics.averageRating || 0,
-          totalRevenue: mockAnalytics.averageOrderValue
-            ? parseFloat(
-                mockAnalytics.averageOrderValue.replace(/[^\d]/g, "")
-              ) * mockFarm.totalOrders
-            : 0,
-          lastOrderDate: mockAnalytics.lastOrderDate || null,
-          ordersThisMonth: mockAnalytics.pendingOrders || 0,
-          capacityUtilization: mockAnalytics.capacityUtilization || 0,
-          // Owner information (mock data)
-          owner: {
-            id: "user-123",
-            name: "Mock Owner",
-            email: "owner@example.com",
-            sellerLevel: "LEVEL_1",
-          },
-          // Recent orders (mock data)
-          recentOrders: [
-            {
-              id: "order-1",
-              status: "ORDER_DELIVERED",
-              totalAmount: 15000,
-              deliveryDate: new Date().toISOString(),
-              buyer: { name: "Mock Buyer" },
-            },
-          ],
-        }
-
-        // Simulate API delay
-        await new Promise((resolve) => setTimeout(resolve, 1000))
-
-        setFarm(farmData)
-      } catch (err) {
-        setError("Failed to load farm details")
-      } finally {
-        setLoading(false)
+    const refetch = async () => {
+      if (performanceRange?.from || performanceRange?.to) {
+        await refetchPerformance()
       }
     }
+    void refetch()
+  }, [performanceRange, refetchPerformance])
 
-    ;(async () => {
-      await fetchFarmDetails()
-    })().catch(() => {
-      // errors are handled inside fetchFarmDetails
-    })
-  }, [farmId])
+  // Refetch capacity data when date changes
+  useEffect(() => {
+    const refetch = async () => {
+      if (capacityDate) {
+        await refetchCapacity()
+      }
+    }
+    void refetch()
+  }, [capacityDate, refetchCapacity])
 
   if (loading) {
     return (
@@ -221,53 +178,50 @@ export function FarmDetailView({
   }
 
   const getCapacityDisplay = () => {
-    if (farm.capacityMode === "ONE_TIME") {
+    // Handle null capacity data (no records before query date)
+    if (capacityData === null && capacityDate) {
       return {
-        label: "Available Stock",
-        value: `${farm.availableSellingCapacity.toLocaleString()} ${farm.capacityUnit}`,
+        label: `Capacity Data (${formatDateConsistent(capacityDate.toISOString())})`,
+        value: "No capacity data available for this date",
+        showProgress: false,
+        isNoData: true,
+      }
+    }
+
+    // Use filtered capacity data if available, otherwise use farm data for current capacity
+    const capacityInfo = capacityData || farm
+
+    if (capacityInfo.capacityMode === "ONE_TIME") {
+      return {
+        label: capacityDate
+          ? `Available Stock (${formatDateConsistent(capacityDate.toISOString())})`
+          : "Available Stock",
+        value: `${capacityInfo.availableSellingCapacity.toLocaleString()} ${capacityInfo.capacityUnit}`,
         showProgress: false,
       }
     } else {
-      const remainingPercentage = farm.totalDailyCapacity
-        ? (farm.availableDailyCapacity / farm.totalDailyCapacity) * 100
+      const remainingPercentage = capacityInfo.totalDailyCapacity
+        ? (Number(capacityInfo.availableDailyCapacity) /
+            Number(capacityInfo.totalDailyCapacity)) *
+          100
         : 0
       return {
-        label: "Daily Capacity",
-        value: `${farm.availableDailyCapacity.toLocaleString()} / ${farm.totalDailyCapacity?.toLocaleString() || "N/A"} ${farm.capacityUnit}`,
+        label: capacityDate
+          ? `Daily Capacity (${formatDateConsistent(capacityDate.toISOString())})`
+          : "Daily Capacity",
+        value: `${capacityInfo.availableDailyCapacity.toLocaleString()} / ${capacityInfo.totalDailyCapacity?.toLocaleString() || "N/A"} ${capacityInfo.capacityUnit}`,
         percentage: remainingPercentage,
         showProgress: true,
       }
     }
   }
 
-  const getStatusColor = (status: $Enums.FarmStatus) => {
-    switch (status) {
-      case "ACTIVE":
-        return "bg-green-100 text-green-800"
-      case "INACTIVE":
-        return "bg-gray-100 text-gray-800"
-      case "SUSPENDED":
-        return "bg-red-100 text-red-800"
-      default:
-        return "bg-gray-100 text-gray-800"
-    }
-  }
-
   const capacityInfo = getCapacityDisplay()
-  // Derive completed metrics for performance cards
-  const analytics = mockFarmAnalytics[farm.id]
-  const sourceFarm = mockFarms.find((f) => f.id === farm.id)
-  const completedOrders = Math.max(
-    0,
-    (farm.totalOrders || 0) -
-      ((analytics.pendingOrders || 0) +
-        (analytics.confirmedOrders || 0) +
-        (analytics.dispatchedOrders || 0))
-  )
-  const completedContracts = Math.max(
-    0,
-    (analytics.totalContracts || 0) - (sourceFarm?.activeContracts || 0)
-  )
+
+  // Use filtered data from APIs, fallback to farm data if not available
+  const completedOrders = performanceMetrics?.totalCompletedOrders ?? 0
+  const completedContracts = performanceMetrics?.totalCompletedContracts ?? 0
+  const totalRevenue = performanceMetrics?.totalRevenue ?? farm.totalRevenue
 
   const formatCompactPKR = (amount: number) => {
     const abs = Math.abs(amount)
@@ -287,202 +241,444 @@ export function FarmDetailView({
     return formatCurrency(amount)
   }
 
-  const getFullAddress = (loc: Json | null): string | undefined => {
-    if (!loc || typeof loc !== "object") return undefined
-    const value = (loc as Record<string, unknown>).fullAddress
-    return typeof value === "string" ? value : undefined
+  const formatLocationText = (text: string): string => {
+    return text
+      .toLowerCase()
+      .split(" ")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(" ")
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-      {/* Header */}
-      <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-start">
-        <div className="flex flex-col items-start gap-3 sm:flex-row sm:gap-4">
-          <Button size="sm" variant="outline" onClick={onBack}>
-            <ArrowLeft className="mr-2 size-4" />
-            Back
-          </Button>
-          <div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">
-                {farm.name}
-              </h1>
-              <Badge className={getStatusColor(farm.farmStatus)}>
-                {farm.farmStatus}
-              </Badge>
-            </div>
-            <p className="mt-1 text-gray-600">
-              {getFarmTypeDisplay(farm.type)}
-            </p>
-            {onEdit && (
-              <div className="mt-3">
-                <Button variant="outline" onClick={() => onEdit(farm.id)}>
-                  <Edit className="mr-2 size-4" />
-                  Edit Farm
-                </Button>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-orange-50/30">
+      <div className="container mx-auto space-y-8 p-4">
+        {/* Header */}
+        <div className="relative overflow-hidden rounded-2xl bg-orange-600 p-4 text-white shadow-2xl sm:p-6 lg:p-8">
+          <div
+            className="absolute inset-0 opacity-20"
+            style={{
+              backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Ccircle cx='30' cy='30' r='2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
+            }}
+          />
+
+          <div className="relative mb-4 sm:mb-6">
+            <div className="flex items-center justify-between">
+              <Button
+                className="border-white/20 bg-white/10 text-sm text-white backdrop-blur-sm hover:bg-white/20 hover:text-white sm:text-base"
+                variant="outline"
+                onClick={onBack}
+              >
+                <ArrowLeft className="mr-2 size-4" />
+                <span className="hidden sm:inline">Back</span>
+                <span className="sm:hidden">Back</span>
+              </Button>
+              <div
+                className={`flex items-center gap-2 rounded-full border px-3 py-1.5 backdrop-blur-sm ${
+                  farm.farmStatus === "ACTIVE"
+                    ? "border-green-400/30 bg-green-500/20"
+                    : "border-red-400/30 bg-red-500/20"
+                }`}
+              >
+                <div
+                  className={`size-2 rounded-full ${
+                    farm.farmStatus === "ACTIVE" ? "bg-green-400" : "bg-red-400"
+                  }`}
+                />
+                <span
+                  className={`text-sm font-medium ${
+                    farm.farmStatus === "ACTIVE"
+                      ? "text-green-100"
+                      : "text-red-100"
+                  }`}
+                >
+                  {farm.farmStatus}
+                </span>
               </div>
-            )}
+            </div>
+          </div>
+
+          <div className="relative space-y-3 sm:space-y-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+              <div className="flex items-center gap-3">
+                <div className="flex size-10 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm sm:size-12">
+                  <Package className="size-5 text-white sm:size-6" />
+                </div>
+                <div>
+                  <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
+                    {farm.name}
+                  </h1>
+                  <p className="text-lg font-medium text-orange-100 sm:text-xl">
+                    {getFarmTypeDisplay(farm.type)}
+                  </p>
+                </div>
+              </div>
+              {onEdit && (
+                <div className="shrink-0">
+                  <Button
+                    className="border-white/20 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20 hover:text-white"
+                    variant="outline"
+                    onClick={() => onEdit(farm.id)}
+                  >
+                    <Edit className="mr-2 size-4" />
+                    Edit Farm
+                  </Button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className="grid grid-cols-1 gap-6">
-        {/* Main Content */}
-        <div className="space-y-4 lg:col-span-2">
-          {/* Performance Metrics */}
-          <Card className="border-l-4 border-l-primary/20 transition-all duration-200 hover:shadow-lg">
-            <CardHeader className="relative z-10 flex flex-col items-start justify-between gap-2 py-3 sm:flex-row sm:items-center">
-              <CardTitle className="flex items-center gap-2">
-                <TrendingUp className="size-5" />
-                Performance Metrics
-              </CardTitle>
-              <div className="flex w-full items-center sm:w-auto">
-                <DatePickerWithRange
-                  calendarProps={{ toDate: new Date() }}
-                  date={performanceRange}
-                  setDate={setPerformanceRange}
-                />
-              </div>
-            </CardHeader>
-            <CardContent className="relative z-10 pt-0">
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                <div className="rounded-lg bg-green-50 p-3 text-center">
-                  <div className="text-2xl font-bold text-green-600">
-                    {formatCompactPKR(farm.totalRevenue)}
-                  </div>
-                  <div className="text-sm text-green-600">Total Revenue</div>
+        <div className="grid grid-cols-1 gap-6">
+          {/* Main Content */}
+          <div className="space-y-4 lg:col-span-2">
+            {/* Performance Metrics */}
+            <Card className="border-l-4 border-l-orange-500/30 bg-gradient-to-br from-orange-50 to-amber-50 transition-all duration-200 hover:shadow-lg hover:shadow-orange-100/50">
+              <CardHeader className="relative z-10 flex flex-col items-start justify-between gap-2 py-4 sm:flex-row sm:items-center">
+                <CardTitle className="flex items-center gap-2 text-slate-800">
+                  <TrendingUp className="size-5 text-slate-600" />
+                  Performance Metrics
+                </CardTitle>
+                <div className="flex w-full items-center sm:w-auto">
+                  <DatePickerWithRange
+                    calendarProps={{ toDate: new Date() }}
+                    date={performanceRange}
+                    setDate={setPerformanceRange}
+                  />
                 </div>
-                <div className="rounded-lg bg-blue-50 p-3 text-center">
-                  <div className="text-2xl font-bold text-blue-600">
-                    {completedOrders}
+              </CardHeader>
+              <CardContent className="relative z-10 pt-0">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                  <div className="rounded-xl border border-green-200/50 bg-gradient-to-br from-green-100 to-green-200 p-4 text-center shadow-sm">
+                    <div className="text-2xl font-bold text-green-700">
+                      {performanceLoading ? (
+                        <div className="mx-auto size-6 animate-spin rounded-full border-2 border-green-600 border-t-transparent" />
+                      ) : (
+                        formatCompactPKR(Number(totalRevenue))
+                      )}
+                    </div>
+                    <div className="text-sm font-medium text-green-600">
+                      {performanceRange?.from || performanceRange?.to
+                        ? "Filtered Revenue"
+                        : "Total Revenue"}
+                    </div>
                   </div>
-                  <div className="text-sm text-blue-600">Completed Orders</div>
-                </div>
-                <div className="rounded-lg bg-purple-50 p-3 text-center">
-                  <div className="text-2xl font-bold text-purple-600">
-                    {completedContracts}
+                  <div className="rounded-xl border border-blue-200/50 bg-gradient-to-br from-blue-100 to-blue-200 p-4 text-center shadow-sm">
+                    <div className="text-2xl font-bold text-blue-700">
+                      {completedOrders}
+                    </div>
+                    <div className="text-sm font-medium text-blue-600">
+                      Completed Orders
+                    </div>
                   </div>
-                  <div className="text-sm text-purple-600">
-                    Completed Contracts
-                  </div>
-                </div>
-                <div className="rounded-lg bg-yellow-50 p-3 text-center">
-                  <div className="text-2xl font-bold text-yellow-600">
-                    {farm.averageRating.toFixed(1)}
-                  </div>
-                  <div className="text-sm text-yellow-600">Avg Rating</div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          {/* Farm Overview */}
-          <Card className="border-l-4 border-l-primary/20 transition-all duration-200 hover:shadow-lg">
-            <CardHeader className="relative z-10 py-3">
-              <CardTitle className="flex items-center gap-2">
-                <Package className="size-5" />
-                Farm Overview
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="relative z-10 space-y-4 pt-0">
-              {/* Basic Information */}
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div className="space-y-4">
-                  <div>
-                    <span className="text-sm font-medium text-gray-500">
-                      Farm Type
-                    </span>
-                    <p className="text-lg font-semibold">
-                      {getFarmTypeDisplay(farm.type)}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-sm font-medium text-gray-500">
-                      Location
-                    </span>
-                    <div className="flex items-start gap-2">
-                      <MapPin className="mt-1 size-4 text-gray-400" />
-                      <div>
-                        <p className="font-medium">
-                          {getFullAddress(farm.location) ?? "Location not set"}
-                        </p>
-                        <p className="text-sm text-gray-500">
-                          {farm.tehsil}, {farm.district}, {farm.province}
-                        </p>
-                      </div>
+                  <div className="rounded-xl border border-purple-200/50 bg-gradient-to-br from-purple-100 to-purple-200 p-4 text-center shadow-sm">
+                    <div className="text-2xl font-bold text-purple-700">
+                      {completedContracts}
+                    </div>
+                    <div className="text-sm font-medium text-purple-600">
+                      Completed Contracts
                     </div>
                   </div>
                 </div>
-                <div className="space-y-4">
-                  <div>
-                    <span className="text-sm font-medium text-gray-500">
-                      Created
-                    </span>
-                    <p className="text-lg font-semibold">
-                      {formatDateConsistent(farm.createdAt)}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-sm font-medium text-gray-500">
-                      Last Updated
-                    </span>
-                    <p className="text-lg font-semibold">
-                      {formatDateConsistent(farm.updatedAt)}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <Separator />
-
-              {/* Capacity Information */}
-              <div>
-                <div className="mb-3 flex items-center justify-between gap-2">
-                  <h3 className="flex items-center gap-2 text-lg font-semibold">
-                    <BarChart3 className="size-5" />
-                    Production Capacity
-                  </h3>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        className="justify-start"
-                        size="sm"
-                        variant="outline"
-                      >
-                        <Calendar className="mr-2 size-4" />
-                        {capacityDate
-                          ? formatDateConsistent(capacityDate.toISOString())
-                          : "Pick a date"}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0">
-                      <UiCalendar
-                        initialFocus
-                        mode="single"
-                        selected={capacityDate}
-                        onSelect={(date) => setCapacityDate(date)}
-                      />
-                    </PopoverContent>
-                  </Popover>
-                </div>
-                <div className="rounded-lg bg-gray-50 p-3">
-                  <div className="mb-2 flex items-center justify-between">
-                    <span className="font-medium">{capacityInfo.label}</span>
-                    {capacityInfo.showProgress && (
-                      <span className="text-sm font-medium text-green-600">
-                        {capacityInfo.percentage?.toFixed(0)}% remaining
+              </CardContent>
+            </Card>
+            {/* Farm Overview */}
+            <Card className="border-l-4 border-l-orange-500/30 bg-gradient-to-br from-orange-50/30 to-amber-50/30 transition-all duration-200 hover:shadow-lg hover:shadow-orange-100/30">
+              <CardHeader className="relative z-10 py-4">
+                <CardTitle className="flex items-center gap-2 text-slate-800">
+                  <Package className="size-5 text-slate-600" />
+                  Farm Overview
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="relative z-10 space-y-4 pt-0">
+                {/* Basic Information */}
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div className="space-y-4">
+                    <div>
+                      <span className="text-sm font-medium text-gray-500">
+                        Farm Type
                       </span>
+                      <p className="text-lg font-semibold">
+                        {getFarmTypeDisplay(farm.type)}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-sm font-medium text-gray-500">
+                        Location
+                      </span>
+                      <div className="flex items-start gap-2">
+                        <MapPin className="mt-1 size-4 text-gray-400" />
+                        <div>
+                          <p className="font-medium">
+                            {formatLocationText(farm.tehsil)},{" "}
+                            {formatLocationText(farm.district)},{" "}
+                            {formatLocationText(farm.province)}
+                          </p>
+                          <a
+                            className="inline-flex items-center gap-1 text-sm text-blue-600 hover:text-blue-800 hover:underline"
+                            href={`https://www.google.com/maps/place/${encodeURIComponent(`${farm.tehsil}, ${farm.district}, ${farm.province}, Pakistan`)}`}
+                            rel="noopener noreferrer"
+                            target="_blank"
+                          >
+                            View on Google Maps
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="space-y-4">
+                    <div>
+                      <span className="text-sm font-medium text-gray-500">
+                        Created
+                      </span>
+                      <p className="text-lg font-semibold">
+                        {formatDateConsistent(farm.createdAt.toISOString())}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-sm font-medium text-gray-500">
+                        Last Updated
+                      </span>
+                      <p className="text-lg font-semibold">
+                        {formatDateConsistent(farm.updatedAt.toISOString())}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-sm font-medium text-gray-500">
+                        Last Order
+                      </span>
+                      <p className="text-lg font-semibold">
+                        {farm.lastOrderDate
+                          ? formatDateConsistent(
+                              farm.lastOrderDate.toISOString()
+                            )
+                          : "No orders yet"}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <Separator />
+
+                {/* Capacity Information */}
+                <div>
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <h3 className="flex items-center gap-2 text-lg font-semibold">
+                      <BarChart3 className="size-5" />
+                      Production Capacity
+                    </h3>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          className="justify-start"
+                          size="sm"
+                          variant="outline"
+                        >
+                          <Calendar className="mr-2 size-4" />
+                          {capacityDate
+                            ? formatDateConsistent(capacityDate.toISOString())
+                            : "Pick a date"}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0">
+                        <UiCalendar
+                          initialFocus
+                          mode="single"
+                          selected={capacityDate}
+                          onSelect={(date) => setCapacityDate(date)}
+                        />
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+                  <div
+                    className={`rounded-lg border p-4 shadow-sm ${
+                      capacityInfo.isNoData
+                        ? "border-amber-200/50 bg-gradient-to-br from-amber-50 to-orange-50"
+                        : "border-slate-200/50 bg-gradient-to-br from-slate-50 to-gray-50"
+                    }`}
+                  >
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="font-medium text-slate-800">
+                        {capacityInfo.label}
+                      </span>
+                      {capacityInfo.showProgress && !capacityInfo.isNoData && (
+                        <span className="text-sm font-medium text-slate-600">
+                          {capacityLoading ? (
+                            <div className="size-4 animate-spin rounded-full border-2 border-slate-600 border-t-transparent" />
+                          ) : (
+                            `${capacityInfo.percentage?.toFixed(0)}% remaining`
+                          )}
+                        </span>
+                      )}
+                    </div>
+                    <p
+                      className={`mb-1.5 text-2xl font-bold ${
+                        capacityInfo.isNoData
+                          ? "text-amber-700"
+                          : "text-slate-700"
+                      }`}
+                    >
+                      {(() => {
+                        if (capacityLoading) {
+                          return (
+                            <div className="flex items-center gap-2">
+                              <div className="size-6 animate-spin rounded-full border-2 border-slate-600 border-t-transparent" />
+                              <span className="text-sm text-slate-500">
+                                Loading capacity...
+                              </span>
+                            </div>
+                          )
+                        }
+                        if (capacityInfo.isNoData) {
+                          return (
+                            <div className="flex items-center gap-2">
+                              <AlertCircle className="size-5 text-amber-600" />
+                              <span className="text-lg">
+                                {capacityInfo.value}
+                              </span>
+                            </div>
+                          )
+                        }
+                        return capacityInfo.value
+                      })()}
+                    </p>
+                    {capacityInfo.showProgress &&
+                      !capacityLoading &&
+                      !capacityInfo.isNoData && (
+                        <Progress
+                          className="h-2 bg-slate-100"
+                          value={capacityInfo.percentage}
+                        />
+                      )}
+                    {capacityInfo.isNoData && (
+                      <p className="mt-2 text-sm text-amber-600">
+                        No capacity records exist before this date. Try
+                        selecting a more recent date.
+                      </p>
                     )}
                   </div>
-                  <p className="mb-1.5 text-2xl font-bold text-primary">
-                    {capacityInfo.value}
-                  </p>
-                  {capacityInfo.showProgress && (
-                    <Progress className="h-2" value={capacityInfo.percentage} />
-                  )}
                 </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+
+            {/* Delete Farm Section */}
+            <Card className="border-l-4 border-l-red-500/30 bg-gradient-to-br from-red-50/30 to-pink-50/30 transition-all duration-200 hover:shadow-lg hover:shadow-red-100/30">
+              <CardHeader className="relative z-10 py-4">
+                <CardTitle className="flex items-center gap-2 text-red-800">
+                  <Trash2 className="size-5" />
+                  Danger Zone
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="relative z-10 space-y-4 pt-0">
+                <div className="rounded-lg border border-red-200 bg-red-50 p-4">
+                  <div className="mb-3">
+                    <h4 className="font-semibold text-red-800">Delete Farm</h4>
+                    <p className="text-sm text-red-600">
+                      Once you delete a farm, there is no going back. Please be
+                      certain.
+                    </p>
+                  </div>
+                  <Dialog>
+                    <DialogTrigger asChild>
+                      <Button
+                        className="h-10 px-4 text-sm font-medium shadow-sm transition-all duration-200 hover:shadow-md"
+                        disabled={deleteFarmMutation.isPending}
+                        variant="destructive"
+                      >
+                        {deleteFarmMutation.isPending ? (
+                          <div className="flex items-center gap-2">
+                            <svg
+                              className="size-4 animate-spin"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                            >
+                              <circle
+                                className="opacity-25"
+                                cx="12"
+                                cy="12"
+                                r="10"
+                                stroke="currentColor"
+                                strokeWidth="4"
+                              />
+                              <path
+                                className="opacity-75"
+                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                fill="currentColor"
+                              />
+                            </svg>
+                            Deleting...
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <Trash2 className="size-4" />
+                            Delete Farm
+                          </div>
+                        )}
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-md">
+                      <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2 text-red-600">
+                          <Trash2 className="size-5" />
+                          Delete Farm
+                        </DialogTitle>
+                        <DialogDescription>
+                          Are you sure you want to delete this farm? This action
+                          cannot be undone and will permanently remove all farm
+                          data, including:
+                          <ul className="mt-2 list-disc space-y-1 pl-5">
+                            <li>Farm information and location details</li>
+                            <li>Production capacity data</li>
+                            <li>All associated records</li>
+                          </ul>
+                        </DialogDescription>
+                      </DialogHeader>
+                      <DialogFooter className="flex gap-2 sm:gap-0">
+                        <Button
+                          className="flex-1 sm:flex-none"
+                          variant="outline"
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          className="flex-1 sm:flex-none"
+                          disabled={deleteFarmMutation.isPending}
+                          variant="destructive"
+                          onClick={() => deleteFarmMutation.mutate({ farmId })}
+                        >
+                          {deleteFarmMutation.isPending ? (
+                            <div className="flex items-center gap-2">
+                              <svg
+                                className="size-4 animate-spin"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                              >
+                                <circle
+                                  className="opacity-25"
+                                  cx="12"
+                                  cy="12"
+                                  r="10"
+                                  stroke="currentColor"
+                                  strokeWidth="4"
+                                />
+                                <path
+                                  className="opacity-75"
+                                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                  fill="currentColor"
+                                />
+                              </svg>
+                              Deleting...
+                            </div>
+                          ) : (
+                            "Delete Farm"
+                          )}
+                        </Button>
+                      </DialogFooter>
+                    </DialogContent>
+                  </Dialog>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </div>
       </div>
     </div>

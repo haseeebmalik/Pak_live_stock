@@ -180,7 +180,7 @@ export type FarmListItem = {
   capacityUnit: "KG" | "DOZEN" | "LITER"
   currentCapacity: number // Decimal from schema
   totalCapacityDaily?: number | null // For PER_DAY farms only
-  totalOrders: number
+  totalCompletedOrders: number
   activeContracts: number
   location: {
     coordinates?: { lat: number; lng: number }
@@ -193,16 +193,13 @@ export type FarmListItem = {
 }
 
 export type FarmAnalytics = FarmListItem & {
-  // Performance metrics
-  averageOrderValue: string
-
   // Order status breakdown
   pendingOrders: number
   confirmedOrders: number
   dispatchedOrders: number
 
   // Contract metrics
-  totalContracts: number
+  totalCompletedContracts: number
   activeContractsValue: string
 
   // Capacity utilization
@@ -226,7 +223,7 @@ export const mockFarms: FarmListItem[] = [
     capacityMode: "ONE_TIME", // Chicken farms have finite stock
     capacityUnit: "KG",
     currentCapacity: 3500, // Available stock in kg
-    totalOrders: 87,
+    totalCompletedOrders: 87,
     activeContracts: 3,
     location: {
       coordinates: { lat: 31.5204, lng: 74.3587 },
@@ -247,7 +244,7 @@ export const mockFarms: FarmListItem[] = [
     capacityUnit: "DOZEN",
     currentCapacity: 800, // Current daily capacity in dozens
     totalCapacityDaily: 1000, // Total daily capacity in dozens
-    totalOrders: 45,
+    totalCompletedOrders: 45,
     activeContracts: 2,
     location: {
       coordinates: { lat: 31.4504, lng: 73.1356 },
@@ -268,7 +265,7 @@ export const mockFarms: FarmListItem[] = [
     capacityUnit: "LITER",
     currentCapacity: 600, // Current daily capacity in liters
     totalCapacityDaily: 800, // Total daily capacity in liters
-    totalOrders: 12,
+    totalCompletedOrders: 12,
     activeContracts: 1,
     location: {
       coordinates: { lat: 33.6844, lng: 73.0479 },
@@ -284,11 +281,10 @@ export const mockFarms: FarmListItem[] = [
 export const mockFarmAnalytics: Record<string, FarmAnalytics> = {
   "FARM-001": {
     ...mockFarms[0]!,
-    averageOrderValue: "PKR 60,000",
     pendingOrders: 3,
     confirmedOrders: 2,
     dispatchedOrders: 1,
-    totalContracts: 5,
+    totalCompletedContracts: 5,
     activeContractsValue: "PKR 4,500,000",
     capacityUtilization: 70,
     averageRating: 4.7,
@@ -297,11 +293,10 @@ export const mockFarmAnalytics: Record<string, FarmAnalytics> = {
   },
   "FARM-002": {
     ...mockFarms[1]!,
-    averageOrderValue: "PKR 30,000",
     pendingOrders: 2,
     confirmedOrders: 1,
     dispatchedOrders: 0,
-    totalContracts: 3,
+    totalCompletedContracts: 3,
     activeContractsValue: "PKR 1,200,000",
     capacityUtilization: 80,
     averageRating: 4.5,
@@ -310,11 +305,10 @@ export const mockFarmAnalytics: Record<string, FarmAnalytics> = {
   },
   "FARM-003": {
     ...mockFarms[2]!,
-    averageOrderValue: "PKR 30,000",
     pendingOrders: 1,
     confirmedOrders: 0,
     dispatchedOrders: 0,
-    totalContracts: 1,
+    totalCompletedContracts: 1,
     activeContractsValue: "PKR 360,000",
     capacityUtilization: 75,
     averageRating: 4.2,

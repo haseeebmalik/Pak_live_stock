@@ -14,6 +14,8 @@ type LocationJson = {
   fullAddress?: string
   city?: string
   province?: string
+  district?: string
+  tehsil?: string
   [key: string]: unknown
 }
 
@@ -28,15 +30,13 @@ interface SellerFarmListItemProps {
   capacityUnit: "KG" | "DOZEN" | "LITER"
   currentCapacity: number // Decimal from schema
   totalCapacityDaily?: number | null // For PER_DAY farms only
-  totalOrders: number
-  totalContracts: number
+  totalCompletedOrders: number
+  totalCompletedContracts: number
   location: LocationJson | null
   createdAt: string
   status: string
   // Additional fields passed from parent
-  averageOrderValue: string
   capacityUtilization: number
-  averageRating: number
   lastOrderDate: string | null
   onViewDetails?: (farmId: string) => void
 }
@@ -50,12 +50,11 @@ export function SellerFarmListItem({
   capacityUnit,
   currentCapacity,
   totalCapacityDaily,
-  totalOrders,
-  totalContracts,
+  totalCompletedOrders,
+  totalCompletedContracts,
   location,
   createdAt,
   status,
-  averageRating,
   lastOrderDate,
   onViewDetails,
 }: SellerFarmListItemProps) {
@@ -103,7 +102,7 @@ export function SellerFarmListItem({
     } else {
       // For chicken: show available stock (no percentage, no progress bar)
       return {
-        label: "Available Stock",
+        // label: "Available Stock",
         current: formatCapacity(currentCapacity, capacityUnit),
         total: null,
         remainingPercentage: null,
@@ -113,14 +112,22 @@ export function SellerFarmListItem({
     }
   }
 
-  // Helper function to get location display
-  const getLocationDisplay = (location: LocationJson | null) => {
+  // Helper function to get location display with tehsil, district, province
+  const getLocationDisplayWithDetails = (location: LocationJson | null) => {
     if (!location || typeof location !== "object") return "Location not set"
 
-    if (location.fullAddress) return location.fullAddress
-    if (location.city && location.province)
-      return `${location.city}, ${location.province}`
-    return "Location not set"
+    const parts = []
+    if (location.tehsil) parts.push(capitalizeFirstLetter(location.tehsil))
+    if (location.district) parts.push(capitalizeFirstLetter(location.district))
+    if (location.province) parts.push(capitalizeFirstLetter(location.province))
+
+    return parts.length > 0 ? parts.join(", ") : "Location not set"
+  }
+
+  // Helper function to capitalize first letter and make rest lowercase
+  const capitalizeFirstLetter = (str: string) => {
+    if (!str) return str
+    return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase()
   }
 
   // Helper function to get farm type display
@@ -151,9 +158,6 @@ export function SellerFarmListItem({
               <CardTitle className="truncate text-base sm:text-lg">
                 {name}
               </CardTitle>
-              <Badge className="shrink-0 text-xs" variant="outline">
-                ⭐ {averageRating.toFixed(1)}
-              </Badge>
             </div>
             <div className="flex flex-col gap-1 text-xs text-muted-foreground sm:flex-row sm:items-center sm:gap-4 sm:text-sm">
               <div className="flex items-center gap-1">
@@ -164,12 +168,21 @@ export function SellerFarmListItem({
               </div>
               <div className="flex items-center gap-1">
                 <MapPin className="size-3 sm:size-4" />
-                <span className="truncate">{getLocationDisplay(location)}</span>
+                <span className="truncate">
+                  {getLocationDisplayWithDetails(location)}
+                </span>
               </div>
             </div>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
-            <Badge className="text-xs" variant="outline">
+            <Badge
+              variant="outline"
+              className={`text-xs ${
+                status === "ACTIVE"
+                  ? "border-green-200 bg-green-100 text-green-800"
+                  : "border-gray-200 bg-gray-100 text-gray-800"
+              }`}
+            >
               {status}
             </Badge>
             <div className="hidden items-center text-xs text-muted-foreground sm:flex">
@@ -185,15 +198,19 @@ export function SellerFarmListItem({
         <div className="mb-3 grid grid-cols-2 gap-3">
           <div className="rounded-lg bg-muted/30 p-2 text-center">
             <div className="text-lg font-bold text-primary sm:text-xl">
-              {totalOrders}
+              {totalCompletedOrders}
             </div>
-            <div className="text-xs text-muted-foreground">Orders</div>
+            <div className="text-xs text-muted-foreground">
+              Completed Orders
+            </div>
           </div>
           <div className="rounded-lg bg-muted/30 p-2 text-center">
             <div className="text-lg font-bold text-blue-600 sm:text-xl">
-              {totalContracts}
+              {totalCompletedContracts}
             </div>
-            <div className="text-xs text-muted-foreground">Contracts</div>
+            <div className="text-xs text-muted-foreground">
+              Completed Contracts
+            </div>
           </div>
         </div>
 
@@ -232,11 +249,13 @@ export function SellerFarmListItem({
         </div>
 
         {/* Last order info - always visible */}
-        {lastOrderDate && (
-          <div className="mb-2 text-xs text-muted-foreground">
-            Last order: {formatDateConsistent(lastOrderDate)}
-          </div>
-        )}
+        <div className="mb-2 text-xs text-muted-foreground">
+          {lastOrderDate ? (
+            <>Last order: {formatDateConsistent(lastOrderDate)}</>
+          ) : (
+            <>No orders yet</>
+          )}
+        </div>
 
         {/* Action Button - responsive sizing */}
         <div className="mt-4 flex justify-start">

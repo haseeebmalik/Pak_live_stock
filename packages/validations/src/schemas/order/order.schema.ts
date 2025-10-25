@@ -36,7 +36,6 @@ export const orderSchema = z
 
     // Address Information (Required)
     deliveryLocation: z.string().min(1, "Delivery location is required"),
-    placeId: z.string().optional(),
 
     // Location Details (Required) - Using exact database field names
     deliveryProvince: z.string().min(1, "Province is required"),
