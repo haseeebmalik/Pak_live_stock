@@ -21,16 +21,5 @@ export default function EditFarmPage({ params }: EditFarmPageProps) {
     router.push(`/${locale}/seller/farms/${farmId}`)
   }
 
-  const handleSuccess = (farmId: string) => {
-    // Redirect back to farm detail view after successful update
-    router.push(`/${locale}/seller/farms/${farmId}`)
-  }
-
-  return (
-    <EditFarmForm
-      farmId={farmId}
-      onBack={handleBack}
-      onSuccess={handleSuccess}
-    />
-  )
+  return <EditFarmForm farmId={farmId} onBack={handleBack} />
 }
