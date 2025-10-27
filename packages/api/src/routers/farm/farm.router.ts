@@ -162,20 +162,4 @@ export const farmRouter = createTRPCRouter({
         session: ctx.session.user,
       })
     }),
-
-  // Debug endpoint to check capacity records for a specific farm
-  debugCapacityRecords: protectedProcedure
-    .input(
-      z.object({
-        farmId: z.string(),
-        targetDate: z.date().optional(),
-      })
-    )
-    .query(({ input, ctx }) => {
-      return farmService.debugFarmCapacityRecords({
-        farmId: input.farmId,
-        targetDate: input.targetDate,
-        session: ctx.session.user,
-      })
-    }),
 })

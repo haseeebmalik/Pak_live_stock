@@ -4,7 +4,6 @@ import { TRPCError } from "@trpc/server"
 
 import type {
   CreateFarmArgs,
-  DebugFarmCapacityRecordsArgs,
   DeleteFarmArgs,
   GetFarmByIdArgs,
   GetFarmCapacityDataArgs,
@@ -420,36 +419,6 @@ class FarmService {
       toDate: args.toDate,
     })
     return capacityHistory
-  }
-
-  public async debugFarmCapacityRecords(args: DebugFarmCapacityRecordsArgs) {
-    if (!args.session) {
-      throw new TRPCError({
-        message: "You need to be logged in to debug farm capacity records.",
-        code: "UNAUTHORIZED",
-      })
-    }
-
-    // Check farm ownership (unless admin)
-    if (args.session.role !== "ADMIN") {
-      const isOwner = await farmRepository.checkFarmOwnership(
-        args.farmId,
-        args.session.id
-      )
-      if (!isOwner) {
-        throw new TRPCError({
-          message:
-            "You don't have permission to debug this farm's capacity records.",
-          code: "FORBIDDEN",
-        })
-      }
-    }
-
-    const capacityRecords = await farmRepository.debugFarmCapacityRecords(
-      args.farmId,
-      args.targetDate
-    )
-    return capacityRecords
   }
 }
 

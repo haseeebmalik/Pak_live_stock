@@ -55,9 +55,3 @@ export interface GetFarmCapacityHistoryArgs {
   toDate?: Date
   session: UserSession
 }
-
-export interface DebugFarmCapacityRecordsArgs {
-  farmId: string
-  targetDate?: Date
-  session: UserSession
-}
