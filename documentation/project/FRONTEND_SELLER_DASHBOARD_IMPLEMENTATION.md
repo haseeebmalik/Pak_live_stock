@@ -113,7 +113,6 @@ UI Components (@package/ui)
    - Earnings: PKR 2.45M/2.5M
    - Average rating: 4.7/4.7 ⭐
    - Completion rate: 95.5%/95%
-   - On-time delivery: 93.2%/92%
    - Reports: 1/2 (max allowed)
    - **Note**: Metrics are tracked from last evaluation date, not fixed 60-day window
 

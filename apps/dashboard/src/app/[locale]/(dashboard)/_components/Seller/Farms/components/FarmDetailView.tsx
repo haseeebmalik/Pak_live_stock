@@ -298,33 +298,31 @@ export function FarmDetailView({
           </div>
 
           <div className="relative space-y-3 sm:space-y-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-              <div className="flex items-center gap-3">
-                <div className="flex size-10 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm sm:size-12">
-                  <Package className="size-5 text-white sm:size-6" />
-                </div>
-                <div>
-                  <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
-                    {farm.name}
-                  </h1>
-                  <p className="text-lg font-medium text-orange-100 sm:text-xl">
-                    {getFarmTypeDisplay(farm.type)}
-                  </p>
-                </div>
+            <div className="flex items-center gap-3">
+              <div className="flex size-10 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm sm:size-12">
+                <Package className="size-5 text-white sm:size-6" />
               </div>
-              {onEdit && (
-                <div className="shrink-0">
-                  <Button
-                    className="border-white/20 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20 hover:text-white"
-                    variant="outline"
-                    onClick={() => onEdit(farm.id)}
-                  >
-                    <Edit className="mr-2 size-4" />
-                    Edit Farm
-                  </Button>
-                </div>
-              )}
+              <div className="flex-1">
+                <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
+                  {farm.name}
+                </h1>
+                <p className="text-lg font-medium text-orange-100 sm:text-xl">
+                  {getFarmTypeDisplay(farm.type)}
+                </p>
+              </div>
             </div>
+            {onEdit && (
+              <div className="flex justify-start">
+                <Button
+                  className="border-white/20 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20 hover:text-white"
+                  variant="outline"
+                  onClick={() => onEdit(farm.id)}
+                >
+                  <Edit className="mr-2 size-4" />
+                  Edit Farm
+                </Button>
+              </div>
+            )}
           </div>
         </div>
 
@@ -545,7 +543,7 @@ export function FarmDetailView({
                       !capacityLoading &&
                       !capacityInfo.isNoData && (
                         <Progress
-                          className="h-2 bg-slate-100"
+                          className="h-1 bg-slate-100"
                           value={capacityInfo.percentage}
                         />
                       )}

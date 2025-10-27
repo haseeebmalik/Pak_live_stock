@@ -5,7 +5,7 @@ import { useMemo } from "react"
 import { Card, CardContent, CardTitle } from "@package/ui/card"
 import { Progress } from "@package/ui/progress"
 import { formatCurrencyCompact } from "@package/utils"
-import { Clock, DollarSign, Package, Star } from "lucide-react"
+import { DollarSign, Package, Star } from "lucide-react"
 
 import type { SellerMetrics } from "@/lib/mock/sellerData"
 
@@ -299,52 +299,6 @@ export function SellerAnalyticsCard({
                         )}
                       />
                       {progressToNextLevel.requirements.rating.met ? (
-                        <div className="flex size-6 items-center justify-center rounded-full bg-emerald-500 text-white">
-                          ✓
-                        </div>
-                      ) : (
-                        <div className="flex size-6 items-center justify-center rounded-full bg-slate-100 text-slate-600">
-                          -
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* On-Time Delivery */}
-                  <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
-                    <div className="flex items-center space-x-3">
-                      <div className="rounded-lg bg-purple-100 p-2">
-                        <Clock className="size-4 text-purple-600" />
-                      </div>
-                      <div>
-                        <div className="text-sm font-semibold text-slate-800">
-                          On-Time Delivery
-                        </div>
-                        <div className="text-xs text-slate-500">
-                          {progressToNextLevel.requirements.onTimeDelivery.current.toFixed(
-                            1
-                          )}
-                          % /{" "}
-                          {progressToNextLevel.requirements.onTimeDelivery.required.toFixed(
-                            1
-                          )}
-                          %
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-3">
-                      <Progress
-                        className="h-[5px] w-20"
-                        value={Math.min(
-                          100,
-                          (progressToNextLevel.requirements.onTimeDelivery
-                            .current /
-                            progressToNextLevel.requirements.onTimeDelivery
-                              .required) *
-                            100
-                        )}
-                      />
-                      {progressToNextLevel.requirements.onTimeDelivery.met ? (
                         <div className="flex size-6 items-center justify-center rounded-full bg-emerald-500 text-white">
                           ✓
                         </div>

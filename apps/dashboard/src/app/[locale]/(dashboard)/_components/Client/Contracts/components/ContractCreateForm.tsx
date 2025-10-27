@@ -317,7 +317,7 @@ export function ContractCreateForm() {
 
   // tRPC mutation for creating contract
   const createContractMutation = api.contract.createContract.useMutation({
-    onSuccess: () => {
+    onSuccess: (contract) => {
       toast({
         variant: "success",
         title: "🎉 Congratulations! Contract Created Successfully!",
@@ -330,9 +330,9 @@ export function ContractCreateForm() {
         clearTimeout(timeoutRef.current)
       }
 
-      // Navigate after toast disappears (default is 5 seconds)
+      // Navigate to contract detail page after toast disappears (default is 5 seconds)
       timeoutRef.current = setTimeout(() => {
-        router.push("/?tab=contracts")
+        router.push(`/client/contracts/${contract.id}`)
       }, 5000)
     },
     onError: (error) => {

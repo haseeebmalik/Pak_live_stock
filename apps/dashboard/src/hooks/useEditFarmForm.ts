@@ -231,7 +231,7 @@ export function useEditFarmForm(farmId: string) {
     onSuccess: async () => {
       toast({
         variant: "success",
-        title: "🎉 Farm Updated Successfully!",
+        title: "🎉 Congratulations! Farm Updated Successfully!",
         description: "Your farm details have been updated successfully!",
       })
 

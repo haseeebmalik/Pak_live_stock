@@ -1098,7 +1098,7 @@ model SellerMetrics {
   averageRating60d      Decimal  @default(0) @db.Decimal(3, 2) // 0.00 to 5.00
   
   
-  onTimeDeliveryRate60d Decimal  @default(0) @db.Decimal(5, 2) // Percentage 0-100
+  
   
   // Lifetime Metrics (All time)
   lifetimeOrders        Int      @default(0)

@@ -265,9 +265,9 @@ export default function FAQPage() {
                   Buyers can review sellers after delivery. Reviews are linked
                   to the order and both users, and prevent duplicates per order.
                   Seller performance is tracked with metrics like average
-                  rating, on-time delivery, and completed orders. Seller levels
-                  progress from NEW SELLER to LEVEL 1, LEVEL 2, TOP RATED, and
-                  ACE, based on performance.
+                  rating, and completed orders. Seller levels progress from NEW
+                  SELLER to LEVEL 1, LEVEL 2, TOP RATED, and ACE, based on
+                  performance.
                 </Typography>
               </AccordionContent>
             </AccordionItem>

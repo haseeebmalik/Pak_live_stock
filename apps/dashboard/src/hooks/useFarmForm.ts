@@ -150,7 +150,7 @@ export function useFarmForm() {
     onSuccess: async (data) => {
       toast({
         variant: "success",
-        title: "🎉 Farm Created Successfully!",
+        title: "🎉 Congratulations! Farm Created Successfully!",
         description:
           "Your farm has been created and is now ready to start selling products!",
       })

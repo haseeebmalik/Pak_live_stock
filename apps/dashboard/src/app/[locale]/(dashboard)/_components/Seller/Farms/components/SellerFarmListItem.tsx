@@ -231,7 +231,7 @@ export function SellerFarmListItem({
           {getCapacityInfo().showProgressBar && (
             <div className="mb-2">
               <Progress
-                className="h-2 bg-green-100"
+                className="h-1 bg-green-100"
                 value={getCapacityInfo().remainingPercentage}
               />
             </div>

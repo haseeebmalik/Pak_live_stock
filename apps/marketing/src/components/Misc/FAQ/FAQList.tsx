@@ -159,10 +159,9 @@ export function FAQList() {
           <Typography className="text-slate-700" variant="body">
             Buyers can review sellers after delivery. Reviews are linked to the
             order and both users, and prevent duplicates per order. Seller
-            performance is tracked with metrics like average rating, on-time
-            delivery, and completed orders. Seller levels progress from
-            NEW_SELLER to LEVEL_1, LEVEL_2, TOP_RATED, and ACE, based on
-            performance.
+            performance is tracked with metrics like average rating, and
+            completed orders. Seller levels progress from NEW_SELLER to LEVEL_1,
+            LEVEL_2, TOP_RATED, and ACE, based on performance.
           </Typography>
         </AccordionContent>
       </AccordionItem>

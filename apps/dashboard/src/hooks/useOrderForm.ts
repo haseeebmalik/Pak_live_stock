@@ -52,7 +52,7 @@ export function useOrderForm() {
 
   // tRPC mutation for creating order
   const createOrderMutation = api.order.createOrder.useMutation({
-    onSuccess: () => {
+    onSuccess: (order) => {
       toast({
         variant: "success",
         title: "🎉 Congratulations! Order Placed Successfully!",
@@ -65,9 +65,9 @@ export function useOrderForm() {
         clearTimeout(timeoutRef.current)
       }
 
-      // Navigate after toast disappears (default is 5 seconds)
+      // Navigate to order detail page after toast disappears (default is 5 seconds)
       timeoutRef.current = setTimeout(() => {
-        router.push("/orders")
+        router.push(`/client/orders/${order.id}`)
       }, 5000)
     },
     onError: (error) => {
