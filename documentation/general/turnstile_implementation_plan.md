@@ -17,6 +17,7 @@ Target flows:
 - Contract creation (contract placement form)
 - Farm creation (farm registration form)
 - Farm editing (farm update form)
+- Order cancellation (cancel order action)
 
 This plan is implementation-ready and references current project structure in `apps/dashboard`, `packages/auth`, and `packages/utils`.
 
@@ -118,6 +119,7 @@ Implemented components and hooks (client):
 - `apps/dashboard/src/app/[locale]/(auth)/_components/Auth/EmailSignupForm.tsx` — added Turnstile widget and state management.
 - `apps/dashboard/src/app/[locale]/(auth)/_components/Auth/PasswordResetForm.tsx` — added Turnstile widget and state management to both request and verify flows.
 - `apps/dashboard/src/app/[locale]/(dashboard)/_components/Client/Orders/components/OrderPlacement.tsx` — added Turnstile widget and state management for order creation protection.
+- `apps/dashboard/src/app/[locale]/(dashboard)/_components/Client/Orders/components/OrderCancellationSection.tsx` — added Turnstile widget and state management for order cancellation protection.
 - `apps/dashboard/src/app/[locale]/(dashboard)/_components/Client/Contracts/components/ContractCreateForm.tsx` — added Turnstile widget and state management for contract creation protection.
 - `apps/dashboard/src/app/[locale]/(dashboard)/_components/Seller/Farms/components/CreateFarmForm.tsx` — added Turnstile widget and state management for farm creation protection.
 - `apps/dashboard/src/app/[locale]/(dashboard)/_components/Seller/Farms/components/EditFarmForm.tsx` — added Turnstile widget and state management for farm update protection.
@@ -242,6 +244,14 @@ Implemented in:
 - API: `packages/api/src/routers/farm/farm.router.ts` verifies token before farm creation with enhanced error handling
 
 H) Farm editing (farm updates) — protection against spam farm modifications
+I) Order cancellation (buyer cancels an order) — protection against abuse
+1. UI: Add `TurnstileWidget` to the cancel dialog/content in `OrderCancellationSection.tsx`.
+2. Submit: Include `cf-turnstile-response` in the tRPC mutation data for `cancelOrder`.
+3. Server: Verify token in the order cancellation mutation before applying the cancellation.
+Implemented in:
+- UI: `OrderCancellationSection.tsx` integrates `TurnstileWidget` and manages `isVerifying`/`isSubmitting` states with a single-click flow.
+- API: `packages/api/src/routers/order/order.router.ts` verifies token before cancelling the order.
+
 1. UI: Add `TurnstileWidget` to farm editing form.
 2. Submit: Include `cf-turnstile-response` in tRPC mutation data.
 3. Server: Verify token in farm update mutation before processing.
@@ -270,7 +280,7 @@ Return codes on failure:
 Client → Server field mapping currently implemented:
 - Credentials sign-in: `turnstileToken`
 - REST endpoints: `cf-turnstile-response`
-- tRPC mutations: `cf-turnstile-response` (order creation, contract creation, farm creation)
+- tRPC mutations: `cf-turnstile-response` (order creation, order cancellation, contract creation, farm creation, farm editing)
 
 
 ## 9) Rate Limiting and Anti-abuse Best Practices
@@ -377,6 +387,7 @@ Client:
 - [x] Integrate widget into Forgot Password request (`PasswordResetForm.tsx` → `PasswordResetRequest`)
 - [x] Integrate widget into Reset Password verify (`PasswordResetForm.tsx` → `PasswordResetVerify`)
 - [x] Integrate widget into Order creation form (`OrderPlacement.tsx`)
+- [x] Integrate widget into Order cancellation dialog (`OrderCancellationSection.tsx`)
 - [x] Integrate widget into Contract creation form (`ContractCreateForm.tsx`)
 - [x] Integrate widget into Farm creation form (`CreateFarmForm.tsx`)
 - [x] Integrate widget into Farm editing form (`EditFarmForm.tsx`)
@@ -386,6 +397,7 @@ Server:
 - [x] Call `verifyTurnstileToken` in CredentialsProvider.authorize
 - [x] Call `verifyTurnstileToken` in register/reset/verify routes
 - [x] Call `verifyTurnstileToken` in order creation mutation
+- [x] Call `verifyTurnstileToken` in order cancellation mutation
 - [x] Call `verifyTurnstileToken` in contract creation mutation
 - [x] Call `verifyTurnstileToken` in farm creation mutation
 - [x] Call `verifyTurnstileToken` in farm update mutation
@@ -486,6 +498,11 @@ Covered forms and flows (UI + handlers + server):
   - UI: `EditFarmForm.tsx` with integrated `TurnstileWidget` and comprehensive state management for farm update protection.
   - Handler: Form submission includes Turnstile token in farm data via tRPC mutation.
   - Server: `packages/api/src/routers/farm/farm.router.ts` verifies token before farm updates with enhanced error handling.
+
+- Order Cancellation (cancel order action)
+  - UI: `OrderCancellationSection.tsx` integrates `TurnstileWidget` within the cancellation dialog and manages verification/submission states.
+  - Handler: Cancellation submission includes Turnstile token in tRPC mutation as `"cf-turnstile-response"`.
+  - Server: `packages/api/src/routers/order/order.router.ts` verifies token before cancelling the order with enhanced error handling.
 
 ### Enhanced Error Handling (Implemented):
 - **Specific Error Messages**: All endpoints now return user-friendly Turnstile error messages instead of generic "Invalid credentials".
