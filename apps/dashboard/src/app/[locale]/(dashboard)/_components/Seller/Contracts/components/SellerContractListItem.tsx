@@ -129,8 +129,8 @@ export function SellerContractListItem({
                 <span>
                   {formatTimeRange(
                     timeSlot.startTime,
-                    timeSlot.endTime,
-                    timeSlot.timezone
+                    timeSlot.endTime
+                    // timeSlot.timezone
                   )}
                 </span>
               </div>
