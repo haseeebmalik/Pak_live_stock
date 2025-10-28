@@ -71,7 +71,7 @@ export function OrderDetailsCard({
       return formatTimeSlot({
         startTime: order.deliveryTimeSlot.startTime,
         endTime: order.deliveryTimeSlot.endTime,
-        timezone: order.deliveryTimeSlot.timezone || "PKT",
+        // timezone: order.deliveryTimeSlot.timezone || "PKT",
       })
     }
     return "Flexible"
