@@ -229,7 +229,6 @@ export default function SellerOrderDetailsPage({
         <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
           <ProductDetailsCard
             eggSize={orderDetails.eggSize}
-            eggSubtype={orderDetails.eggSubtype as string | undefined}
             expiresAt={orderDetails.expiresAt}
             pricePerUnit={orderDetails.pricePerUnit}
             productType={orderDetails.productType}

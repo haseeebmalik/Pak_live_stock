@@ -1,7 +1,6 @@
 "use client"
 
 import { Badge } from "@package/ui/badge"
-import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import {
   FormControl,
@@ -31,7 +30,6 @@ import {
   getSubtypesFor,
   getUnitFor,
 } from "@package/utils"
-import { Minus, Plus } from "lucide-react"
 
 import type { $Enums } from "@package/db"
 import type { ContractInput } from "@package/validations"
@@ -50,19 +48,12 @@ export function ProductQuantitySection({
   const productSubType = form.watch("productSubType")
   const eggSize = form.watch("eggSize")
   const eggCategory = form.watch("eggCategory")
-  const quantity = form.watch("quantity")
 
   const unit = getUnitFor(productType)
   const availableSubtypes =
     productType === "EGG" && eggCategory
       ? (getEggSubtypesFor(eggCategory as EggCategory) as readonly string[])
       : getSubtypesFor(productType)
-
-  const adjustQuantity = (delta: number) => {
-    const currentQuantity = parseInt(quantity) || minQuantity
-    const next = Math.max(minQuantity, currentQuantity + delta)
-    form.setValue("quantity", next.toString())
-  }
 
   return (
     <Card>
@@ -255,39 +246,20 @@ export function ProductQuantitySection({
                   Min: {minQuantity} {unit}
                 </Badge>
               </FormLabel>
-              <div className="flex items-center space-x-2">
-                <Button
-                  disabled={parseInt(field.value) <= minQuantity}
-                  size="icon"
-                  type="button"
-                  variant="outline"
-                  onClick={() => adjustQuantity(-50)}
-                >
-                  <Minus className="size-4" />
-                </Button>
-                <FormControl>
-                  <Input
-                    className="text-center"
-                    data-field="quantity"
-                    data-name="quantity"
-                    min={minQuantity}
-                    type="number"
-                    {...field}
-                    onChange={(e) => {
-                      const value = parseInt(e.target.value) || minQuantity
-                      field.onChange(value.toString())
-                    }}
-                  />
-                </FormControl>
-                <Button
-                  size="icon"
-                  type="button"
-                  variant="outline"
-                  onClick={() => adjustQuantity(50)}
-                >
-                  <Plus className="size-4" />
-                </Button>
-              </div>
+              <FormControl>
+                <Input
+                  className="text-center"
+                  data-field="quantity"
+                  data-name="quantity"
+                  min={minQuantity}
+                  type="number"
+                  {...field}
+                  onChange={(e) => {
+                    const value = parseInt(e.target.value) || minQuantity
+                    field.onChange(value.toString())
+                  }}
+                />
+              </FormControl>
               <p className="text-sm text-muted-foreground">
                 {formatProductDisplay(productType, productSubType, eggSize)}
                 {productType === "EGG" &&

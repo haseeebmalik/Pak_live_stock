@@ -62,7 +62,7 @@ export function WeightRangeSelection({
             <SelectContent>
               {CHICKEN_WEIGHT_RANGES.map((range) => (
                 <SelectItem key={range} value={range}>
-                  {CHICKEN_WEIGHT_RANGE_LABELS[range]} kg
+                  {CHICKEN_WEIGHT_RANGE_LABELS[range]}
                 </SelectItem>
               ))}
             </SelectContent>

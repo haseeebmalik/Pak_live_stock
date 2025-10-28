@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 
 import { Badge } from "@package/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
@@ -10,8 +10,8 @@ import { Bell, Calendar, Package } from "lucide-react"
 import type { $Enums } from "@package/db"
 
 import {
-  formatDeliverySchedule,
-  getActiveBidsCount,
+  formatDate,
+  formatTimeRange,
   getEffectiveOrderStatus,
   getOrderBadgeClass,
   getOrderExpirationBanner,
@@ -19,9 +19,22 @@ import {
   isOrderPendingWithBids,
   shouldShowPriceInfo,
 } from "@/lib/buyerStatusAndDateUtils"
-import { getBidsForOrder } from "@/lib/mock/orders"
 
 import { OrderActionButtons } from "./OrderActionButtons"
+
+// Map product types to their appropriate units
+function getProductUnit(productType: $Enums.FarmType): string {
+  switch (productType) {
+    case "CHICKEN":
+      return "kg"
+    case "EGG":
+      return "dozen"
+    case "MILK":
+      return "L"
+    default:
+      return ""
+  }
+}
 
 export type OrderListItemProps = {
   id: string
@@ -33,13 +46,14 @@ export type OrderListItemProps = {
   deliveryTimeSlot?: { startTime: string; endTime: string; timezone: string }
   hasOwnVehicle?: boolean
   expiresAt?: string
-  expiresAtIso?: string
   isRecurringOrder?: boolean
   autoConfirmAtIso?: string
   // Transport provider information
   driverName?: string
   driverPhone?: string
   vehicleNumber?: string
+  // Bid information from API
+  activeBidsCount?: number
 }
 
 export function OrderListItem({
@@ -52,9 +66,9 @@ export function OrderListItem({
   deliveryTimeSlot,
   hasOwnVehicle,
   expiresAt,
-  expiresAtIso,
   isRecurringOrder,
   autoConfirmAtIso,
+  activeBidsCount = 0,
 }: OrderListItemProps) {
   const [mounted, setMounted] = useState(false)
 
@@ -63,19 +77,16 @@ export function OrderListItem({
   }, [])
 
   // Use centralized status resolution
-  const effectiveStatus = getEffectiveOrderStatus(status, expiresAtIso, {
+  const effectiveStatus = getEffectiveOrderStatus(status, expiresAt, {
     isRecurringOrder,
     autoConfirmAtIso,
   })
 
-  // Use centralized active bids count calculation
-  const activeBidsCount = useMemo(() => {
-    if (!mounted) return 0
-    return getActiveBidsCount(id, expiresAtIso, getBidsForOrder)
-  }, [mounted, id, expiresAtIso])
+  // Use bids count from API
+  const effectiveActiveBidsCount = activeBidsCount
 
   const renderTotalAmount = () => {
-    if (shouldShowPriceInfo(effectiveStatus, expiresAtIso)) {
+    if (shouldShowPriceInfo(effectiveStatus, expiresAt)) {
       return <p className="text-lg font-bold">{formatCurrency(totalAmount)}</p>
     }
     return null
@@ -105,25 +116,40 @@ export function OrderListItem({
               <div className="flex items-center gap-1">
                 <Package className="size-3 sm:size-4" />
                 <span className="truncate">
-                  {productType} • {quantity}
+                  {productType} • {quantity} {getProductUnit(productType)}
                 </span>
               </div>
-              <div className="flex items-center gap-1">
-                <Calendar className="size-3 sm:size-4" />
-                <span className="truncate">
-                  {formatDeliverySchedule(deliveryDate, deliveryTimeSlot) ||
-                    "Not scheduled"}
-                </span>
-              </div>
+              {deliveryDate && (
+                <div className="flex items-center gap-1">
+                  <Calendar className="size-3 sm:size-4" />
+                  <span className="truncate">
+                    <span className="font-medium">Delivery:</span>{" "}
+                    {formatDate(deliveryDate)}
+                    {deliveryTimeSlot && (
+                      <span className="ml-1">
+                        •{" "}
+                        {formatTimeRange(
+                          deliveryTimeSlot.startTime,
+                          deliveryTimeSlot.endTime
+                        )}
+                      </span>
+                    )}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
             {renderTotalAmount()}
             {mounted &&
-              isOrderPendingWithBids(effectiveStatus, activeBidsCount) && (
+              isOrderPendingWithBids(
+                effectiveStatus,
+                effectiveActiveBidsCount
+              ) && (
                 <span className="inline-flex items-center gap-1.5 rounded bg-green-200 px-2.5 py-0.5 text-[12px] font-semibold text-green-900 ring-1 ring-green-300">
                   <Bell className="size-3" />
-                  {activeBidsCount} Bid{activeBidsCount > 1 ? "s" : ""}
+                  {effectiveActiveBidsCount} Bid
+                  {effectiveActiveBidsCount > 1 ? "s" : ""}
                 </span>
               )}
           </div>
@@ -150,7 +176,7 @@ export function OrderListItem({
             const banner = getOrderExpirationBanner(
               status,
               expiresAt,
-              expiresAtIso
+              expiresAt
             )
             if (!banner) return null
             return (

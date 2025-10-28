@@ -21,12 +21,7 @@ type MockOrder = {
   productSubType?: string
   eggSize?: "SMALL" | "MEDIUM" | "LARGE" | "EXTRA_LARGE"
   eggCategory?: "TABLE_EGGS" | "HATCHING_EGGS"
-  eggSubtype?:
-    | "DESI"
-    | "POULTRY_LAYER"
-    | "GOLDEN"
-    | "FERTILE_LAYER_EGG"
-    | "FERTILE_BROILER_EGG"
+  productSubType?: string
   quantity: { unit: "KG" | "DOZEN" | "LITER"; value: number }
   deliveryDate: string // ISO
   deliveryTimeSlot: { startTime: string; endTime: string; timezone: string }
@@ -78,7 +73,7 @@ export function OrdersFeed({ onPostBid, onViewDetails }: OrdersFeedProps) {
         isRecurringOrder: true,
         contractId: "con_1",
         eggCategory: "TABLE_EGGS",
-        eggSubtype: "DESI",
+        productSubType: "DESI",
       },
       {
         id: "ord_1003",
@@ -109,14 +104,9 @@ export function OrdersFeed({ onPostBid, onViewDetails }: OrdersFeedProps) {
   const [eggCategoryFilter, setEggCategoryFilter] = useState<
     "ALL" | "TABLE_EGGS" | "HATCHING_EGGS"
   >("ALL")
-  const [eggSubtypeFilter, setEggSubtypeFilter] = useState<
-    | "ALL"
-    | "DESI"
-    | "POULTRY_LAYER"
-    | "GOLDEN"
-    | "FERTILE_LAYER_EGG"
-    | "FERTILE_BROILER_EGG"
-  >("ALL")
+  const [eggSubtypeFilter, setEggSubtypeFilter] = useState<"ALL" | string>(
+    "ALL"
+  )
   const [eggSizeFilter, setEggSizeFilter] = useState<
     "ALL" | "SMALL" | "MEDIUM" | "LARGE" | "EXTRA_LARGE"
   >("ALL")
@@ -128,7 +118,7 @@ export function OrdersFeed({ onPostBid, onViewDetails }: OrdersFeedProps) {
     if (typeFilter === "EGG") {
       if (eggCategoryFilter !== "ALL" && o.eggCategory !== eggCategoryFilter)
         return false
-      if (eggSubtypeFilter !== "ALL" && o.eggSubtype !== eggSubtypeFilter)
+      if (eggSubtypeFilter !== "ALL" && o.productSubType !== eggSubtypeFilter)
         return false
       if (eggSizeFilter !== "ALL" && o.eggSize !== eggSizeFilter) return false
     }
@@ -282,7 +272,7 @@ export function OrdersFeed({ onPostBid, onViewDetails }: OrdersFeedProps) {
           }
         >
           <SelectTrigger>
-            <SelectValue placeholder="Egg subtype" />
+            <SelectValue placeholder="Egg subtype (by product subtype)" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="ALL">All subtypes</SelectItem>
@@ -371,12 +361,12 @@ export function OrdersFeed({ onPostBid, onViewDetails }: OrdersFeedProps) {
                     {o.eggCategory}
                   </Badge>
                 )}
-                {o.productType === "EGG" && o.eggSubtype && (
+                {o.productType === "EGG" && o.productSubType && (
                   <Badge
                     className="border-amber-200 bg-amber-50 text-xs text-amber-700"
                     variant="outline"
                   >
-                    {o.eggSubtype}
+                    {o.productSubType}
                   </Badge>
                 )}
               </div>

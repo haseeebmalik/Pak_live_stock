@@ -43,7 +43,6 @@ type ProductSelectionProps = {
 
 export function ProductSelection({
   productType,
-
   control,
   onProductTypeChange,
   onSubtypeChange,
@@ -122,36 +121,39 @@ export function ProductSelection({
         />
       )}
 
-      <FormField
-        control={control}
-        name="productSubType"
-        render={({ field }) => (
-          <FormItem data-field="productSubType">
-            <FormLabel>Subtype</FormLabel>
-            <Select
-              value={field.value}
-              onValueChange={(value) => {
-                field.onChange(value)
-                onSubtypeChange(value)
-              }}
-            >
-              <FormControl>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-              </FormControl>
-              <SelectContent>
-                {availableSubtypes.map((subtypeOption: string) => (
-                  <SelectItem key={subtypeOption} value={subtypeOption}>
-                    {subtypeOption}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
+      {availableSubtypes.length > 0 && (
+        <FormField
+          control={control}
+          name="productSubType"
+          render={({ field }) => (
+            <FormItem data-field="productSubType">
+              <FormLabel>Subtype</FormLabel>
+              <Select
+                key={`${productType}-${field.value}`}
+                value={field.value}
+                onValueChange={(value) => {
+                  field.onChange(value)
+                  onSubtypeChange(value)
+                }}
+              >
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select subtype" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {availableSubtypes.map((subtypeOption: string) => (
+                    <SelectItem key={subtypeOption} value={subtypeOption}>
+                      {subtypeOption}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      )}
 
       {productType === "EGG" && (
         <FormField

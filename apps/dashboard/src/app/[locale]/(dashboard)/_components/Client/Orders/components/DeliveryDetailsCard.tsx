@@ -5,11 +5,7 @@ import { Calendar, MapPin, Navigation } from "lucide-react"
 
 import { formatDeliverySchedule } from "@/lib/buyerStatusAndDateUtils"
 
-type DeliveryAddress = {
-  coordinates: { lat: number; lng: number }
-  googleMapsUrl: string
-  fullAddress: string
-}
+type DeliveryAddress = string
 
 type DeliveryTimeSlot = {
   startTime: string
@@ -53,19 +49,19 @@ export function DeliveryDetailsCard({
             </div>
             <div className="rounded-lg bg-gray-50 p-3">
               <p className="text-sm font-medium text-gray-900">
-                {deliveryLocation.fullAddress}
+                {deliveryLocation}
               </p>
-              <Button
-                className="mt-2"
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  window.open(deliveryLocation.googleMapsUrl, "_blank")
-                }
-              >
-                <Navigation className="mr-1 size-3" />
-                View on Map
-              </Button>
+              {deliveryLocation && (
+                <Button
+                  className="mt-2"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => window.open(deliveryLocation, "_blank")}
+                >
+                  <Navigation className="mr-1 size-3" />
+                  View on Map
+                </Button>
+              )}
             </div>
           </div>
 

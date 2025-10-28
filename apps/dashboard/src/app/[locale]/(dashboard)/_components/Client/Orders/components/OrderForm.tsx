@@ -49,7 +49,6 @@ interface OrderFormProps {
   minQuantity: string
   onProductTypeChange: (value: $Enums.FarmType) => void
   onEggCategoryChange: (value: EggCategory) => void
-  onQuantityAdjust: (delta: number) => void
   onWeightRangeChange: (range: ChickenWeightRange | undefined) => void
   onProvinceChange: (value: string) => void
   onDistrictChange: (value: string) => void
@@ -90,7 +89,6 @@ export function OrderForm({
   minQuantity,
   onProductTypeChange,
   onEggCategoryChange,
-  onQuantityAdjust,
   onWeightRangeChange,
   onProvinceChange,
   onDistrictChange,
@@ -145,7 +143,6 @@ export function OrderForm({
           quantity={watchedQuantity}
           size={control._formValues.eggSize}
           subtype={control._formValues.productSubType}
-          onQuantityAdjust={onQuantityAdjust}
         />
 
         {/* Weight Range Selection (for chicken only) */}

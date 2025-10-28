@@ -34,16 +34,7 @@ type SellerOrderActivityItem = {
   createdAt: string
 }
 
-// Allowed order activity types (from env) — reuse buyer pattern
-const ALLOWED_SELLER_ORDER_ACTIVITY_TYPES: string[] = (() => {
-  try {
-    const raw = process.env.NEXT_PUBLIC_ALLOWED_ORDER_ACTIVITY_TYPES
-    const parsed = raw ? JSON.parse(raw) : []
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
-})()
+// Order activity filtering is now handled on the backend
 
 // Build recent activities from centralized mock seller orders
 const recentSellerActivities: SellerOrderActivityItem[] = (() => {
@@ -63,13 +54,6 @@ const recentSellerActivities: SellerOrderActivityItem[] = (() => {
         createdAt,
       }
     })
-    .filter(
-      (item) =>
-        ALLOWED_SELLER_ORDER_ACTIVITY_TYPES.length === 0 ||
-        ALLOWED_SELLER_ORDER_ACTIVITY_TYPES.includes(
-          item.status as unknown as string
-        )
-    )
     .sort(
       (a, b) =>
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()

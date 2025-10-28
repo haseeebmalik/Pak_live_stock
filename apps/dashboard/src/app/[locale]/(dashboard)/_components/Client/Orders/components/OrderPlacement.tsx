@@ -26,7 +26,6 @@ export function OrderPlacement() {
     createOrderMutation,
     handleProductTypeChange,
     handleEggCategoryChange,
-    adjustQuantity,
     onSubmit,
     handleFormSubmit,
     getMinQuantity,
@@ -104,7 +103,6 @@ export function OrderPlacement() {
               onProvinceChange={(value) =>
                 form.setValue("deliveryProvince", value)
               }
-              onQuantityAdjust={adjustQuantity}
               onSizeChange={(value) => form.setValue("eggSize", value)}
               onSubtypeChange={(value) =>
                 form.setValue("productSubType", value)

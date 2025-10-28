@@ -309,6 +309,8 @@ model Farm {
   // Removed reviews relation - now at seller level
   contracts               Contract[]
   capacityUpdates         FarmCapacityUpdate[]
+  
+  @@index([name])
 }
 
 // Farm capacity update tracking for historical data
@@ -428,6 +430,14 @@ model Order {
   @@index([contractId, contractOrderSeq])
   @@index([buyerId, isRecurringOrder])
   @@index([deliveryDate, status])
+  @@index([buyerId, status, isRecurringOrder])
+  @@index([createdAt])
+  @@index([status])
+  @@index([deliveryDate])
+  @@index([buyerId, createdAt, status])
+  @@index([expiresAt])
+  @@index([productType])
+  @@index([buyerId, farmId])
   
 
  

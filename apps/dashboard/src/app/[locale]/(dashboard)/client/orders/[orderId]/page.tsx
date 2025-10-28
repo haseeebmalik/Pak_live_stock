@@ -7,15 +7,10 @@ import { Button } from "@package/ui/button"
 import { ArrowLeft } from "lucide-react"
 import { useRouter } from "next/navigation"
 
-import type { $Enums } from "@package/db"
 import type { ChickenWeightRange } from "@package/utils"
 
 import { getEffectiveOrderStatus } from "@/lib/buyerStatusAndDateUtils"
-import {
-  getActivitiesForOrder,
-  getBidsForOrder,
-  getOrderById,
-} from "@/lib/mock/orders"
+import { api } from "@/lib/trpc/react"
 
 import {
   CancellationDetails,
@@ -41,14 +36,7 @@ function TrackingSection(props: TrackingSectionProps) {
   )
 }
 
-type ReportData = {
-  id: string
-  orderId: string
-  reportedById: string
-  reason: string
-  status: $Enums.ReportStatus
-  createdAt: string
-}
+// Report data type is now handled by the API
 
 export default function OrderDetailsPage({
   params,
@@ -61,14 +49,23 @@ export default function OrderDetailsPage({
   const [rating, setRating] = useState(0)
   const [comment, setComment] = useState("")
   const [openSimpleReport, setOpenSimpleReport] = useState(false)
-  const [reports, setReports] = useState<ReportData[]>([])
 
   // Avoid hydration mismatch by deferring time-based checks to client
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
 
-  // Fetch order details from centralized mock
-  const orderDetails = getOrderById(orderId)
+  // Fetch order details from API
+  const {
+    data: orderDetails,
+    isLoading: isOrderLoading,
+    error: orderError,
+  } = api.buyer.getOrderDetail.useQuery({ orderId })
+
+  // Fetch order timeline from API
+  const {
+    data: timelineData,
+    // isLoading: isTimelineLoading
+  } = api.buyer.getOrderTimeline.useQuery({ orderId })
 
   // Check if review is allowed (within 7 days of delivery) - client-only
   const canReview = useMemo(() => {
@@ -83,34 +80,22 @@ export default function OrderDetailsPage({
     return daysDiff <= 7
   }, [mounted, orderDetails])
 
-  // Derive active bids count based on real-time created/expires and status
-  // Defer calculation to client-side to avoid hydration mismatch
-  const activeBidsCount = useMemo(() => {
-    if (!mounted || !orderDetails) return 0
-    try {
-      const bids = getBidsForOrder(orderId)
-      const now = Date.now()
+  // Use active bids count from API
+  const activeBidsCount = orderDetails?.activeBidsCount ?? 0
 
-      // Also check if the order itself has expired
-      const orderExpired = orderDetails.expiresAt
-        ? new Date(orderDetails.expiresAt).getTime() <= now
-        : false
+  // Show loading state
+  if (isOrderLoading) {
+    return (
+      <div className="flex min-h-[400px] items-center justify-center">
+        <div className="text-center">
+          <div className="mx-auto mb-4 size-8 animate-spin rounded-full border-b-2 border-gray-900" />
+        </div>
+      </div>
+    )
+  }
 
-      if (orderExpired) return 0
-
-      return bids.filter((b) => {
-        const isPending = b.status === "BID_PENDING"
-        const created = new Date(b.createdAt).getTime()
-        const expires = new Date(b.expiresAt).getTime()
-        const hasValidWindow = created < expires && now < expires
-        return isPending && hasValidWindow
-      }).length
-    } catch {
-      return 0
-    }
-  }, [mounted, orderId, orderDetails])
-
-  if (!orderDetails) {
+  // Show error state
+  if (orderError || !orderDetails) {
     return (
       <div className="container mx-auto space-y-6 p-4">
         <div className="flex items-center gap-4">
@@ -123,7 +108,7 @@ export default function OrderDetailsPage({
               <h1 className="text-2xl font-bold">Order not found</h1>
             </div>
             <p className="text-muted-foreground">
-              The requested order does not exist in mock data.
+              {orderError?.message || "The requested order does not exist."}
             </p>
           </div>
         </div>
@@ -158,10 +143,7 @@ export default function OrderDetailsPage({
     // 4. Refresh the page or update the UI state
   }
 
-  // Build tracking info from centralized activities and order details
-  const activities = getActivitiesForOrder(orderDetails.id)
-  const findAt = (type: $Enums.ActivityType) =>
-    activities.find((a) => a.activityType === type)?.createdAt
+  // Build tracking info from API data
   const trackingInfo = {
     orderId: orderDetails.id,
     status: getEffectiveOrderStatus(
@@ -169,16 +151,10 @@ export default function OrderDetailsPage({
       orderDetails.expiresAt,
       {
         isRecurringOrder: orderDetails.isRecurringOrder,
-        autoConfirmAtIso: (() => {
-          const v = (orderDetails as { autoConfirmAt?: string | Date })
-            .autoConfirmAt
-          if (!v) return undefined
-          return typeof v === "string" ? v : v.toISOString()
-        })(),
+        autoConfirmAtIso: orderDetails.autoConfirmAt,
       }
     ),
     isRecurringOrder: orderDetails.isRecurringOrder,
-    whatsappLocationLink: orderDetails.whatsappLocationLink,
     driverName: orderDetails.driverName,
     driverPhone: orderDetails.driverPhone,
     vehicleNumber: orderDetails.vehicleNumber,
@@ -191,17 +167,18 @@ export default function OrderDetailsPage({
           : undefined,
       scheduledWindow:
         orderDetails.status === "ORDER_SCHEDULED"
-          ? "08:00–10:00 PKT"
+          ? `${orderDetails.deliveryTimeSlot.startTime}–${orderDetails.deliveryTimeSlot.endTime} ${orderDetails.deliveryTimeSlot.timezone}`
           : undefined,
-      // For independent orders, mark explicit pending time (use createdAt as proxy in mock)
+      // For independent orders, mark explicit pending time
       pendingAt: !orderDetails.isRecurringOrder
         ? orderDetails.createdAt
         : undefined,
-      confirmedAt: findAt("ORDER_CONFIRMED"),
-      dispatchedAt: findAt("ORDER_DISPATCHED"),
-      arrivedAt: findAt("ORDER_ARRIVED"),
-      deliveredAt: findAt("ORDER_DELIVERED"),
-      cancelledAt: findAt("ORDER_CANCELLED"),
+      confirmedAt: timelineData?.timeline.confirmedAt,
+      dispatchedAt: timelineData?.timeline.dispatchedAt,
+      arrivedAt: timelineData?.timeline.arrivedAt,
+      deliveredAt:
+        timelineData?.timeline.deliveredAt || orderDetails.deliveredAt,
+      cancelledAt: timelineData?.timeline.cancelledAt,
     },
     cancellationReason: orderDetails.cancellationReason,
     cancelledBy: orderDetails.cancelledBy,
@@ -220,12 +197,7 @@ export default function OrderDetailsPage({
           orderDetails.expiresAt,
           {
             isRecurringOrder: orderDetails.isRecurringOrder,
-            autoConfirmAtIso: (() => {
-              const v = (orderDetails as { autoConfirmAt?: string | Date })
-                .autoConfirmAt
-              if (!v) return undefined
-              return typeof v === "string" ? v : v.toISOString()
-            })(),
+            autoConfirmAtIso: orderDetails.autoConfirmAt,
           }
         )}
         onOpenSimpleReport={() => setOpenSimpleReport(true)}
@@ -236,19 +208,15 @@ export default function OrderDetailsPage({
         {/* Order Information */}
         <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
           <ProductDetailsCard
+            eggCategory={orderDetails.eggCategory}
             eggSize={orderDetails.eggSize}
-            eggSubtype={(orderDetails as { eggSubtype?: string }).eggSubtype}
             expiresAt={orderDetails.expiresAt}
             pricePerUnit={orderDetails.pricePerUnit}
             productType={orderDetails.productType}
             quantity={orderDetails.quantity}
             status={orderDetails.status}
-            subtype={orderDetails.subtype}
+            subtype={orderDetails.productSubType}
             totalAmount={orderDetails.totalAmount}
-            eggCategory={
-              (orderDetails as { eggCategory?: "TABLE_EGGS" | "HATCHING_EGGS" })
-                .eggCategory
-            }
             weightRangeInKgPerUnit={
               orderDetails.weightRangeInKgPerUnit as
                 | ChickenWeightRange
@@ -256,21 +224,9 @@ export default function OrderDetailsPage({
             }
           />
           <DeliveryDetailsCard
-            deliveryDate={
-              orderDetails.deliveryDate ?? new Date().toISOString().slice(0, 10)
-            }
-            deliveryLocation={{
-              fullAddress: orderDetails.deliveryLocation,
-              googleMapsUrl: orderDetails.whatsappLocationLink ?? "",
-              coordinates: { lat: 0, lng: 0 },
-            }}
-            deliveryTimeSlot={
-              orderDetails.deliveryTimeSlot ?? {
-                startTime: "08:00",
-                endTime: "10:00",
-                timezone: "PKT",
-              }
-            }
+            deliveryDate={orderDetails.deliveryDate}
+            deliveryLocation={orderDetails.deliveryLocation}
+            deliveryTimeSlot={orderDetails.deliveryTimeSlot}
           />
         </div>
 
@@ -298,8 +254,6 @@ export default function OrderDetailsPage({
 
       {/* Order Tracking History section remains on page without a separate button */}
       <TrackingSection tracking={trackingInfo} />
-
-      {/* Removed buyer-side report identification list */}
 
       {/* Cancellation section always at the end; button disabled unless PENDING */}
       <OrderCancellationSection
@@ -335,18 +289,8 @@ export default function OrderDetailsPage({
         open={openSimpleReport}
         orderId={orderDetails.id}
         onOpenChange={setOpenSimpleReport}
-        onSubmit={({ category, additionalInfo }) => {
-          const newReport: ReportData = {
-            id: `REP-${orderDetails.id}-${reports.length + 1}`,
-            orderId: orderDetails.id,
-            reportedById: "CURRENT_USER",
-            reason: additionalInfo
-              ? `${category}: ${additionalInfo}`
-              : `${category}`,
-            status: "OPEN" as $Enums.ReportStatus,
-            createdAt: new Date().toISOString(),
-          }
-          setReports((prev) => [newReport, ...prev])
+        onSuccess={() => {
+          // Report submitted successfully
         }}
       />
     </div>

@@ -160,11 +160,12 @@ export function useOrderForm() {
   // Handle product type change
   const handleProductTypeChange = (value: $Enums.FarmType) => {
     const subtypes = getSubtypesFor(value)
-    form.setValue("productType", value)
-    form.setValue(
-      "productSubType",
+    const defaultSubtype =
       value === "EGG" ? getEggSubtypesFor("TABLE_EGGS")[0] : subtypes[0]
-    )
+
+    // Update all form values
+    form.setValue("productType", value)
+    form.setValue("productSubType", defaultSubtype)
     form.setValue("eggSize", value === "EGG" ? "MEDIUM" : undefined)
     form.setValue("weightRangeInKgPerUnit", undefined)
     form.setValue("quantity", getMinQuantity(value))
@@ -175,17 +176,6 @@ export function useOrderForm() {
     const subtypes = getEggSubtypesFor(value)
     form.setValue("eggCategory", value)
     form.setValue("productSubType", subtypes[0])
-  }
-
-  // Handle quantity adjustment
-  const adjustQuantity = (delta: number) => {
-    const currentQuantity = parseInt(form.getValues("quantity"), 10)
-    const minQuantityNum = parseInt(
-      getMinQuantity(form.getValues("productType")),
-      10
-    )
-    const newQuantity = Math.max(minQuantityNum, currentQuantity + delta)
-    form.setValue("quantity", newQuantity.toString())
   }
 
   // Handle form submission with Turnstile token
@@ -230,7 +220,6 @@ export function useOrderForm() {
     createOrderMutation,
     handleProductTypeChange,
     handleEggCategoryChange,
-    adjustQuantity,
     onSubmit,
     handleFormSubmit,
     getMinQuantity,

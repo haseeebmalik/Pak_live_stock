@@ -1,19 +1,36 @@
 "use client"
 
 import { Card, CardContent } from "@package/ui/card"
-import { CheckCircle, ShoppingBag } from "lucide-react"
-
-import type { BuyerMetrics } from "@/lib/mock/buyerData"
+import { CheckCircle, Loader2, ShoppingBag } from "lucide-react"
 
 import { formatDateConsistent } from "@/lib/sellerStatusAndDateUtils"
 
+interface BuyerAnalytics {
+  userId: string
+  createdAt: string
+  totalOrdersCompleted: number
+  completedContracts: number
+}
+
 interface BuyerAnalyticsCardProps {
-  metrics: BuyerMetrics
+  metrics?: BuyerAnalytics
+  isLoading?: boolean
+}
+
+// Loading spinner component for numbers
+function LoadingSpinner() {
+  return <Loader2 className="size-6 animate-spin text-orange-500" />
 }
 
 // Extracted components to reduce JSX depth
 
-function CompletedOrdersCard({ completedOrders }: { completedOrders: number }) {
+function CompletedOrdersCard({
+  completedOrders,
+  isLoading,
+}: {
+  completedOrders?: number
+  isLoading?: boolean
+}) {
   return (
     <div className="group relative overflow-hidden rounded-2xl bg-white p-4 shadow-lg transition-all duration-300 hover:shadow-xl sm:p-5">
       {/* Telenor-style background wash */}
@@ -29,8 +46,8 @@ function CompletedOrdersCard({ completedOrders }: { completedOrders: number }) {
             Orders Completed
           </span>
         </div>
-        <div className="mb-1 text-lg font-bold text-gray-900 sm:text-xl lg:text-2xl">
-          {completedOrders}
+        <div className="mb-1 flex items-center justify-center text-lg font-bold text-gray-900 sm:text-xl lg:text-2xl">
+          {isLoading ? <LoadingSpinner /> : completedOrders}
         </div>
         <div className="text-xs font-medium text-orange-600/70">
           Successfully Delivered
@@ -42,8 +59,10 @@ function CompletedOrdersCard({ completedOrders }: { completedOrders: number }) {
 
 function CompletedContractsCard({
   completedContracts,
+  isLoading,
 }: {
-  completedContracts: number
+  completedContracts?: number
+  isLoading?: boolean
 }) {
   return (
     <div className="group relative overflow-hidden rounded-2xl bg-white p-4 shadow-lg transition-all duration-300 hover:shadow-xl sm:p-5">
@@ -60,8 +79,8 @@ function CompletedContractsCard({
             Contracts Completed
           </span>
         </div>
-        <div className="mb-1 text-lg font-bold text-gray-900 sm:text-xl lg:text-2xl">
-          {completedContracts}
+        <div className="mb-1 flex items-center justify-center text-lg font-bold text-gray-900 sm:text-xl lg:text-2xl">
+          {isLoading ? <LoadingSpinner /> : completedContracts}
         </div>
         <div className="text-xs font-medium text-orange-600/70">
           Successfully Fulfilled
@@ -73,9 +92,8 @@ function CompletedContractsCard({
 
 export function BuyerAnalyticsCard({
   metrics,
+  isLoading = false,
 }: BuyerAnalyticsCardProps): JSX.Element {
-  const { createdAt, totalOrdersCompleted, completedContracts } = metrics
-
   return (
     <div className="w-full">
       <Card className="overflow-hidden rounded-2xl border-0 shadow-xl">
@@ -90,17 +108,16 @@ export function BuyerAnalyticsCard({
                 <h2 className="text-lg font-bold tracking-tight sm:text-2xl lg:text-3xl">
                   Buyer Dashboard
                 </h2>
-                <p className="text-xs font-medium text-orange-100 sm:text-sm">
-                  Member since {formatDateConsistent(createdAt)}
+                <p className="flex items-center text-xs font-medium text-orange-100 sm:text-sm">
+                  Member since{" "}
+                  {isLoading ? (
+                    <Loader2 className="ml-1 size-3 animate-spin text-orange-200" />
+                  ) : (
+                    formatDateConsistent(metrics?.createdAt || "")
+                  )}
                 </p>
               </div>
             </div>
-            {/* <Badge
-              className="border-white/30 bg-white/20 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm hover:bg-white/30 sm:text-sm"
-              variant="outline"
-            >
-              {completionRate}% Success Rate
-            </Badge> */}
           </div>
         </div>
 
@@ -108,10 +125,16 @@ export function BuyerAnalyticsCard({
         <CardContent className="bg-white p-6">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {/* Completed Orders - Modern Card */}
-            <CompletedOrdersCard completedOrders={totalOrdersCompleted} />
+            <CompletedOrdersCard
+              completedOrders={metrics?.totalOrdersCompleted}
+              isLoading={isLoading}
+            />
 
             {/* Completed Contracts - Modern Card */}
-            <CompletedContractsCard completedContracts={completedContracts} />
+            <CompletedContractsCard
+              completedContracts={metrics?.completedContracts}
+              isLoading={isLoading}
+            />
           </div>
         </CardContent>
       </Card>

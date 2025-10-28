@@ -14,9 +14,9 @@ export interface TimeConfig {
 
 // Time format configuration - consistent across the application
 export const TIME_FORMAT_CONFIG = {
-  // Primary format: MM/dd/yyyy hh:mm AM/PM in user's local timezone
-  DEFAULT: "MM/dd/yyyy hh:mm a",
-  DATE_ONLY: "MM/dd/yyyy",
+  // Primary format: dd/MM/yyyy hh:mm AM/PM in user's local timezone (matches seller side)
+  DEFAULT: "dd/MM/yyyy hh:mm a",
+  DATE_ONLY: "dd/MM/yyyy",
   TIME_ONLY: "hh:mm a",
   SHORT_DATE: "MMM dd",
   FULL_DATE: "MMMM dd, yyyy",
@@ -24,7 +24,7 @@ export const TIME_FORMAT_CONFIG = {
 
 /**
  * Format a date/time string to the standard application format
- * Format: 09/25/2025 12:00 PM (in user's local timezone)
+ * Format: 25/09/2025 12:00 PM (in user's local timezone)
  */
 export function formatDateTime(dateInput?: string | Date | null): string {
   if (!dateInput) return "N/A"
@@ -33,9 +33,9 @@ export function formatDateTime(dateInput?: string | Date | null): string {
     const date = typeof dateInput === "string" ? new Date(dateInput) : dateInput
     if (isNaN(date.getTime())) return "Invalid Date"
 
-    // Format in user's local timezone
-    const month = String(date.getMonth() + 1).padStart(2, "0")
+    // Format in user's local timezone (dd/MM/yyyy format to match seller side)
     const day = String(date.getDate()).padStart(2, "0")
+    const month = String(date.getMonth() + 1).padStart(2, "0")
     const year = date.getFullYear()
 
     let hours = date.getHours()
@@ -44,7 +44,7 @@ export function formatDateTime(dateInput?: string | Date | null): string {
     hours = hours % 12
     hours = hours ? hours : 12 // 0 should be 12
 
-    return `${month}/${day}/${year} ${hours}:${minutes} ${ampm}`
+    return `${day}/${month}/${year} ${hours}:${minutes} ${ampm}`
   } catch {
     return "Invalid Date"
   }
@@ -52,7 +52,7 @@ export function formatDateTime(dateInput?: string | Date | null): string {
 
 /**
  * Format date only (without time)
- * Format: 09/25/2025
+ * Format: 25/09/2025
  */
 export function formatDate(dateInput?: string | Date | null): string {
   if (!dateInput) return "N/A"
@@ -61,11 +61,11 @@ export function formatDate(dateInput?: string | Date | null): string {
     const date = typeof dateInput === "string" ? new Date(dateInput) : dateInput
     if (isNaN(date.getTime())) return "Invalid Date"
 
-    const month = String(date.getMonth() + 1).padStart(2, "0")
     const day = String(date.getDate()).padStart(2, "0")
+    const month = String(date.getMonth() + 1).padStart(2, "0")
     const year = date.getFullYear()
 
-    return `${month}/${day}/${year}`
+    return `${day}/${month}/${year}`
   } catch {
     return "Invalid Date"
   }
@@ -158,16 +158,16 @@ export function formatTimeString(timeStr?: string): string {
  */
 export function formatTimeRange(
   startTime?: string,
-  endTime?: string,
-  timezone?: string
+  endTime?: string
+  // _timezone?: string
 ): string {
   if (!startTime || !endTime) return "N/A"
 
   const formattedStart = formatTimeString(startTime)
   const formattedEnd = formatTimeString(endTime)
-  const timezoneStr = timezone ? ` ${timezone}` : ""
+  // Remove timezone display since we're showing times in user's local timezone
 
-  return `${formattedStart}–${formattedEnd}${timezoneStr}`
+  return `${formattedStart}–${formattedEnd}`
 }
 
 /**
@@ -201,8 +201,8 @@ export function formatTimeSlotString(timeSlot?: string): string {
       /^(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})(?:\s+([A-Za-z+/_-]+))?$/
     )
     if (!match) return timeSlot
-    const [, start, end, tz] = match
-    return formatTimeRange(start, end, tz)
+    const [start, end] = match
+    return formatTimeRange(start, end)
   } catch {
     return timeSlot
   }
@@ -347,8 +347,8 @@ export function formatDeliverySchedule(
 
   const timeRangeStr = formatTimeRange(
     timeSlot.startTime,
-    timeSlot.endTime,
-    timeSlot.timezone
+    timeSlot.endTime
+    // timeSlot.timezone
   )
 
   return `${dateStr} • ${timeRangeStr}`

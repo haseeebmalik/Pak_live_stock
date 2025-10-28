@@ -4,8 +4,12 @@ import type { CreateOrderData } from "./order.repository.types"
 
 class OrderRepository {
   public async createOrder(data: CreateOrderData) {
+    // Generate custom order ID with ORD_ prefix
+    const orderId = `ORD_${Math.random().toString(36).substring(2, 15)}`
+
     return db.order.create({
       data: {
+        id: orderId,
         buyerId: data.buyerId,
         productType: data.productType,
         productSubType: data.productSubType,

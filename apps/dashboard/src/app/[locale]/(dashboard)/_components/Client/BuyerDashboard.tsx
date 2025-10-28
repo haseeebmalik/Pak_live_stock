@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@package/ui/tabs"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
 import { useLocale } from "@/hooks/useLocale"
-import { mockBuyerMetrics } from "@/lib/mock/buyerData"
+import { api } from "@/lib/trpc/react"
 
 import { BuyerAnalyticsCard } from "./components/BuyerAnalyticsCard"
 import { GovernmentPortals } from "./components/GovernmentPortals"
@@ -26,6 +26,10 @@ export function BuyerDashboard() {
     | "contracts"
   const [activeTab, setActiveTab] = useState<typeof initialTab>(initialTab)
 
+  // Fetch buyer analytics from API
+  const { data: buyerAnalytics, isLoading: isAnalyticsLoading } =
+    api.buyer.getAnalytics.useQuery()
+
   // Keep state in sync if the URL changes (e.g., via back/forward navigation)
   useEffect(() => {
     const next = (searchParams.get("tab") ?? "orders") as "orders" | "contracts"
@@ -35,7 +39,10 @@ export function BuyerDashboard() {
   return (
     <div className="space-y-6">
       {/* Analytics Card */}
-      <BuyerAnalyticsCard metrics={mockBuyerMetrics} />
+      <BuyerAnalyticsCard
+        isLoading={isAnalyticsLoading}
+        metrics={buyerAnalytics}
+      />
 
       {/* Government Price Portals */}
       <GovernmentPortals />

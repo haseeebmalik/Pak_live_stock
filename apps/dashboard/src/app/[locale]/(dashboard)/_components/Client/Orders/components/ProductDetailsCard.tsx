@@ -26,7 +26,6 @@ type ProductDetailsCardProps = {
   weightRangeInKgPerUnit?: ChickenWeightRange
   eggSize?: EggSize
   eggCategory?: "TABLE_EGGS" | "HATCHING_EGGS"
-  eggSubtype?: string
 }
 
 type DetailItemProps = {
@@ -76,7 +75,6 @@ export function ProductDetailsCard({
   weightRangeInKgPerUnit,
   eggSize,
   eggCategory,
-  eggSubtype,
 }: ProductDetailsCardProps) {
   const formatCurrency = (amount: number | string) => {
     const numeric =
@@ -89,12 +87,20 @@ export function ProductDetailsCard({
     return `PKR ${withCommas}`
   }
 
-  const parseQuantity = (quantity: string): { value: number; unit: string } => {
+  const parseQuantity = (
+    quantity: string
+  ): { value: number; unit: string; rawNumeric: string } => {
     const match = quantity.match(/([0-9.,]+)\s*(.*)/)
-    if (!match) return { value: 0, unit: "" }
-    const value = Number(match[1].replace(/,/g, "")) || 0
+    if (!match)
+      return {
+        value: 0,
+        unit: "",
+        rawNumeric: "0",
+      }
+    const rawNumeric = match[1]
+    const value = Number(rawNumeric.replace(/,/g, "")) || 0
     const unit = (match[2] || "").trim()
-    return { value, unit }
+    return { value, unit, rawNumeric }
   }
 
   const computePricePerUnit = (): { label: string; value?: number } => {
@@ -140,7 +146,7 @@ export function ProductDetailsCard({
               </div>
             }
           />
-          {!(productType === "EGG" && (eggCategory || eggSubtype)) && (
+          {!(productType === "EGG" && eggCategory) && (
             <DetailItem
               containerClassName="p-2"
               icon={<Hash className="size-4" />}
@@ -162,7 +168,7 @@ export function ProductDetailsCard({
               value={
                 <div className="flex items-center gap-2">
                   <Badge className="bg-orange-100 px-3 py-1 font-semibold text-orange-800 hover:bg-orange-200">
-                    {weightRangeInKgPerUnit} kg
+                    {weightRangeInKgPerUnit}
                   </Badge>
                   <span className="text-xs text-muted-foreground">
                     per piece
@@ -172,7 +178,7 @@ export function ProductDetailsCard({
             />
           )}
 
-          {productType === "EGG" && (eggCategory || eggSubtype) && (
+          {productType === "EGG" && (eggCategory || subtype) && (
             <DetailItem
               containerClassName="p-2"
               icon={<Package className="size-4" />}
@@ -186,9 +192,9 @@ export function ProductDetailsCard({
                         : "Hatching Eggs"}
                     </Badge>
                   )}
-                  {eggSubtype && (
+                  {subtype && (
                     <Badge className="bg-amber-100 px-3 py-1 font-semibold text-amber-800 hover:bg-amber-200">
-                      {eggSubtype}
+                      {subtype}
                     </Badge>
                   )}
                 </div>
@@ -217,7 +223,17 @@ export function ProductDetailsCard({
             label="Quantity"
             value={
               <span className="text-base font-semibold text-green-700">
-                {quantity}
+                {(() => {
+                  const {
+                    value: qtyValue,
+                    unit,
+                    rawNumeric,
+                  } = parseQuantity(quantity)
+                  const finalUnit = unit || getUnitFor(productType)
+                  return qtyValue
+                    ? `${rawNumeric} ${finalUnit}`
+                    : `${quantity || ""} ${finalUnit}`.trim()
+                })()}
               </span>
             }
           />

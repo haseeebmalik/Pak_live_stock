@@ -23,8 +23,6 @@ export type OrderListItem = {
   hasOwnVehicle?: boolean
   bidsCount?: number
   expiresAt?: string
-  // Raw ISO for real-time comparison
-  expiresAtIso?: string
   // When true, this order is contract-generated and should be hidden from independent orders lists
   isRecurringOrder?: boolean
   // Transport provider information
@@ -358,7 +356,6 @@ export function getAllOrders(): OrderListItem[] {
     hasOwnVehicle: o.hasOwnVehicle,
     bidsCount: o.bidsCount,
     expiresAt: o.expiresAt ? ymdHm(new Date(o.expiresAt)) : undefined,
-    expiresAtIso: o.expiresAt,
     isRecurringOrder: o.isRecurringOrder,
     driverName: o.driverName,
     driverPhone: o.driverPhone,
