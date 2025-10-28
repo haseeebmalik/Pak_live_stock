@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useState } from "react"
+import { useId, useRef, useState } from "react"
 
 import { Alert } from "@package/ui/alert"
 import { Button } from "@package/ui/button"
@@ -19,9 +19,14 @@ import { Separator } from "@package/ui/separator"
 import { Textarea } from "@package/ui/textarea"
 import { AlertTriangle, ShieldAlert } from "lucide-react"
 
+import type { TurnstileStatus } from "@/hooks/useTurnstile"
 import type { $Enums } from "@package/db"
 
+import { TurnstileWidget } from "@/components/Security/Turnstile/TurnstileWidget"
+import { useAuth } from "@/hooks/useAuth"
 import { isOrderCancellable } from "@/lib/buyerStatusAndDateUtils"
+import { api } from "@/lib/trpc/react"
+import { isTurnstileEnabled } from "@/lib/turnstile.client"
 
 type OrderStatus = $Enums.OrderStatus
 
@@ -29,7 +34,7 @@ type Props = {
   orderId: string
   status: OrderStatus
   expiresAt?: string
-  onCancel: (orderId: string, reason: string) => Promise<void> | void
+  onCancel?: (orderId: string, reason: string) => Promise<void> | void
 }
 
 // Subcomponent for cancellation unavailable alert
@@ -122,6 +127,12 @@ function CancellationDialogContent({
   reasonText,
   setReasonText,
   isSubmitting,
+  isVerifying,
+  isPending,
+  enabled,
+  executeTurnstile,
+  setTurnstileStatus,
+  onToken,
   onConfirm,
   onClose,
 }: {
@@ -132,11 +143,25 @@ function CancellationDialogContent({
   reasonText: string
   setReasonText: (value: string) => void
   isSubmitting: boolean
+  isVerifying: boolean
+  isPending: boolean
+  enabled: boolean
+  executeTurnstile: React.MutableRefObject<(() => void) | undefined>
+  turnstileStatus: TurnstileStatus
+  setTurnstileStatus: (status: TurnstileStatus) => void
+  onToken: (token: string) => Promise<void>
   onConfirm: () => void
   onClose: () => void
 }) {
+  let confirmButtonLabel = "Confirm Cancel"
+  if (isVerifying) {
+    confirmButtonLabel = "Verifying..."
+  } else if (isPending || isSubmitting) {
+    confirmButtonLabel = "Cancelling..."
+  }
+
   return (
-    <DialogContent className="mx-auto max-w-md sm:max-w-lg">
+    <DialogContent className="mx-auto max-w-md bg-white sm:max-w-lg">
       <DialogHeader>
         <DialogTitle className="text-lg sm:text-xl">
           Cancel order {orderId}?
@@ -161,6 +186,15 @@ function CancellationDialogContent({
             You can reopen a new order anytime from the New Order page.
           </div>
         </Alert>
+        {enabled && (
+          <div className="flex justify-center">
+            <TurnstileWidget
+              execute={executeTurnstile}
+              onStatusChange={setTurnstileStatus}
+              onToken={onToken}
+            />
+          </div>
+        )}
       </div>
       <DialogFooter className="flex-col gap-2 sm:flex-row sm:gap-3">
         <Button
@@ -173,11 +207,11 @@ function CancellationDialogContent({
         </Button>
         <Button
           className="order-1 w-full sm:order-2 sm:w-auto"
-          disabled={isSubmitting}
+          disabled={isSubmitting || isVerifying || isPending}
           variant="destructive"
           onClick={onConfirm}
         >
-          {isSubmitting ? "Cancelling..." : "Confirm Cancel"}
+          {confirmButtonLabel}
         </Button>
       </DialogFooter>
     </DialogContent>
@@ -197,18 +231,54 @@ export function OrderCancellationSection({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const additionalContextId = useId()
 
+  const utils = api.useUtils()
+  const { isAuthenticated } = useAuth()
+  const enabled = isTurnstileEnabled()
+  const [turnstileStatus, setTurnstileStatus] =
+    useState<TurnstileStatus>("idle")
+  const [isVerifying, setIsVerifying] = useState(false)
+  const executeTurnstile = useRef<() => void>()
+
+  const cancelMutation = api.order.cancelOrder.useMutation({
+    onSuccess: async () => {
+      await Promise.all([
+        utils.buyer.getOrderDetail.invalidate({ orderId }),
+        utils.buyer.getOrderTimeline.invalidate({ orderId }),
+        utils.buyer.getRecentOrders.invalidate(),
+        utils.buyer.getAllOrders.invalidate(),
+      ])
+    },
+  })
+
   const disabledHelp = !isCancellable
     ? "Only PENDING (independent) or SCHEDULED (contract) orders can be cancelled."
     : undefined
 
+  const submitCancel = async (token?: string) => {
+    const composedReason = reasonKey
+    if (onCancel) {
+      await onCancel(orderId, composedReason)
+      return
+    }
+    await cancelMutation.mutateAsync({
+      orderId,
+      reason: composedReason,
+      additionalContext: reasonText || undefined,
+      "cf-turnstile-response": token ?? "dev-bypass",
+    })
+  }
+
   const handleConfirm = async () => {
+    if (!isAuthenticated) return
     setIsSubmitting(true)
     try {
-      const composedReason = reasonText
-        ? `${reasonKey}: ${reasonText}`
-        : reasonKey
-      await onCancel(orderId, composedReason)
-      setOpen(false)
+      if (enabled) {
+        setIsVerifying(true)
+        executeTurnstile.current?.()
+      } else {
+        await submitCancel()
+        setOpen(false)
+      }
     } finally {
       setIsSubmitting(false)
     }
@@ -233,7 +303,7 @@ export function OrderCancellationSection({
               <DialogTrigger asChild>
                 <Button
                   className="w-full sm:w-auto"
-                  disabled={!isCancellable}
+                  disabled={!isCancellable || !isAuthenticated}
                   variant="destructive"
                 >
                   Cancel Order
@@ -241,14 +311,30 @@ export function OrderCancellationSection({
               </DialogTrigger>
               <CancellationDialogContent
                 additionalContextId={additionalContextId}
+                enabled={enabled}
+                executeTurnstile={executeTurnstile}
+                isPending={cancelMutation.isPending}
                 isSubmitting={isSubmitting}
+                isVerifying={isVerifying}
                 orderId={orderId}
                 reasonKey={reasonKey}
                 reasonText={reasonText}
                 setReasonKey={setReasonKey}
                 setReasonText={setReasonText}
+                setTurnstileStatus={setTurnstileStatus}
+                turnstileStatus={turnstileStatus}
                 onClose={() => setOpen(false)}
                 onConfirm={handleConfirm}
+                onToken={async (t) => {
+                  try {
+                    setIsVerifying(false)
+                    setIsSubmitting(true)
+                    await submitCancel(t)
+                    setOpen(false)
+                  } finally {
+                    setIsSubmitting(false)
+                  }
+                }}
               />
             </Dialog>
           </div>

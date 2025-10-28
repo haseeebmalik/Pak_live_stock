@@ -342,6 +342,16 @@ export class BuyerRepository {
             cancelledAt: true,
           },
         },
+        // Include activities to infer cancellation stage consistently
+        activities: {
+          orderBy: {
+            createdAt: "asc",
+          },
+          select: {
+            activityType: true,
+            createdAt: true,
+          },
+        },
         // Include bids for counting
         bids: {
           select: {
@@ -410,6 +420,40 @@ export class BuyerRepository {
       }
     }
 
+    // Infer the stage at which the order was cancelled
+    // Start from ORDER_SCHEDULED for recurring orders, otherwise ORDER_PENDING
+    let lastStage: $Enums.OrderStatus = order.isRecurringOrder
+      ? OrderStatus.ORDER_SCHEDULED
+      : OrderStatus.ORDER_PENDING
+
+    let cancelledAtStage: $Enums.OrderStatus | undefined
+
+    for (const activity of order.activities) {
+      switch (activity.activityType) {
+        case ActivityType.ORDER_CONFIRMED:
+          lastStage = OrderStatus.ORDER_CONFIRMED
+          break
+        case ActivityType.ORDER_DISPATCHED:
+          lastStage = OrderStatus.ORDER_DISPATCHED
+          break
+        case ActivityType.ORDER_ARRIVED:
+          lastStage = OrderStatus.ORDER_ARRIVED
+          break
+        case ActivityType.ORDER_DELIVERED:
+          lastStage = OrderStatus.ORDER_DELIVERED
+          break
+        case ActivityType.ORDER_CANCELLED:
+          // Record stage at the moment of cancellation
+          cancelledAtStage = lastStage
+          break
+      }
+    }
+
+    // Fallback: if status is cancelled but no explicit cancel activity exists
+    if (order.status === OrderStatus.ORDER_CANCELLED && !cancelledAtStage) {
+      cancelledAtStage = lastStage
+    }
+
     return {
       // Basic order information
       id: order.id,
@@ -466,8 +510,7 @@ export class BuyerRepository {
       // Cancellation information
       cancellationReason: order.cancellation?.reasonCategory || undefined,
       cancelledBy,
-      cancelledAtStage:
-        order.status === OrderStatus.ORDER_CANCELLED ? order.status : undefined,
+      cancelledAtStage,
 
       // Bid information
       activeBidsCount,
@@ -859,25 +902,43 @@ export class BuyerRepository {
       pendingAt: order.isRecurringOrder ? undefined : order.createdAt,
     }
 
+    // Track last known stage to compute cancellation stage correctly
+    let lastStage: $Enums.OrderStatus = order.isRecurringOrder
+      ? OrderStatus.ORDER_SCHEDULED
+      : OrderStatus.ORDER_PENDING
+
+    let cancelledAtStage: $Enums.OrderStatus | undefined
+
     // Map activities to timeline
     for (const activity of order.activities) {
       switch (activity.activityType) {
         case ActivityType.ORDER_CONFIRMED:
           timeline.confirmedAt = activity.createdAt
+          lastStage = OrderStatus.ORDER_CONFIRMED
           break
         case ActivityType.ORDER_DISPATCHED:
           timeline.dispatchedAt = activity.createdAt
+          lastStage = OrderStatus.ORDER_DISPATCHED
           break
         case ActivityType.ORDER_ARRIVED:
           timeline.arrivedAt = activity.createdAt
+          lastStage = OrderStatus.ORDER_ARRIVED
           break
         case ActivityType.ORDER_DELIVERED:
           timeline.deliveredAt = activity.createdAt
+          lastStage = OrderStatus.ORDER_DELIVERED
           break
         case ActivityType.ORDER_CANCELLED:
           timeline.cancelledAt = activity.createdAt
+          // Record stage at the moment of cancellation
+          cancelledAtStage = lastStage
           break
       }
+    }
+
+    // Fallback: if order is cancelled but no cancel activity came through, infer stage
+    if (order.status === OrderStatus.ORDER_CANCELLED && !cancelledAtStage) {
+      cancelledAtStage = lastStage
     }
 
     // Determine cancellation details
@@ -902,8 +963,7 @@ export class BuyerRepository {
       timeline,
       cancellationReason: order.cancellation?.reasonCategory || undefined,
       cancelledBy,
-      cancelledAtStage:
-        order.status === OrderStatus.ORDER_CANCELLED ? order.status : undefined,
+      cancelledAtStage,
     }
   }
 

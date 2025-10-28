@@ -1,6 +1,6 @@
-import { db } from "@package/db"
+import { ActivitySubjectType, ActivityType, db, OrderStatus } from "@package/db"
 
-import type { CreateOrderData } from "./order.repository.types"
+import type { CancelOrderData, CreateOrderData } from "./order.repository.types"
 
 class OrderRepository {
   public async createOrder(data: CreateOrderData) {
@@ -40,6 +40,44 @@ class OrderRepository {
         },
       },
     })
+  }
+
+  public async cancelOrder(data: CancelOrderData) {
+    const result = await db.$transaction(async (tx) => {
+      const order = await tx.order.update({
+        where: { id: data.orderId },
+        data: { status: OrderStatus.ORDER_CANCELLED },
+      })
+
+      await tx.orderCancellation.create({
+        data: {
+          orderId: data.orderId,
+          cancelledByID: data.cancelledById,
+          reasonCategory: data.additionalContext
+            ? `${data.reasonCategory}: ${data.additionalContext}`
+            : data.reasonCategory,
+          isAutomatic: Boolean(data.isAutomatic),
+        },
+      })
+
+      await tx.activity.create({
+        data: {
+          subjectType: ActivitySubjectType.ORDER,
+          orderId: data.orderId,
+          performedById: data.cancelledById,
+          activityType: ActivityType.ORDER_CANCELLED,
+          description: `Order cancelled: ${
+            data.additionalContext
+              ? `${data.reasonCategory}: ${data.additionalContext}`
+              : data.reasonCategory
+          }`,
+        },
+      })
+
+      return order
+    })
+
+    return result
   }
 }
 

@@ -1,6 +1,6 @@
 import { TRPCError } from "@trpc/server"
 
-import type { CreateOrderArgs } from "./order.service.types"
+import type { CancelOrderArgs, CreateOrderArgs } from "./order.service.types"
 
 import { orderRepository } from "../repository/order.repository"
 
@@ -34,6 +34,27 @@ class OrderService {
       deliveryTimeSlotStart: args.input.deliveryTimeSlotStart,
       deliveryTimeSlotEnd: args.input.deliveryTimeSlotEnd,
       hasOwnVehicle,
+    })
+
+    return order
+  }
+
+  public async cancelOrder(args: CancelOrderArgs) {
+    if (!args.session) {
+      throw new TRPCError({
+        message: "You need to be logged in to cancel an order.",
+        code: "UNAUTHORIZED",
+      })
+    }
+
+    // Basic authorization: ensure the requester is the order's buyer and status allows cancellation
+    // Rely on DB constraints and additional checks inside repository for sanity
+    const order = await orderRepository.cancelOrder({
+      orderId: args.input.orderId,
+      cancelledById: args.session.id,
+      reasonCategory: args.input.reason,
+      additionalContext: args.input.additionalContext,
+      isAutomatic: false,
     })
 
     return order

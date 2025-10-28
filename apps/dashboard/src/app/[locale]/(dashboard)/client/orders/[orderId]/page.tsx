@@ -13,7 +13,7 @@ import { getEffectiveOrderStatus } from "@/lib/buyerStatusAndDateUtils"
 import { api } from "@/lib/trpc/react"
 
 import {
-  CancellationDetails,
+  // CancellationDetails,
   DeliveryDetailsCard,
   OrderCancellationSection,
   OrderDetailsHeader,
@@ -122,26 +122,7 @@ export default function OrderDetailsPage({
     setComment("")
   }
 
-  const handleCancelOrder = (orderId: string, reason: string) => {
-    // For now, simulate the cancellation by updating the order status
-    // In a real app, this would make an API call to update the order status to CANCELLED
-    // and create an OrderCancellation record
-
-    // Show success message with reason
-    alert(
-      `Order ${orderId} has been cancelled successfully!\nReason: ${reason}`
-    )
-
-    // In a real app, you would:
-    // 1. Call the cancel order API with the reason
-    // 2. Update the order status to CANCELLED
-    // 3. Create an OrderCancellation record with:
-    //    - cancelledBy: current user ID
-    //    - reasonCategory: "BUYER_REQUEST"
-    //    - reason: the selected reason from the modal
-    //    - isAutomatic: false
-    // 4. Refresh the page or update the UI state
-  }
+  // Optional override not needed anymore; OrderCancellationSection handles Turnstile + API
 
   // Build tracking info from API data
   const trackingInfo = {
@@ -260,10 +241,9 @@ export default function OrderDetailsPage({
         expiresAt={orderDetails.expiresAt}
         orderId={orderDetails.id}
         status={orderDetails.status}
-        onCancel={handleCancelOrder}
       />
 
-      {orderDetails.status === "ORDER_CANCELLED" && (
+      {/* {orderDetails.status === "ORDER_CANCELLED" && (
         <CancellationDetails
           cancellationReason={orderDetails.cancellationReason}
           cancelledAt={trackingInfo.timeline.cancelledAt}
@@ -272,7 +252,7 @@ export default function OrderDetailsPage({
           onContactSupport={() => router.push("/support")}
           onPlaceNewOrder={() => router.push("/client/orders/new")}
         />
-      )}
+      )} */}
 
       <ReviewModal
         comment={comment}

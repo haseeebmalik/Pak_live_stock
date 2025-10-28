@@ -169,16 +169,23 @@ export function shouldShowPriceInfo(
   status: OrderStatus,
   expiresAtIso?: string
 ): boolean {
-  // Don't show price info for pending orders or truly expired orders
-  if (status === OrderStatus.ORDER_PENDING) {
-    return false
+  // Only show price info for confirmed and later stages
+  if (
+    status === OrderStatus.ORDER_CONFIRMED ||
+    status === OrderStatus.ORDER_DISPATCHED ||
+    status === OrderStatus.ORDER_ARRIVED ||
+    status === OrderStatus.ORDER_DELIVERED
+  ) {
+    return true
   }
 
-  if (isOrderTrulyExpired(status, expiresAtIso)) {
-    return false
-  }
+  // Hide for pending, scheduled, expired, cancelled and any other states
+  if (status === OrderStatus.ORDER_PENDING) return false
+  if (status === OrderStatus.ORDER_SCHEDULED) return false
+  if (status === OrderStatus.ORDER_CANCELLED) return false
+  if (isOrderTrulyExpired(status, expiresAtIso)) return false
 
-  return true
+  return false
 }
 
 export function isOrderPendingWithBids(

@@ -18,3 +18,11 @@ export type CreateOrderData = {
   deliveryTimeSlotEnd: string
   hasOwnVehicle: boolean
 }
+
+export type CancelOrderData = {
+  orderId: string
+  cancelledById: string
+  reasonCategory: string
+  additionalContext?: string
+  isAutomatic?: boolean
+}

@@ -67,13 +67,11 @@ export function OrderTrackingHistory({
   }
 
   const currentStatusInfo = getStatusInfo(currentStatus)
-  const StatusIcon = currentStatusInfo.icon
 
   return (
     <Card className="border-l-4 border-l-indigo-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
       <CardHeader className="border-b bg-gradient-to-r from-indigo-50 to-blue-50">
         <CardTitle className="flex items-center text-indigo-900">
-          <StatusIcon className="mr-2 size-5" />
           Order Tracking History
         </CardTitle>
         <p className="text-sm text-indigo-700">
@@ -191,9 +189,50 @@ export function OrderTrackingHistory({
             const info = getStatusInfo(statusKey)
             const Icon = info.icon
             const isDone = Boolean(stage.time)
+            // Show cancelled only on the latest stage that was reached
+            // Find the latest stage that has a timestamp (was actually reached)
+            const stages = [
+              { key: "ORDER_CREATED", time: tracking.timeline.placedAt },
+              ...(tracking.isRecurringOrder
+                ? [
+                    {
+                      key: "ORDER_SCHEDULED",
+                      time: tracking.timeline.scheduledFor,
+                    },
+                  ]
+                : [
+                    { key: "ORDER_PENDING", time: tracking.timeline.pendingAt },
+                  ]),
+              { key: "ORDER_CONFIRMED", time: tracking.timeline.confirmedAt },
+              { key: "ORDER_DISPATCHED", time: tracking.timeline.dispatchedAt },
+              { key: "ORDER_ARRIVED", time: tracking.timeline.arrivedAt },
+              { key: "ORDER_DELIVERED", time: tracking.timeline.deliveredAt },
+            ]
+
+            // Find the latest stage that was reached (has a timestamp)
+            // If multiple stages have the same timestamp, prefer the one that appears later in the sequence
+            const latestReachedStage = stages.reduce(
+              (latest, current) => {
+                if (current.time) {
+                  if (!latest.time) {
+                    return current
+                  }
+                  // If current has same or later timestamp, prefer current (appears later in sequence)
+                  if (
+                    new Date(current.time).getTime() >=
+                    new Date(latest.time).getTime()
+                  ) {
+                    return current
+                  }
+                }
+                return latest
+              },
+              { key: "", time: undefined as string | undefined }
+            )
+
             const isCancelled =
               currentStatus === "ORDER_CANCELLED" &&
-              tracking.cancelledAtStage === statusKey
+              latestReachedStage.key === stage.key
 
             return (
               <div key={stage.key} className="flex gap-4">

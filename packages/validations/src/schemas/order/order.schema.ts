@@ -163,3 +163,14 @@ export const orderSchema = z
   )
 
 export type OrderInput = z.infer<typeof orderSchema>
+
+// Cancel Order schema (inlined)
+export const cancelOrderSchema = z.object({
+  orderId: z.string().min(1, "Order ID is required"),
+  reason: z.string().min(1, "Reason is required").max(1000),
+  additionalContext: z.string().max(1000).optional(),
+  // Turnstile token is required; backend may bypass in dev per env
+  "cf-turnstile-response": z.string().min(1, "Turnstile token is required"),
+})
+
+export type CancelOrderInput = z.infer<typeof cancelOrderSchema>
