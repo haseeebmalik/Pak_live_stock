@@ -10,7 +10,7 @@ import {
   getSubtypesFor,
 } from "@package/utils"
 
-import type { type OrderListItem, QuantityDTO } from "./types"
+import type { OrderListItem, QuantityDTO } from "./types"
 
 export function parseQuantity(q: QuantityDTO): OrderListItem["quantity"] {
   if (typeof q === "object" && q && "unit" in q && "value" in q) return q
