@@ -485,7 +485,7 @@ model OrderReport {
   reportType      ReportType     // Type of report (buyer vs seller)
   
   reason          String
-  additionalInfo  String?
+  additionalInfo  String?    @db.Text
   category        ReportCategory @default(OTHER)
   
   
@@ -723,6 +723,7 @@ model OrderCancellation {
   contractId      String?
   cancelledByID     String   // User ID who cancelled
   reasonCategory  String   // e.g., "BUYER_REQUEST", "FARM_UNAVAILABLE", "PAYMENT_FAILED"
+  additionalContext String?  @db.Text
   isAutomatic     Boolean  @default(false)
   cancelledAt     DateTime @default(now())
       

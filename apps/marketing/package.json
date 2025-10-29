@@ -17,6 +17,7 @@
     "@package/tailwind-config": "workspace:*",
     "@package/ui": "workspace:*",
     "@package/utils": "workspace:*",
+    "@package/db": "workspace:*",
     "@tanstack/react-query": "^5.56.2",
     "@trpc/client": "11.0.0-rc.364",
     "@trpc/react-query": "11.0.0-rc.364",

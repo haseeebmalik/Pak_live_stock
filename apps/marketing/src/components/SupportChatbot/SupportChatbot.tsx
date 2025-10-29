@@ -168,7 +168,7 @@ export function SupportChatbot() {
                   onClick={() => handleQuickResponse(response.id)}
                 >
                   <IconComponent className="size-4 sm:size-5" />
-                  <span className="text-center text-xs font-medium leading-tight">
+                  <span className="text-center text-sm font-medium leading-tight">
                     {response.label}
                   </span>
                 </Button>
@@ -385,7 +385,7 @@ export function SupportChatbot() {
           <Card className="relative my-6 flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-xl duration-300 animate-in slide-in-from-bottom-4 sm:my-8 sm:max-h-[85vh] sm:slide-in-from-right-4">
             <CardHeader className="sticky top-0 z-10 rounded-t-xl bg-orange-600 py-3 text-white md:py-2">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-lg font-semibold md:text-sm">
+                <CardTitle className="text-lg font-semibold md:text-lg">
                   Support Center
                 </CardTitle>
                 <Button
@@ -397,7 +397,7 @@ export function SupportChatbot() {
                   <X className="size-3" />
                 </Button>
               </div>
-              <p className="text-xs text-orange-100 md:text-xs">
+              <p className="text-sm text-orange-100 md:text-sm">
                 How can we help you today?
               </p>
             </CardHeader>

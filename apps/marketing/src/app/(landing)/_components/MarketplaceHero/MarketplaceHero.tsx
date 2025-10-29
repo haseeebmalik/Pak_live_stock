@@ -26,6 +26,19 @@ export function MarketplaceHero({
   onBecomeBuyer,
   onBecomeSeller,
 }: MarketplaceHeroProps) {
+  const getAppBaseUrl = () => {
+    const url = new URL(process.env.NEXT_PUBLIC_APP_URL!)
+    if (process.env.NEXT_PUBLIC_APP_ENV === "production") {
+      url.hostname = `app.${url.hostname}`
+    }
+    return url.toString()
+  }
+
+  const defaultRedirectToSignin = () => {
+    const base = getAppBaseUrl()
+    window.location.href = `${base}signin`
+  }
+
   return (
     <>
       <style jsx>{`
@@ -68,7 +81,7 @@ export function MarketplaceHero({
               <Button
                 className="md:text-md bg-orange-600 text-base font-bold text-white shadow hover:bg-orange-700"
                 size="lg"
-                onClick={onBecomeSeller}
+                onClick={onBecomeSeller ?? defaultRedirectToSignin}
               >
                 Become a seller
               </Button>
@@ -76,7 +89,7 @@ export function MarketplaceHero({
                 className="md:text-md border-orange-300 bg-white text-base font-bold text-orange-700 hover:bg-orange-50 hover:text-orange-700"
                 size="lg"
                 variant="outline"
-                onClick={onBecomeBuyer}
+                onClick={onBecomeBuyer ?? defaultRedirectToSignin}
               >
                 Become a buyer
               </Button>

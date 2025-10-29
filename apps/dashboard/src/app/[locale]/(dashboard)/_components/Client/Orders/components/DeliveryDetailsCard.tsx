@@ -1,7 +1,7 @@
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import { Calendar, MapPin, Navigation } from "lucide-react"
+import { Calendar, MapPin, Navigation, Truck } from "lucide-react"
 
 import { formatDeliverySchedule } from "@/lib/buyerStatusAndDateUtils"
 
@@ -20,6 +20,7 @@ type DeliveryDetailsCardProps = {
   deliveryProvince?: string
   deliveryDistrict?: string
   deliveryTehsil?: string
+  hasOwnVehicle?: boolean
 }
 
 export function DeliveryDetailsCard({
@@ -29,6 +30,7 @@ export function DeliveryDetailsCard({
   deliveryProvince,
   deliveryDistrict,
   deliveryTehsil,
+  hasOwnVehicle,
 }: DeliveryDetailsCardProps) {
   return (
     <Card className="h-full border-l-4 border-l-green-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
@@ -93,6 +95,25 @@ export function DeliveryDetailsCard({
               </Badge>
             </div>
           </div>
+
+          {/* Transport Info */}
+          {typeof hasOwnVehicle !== "undefined" && (
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <Truck className="size-4 text-muted-foreground" />
+                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  Transport
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Badge className="px-3 py-1" variant="outline">
+                  {hasOwnVehicle
+                    ? "Buyer using own transport"
+                    : "Transport needed from seller"}
+                </Badge>
+              </div>
+            </div>
+          )}
 
           {/* Contact Information */}
           {/* <div className="space-y-2">

@@ -58,9 +58,8 @@ class OrderRepository {
         data: {
           orderId: data.orderId,
           cancelledByID: data.cancelledById,
-          reasonCategory: data.additionalContext
-            ? `${data.reasonCategory}: ${data.additionalContext}`
-            : data.reasonCategory,
+          reasonCategory: data.reasonCategory,
+          additionalContext: data.additionalContext,
           isAutomatic: Boolean(data.isAutomatic),
         },
       })
