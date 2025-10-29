@@ -48,6 +48,11 @@ export type RecentOrder = {
   // Cancellation information for UI logic
   cancellationReason?: string
   cancelledBy?: "BUYER" | "SELLER" | "SYSTEM"
+  // Delivery address information
+  deliveryLocation: string
+  deliveryProvince: string
+  deliveryDistrict: string
+  deliveryTehsil: string
 }
 
 export type GetOrderDetailArgs = {

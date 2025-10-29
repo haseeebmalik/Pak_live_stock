@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { Alert, AlertDescription } from "@package/ui/alert"
 import { Button } from "@package/ui/button"
@@ -22,9 +22,12 @@ import { Textarea } from "@package/ui/textarea"
 import { BUYER_REPORT_CATEGORIES, CATEGORY_LABELS } from "@package/utils"
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react"
 
+import type { TurnstileStatus } from "@/hooks/useTurnstile"
 import type { $Enums } from "@package/db"
 
+import { TurnstileWidget } from "@/components/Security/Turnstile/TurnstileWidget"
 import { api } from "@/lib/trpc/react"
+import { isTurnstileEnabled } from "@/lib/turnstile.client"
 
 type SimpleReportDialogProps = {
   open: boolean
@@ -44,12 +47,20 @@ export function SimpleReportDialog({
   const [reason, setReason] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isVerifying, setIsVerifying] = useState(false)
+  const [, setTurnstileStatus] = useState<TurnstileStatus>("idle")
+
+  const enabled = isTurnstileEnabled()
+  const executeTurnstile = useRef<() => void>()
 
   // Create report mutation
-  const createReportMutation = api.report.createReport.useMutation({
+  const createReportMutation = api.order.createReport.useMutation({
     onSuccess: () => {
       setSuccess(true)
       setError(null)
+      setIsSubmitting(false)
+      setIsVerifying(false)
       // Reset form
       setCategory("")
       setAdditionalInfo("")
@@ -65,20 +76,40 @@ export function SimpleReportDialog({
     onError: (error) => {
       setError(error.message)
       setSuccess(false)
+      setIsSubmitting(false)
+      setIsVerifying(false)
     },
   })
+
+  const submitReport = async (token?: string) => {
+    if (!category || !reason.trim()) return
+
+    setError(null)
+    setIsSubmitting(true)
+
+    try {
+      await createReportMutation.mutateAsync({
+        orderId,
+        reportType: "BUYER_REPORTS_SELLER",
+        category: category as $Enums.ReportCategory,
+        reason: reason.trim(),
+        additionalInfo: additionalInfo.trim() || undefined,
+        "cf-turnstile-response": token || "dev-bypass",
+      })
+    } catch (error) {
+      // Error handling is done in the mutation onError callback
+    }
+  }
 
   const handleSubmit = () => {
     if (!category || !reason.trim()) return
 
-    setError(null)
-    createReportMutation.mutate({
-      orderId,
-      reportType: "BUYER_REPORTS_SELLER",
-      category: category as $Enums.ReportCategory,
-      reason: reason.trim(),
-      additionalInfo: additionalInfo.trim() || undefined,
-    })
+    if (enabled) {
+      setIsVerifying(true)
+      executeTurnstile.current?.()
+    } else {
+      void submitReport()
+    }
   }
 
   // Reset form when dialog opens/closes
@@ -89,12 +120,15 @@ export function SimpleReportDialog({
       setReason("")
       setError(null)
       setSuccess(false)
+      setIsSubmitting(false)
+      setIsVerifying(false)
+      setTurnstileStatus("idle")
     }
   }, [open])
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-full sm:max-w-lg">
+      <DialogContent className="w-full bg-white sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {success ? (
@@ -139,7 +173,7 @@ export function SimpleReportDialog({
                 value={category}
                 onValueChange={(v) => setCategory(v as $Enums.ReportCategory)}
               >
-                <SelectTrigger className="w-full" id="category">
+                <SelectTrigger className="w-full bg-white" id="category">
                   <SelectValue placeholder="Select a category" />
                 </SelectTrigger>
                 <SelectContent className="max-h-64">
@@ -184,9 +218,26 @@ export function SimpleReportDialog({
               </div>
             </div>
 
+            {enabled && (
+              <div className="flex justify-center">
+                <TurnstileWidget
+                  execute={executeTurnstile}
+                  onStatusChange={setTurnstileStatus}
+                  onToken={async (token) => {
+                    try {
+                      setIsVerifying(false)
+                      await submitReport(token)
+                    } catch (error) {
+                      // Error handling is done in the mutation onError callback
+                    }
+                  }}
+                />
+              </div>
+            )}
+
             <div className="flex justify-end gap-2">
               <Button
-                disabled={createReportMutation.isPending}
+                disabled={isSubmitting || isVerifying}
                 variant="outline"
                 onClick={() => onOpenChange(false)}
               >
@@ -194,18 +245,29 @@ export function SimpleReportDialog({
               </Button>
               <Button
                 disabled={
-                  !category || !reason.trim() || createReportMutation.isPending
+                  !category || !reason.trim() || isSubmitting || isVerifying
                 }
                 onClick={handleSubmit}
               >
-                {createReportMutation.isPending ? (
-                  <>
-                    <Loader2 className="mr-2 size-4 animate-spin" />
-                    Submitting...
-                  </>
-                ) : (
-                  "Submit Report"
-                )}
+                {(() => {
+                  if (isVerifying) {
+                    return (
+                      <>
+                        <Loader2 className="mr-2 size-4 animate-spin" />
+                        Verifying...
+                      </>
+                    )
+                  }
+                  if (isSubmitting) {
+                    return (
+                      <>
+                        <Loader2 className="mr-2 size-4 animate-spin" />
+                        Submitting...
+                      </>
+                    )
+                  }
+                  return "Submit Report"
+                })()}
               </Button>
             </div>
           </div>

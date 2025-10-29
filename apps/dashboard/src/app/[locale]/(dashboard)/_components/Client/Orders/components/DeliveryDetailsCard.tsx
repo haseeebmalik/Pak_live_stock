@@ -17,12 +17,18 @@ type DeliveryDetailsCardProps = {
   deliveryLocation: DeliveryAddress
   deliveryDate: string
   deliveryTimeSlot: DeliveryTimeSlot
+  deliveryProvince?: string
+  deliveryDistrict?: string
+  deliveryTehsil?: string
 }
 
 export function DeliveryDetailsCard({
   deliveryLocation,
   deliveryDate,
   deliveryTimeSlot,
+  deliveryProvince,
+  deliveryDistrict,
+  deliveryTehsil,
 }: DeliveryDetailsCardProps) {
   return (
     <Card className="h-full border-l-4 border-l-green-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
@@ -48,6 +54,15 @@ export function DeliveryDetailsCard({
               </p>
             </div>
             <div className="rounded-lg bg-gray-50 p-3">
+              {/* Address breakdown */}
+              {(deliveryProvince || deliveryDistrict || deliveryTehsil) && (
+                <div className="mb-3 text-sm text-gray-700">
+                  <span className="font-medium">Location:</span>{" "}
+                  {[deliveryTehsil, deliveryDistrict, deliveryProvince]
+                    .filter(Boolean)
+                    .join(", ")}
+                </div>
+              )}
               {deliveryLocation && (
                 <Button
                   className="mt-2"

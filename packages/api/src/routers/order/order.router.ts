@@ -1,5 +1,11 @@
 import { verifyTurnstileToken } from "@package/auth"
-import { cancelOrderSchema, orderSchema } from "@package/validations"
+import {
+  cancelOrderSchema,
+  createReportSchema,
+  orderSchema,
+} from "@package/validations"
+
+import type { ReportCategory, ReportType } from "@package/db"
 
 import { orderService } from "./service/order.service"
 import { createTRPCRouter, protectedProcedure } from "../../trpc"
@@ -15,14 +21,6 @@ export const orderRouter = createTRPCRouter({
           token: turnstileToken,
         })
         if (!verification.success) {
-          // Log Turnstile verification failure for debugging
-          console.error("Turnstile verification failed in order creation:", {
-            errorCodes: verification["error-codes"],
-            errorMessage: verification.errorMessage,
-            skipped: verification.skipped,
-            bypassed: verification.bypassed,
-          })
-
           throw new Error(
             verification.errorMessage ||
               "Verification failed. Please try again."
@@ -45,12 +43,6 @@ export const orderRouter = createTRPCRouter({
           token: turnstileToken,
         })
         if (!verification.success) {
-          console.error("Turnstile verification failed in order cancel:", {
-            errorCodes: verification["error-codes"],
-            errorMessage: verification.errorMessage,
-            skipped: verification.skipped,
-            bypassed: verification.bypassed,
-          })
           throw new Error(
             verification.errorMessage ||
               "Verification failed. Please try again."
@@ -61,6 +53,29 @@ export const orderRouter = createTRPCRouter({
       return orderService.cancelOrder({
         input,
         session: ctx.session.user,
+      })
+    }),
+  createReport: protectedProcedure
+    .input(createReportSchema)
+    .mutation(async ({ ctx, input }) => {
+      // Verify Turnstile token (required)
+      const turnstileToken = input["cf-turnstile-response"]
+      const verification = await verifyTurnstileToken({
+        token: turnstileToken,
+      })
+      if (!verification.success) {
+        throw new Error(
+          verification.errorMessage || "Verification failed. Please try again."
+        )
+      }
+
+      return orderService.createReport({
+        userId: ctx.session.user.id,
+        orderId: input.orderId,
+        reportType: input.reportType as ReportType,
+        category: input.category as ReportCategory,
+        reason: input.reason,
+        additionalInfo: input.additionalInfo,
       })
     }),
 })

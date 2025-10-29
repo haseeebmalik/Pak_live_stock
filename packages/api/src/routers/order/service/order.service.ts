@@ -1,6 +1,11 @@
 import { TRPCError } from "@trpc/server"
 
-import type { CancelOrderArgs, CreateOrderArgs } from "./order.service.types"
+import type {
+  CancelOrderArgs,
+  CreateOrderArgs,
+  CreateReportArgs,
+  CreateReportResponse,
+} from "./order.service.types"
 
 import { orderRepository } from "../repository/order.repository"
 
@@ -58,6 +63,73 @@ class OrderService {
     })
 
     return order
+  }
+
+  // Order Report methods
+  public async createReport({
+    userId,
+    orderId,
+    reportType,
+    category,
+    reason,
+    additionalInfo,
+  }: CreateReportArgs): Promise<CreateReportResponse> {
+    // First, verify the order exists and get the other party's ID
+    const order = await orderRepository.findOrderWithFarm(orderId)
+
+    if (!order) {
+      throw new Error("Order not found")
+    }
+
+    // Determine the reported against user based on report type
+    let reportedAgainstId: string
+    if (reportType === "BUYER_REPORTS_SELLER") {
+      if (!order.farm?.ownerId) {
+        throw new Error("Seller information not available for this order")
+      }
+      reportedAgainstId = order.farm.ownerId
+    } else if (reportType === "SELLER_REPORTS_BUYER") {
+      reportedAgainstId = order.buyerId
+    } else {
+      throw new Error("Invalid report type")
+    }
+
+    // Check if user already reported this order against this user
+    const existingReport = await orderRepository.findOrderReportByOrderAndUsers(
+      orderId,
+      userId,
+      reportedAgainstId
+    )
+
+    if (existingReport) {
+      throw new Error("You have already reported this order")
+    }
+
+    // Create the report
+    const report = await orderRepository.createOrderReport({
+      orderId,
+      reportedById: userId,
+      reportedAgainstId,
+      reportType,
+      category,
+      reason,
+      additionalInfo,
+      status: "OPEN",
+    })
+
+    return {
+      id: report.id,
+      orderId: report.orderId,
+      reportType: report.reportType,
+      category: report.category,
+      reason: report.reason,
+      additionalInfo: report.additionalInfo ?? undefined,
+      status: report.status,
+      createdAt: report.createdAt.toISOString(),
+      order: report.order,
+      reportedBy: report.reportedBy,
+      reportedAgainst: report.reportedAgainst,
+    }
   }
 }
 

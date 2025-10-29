@@ -400,6 +400,10 @@ export default function AllOrdersPage() {
                 activeBidsCount={order.activeBidsCount}
                 autoConfirmAtIso={order.autoConfirmAtIso}
                 deliveryDate={order.deliveryDate}
+                deliveryDistrict={order.deliveryDistrict}
+                deliveryLocation={order.deliveryLocation}
+                deliveryProvince={order.deliveryProvince}
+                deliveryTehsil={order.deliveryTehsil}
                 deliveryTimeSlot={order.deliveryTimeSlot}
                 driverName={order.driverName}
                 driverPhone={order.driverPhone}

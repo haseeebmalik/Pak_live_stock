@@ -39,6 +39,9 @@ export type OrderListItem = {
 
 export type OrderDetails = OrderListItem & {
   deliveryLocation: string
+  deliveryProvince?: string
+  deliveryDistrict?: string
+  deliveryTehsil?: string
   specialRequirements?: string
   offersCount?: number
   negotiationsCount?: number
@@ -88,6 +91,9 @@ const seedOrders: OrderDetails[] = [
     hasBids: true,
     expiresAt: addDays(base, -1).toISOString().slice(0, 16) + ":00Z",
     deliveryLocation: "123 Main Street, Lahore, Punjab, Pakistan",
+    deliveryProvince: "Punjab",
+    deliveryDistrict: "Lahore",
+    deliveryTehsil: "Lahore",
     weightRangeInKgPerUnit: "2-3",
     specialRequirements:
       "Fresh chickens, weight range 1.5-2.5 kg each. Halal certification required.",
@@ -108,6 +114,9 @@ const seedOrders: OrderDetails[] = [
     hasBids: true,
     expiresAt: addDays(base, 2).toISOString().slice(0, 16) + ":00Z",
     deliveryLocation: "456 Business Ave, Karachi, Sindh, Pakistan",
+    deliveryProvince: "Sindh",
+    deliveryDistrict: "Karachi",
+    deliveryTehsil: "Karachi",
     eggSize: "MEDIUM",
     eggCategory: "TABLE_EGGS",
     eggSubtype: "DESI",
@@ -126,6 +135,9 @@ const seedOrders: OrderDetails[] = [
     deliveryTimeSlot: { startTime: "07:00", endTime: "09:00", timezone: "PKT" },
     bidsCount: 1,
     deliveryLocation: "456 Business Ave, Karachi, Sindh, Pakistan",
+    deliveryProvince: "Sindh",
+    deliveryDistrict: "Karachi",
+    deliveryTehsil: "Karachi",
     weightRangeInKgPerUnit: "2-3",
     sellerInfo: {
       id: "SELLER-001",
@@ -150,6 +162,9 @@ const seedOrders: OrderDetails[] = [
     hasOwnVehicle: false,
     deliveryTimeSlot: { startTime: "08:00", endTime: "10:00", timezone: "PKT" },
     deliveryLocation: "House 12, F-8, Islamabad, Pakistan",
+    deliveryProvince: "Islamabad",
+    deliveryDistrict: "Islamabad",
+    deliveryTehsil: "Islamabad",
     whatsappLocationLink: "https://wa.me/923001234567",
     driverName: "Ahmad Ali",
     driverPhone: "+92-300-1234567",

@@ -39,6 +39,9 @@ type DeliveryDetailsCardProps = {
   orderStatus: $Enums.OrderStatus
   buyerName?: string
   buyerPhone?: string
+  deliveryProvince?: string
+  deliveryDistrict?: string
+  deliveryTehsil?: string
 }
 
 function ViewOnMapButton({ googleMapsUrl }: { googleMapsUrl: string }) {
@@ -56,8 +59,14 @@ function ViewOnMapButton({ googleMapsUrl }: { googleMapsUrl: string }) {
 
 function DeliveryAddressSection({
   deliveryLocation,
+  deliveryProvince,
+  deliveryDistrict,
+  deliveryTehsil,
 }: {
   deliveryLocation: DeliveryAddress
+  deliveryProvince?: string
+  deliveryDistrict?: string
+  deliveryTehsil?: string
 }) {
   return (
     <div className="space-y-2">
@@ -68,6 +77,15 @@ function DeliveryAddressSection({
         </p>
       </div>
       <div className="rounded-lg bg-gray-50 p-3">
+        {/* Address breakdown */}
+        {(deliveryProvince || deliveryDistrict || deliveryTehsil) && (
+          <div className="mb-3 text-sm text-gray-700">
+            <span className="font-medium">Location:</span>{" "}
+            {[deliveryTehsil, deliveryDistrict, deliveryProvince]
+              .filter(Boolean)
+              .join(", ")}
+          </div>
+        )}
         <p className="text-sm font-medium text-gray-900">
           {deliveryLocation.fullAddress}
         </p>
@@ -227,6 +245,9 @@ export function DeliveryDetailsCard({
   orderStatus,
   buyerName,
   buyerPhone,
+  deliveryProvince,
+  deliveryDistrict,
+  deliveryTehsil,
 }: DeliveryDetailsCardProps) {
   return (
     <Card className="h-full border-l-4 border-l-green-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
@@ -238,7 +259,12 @@ export function DeliveryDetailsCard({
       </CardHeader>
       <CardContent className="p-4">
         <div className="space-y-4">
-          <DeliveryAddressSection deliveryLocation={deliveryLocation} />
+          <DeliveryAddressSection
+            deliveryDistrict={deliveryDistrict}
+            deliveryLocation={deliveryLocation}
+            deliveryProvince={deliveryProvince}
+            deliveryTehsil={deliveryTehsil}
+          />
           <DeliveryDateSection deliveryDate={deliveryDate} />
           <DeliveryTimeSection deliveryTimeSlot={deliveryTimeSlot} />
           <BuyerInfoSection

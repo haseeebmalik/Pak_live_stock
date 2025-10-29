@@ -1,6 +1,11 @@
 import { ActivitySubjectType, ActivityType, db, OrderStatus } from "@package/db"
 
-import type { CancelOrderData, CreateOrderData } from "./order.repository.types"
+import type {
+  CancelOrderData,
+  CreateOrderData,
+  CreateOrderReportData,
+  OrderReportWithRelations,
+} from "./order.repository.types"
 
 class OrderRepository {
   public async createOrder(data: CreateOrderData) {
@@ -78,6 +83,71 @@ class OrderRepository {
     })
 
     return result
+  }
+
+  // Order Report methods
+  public async createOrderReport(
+    data: CreateOrderReportData
+  ): Promise<OrderReportWithRelations> {
+    return db.orderReport.create({
+      data,
+      include: {
+        order: {
+          select: {
+            id: true,
+            productType: true,
+            quantity: true,
+            status: true,
+          },
+        },
+        reportedBy: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
+        reportedAgainst: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
+      },
+    })
+  }
+
+  public async findOrderReportByOrderAndUsers(
+    orderId: string,
+    reportedById: string,
+    reportedAgainstId: string
+  ) {
+    return db.orderReport.findUnique({
+      where: {
+        orderId_reportedById_reportedAgainstId: {
+          orderId,
+          reportedById,
+          reportedAgainstId,
+        },
+      },
+    })
+  }
+
+  public async findOrderWithFarm(orderId: string) {
+    return db.order.findUnique({
+      where: { id: orderId },
+      select: {
+        id: true,
+        buyerId: true,
+        farmId: true,
+        farm: {
+          select: {
+            ownerId: true,
+          },
+        },
+      },
+    })
   }
 }
 

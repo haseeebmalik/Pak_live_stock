@@ -54,6 +54,11 @@ export type OrderListItemProps = {
   vehicleNumber?: string
   // Bid information from API
   activeBidsCount?: number
+  // Delivery address information
+  deliveryLocation?: string
+  deliveryProvince?: string
+  deliveryDistrict?: string
+  deliveryTehsil?: string
 }
 
 export function OrderListItem({
@@ -69,6 +74,9 @@ export function OrderListItem({
   isRecurringOrder,
   autoConfirmAtIso,
   activeBidsCount = 0,
+  deliveryProvince,
+  deliveryDistrict,
+  deliveryTehsil,
 }: OrderListItemProps) {
   const [mounted, setMounted] = useState(false)
 
@@ -163,6 +171,14 @@ export function OrderListItem({
             <span className="font-medium">Transport:</span>{" "}
             {hasOwnVehicle ? "Own Vehicle" : "Need Transport"}
           </div>
+          {(deliveryProvince || deliveryDistrict || deliveryTehsil) && (
+            <div className="mt-2 text-sm text-muted-foreground">
+              <span className="font-medium">Location:</span>{" "}
+              {[deliveryTehsil, deliveryDistrict, deliveryProvince]
+                .filter(Boolean)
+                .join(", ")}
+            </div>
+          )}
         </div>
 
         {/* Action Buttons */}

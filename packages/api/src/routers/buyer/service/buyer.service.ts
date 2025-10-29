@@ -65,6 +65,11 @@ class BuyerService {
       // Cancellation information for UI logic
       cancellationReason: order.cancellationReason,
       cancelledBy: order.cancelledBy,
+      // Delivery address information
+      deliveryLocation: order.deliveryLocation,
+      deliveryProvince: order.deliveryProvince,
+      deliveryDistrict: order.deliveryDistrict,
+      deliveryTehsil: order.deliveryTehsil,
     }))
 
     return {
@@ -197,6 +202,11 @@ class BuyerService {
       // Cancellation information for UI logic
       cancellationReason: order.cancellationReason,
       cancelledBy: order.cancelledBy,
+      // Delivery address information
+      deliveryLocation: order.deliveryLocation,
+      deliveryProvince: order.deliveryProvince,
+      deliveryDistrict: order.deliveryDistrict,
+      deliveryTehsil: order.deliveryTehsil,
     }))
 
     const totalPages = Math.ceil(ordersData.totalCount / limit)

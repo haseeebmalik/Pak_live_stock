@@ -206,7 +206,10 @@ export default function OrderDetailsPage({
           />
           <DeliveryDetailsCard
             deliveryDate={orderDetails.deliveryDate}
+            deliveryDistrict={orderDetails.deliveryDistrict}
             deliveryLocation={orderDetails.deliveryLocation}
+            deliveryProvince={orderDetails.deliveryProvince}
+            deliveryTehsil={orderDetails.deliveryTehsil}
             deliveryTimeSlot={orderDetails.deliveryTimeSlot}
           />
         </div>

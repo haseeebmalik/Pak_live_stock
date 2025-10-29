@@ -174,3 +174,42 @@ export const cancelOrderSchema = z.object({
 })
 
 export type CancelOrderInput = z.infer<typeof cancelOrderSchema>
+
+// Order Report schemas
+export const createReportSchema = z.object({
+  orderId: z.string().min(1, "Order ID is required"),
+  reportType: z.enum([
+    "BUYER_REPORTS_SELLER",
+    "SELLER_REPORTS_BUYER",
+    "MUTUAL_DISPUTE",
+  ]),
+  category: z.enum([
+    // Product/Service Issues
+    "QUALITY_ISSUE",
+    "DELIVERY_ISSUE",
+    "QUANTITY_ISSUE",
+    "PRICING_DISPUTE",
+    "NON_DELIVERY",
+    "MISREPRESENTATION",
+    "CONTRACT_BREACH",
+
+    // Behavioral Issues (can apply to both buyer/seller)
+    "COMMUNICATION",
+    "UNPROFESSIONAL",
+    "FRAUD_CONCERN",
+    "POLICY_VIOLATION",
+
+    // Buyer-specific Issues (when seller reports buyer)
+    "PAYMENT_ISSUE",
+    "FALSE_CLAIMS",
+    "HARASSMENT",
+
+    // General
+    "OTHER",
+  ]),
+  reason: z.string().min(1, "Reason is required").max(1000),
+  additionalInfo: z.string().max(1000).optional(),
+  "cf-turnstile-response": z.string().min(1, "Turnstile token is required"),
+})
+
+export type CreateReportInput = z.infer<typeof createReportSchema>
