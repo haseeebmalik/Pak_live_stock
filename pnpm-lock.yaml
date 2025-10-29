@@ -198,6 +198,9 @@ importers:
       '@package/crisp':
         specifier: workspace:*
         version: link:../../packages/crisp
+      '@package/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@package/email':
         specifier: workspace:*
         version: link:../../packages/email
