@@ -162,11 +162,14 @@ export function SellerContractDetail() {
     )
   }
 
-  const statusDisplay = getSellerContractStatusDisplay(
-    (contract.status === "PENDING_BID"
+  const rawStatus = (contract as { status: string }).status
+  const statusForDisplay = (
+    rawStatus === "PENDING_BID" || rawStatus === "BID_SUBMITTED"
       ? "BID_SENT"
-      : contract.status) as SellerContractStatus
-  )
+      : contract.status
+  ) as Parameters<typeof getSellerContractStatusDisplay>[0]
+
+  const statusDisplay = getSellerContractStatusDisplay(statusForDisplay)
 
   const nextDeliveryDisplay = /^\d{4}-\d{2}-\d{2}$/.test(contract.nextDelivery)
     ? formatDateConsistent(contract.nextDelivery)
