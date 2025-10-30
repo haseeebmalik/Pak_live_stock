@@ -79,14 +79,14 @@ export function MarketplaceHero({
             </p>
             <div className="flex flex-col gap-3 pt-3 sm:flex-row sm:pt-8">
               <Button
-                className="md:text-md bg-orange-600 text-base font-bold text-white shadow hover:bg-orange-700"
+                className="md:text-md border border-orange-200 bg-orange-100 text-base font-bold text-orange-700 shadow-lg hover:bg-orange-200 hover:shadow-xl focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-orange-600"
                 size="lg"
                 onClick={onBecomeSeller ?? defaultRedirectToSignin}
               >
                 Become a seller
               </Button>
               <Button
-                className="md:text-md border-orange-300 bg-white text-base font-bold text-orange-700 hover:bg-orange-50 hover:text-orange-700"
+                className="md:text-md border-orange-700 bg-orange-700 text-base font-bold text-white hover:bg-orange-800 hover:text-white"
                 size="lg"
                 variant="outline"
                 onClick={onBecomeBuyer ?? defaultRedirectToSignin}

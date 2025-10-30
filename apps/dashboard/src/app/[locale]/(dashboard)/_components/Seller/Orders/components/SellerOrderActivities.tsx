@@ -32,6 +32,15 @@ type SellerOrderActivityItem = {
   status: SellerOrderStatus
   lastUpdate: string
   createdAt: string
+  myBidStatus?:
+    | "NO_BID"
+    | "BID_SENT"
+    | "BID_PENDING"
+    | "BID_ACCEPTED"
+    | "BID_REJECTED"
+    | "BID_COUNTERED"
+    | "BID_EXPIRED"
+    | "BID_WITHDRAWN"
 }
 
 // Order activity filtering is now handled on the backend
@@ -52,6 +61,7 @@ const recentSellerActivities: SellerOrderActivityItem[] = (() => {
         status,
         lastUpdate,
         createdAt,
+        myBidStatus: o.myBidStatus as SellerOrderActivityItem["myBidStatus"],
       }
     })
     .sort(
@@ -108,11 +118,57 @@ export function SellerOrderActivities() {
                         <span className="block">
                           {formatRelativeTimeSeller(track.createdAt)}
                         </span>
-                        <Badge
-                          className={`mt-1 text-xs ${getSellerOrderBadgeClass(track.status)}`}
-                        >
-                          {getSellerOrderStatusText(track.status)}
-                        </Badge>
+                        <div className="mt-1 flex items-center justify-end gap-2">
+                          {(() => {
+                            // Optional secondary bid tag for activities list (scoped to this UI)
+                            const b = track.myBidStatus || ""
+                            // Hide seller-side secondary tags for Bid Sent/Pending
+                            if (b === "BID_SENT" || b === "BID_PENDING") {
+                              return (
+                                <Badge
+                                  className={`text-xs ${getSellerOrderBadgeClass(track.status)}`}
+                                >
+                                  {getSellerOrderStatusText(track.status)}
+                                </Badge>
+                              )
+                            }
+                            if (b === "BID_COUNTERED") {
+                              return (
+                                <>
+                                  <Badge
+                                    className={`text-xs ${getSellerOrderBadgeClass(track.status)}`}
+                                  >
+                                    {getSellerOrderStatusText(track.status)}
+                                  </Badge>
+                                  <Badge className="bg-emerald-100 text-xs text-emerald-800">
+                                    Bid Countered
+                                  </Badge>
+                                </>
+                              )
+                            }
+                            if (b === "BID_ACCEPTED") {
+                              return (
+                                <>
+                                  <Badge
+                                    className={`text-xs ${getSellerOrderBadgeClass(track.status)}`}
+                                  >
+                                    {getSellerOrderStatusText(track.status)}
+                                  </Badge>
+                                  <Badge className="bg-green-100 text-xs text-green-800">
+                                    Bid Accepted
+                                  </Badge>
+                                </>
+                              )
+                            }
+                            return (
+                              <Badge
+                                className={`text-xs ${getSellerOrderBadgeClass(track.status)}`}
+                              >
+                                {getSellerOrderStatusText(track.status)}
+                              </Badge>
+                            )
+                          })()}
+                        </div>
                       </div>
                     </div>
                   </div>

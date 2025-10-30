@@ -2,17 +2,22 @@ import { db } from "@package/db"
 import { NextResponse } from "next/server"
 
 import type { EggCategory, EggSize, FarmType, Prisma } from "@package/db"
+// Removed: import { getAllowedOrigin, isOriginAllowed } from '@package/utils/src/functions/corsUtils';
 
-// Public GET /api/orders
-// Query params (mirror marketing filters + id):
-// - page, limit
-// - productType: CHICKEN | EGG | MILK
-// - mode: Order | Contract
-// - eggCategory: TABLE_EGGS | HATCHING_EGGS (only when productType=EGG)
-// - eggSubType: string (maps to productSubType, only when productType=EGG)
-// - eggSize: SMALL | MEDIUM | LARGE | EXTRA_LARGE (only when productType=EGG)
-// - id: string (exact)
+// export async function OPTIONS(request: Request) {
+//   return new NextResponse(null, {
+//     status: 204,
+//     headers: {
+//       "Access-Control-Allow-Origin": "*",
+//       "Access-Control-Allow-Methods": "GET, OPTIONS",
+//       "Access-Control-Allow-Headers": "Content-Type, Authorization",
+//       "Vary": "Origin",
+//     },
+//   });
+// }
+
 export async function GET(request: Request) {
+  // Removed all CORS origin checks
   const url = new URL(request.url)
   const page = Math.max(1, Number(url.searchParams.get("page") || 1))
   const limit = Math.min(
@@ -21,8 +26,10 @@ export async function GET(request: Request) {
   )
   const productType = url.searchParams.get("productType") || undefined
   // mode is intentionally ignored for marketing list (one-time orders only)
-  const eggCategory = url.searchParams.get("eggCategory") || undefined
-  const eggSubType = url.searchParams.get("eggSubType") || undefined
+  const category =
+    url.searchParams.get("category") ||
+    url.searchParams.get("eggCategory") ||
+    undefined
   const eggSize = url.searchParams.get("eggSize") || undefined
   const productSubType = url.searchParams.get("productSubType") || undefined
   const weightRange = url.searchParams.get("weightRange") || undefined
@@ -32,10 +39,8 @@ export async function GET(request: Request) {
 
   const now = new Date()
   const where: Prisma.OrderWhereInput = {
-    // Marketing visibility: only one-time, active pending orders
     isRecurringOrder: false,
     status: "ORDER_PENDING",
-    // Exclude expired pending orders
     NOT: {
       OR: [
         { status: "ORDER_EXPIRED" },
@@ -44,42 +49,31 @@ export async function GET(request: Request) {
     },
   }
 
-  // Filter by id (exact)
   if (id) {
     where.id = id
   }
-
-  // Product type filter
   if (productType && productType !== "ALL") {
     where.productType = { equals: productType as FarmType }
   }
-
-  // Mode filter is ignored for marketing list (always show one-time orders only)
-
-  // Egg-specific filters (apply only if productType is EGG)
   if (productType === "EGG") {
-    if (eggCategory && eggCategory !== "ALL") {
-      where.eggCategory = { equals: eggCategory as EggCategory }
+    if (category && category !== "ALL") {
+      where.eggCategory = { equals: category as EggCategory }
     }
-    if (eggSubType && eggSubType !== "ALL") {
-      where.productSubType = eggSubType
+    if (productSubType && productSubType !== "ALL") {
+      where.productSubType = productSubType
     }
     if (eggSize && eggSize !== "ALL") {
       where.eggSize = { equals: eggSize as EggSize }
     }
   }
-  // Non-egg subtype
   if (productType && productType !== "EGG") {
     if (productSubType && productSubType !== "ALL") {
       where.productSubType = productSubType
     }
-    // Chicken weight range filter
     if (productType === "CHICKEN" && weightRange && weightRange !== "ALL") {
       where.weightRangeInKgPerUnit = weightRange
     }
   }
-
-  // Location filters (case-insensitive exact match)
   if (province) {
     where.deliveryProvince = { equals: province, mode: "insensitive" }
   }
@@ -119,7 +113,7 @@ export async function GET(request: Request) {
   })
 
   const totalPages = Math.ceil(totalCount / limit)
-  return NextResponse.json({
+  const res = NextResponse.json({
     orders: records.map((o) => ({
       id: o.id,
       productType: o.productType,
@@ -135,7 +129,6 @@ export async function GET(request: Request) {
       deliveryProvince: o.deliveryProvince,
       deliveryDistrict: o.deliveryDistrict,
       deliveryTehsil: o.deliveryTehsil,
-      // keep original link for internal uses while UI shows province/district/tehsil
       deliveryLocation: o.deliveryLocation,
       hasOwnVehicle: o.hasOwnVehicle,
       isRecurringOrder: o.isRecurringOrder,
@@ -151,4 +144,13 @@ export async function GET(request: Request) {
     hasNextPage: page < totalPages,
     hasPreviousPage: page > 1,
   })
+  res.headers.set("Access-Control-Allow-Origin", "*")
+  res.headers.set("Access-Control-Allow-Methods", "GET, OPTIONS")
+  res.headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+  res.headers.set("Vary", "Origin")
+  res.headers.set(
+    "Cache-Control",
+    "public, max-age=30, stale-while-revalidate=60"
+  )
+  return res
 }

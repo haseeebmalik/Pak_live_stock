@@ -283,7 +283,7 @@ model Farm {
   subType                 String?
   location                String    // googleMapsUrl
   province                String
-  district                   String
+  district                String
   tehsil                    String
   locationUpdatedAt       DateTime? //location( include any of province,location, district,tehsil) cant be updated before 30 days of last location update
   // Simple remaining capacity representation
@@ -310,6 +310,9 @@ model Farm {
   contracts               Contract[]
   capacityUpdates         FarmCapacityUpdate[]
   
+  @@index([province])
+  @@index([district])
+  @@index([province, district])
   @@index([name])
 }
 
@@ -438,6 +441,9 @@ model Order {
   @@index([expiresAt])
   @@index([productType])
   @@index([buyerId, farmId])
+  @@index([deliveryProvince])
+  @@index([deliveryDistrict])
+  @@index([deliveryProvince, deliveryDistrict])
   
 
  
@@ -770,11 +776,11 @@ enum ActivityType {
   // ORDER_SCHEDULED   // In ideal case this is the time contract order is being creted
   
  
-
-  // BID_SUBMITTED
-  // BID_ACCEPTED
+  
+     BID_SUBMITTED
+     BID_ACCEPTED
   // BID_REJECTED
-  // BID_COUNTERED
+     BID_COUNTERED
   // BID_WITHDRAWN
   // BID_EXPIRED  // expired if not accepted and expiresAt is reached or passed
 
@@ -967,6 +973,9 @@ model Contract {
   @@index([farmId, status])
   @@index([productType, status])
   @@index([startDate, endDate])
+  @@index([deliveryProvince])
+  @@index([deliveryDistrict])
+  @@index([deliveryProvince, deliveryDistrict])
  
 }
 

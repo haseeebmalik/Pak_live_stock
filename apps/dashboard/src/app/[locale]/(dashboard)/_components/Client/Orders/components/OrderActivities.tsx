@@ -8,11 +8,12 @@ import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Spinner } from "@package/ui/spinner"
 // Removed old import - using centralized time formatting
-import { Package, RefreshCw } from "lucide-react"
+import { Bell, Package, RefreshCw } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 import type { OrderStatus } from "@package/db"
 
+import { useAuth } from "@/hooks/useAuth"
 import { useLocale } from "@/hooks/useLocale"
 import {
   formatDateTime,
@@ -29,11 +30,24 @@ interface ActivityItem {
   status: OrderStatus
   lastUpdate: string
   createdAt: string
+  type?: string
+  performedById?: string
+}
+
+// Narrow type for activities returned by API that we rely on here
+type ApiActivityMinimal = {
+  id: string
+  orderId: string
+  activityType: string
+  description: string
+  createdAt: string
+  performedById?: string
 }
 
 export function OrderActivities() {
   const router = useRouter()
   const { locale } = useLocale()
+  const { user } = useAuth()
   const [currentPage, setCurrentPage] = useState(1)
   const [allActivities, setAllActivities] = useState<ActivityItem[]>([])
   const [hasMoreActivities, setHasMoreActivities] = useState(true)
@@ -62,25 +76,33 @@ export function OrderActivities() {
       if (currentPage === 1) {
         // First page - replace all activities
         setAllActivities(
-          activitiesData.activities.map((activity) => ({
-            id: activity.id,
-            orderId: activity.orderId,
-            status: activity.activityType as OrderStatus,
-            lastUpdate: activity.description,
-            createdAt: activity.createdAt,
-          }))
+          (activitiesData.activities as unknown as ApiActivityMinimal[]).map(
+            (activity) => ({
+              id: activity.id,
+              orderId: activity.orderId,
+              status: activity.activityType as OrderStatus,
+              lastUpdate: activity.description,
+              createdAt: activity.createdAt,
+              type: activity.activityType,
+              performedById: activity.performedById,
+            })
+          )
         )
       } else {
         // Subsequent pages - append to existing activities
         setAllActivities((prev) => [
           ...prev,
-          ...activitiesData.activities.map((activity) => ({
-            id: activity.id,
-            orderId: activity.orderId,
-            status: activity.activityType as OrderStatus,
-            lastUpdate: activity.description,
-            createdAt: activity.createdAt,
-          })),
+          ...(activitiesData.activities as unknown as ApiActivityMinimal[]).map(
+            (activity) => ({
+              id: activity.id,
+              orderId: activity.orderId,
+              status: activity.activityType as OrderStatus,
+              lastUpdate: activity.description,
+              createdAt: activity.createdAt,
+              type: activity.activityType,
+              performedById: activity.performedById,
+            })
+          ),
         ])
       }
 
@@ -148,11 +170,63 @@ export function OrderActivities() {
                     <span className="block">
                       {formatRelativeTime(track.createdAt)}
                     </span>
-                    <Badge
-                      className={`mt-1 text-xs ${getOrderBadgeClass(track.status)}`}
-                    >
-                      {getOrderStatusText(track.status)}
-                    </Badge>
+                    {(() => {
+                      const t = String(track.type || "")
+                      if (
+                        t.includes("BID_SUBMITTED") ||
+                        t.includes("BID_SENT")
+                      ) {
+                        // Show bid count UI with green background (consistent with ContractActivityCard)
+                        // Note: OrderActivities doesn't have metadata.bidsCount, so default to 1
+                        return (
+                          <span className="mt-1 inline-flex items-center gap-1.5 rounded bg-green-200 px-2.5 py-0.5 text-[12px] font-semibold text-green-900 ring-1 ring-green-300">
+                            <Bell className="size-3" />1 Bid
+                          </span>
+                        )
+                      }
+                      // BID_ACCEPTED: notify only the opposite party (actor != current user)
+                      if (t.includes("BID_ACCEPTED")) {
+                        const actorId = track.performedById
+                        const currentUserId = user?.id
+                        const actorIsCurrentUser = Boolean(
+                          actorId && currentUserId && actorId === currentUserId
+                        )
+                        if (!actorIsCurrentUser) {
+                          return (
+                            <Badge
+                              className={`mt-1 bg-green-100 text-xs text-green-800`}
+                            >
+                              Bid Accepted
+                            </Badge>
+                          )
+                        }
+                        // Actor is the current user → show normal status badge only
+                        return (
+                          <Badge
+                            className={`mt-1 text-xs ${getOrderBadgeClass(track.status)}`}
+                          >
+                            {getOrderStatusText(track.status)}
+                          </Badge>
+                        )
+                      }
+                      // Seller-notified only events should not render special buyer-side tags
+                      if (t.includes("BID_COUNTERED")) {
+                        return (
+                          <Badge
+                            className={`mt-1 text-xs ${getOrderBadgeClass(track.status)}`}
+                          >
+                            {getOrderStatusText(track.status)}
+                          </Badge>
+                        )
+                      }
+                      return (
+                        <Badge
+                          className={`mt-1 text-xs ${getOrderBadgeClass(track.status)}`}
+                        >
+                          {getOrderStatusText(track.status)}
+                        </Badge>
+                      )
+                    })()}
                   </div>
                 </div>
               </div>

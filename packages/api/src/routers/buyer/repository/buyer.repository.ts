@@ -130,12 +130,11 @@ export class BuyerRepository {
    */
   public async getRecentOrders(buyerId: string): Promise<RecentOrderData[]> {
     const now = new Date()
-
+    // Fetch up to 20 most recent (based on createdAt) after filtering
     const orders = await db.order.findMany({
       where: {
         buyerId,
-        isRecurringOrder: false, // Exclude contract-generated orders
-        // Exclude expired orders: status = ORDER_EXPIRED OR (status = ORDER_PENDING AND expiresAt <= now)
+        isRecurringOrder: false,
         NOT: {
           OR: [
             { status: OrderStatus.ORDER_EXPIRED },
@@ -149,7 +148,6 @@ export class BuyerRepository {
         },
       },
       select: {
-        // Only select fields actually used in the UI
         id: true,
         productType: true,
         quantity: true,
@@ -166,7 +164,12 @@ export class BuyerRepository {
         expiresAt: true,
         isRecurringOrder: true,
         autoConfirmAt: true,
-        // Transport data
+        updatedAt: true,
+        activities: {
+          orderBy: { createdAt: "desc" },
+          select: { createdAt: true },
+          take: 1,
+        },
         transportAssignment: {
           select: {
             driverName: true,
@@ -174,96 +177,80 @@ export class BuyerRepository {
             vehicleNumber: true,
           },
         },
-        // Bid data for counting
         bids: {
           where: {
             status: BidStatus.BID_PENDING,
-            expiresAt: {
-              gt: now, // Only active bids
-            },
+            expiresAt: { gt: now },
           },
-          select: {
-            id: true,
-            status: true,
-            expiresAt: true,
-          },
+          select: { id: true, status: true, expiresAt: true },
         },
-        // Cancellation data for UI logic
-        cancellation: {
-          select: {
-            reasonCategory: true,
-            cancelledByID: true,
-          },
-        },
+        cancellation: { select: { reasonCategory: true, cancelledByID: true } },
       },
-      orderBy: {
-        createdAt: "desc",
-      },
-      take: 6, // Limit to 6 recent orders as per mock data
+      orderBy: { createdAt: "desc" },
+      take: 20,
     })
-
-    return orders.map((order) => ({
-      // Core order information
-      id: order.id,
-      productType: order.productType,
-      quantity: order.quantity,
-      totalAmount: order.totalAmount?.toString() || "0",
-      status: order.status,
-      deliveryDate: order.deliveryDate.toISOString().split("T")[0], // Format as YYYY-MM-DD
-      deliveryTimeSlot: {
-        startTime: order.deliveryTimeSlotStart,
-        endTime: order.deliveryTimeSlotEnd,
-        timezone: "PKT", // Default timezone
-      },
-      hasOwnVehicle: order.hasOwnVehicle,
-      expiresAt: order.expiresAt?.toISOString(),
-      isRecurringOrder: order.isRecurringOrder,
-      autoConfirmAt: order.autoConfirmAt?.toISOString(),
-
-      // Transport information
-      driverName: order.transportAssignment?.driverName || undefined,
-      driverPhone: order.transportAssignment?.driverPhone || undefined,
-      vehicleNumber: order.transportAssignment?.vehicleNumber || undefined,
-
-      // Cancellation information for UI logic
-      cancellationReason: order.cancellation?.reasonCategory || undefined,
-      cancelledBy:
-        order.cancellation?.cancelledByID === buyerId
-          ? "BUYER"
-          : order.cancellation?.cancelledByID
-            ? "SELLER"
-            : undefined,
-
-      // Bid information for UI calculations
-      activeBidsCount: order.bids.filter((bid) => {
-        return bid.status === BidStatus.BID_PENDING && bid.expiresAt > now
-      }).length,
-
-      // Set unused fields to undefined to match the type
-      buyerId: "",
-      farmId: null,
-      productSubType: null,
-      pricePerUnit: undefined,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      autoConfirm: false,
-      adminNotes: undefined,
-      weightRangeInKgPerUnit: undefined,
-      eggSize: undefined,
-      eggCategory: undefined,
-      eggSubtype: undefined,
-      deliveryLocation: order.deliveryLocation || "",
-      deliveryProvince: order.deliveryProvince || "",
-      deliveryDistrict: order.deliveryDistrict || "",
-      deliveryTehsil: order.deliveryTehsil || "",
-      specialRequirements: undefined,
-      sellerInfo: undefined,
-      deliveredAt: undefined,
-      hasReview: false,
-      cancelledAtStage: undefined,
-      contractId: undefined,
-      contractOrderSeq: undefined,
-    }))
+    // Sort by most recent activity (or updatedAt if none)
+    orders.sort((a, b) => {
+      const aDate = a.activities[0]?.createdAt ?? a.updatedAt
+      const bDate = b.activities[0]?.createdAt ?? b.updatedAt
+      return bDate.getTime() - aDate.getTime()
+    })
+    const topRecent = orders.slice(0, 6)
+    // Map as before
+    return topRecent.map((order) => {
+      let cancelledBy: "BUYER" | "SELLER" | "SYSTEM" | undefined = undefined
+      if (order.cancellation?.cancelledByID === buyerId) {
+        cancelledBy = "BUYER"
+      } else if (order.cancellation?.cancelledByID) {
+        cancelledBy = "SELLER"
+      } // SYSTEM skipped, keep undefined unless business logic wants to treat others as system
+      return {
+        id: order.id,
+        productType: order.productType,
+        quantity: order.quantity,
+        totalAmount: order.totalAmount?.toString() || "0",
+        status: order.status,
+        deliveryDate: order.deliveryDate.toISOString().split("T")[0],
+        deliveryTimeSlot: {
+          startTime: order.deliveryTimeSlotStart,
+          endTime: order.deliveryTimeSlotEnd,
+          timezone: "PKT",
+        },
+        hasOwnVehicle: order.hasOwnVehicle,
+        expiresAt: order.expiresAt?.toISOString(),
+        isRecurringOrder: order.isRecurringOrder,
+        autoConfirmAt: order.autoConfirmAt?.toISOString(),
+        driverName: order.transportAssignment?.driverName || undefined,
+        driverPhone: order.transportAssignment?.driverPhone || undefined,
+        vehicleNumber: order.transportAssignment?.vehicleNumber || undefined,
+        cancellationReason: order.cancellation?.reasonCategory || undefined,
+        cancelledBy,
+        activeBidsCount: order.bids.length,
+        buyerId: "",
+        farmId: null,
+        productSubType: null,
+        pricePerUnit: undefined,
+        createdAt: new Date(),
+        updatedAt: order.updatedAt,
+        autoConfirm: false,
+        adminNotes: undefined,
+        weightRangeInKgPerUnit: undefined,
+        eggSize: undefined,
+        eggCategory: undefined,
+        eggSubtype: undefined,
+        deliveryLocation: order.deliveryLocation || "",
+        deliveryProvince: order.deliveryProvince || "",
+        deliveryDistrict: order.deliveryDistrict || "",
+        deliveryTehsil: order.deliveryTehsil || "",
+        specialRequirements: undefined,
+        sellerInfo: undefined,
+        deliveredAt: undefined,
+        hasReview: false,
+        cancelledAtStage: undefined,
+        contractId: undefined,
+        contractOrderSeq: undefined,
+      }
+    })
   }
 
   /**
@@ -702,14 +689,10 @@ export class BuyerRepository {
       }
     }
 
-    // Get total count for pagination
-    const totalCount = await db.order.count({ where: whereClause })
-
-    // Get orders with pagination - only select fields used in UI
+    // fetch more than needed so we can sort and page in JS
     const orders = await db.order.findMany({
       where: whereClause,
       select: {
-        // Only select fields actually used in the UI
         id: true,
         productType: true,
         quantity: true,
@@ -726,29 +709,17 @@ export class BuyerRepository {
         expiresAt: true,
         isRecurringOrder: true,
         autoConfirmAt: true,
-        // Farm data for filtering
-        farm: {
-          select: {
-            name: true,
-          },
+        updatedAt: true,
+        activities: {
+          orderBy: { createdAt: "desc" },
+          select: { createdAt: true },
+          take: 1,
         },
-        // Transport data
+        farm: { select: { name: true } },
         transportAssignment: {
-          select: {
-            driverName: true,
-            driverPhone: true,
-            vehicleNumber: true,
-          },
+          select: { driverName: true, driverPhone: true, vehicleNumber: true },
         },
-        // Bid data for counting
-        bids: {
-          select: {
-            id: true,
-            status: true,
-            expiresAt: true,
-          },
-        },
-        // Cancellation data for UI logic
+        bids: { select: { id: true, status: true, expiresAt: true } },
         cancellation: {
           select: {
             reasonCategory: true,
@@ -757,34 +728,26 @@ export class BuyerRepository {
           },
         },
       },
-      orderBy: {
-        createdAt: "desc",
-      },
-      skip,
-      take: limit,
+      orderBy: { createdAt: "desc" },
+      skip: skip,
+      take: limit * 2, // Fetch more for client-side activity sorting
     })
-
-    // Transform orders to RecentOrderData format
-    const transformedOrders: RecentOrderData[] = orders.map((order) => {
-      // Count active bids (not expired)
-      const activeBidsCount = order.bids.filter((bid) => {
-        return bid.status === BidStatus.BID_PENDING && bid.expiresAt > now
-      }).length
-
-      // Determine cancellation details
-      let cancelledBy: "BUYER" | "SELLER" | "SYSTEM" | undefined
-      if (order.cancellation) {
-        if (order.cancellation.cancelledByID === buyerId) {
-          cancelledBy = "BUYER"
-        } else if (order.cancellation.cancelledByID) {
-          cancelledBy = "SELLER"
-        } else {
-          cancelledBy = "SYSTEM"
-        }
+    // Sort by latest (activity[0]?.createdAt, updatedAt)
+    orders.sort((a, b) => {
+      const aDate = a.activities[0]?.createdAt ?? a.updatedAt
+      const bDate = b.activities[0]?.createdAt ?? b.updatedAt
+      return bDate.getTime() - aDate.getTime()
+    })
+    const pageOfOrders = orders.slice(0, limit)
+    // Map as before
+    const transformedOrders = pageOfOrders.map((order) => {
+      let cancelledBy: "BUYER" | "SELLER" | "SYSTEM" | undefined = undefined
+      if (order.cancellation?.cancelledByID === buyerId) {
+        cancelledBy = "BUYER"
+      } else if (order.cancellation?.cancelledByID) {
+        cancelledBy = "SELLER"
       }
-
       return {
-        // Core order information
         id: order.id,
         productType: order.productType,
         quantity: order.quantity,
@@ -800,26 +763,20 @@ export class BuyerRepository {
         expiresAt: order.expiresAt?.toISOString(),
         isRecurringOrder: order.isRecurringOrder,
         autoConfirmAt: order.autoConfirmAt?.toISOString(),
-
-        // Transport information
         driverName: order.transportAssignment?.driverName || undefined,
         driverPhone: order.transportAssignment?.driverPhone || undefined,
         vehicleNumber: order.transportAssignment?.vehicleNumber || undefined,
-
-        // Cancellation information
         cancellationReason: order.cancellation?.reasonCategory,
         cancelledBy,
-
-        // Bid information
-        activeBidsCount,
-
-        // Set unused fields to undefined to match the type
+        activeBidsCount: order.bids.filter(
+          (bid) => bid.status === BidStatus.BID_PENDING && bid.expiresAt > now
+        ).length,
         buyerId: "",
         farmId: null,
         productSubType: null,
         pricePerUnit: undefined,
         createdAt: new Date(),
-        updatedAt: new Date(),
+        updatedAt: order.updatedAt,
         autoConfirm: false,
         adminNotes: undefined,
         weightRangeInKgPerUnit: undefined,
@@ -839,11 +796,7 @@ export class BuyerRepository {
         contractOrderSeq: undefined,
       }
     })
-
-    return {
-      orders: transformedOrders,
-      totalCount,
-    }
+    return { orders: transformedOrders, totalCount: orders.length }
   }
 
   /**

@@ -2,16 +2,22 @@ import { db } from "@package/db"
 import { NextResponse } from "next/server"
 
 import type { EggCategory, EggSize, FarmType, Prisma } from "@package/db"
+// Removed: import { getAllowedOrigin, isOriginAllowed } from '@package/utils/src/functions/corsUtils';
 
-// Public GET /api/contracts
-// Query params (mirror marketing filters + id):
-// - page, limit
-// - productType: CHICKEN | EGG | MILK
-// - eggCategory: TABLE_EGGS | HATCHING_EGGS (only when productType=EGG)
-// - eggSubType: string (maps to productSubType, only when productType=EGG)
-// - eggSize: SMALL | MEDIUM | LARGE | EXTRA_LARGE (only when productType=EGG)
-// - id: string (exact)
+// export async function OPTIONS(request: Request) {
+//   return new NextResponse(null, {
+//     status: 204,
+//     headers: {
+//       "Access-Control-Allow-Origin": "*",
+//       "Access-Control-Allow-Methods": "GET, OPTIONS",
+//       "Access-Control-Allow-Headers": "Content-Type, Authorization",
+//       "Vary": "Origin",
+//     },
+//   });
+// }
+
 export async function GET(request: Request) {
+  // Removed all CORS origin checks
   const url = new URL(request.url)
   const page = Math.max(1, Number(url.searchParams.get("page") || 1))
   const limit = Math.min(
@@ -19,8 +25,10 @@ export async function GET(request: Request) {
     Math.max(1, Number(url.searchParams.get("limit") || 10))
   )
   const productType = url.searchParams.get("productType") || undefined
-  const eggCategory = url.searchParams.get("eggCategory") || undefined
-  const eggSubType = url.searchParams.get("eggSubType") || undefined
+  const category =
+    url.searchParams.get("category") ||
+    url.searchParams.get("eggCategory") ||
+    undefined
   const eggSize = url.searchParams.get("eggSize") || undefined
   const productSubType = url.searchParams.get("productSubType") || undefined
   const weightRange = url.searchParams.get("weightRange") || undefined
@@ -30,33 +38,26 @@ export async function GET(request: Request) {
 
   const now = new Date()
   const where: Prisma.ContractWhereInput = {
-    // Marketing visibility: only active pending contracts, not expired
     status: "CONTRACT_PENDING",
     expiresAt: { gt: now },
   }
-
   if (id) {
     where.id = id
   }
-
-  // Product type filter
   if (productType && productType !== "ALL") {
     where.productType = productType as FarmType
   }
-
-  // Egg-specific filters (apply only if productType is EGG)
   if (productType === "EGG") {
-    if (eggCategory && eggCategory !== "ALL") {
-      where.eggCategory = eggCategory as EggCategory
+    if (category && category !== "ALL") {
+      where.eggCategory = category as EggCategory
     }
-    if (eggSubType && eggSubType !== "ALL") {
-      where.productSubType = eggSubType
+    if (productSubType && productSubType !== "ALL") {
+      where.productSubType = productSubType
     }
     if (eggSize && eggSize !== "ALL") {
       where.eggSize = eggSize as EggSize
     }
   }
-  // Non-egg subtype
   if (productType && productType !== "EGG") {
     if (productSubType && productSubType !== "ALL") {
       where.productSubType = productSubType
@@ -65,17 +66,13 @@ export async function GET(request: Request) {
       where.weightRangeInKgPerUnit = weightRange
     }
   }
-
-  // Location filters (case-insensitive exact match)
   if (province) {
     where.deliveryProvince = { equals: province, mode: "insensitive" }
   }
   if (district) {
     where.deliveryDistrict = { equals: district, mode: "insensitive" }
   }
-
   const skip = (page - 1) * limit
-
   const totalCount = await db.contract.count({ where })
   const records = await db.contract.findMany({
     where,
@@ -105,9 +102,8 @@ export async function GET(request: Request) {
       weightRangeInKgPerUnit: true,
     },
   })
-
   const totalPages = Math.ceil(totalCount / limit)
-  return NextResponse.json({
+  const res = NextResponse.json({
     contracts: records.map((c) => ({
       id: c.id,
       productType: c.productType,
@@ -138,4 +134,13 @@ export async function GET(request: Request) {
     hasNextPage: page < totalPages,
     hasPreviousPage: page > 1,
   })
+  res.headers.set("Access-Control-Allow-Origin", "*")
+  res.headers.set("Access-Control-Allow-Methods", "GET, OPTIONS")
+  res.headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+  res.headers.set("Vary", "Origin")
+  res.headers.set(
+    "Cache-Control",
+    "public, max-age=30, stale-while-revalidate=60"
+  )
+  return res
 }

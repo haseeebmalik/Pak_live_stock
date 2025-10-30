@@ -1,7 +1,7 @@
 /* eslint-disable max-lines */
 "use client"
 
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 
 import {
   Select,
@@ -25,15 +25,22 @@ import type { ContractApiItem, OrderApiItem, OrderListItem } from "./types"
 
 import { OrderCard } from "./OrderCard"
 import { parseQuantity, parseWeightRange } from "./utils"
+import { useInfiniteScroll } from "../../../../hooks/useInfiniteScroll"
 
 // Types moved to ./types
 
 type OrdersFeedProps = {
   onPostBid?: (orderId: string) => void
   onViewDetails?: (orderId: string) => void
+  // If true, show a manual Load More button instead of auto-infinite scroll
+  manualLoadMore?: boolean
 }
 
-export function OrdersFeed({ onPostBid, onViewDetails }: OrdersFeedProps) {
+export function OrdersFeed({
+  onPostBid,
+  onViewDetails,
+  manualLoadMore = false,
+}: OrdersFeedProps) {
   // Pakistan provinces (match dashboard create-order keys)
   const PROVINCES = [
     { value: "punjab", label: "Punjab" },
@@ -41,15 +48,32 @@ export function OrdersFeed({ onPostBid, onViewDetails }: OrdersFeedProps) {
     { value: "khyber-pakhtunkhwa", label: "Khyber Pakhtunkhwa" },
     { value: "balochistan", label: "Balochistan" },
   ]
+
+  // State for infinite scroll
   const [orders, setOrders] = useState<OrderListItem[]>([])
   const [isLoading, setIsLoading] = useState(false)
+  const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [hasNextPage, setHasNextPage] = useState(true)
+  const [totalCount, setTotalCount] = useState(0)
+  const [, setIsMobile] = useState(false)
+
+  // Detect mobile viewport
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768)
+    }
+    checkMobile()
+    window.addEventListener("resize", checkMobile)
+    return () => window.removeEventListener("resize", checkMobile)
+  }, [])
 
   const [typeFilter, setTypeFilter] = useState<
     "ALL" | "CHICKEN" | "EGG" | "MILK"
   >("ALL")
-  const [modeFilter, setModeFilter] = useState<"ALL" | "Order" | "Contract">(
-    "ALL"
+  const [modeFilter, setModeFilter] = useState<"Order" | "Contract" | "ALL">(
+    "Order"
   )
   const [eggCategoryFilter, setEggCategoryFilter] = useState<
     "ALL" | "TABLE_EGGS" | "HATCHING_EGGS"
@@ -79,40 +103,64 @@ export function OrdersFeed({ onPostBid, onViewDetails }: OrdersFeedProps) {
   const [province, setProvince] = useState("")
   const [district, setDistrict] = useState("")
 
-  // Fetch data from public APIs based on filters
-  useEffect(() => {
-    const controller = new AbortController()
-    const fetchData = async () => {
-      setIsLoading(true)
-      setError(null)
-      try {
-        const params = new URLSearchParams()
-        if (debouncedId) {
-          params.set("id", debouncedId)
-        } else {
-          if (typeFilter !== "ALL") params.set("productType", typeFilter)
-          if (province) params.set("province", province)
-          if (district) params.set("district", district)
-          if (typeFilter === "EGG") {
-            if (eggCategoryFilter !== "ALL")
-              params.set("eggCategory", eggCategoryFilter)
-            if (eggSubtypeFilter !== "ALL")
-              params.set("eggSubType", eggSubtypeFilter)
-            if (eggSizeFilter !== "ALL") params.set("eggSize", eggSizeFilter)
-          } else {
-            if (productSubtypeFilter !== "ALL")
-              params.set("productSubType", productSubtypeFilter)
-            if (typeFilter === "CHICKEN" && weightRangeFilter !== "ALL")
-              params.set("weightRange", weightRangeFilter)
-          }
-        }
+  // Create API URL with current filters
+  const createApiUrl = useCallback(
+    (page: number, limit: number = 10) => {
+      const params = new URLSearchParams()
+      params.set("page", page.toString())
+      params.set("limit", limit.toString())
 
-        const qs = params.toString()
+      if (debouncedId) {
+        params.set("id", debouncedId)
+      } else {
+        if (typeFilter !== "ALL") params.set("productType", typeFilter)
+        if (province) params.set("province", province)
+        if (district) params.set("district", district)
+        if (typeFilter === "EGG") {
+          if (eggCategoryFilter !== "ALL")
+            params.set("category", eggCategoryFilter)
+          if (eggSubtypeFilter !== "ALL")
+            params.set("productSubType", eggSubtypeFilter)
+          if (eggSizeFilter !== "ALL") params.set("eggSize", eggSizeFilter)
+        } else {
+          if (productSubtypeFilter !== "ALL")
+            params.set("productSubType", productSubtypeFilter)
+          if (typeFilter === "CHICKEN" && weightRangeFilter !== "ALL")
+            params.set("weightRange", weightRangeFilter)
+        }
+      }
+      return params.toString()
+    },
+    [
+      debouncedId,
+      typeFilter,
+      province,
+      district,
+      eggCategoryFilter,
+      eggSubtypeFilter,
+      eggSizeFilter,
+      productSubtypeFilter,
+      weightRangeFilter,
+    ]
+  )
+
+  // Fetch data from public APIs based on filters
+  const fetchData = useCallback(
+    async (page: number, isLoadMore: boolean = false) => {
+      if (isLoadMore) {
+        setIsLoadingMore(true)
+      } else {
+        setIsLoading(true)
+      }
+      setError(null)
+
+      try {
+        const qs = createApiUrl(page)
+
         if (modeFilter === "Contract") {
-          const res = await fetch(`/api/contracts?${qs}`, {
-            signal: controller.signal,
-          })
-          if (!res.ok) throw new Error("Failed to load data")
+          // Only contracts when Contract is selected
+          const res = await fetch(`/api/contracts?${qs}`)
+          if (!res.ok) throw new Error("Failed to load contracts")
           const json = await res.json()
           const mapped: OrderListItem[] = (json.contracts || []).map(
             (c: ContractApiItem) => ({
@@ -143,12 +191,18 @@ export function OrdersFeed({ onPostBid, onViewDetails }: OrdersFeedProps) {
                 : undefined,
             })
           )
-          setOrders(mapped)
-        } else if (modeFilter === "Order") {
-          const res = await fetch(`/api/orders?${qs}`, {
-            signal: controller.signal,
-          })
-          if (!res.ok) throw new Error("Failed to load data")
+
+          if (isLoadMore) {
+            setOrders((prev) => [...prev, ...mapped])
+          } else {
+            setOrders(mapped)
+          }
+          setHasNextPage(json.hasNextPage || false)
+          setTotalCount(json.totalCount || 0)
+        } else {
+          // For 'Order' and 'ALL', only call orders API
+          const res = await fetch(`/api/orders?${qs}`)
+          if (!res.ok) throw new Error("Failed to load orders")
           const json = await res.json()
           const mapped: OrderListItem[] = (json.orders || []).map(
             (o: OrderApiItem) => ({
@@ -177,87 +231,15 @@ export function OrdersFeed({ onPostBid, onViewDetails }: OrdersFeedProps) {
                 : undefined,
             })
           )
-          setOrders(mapped)
-        } else {
-          // ALL: fetch both
-          const [ordersRes, contractsRes] = await Promise.all([
-            fetch(`/api/orders?${qs}`, { signal: controller.signal }),
-            fetch(`/api/contracts?${qs}`, { signal: controller.signal }),
-          ])
-          if (!ordersRes.ok || !contractsRes.ok)
-            throw new Error("Failed to load data")
-          const [ordersJson, contractsJson] = await Promise.all([
-            ordersRes.json(),
-            contractsRes.json(),
-          ])
-          const mappedOrders: OrderListItem[] = (ordersJson.orders || []).map(
-            (o: OrderApiItem) => ({
-              id: o.id,
-              productType: o.productType,
-              productSubType: o.productSubType ?? undefined,
-              eggSize: o.eggSize ?? undefined,
-              eggCategory: o.eggCategory ?? undefined,
-              quantity: parseQuantity(o.quantity),
-              deliveryDate: o.deliveryDate,
-              deliveryTimeSlot: {
-                startTime: o.deliveryTimeSlot?.startTime || "",
-                endTime: o.deliveryTimeSlot?.endTime || "",
-                timezone: o.deliveryTimeSlot?.timezone || undefined,
-              },
-              deliveryProvince: o.deliveryProvince ?? undefined,
-              deliveryDistrict: o.deliveryDistrict ?? undefined,
-              deliveryTehsil: o.deliveryTehsil ?? undefined,
-              mapUrl: o.deliveryLocation ?? undefined,
-              pricePerUnit: o.pricePerUnit ?? undefined,
-              isRecurringOrder: !!o.isRecurringOrder,
-              contractId: o.contractId ?? null,
-              hasOwnVehicle: !!o.hasOwnVehicle,
-              weightRangeInKgPerUnit: o.weightRangeInKgPerUnit
-                ? parseWeightRange(o.weightRangeInKgPerUnit)
-                : undefined,
-            })
-          )
-          const mappedContracts: OrderListItem[] = (
-            contractsJson.contracts || []
-          ).map((c: ContractApiItem) => ({
-            id: c.id,
-            productType: c.productType,
-            productSubType: c.productSubType ?? undefined,
-            eggSize: c.eggSize ?? undefined,
-            eggCategory: c.eggCategory ?? undefined,
-            quantity: { unit: "KG", value: Number(c.quantity ?? 0) || 0 },
-            deliveryDate: c.period?.startDate ?? "",
-            deliveryTimeSlot: {
-              startTime: c.timeSlot?.startTime || "",
-              endTime: c.timeSlot?.endTime || "",
-            },
-            deliveryProvince: c.deliveryProvince ?? undefined,
-            deliveryDistrict: c.deliveryDistrict ?? undefined,
-            deliveryTehsil: c.deliveryTehsil ?? undefined,
-            mapUrl: c.deliveryLocation ?? undefined,
-            pricePerUnit: c.pricePerUnit ?? undefined,
-            isRecurringOrder: true,
-            contractId: c.id,
-            hasOwnVehicle: !!c.hasOwnVehicle,
-            weightRangeInKgPerUnit: c.weightRangeInKgPerUnit
-              ? {
-                  min: Number(c.weightRangeInKgPerUnit.split("-")[0]),
-                  max: Number(c.weightRangeInKgPerUnit.split("-")[1]),
-                }
-              : undefined,
-          }))
-          setOrders([...mappedOrders, ...mappedContracts])
+          if (isLoadMore) {
+            setOrders((prev) => [...prev, ...mapped])
+          } else {
+            setOrders(mapped)
+          }
+          setHasNextPage(json.hasNextPage || false)
+          setTotalCount(json.totalCount || 0)
         }
       } catch (error: unknown) {
-        // Ignore abort errors
-        if (
-          typeof error === "object" &&
-          error !== null &&
-          "name" in error &&
-          (error as { name?: unknown }).name === "AbortError"
-        ) {
-          return
-        }
         const message =
           typeof error === "object" &&
           error !== null &&
@@ -268,14 +250,27 @@ export function OrdersFeed({ onPostBid, onViewDetails }: OrdersFeedProps) {
         setError(message)
       } finally {
         setIsLoading(false)
+        setIsLoadingMore(false)
       }
-    }
+    },
+    [createApiUrl, modeFilter]
+  )
 
-    const timeout = setTimeout(fetchData, 200)
-    return () => {
-      controller.abort()
-      clearTimeout(timeout)
+  // Load more function for infinite scroll
+  const handleLoadMore = useCallback(() => {
+    if (hasNextPage && !isLoading && !isLoadingMore) {
+      const nextPage = currentPage + 1
+      setCurrentPage(nextPage)
+      void fetchData(nextPage, true)
     }
+  }, [hasNextPage, isLoading, isLoadingMore, currentPage, fetchData])
+
+  // Reset pagination when filters change
+  useEffect(() => {
+    setCurrentPage(1)
+    setOrders([])
+    setHasNextPage(true)
+    setTotalCount(0)
   }, [
     typeFilter,
     modeFilter,
@@ -288,6 +283,37 @@ export function OrdersFeed({ onPostBid, onViewDetails }: OrdersFeedProps) {
     weightRangeFilter,
     debouncedId,
   ])
+
+  // Initial data fetch
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      void fetchData(1, false)
+    }, 200)
+    return () => clearTimeout(timeout)
+  }, [
+    typeFilter,
+    modeFilter,
+    eggCategoryFilter,
+    eggSubtypeFilter,
+    eggSizeFilter,
+    province,
+    district,
+    productSubtypeFilter,
+    weightRangeFilter,
+    debouncedId,
+    fetchData,
+  ])
+
+  // Infinite scroll hook
+  const { loadMoreRef } = useInfiniteScroll({
+    hasNextPage,
+    isLoading: isLoadingMore,
+    onLoadMore: handleLoadMore,
+    threshold: 0.1,
+    rootMargin: "100px",
+    requireUserInteraction: true,
+    pauseWhenVisibleSelector: "footer",
+  })
 
   const filtered = orders.filter((o) => {
     if (typeFilter !== "ALL" && o.productType !== typeFilter) return false
@@ -347,9 +373,9 @@ export function OrdersFeed({ onPostBid, onViewDetails }: OrdersFeedProps) {
             <SelectValue placeholder="Mode" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="ALL">All modes</SelectItem>
             <SelectItem value="Order">Order</SelectItem>
             <SelectItem value="Contract">Contract</SelectItem>
+            {/* <SelectItem value="ALL">All modes</SelectItem>  Intentionally removed to match new logic */}
           </SelectContent>
         </Select>
 
@@ -508,20 +534,68 @@ export function OrdersFeed({ onPostBid, onViewDetails }: OrdersFeedProps) {
       </div>
 
       {isLoading && (
-        <div className="mx-auto size-8 animate-spin rounded-full border-b-2 border-gray-900" />
+        <div className="flex justify-center py-8">
+          <div className="mx-auto size-8 animate-spin rounded-full border-b-2 border-gray-900" />
+        </div>
       )}
-      {error && <div className="text-sm text-red-600">{error}</div>}
+      {error && (
+        <div className="py-4 text-center text-sm text-red-600">{error}</div>
+      )}
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((o) => (
-          <OrderCard
-            key={o.id}
-            order={o}
-            onPostBid={onPostBid}
-            onViewDetails={onViewDetails}
-          />
-        ))}
-      </div>
+      {!isLoading && filtered.length === 0 && !error && (
+        <div className="py-8 text-center text-gray-500">
+          No orders found matching your criteria.
+        </div>
+      )}
+
+      {!isLoading && filtered.length > 0 && (
+        <>
+          {/* Hide footer on mobile while more records remain */}
+          <style global jsx>{`
+            @media (max-width: 767px) {
+              footer {
+                display: ${hasNextPage ? "none" : "block"} !important;
+              }
+            }
+          `}</style>
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {filtered.map((o) => (
+              <OrderCard
+                key={o.id}
+                order={o}
+                onPostBid={onPostBid}
+                onViewDetails={onViewDetails}
+              />
+            ))}
+          </div>
+
+          {/* Load more UI */}
+          <div ref={manualLoadMore ? undefined : loadMoreRef} className="py-4">
+            {isLoadingMore && (
+              <div className="flex justify-center">
+                <div className="mx-auto size-6 animate-spin rounded-full border-b-2 border-gray-900" />
+              </div>
+            )}
+            {!hasNextPage && filtered.length > 0 && (
+              <div className="py-4 text-center text-gray-500">
+                You&apos;ve reached the end of the list.{" "}
+                {totalCount > 0 &&
+                  `Showing ${filtered.length} of ${totalCount} orders.`}
+              </div>
+            )}
+            {manualLoadMore && hasNextPage && !isLoadingMore && (
+              <div className="flex justify-center">
+                <button
+                  className="rounded-md bg-orange-500 px-6 py-2 text-white transition-colors hover:bg-orange-600"
+                  onClick={handleLoadMore}
+                >
+                  Load more
+                </button>
+              </div>
+            )}
+          </div>
+        </>
+      )}
     </section>
   )
 }

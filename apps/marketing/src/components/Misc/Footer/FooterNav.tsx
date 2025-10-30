@@ -9,10 +9,7 @@ type FooterNavProps = {
 export function FooterNav({ title, links }: FooterNavProps) {
   return (
     <div className="space-y-4">
-      <Typography
-        className="text-base font-semibold text-white md:text-lg"
-        variant="h3"
-      >
+      <Typography className="text-lg font-bold text-white" variant="h3">
         {title}
       </Typography>
       <div className="space-y-2 md:space-y-3">

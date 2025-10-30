@@ -83,6 +83,12 @@ export function SellerContractActivities({
 
   const getActivityIcon = (type: SellerContractActivityType): JSX.Element => {
     const t = String(type)
+    if (t.includes("BID_ACCEPTED"))
+      return <FileText className="size-4 text-white" />
+    if (t.includes("BID_COUNTERED") || t.includes("BUYER_COUNTER"))
+      return <TrendingUp className="size-4 text-white" />
+    if (t.includes("BID_SUBMITTED") || t.includes("BID_SENT"))
+      return <Clock className="size-4 text-white" />
     if (t.includes("PAUSED")) return <Clock className="size-4 text-white" />
     if (t.includes("CANCELLED") || t.includes("EXPIRED"))
       return <TrendingUp className="size-4 text-white" />
@@ -100,15 +106,27 @@ export function SellerContractActivities({
     )
       return "bg-red-500"
     if (t.includes("PAUSED")) return "bg-yellow-500"
-    if (t.includes("CONFIRMED") || t.includes("ACTIVE")) return "bg-green-500"
+    if (
+      t.includes("BID_ACCEPTED") ||
+      t.includes("CONFIRMED") ||
+      t.includes("ACTIVE")
+    )
+      return "bg-green-500"
+    if (t.includes("BID_COUNTERED") || t.includes("BUYER_COUNTER"))
+      return "bg-emerald-500"
+    if (t.includes("BID_SUBMITTED") || t.includes("BID_SENT"))
+      return "bg-blue-500"
     return "bg-gray-500"
   }
 
   const displayActivities = recentContractActivities
     .filter(
       (a) =>
-        ALLOWED_CONTRACT_ACTIVITY_TYPES.length === 0 ||
-        ALLOWED_CONTRACT_ACTIVITY_TYPES.includes(a.type)
+        (ALLOWED_CONTRACT_ACTIVITY_TYPES.length === 0 ||
+          ALLOWED_CONTRACT_ACTIVITY_TYPES.includes(a.type)) &&
+        // Do not show seller-side activities for BID_SUBMITTED/SENT
+        !String(a.type).includes("BID_SUBMITTED") &&
+        !String(a.type).includes("BID_SENT")
     )
     .slice(0, visibleCount)
 
@@ -196,6 +214,34 @@ export function SellerContractActivities({
                       <div>{formatRelativeTimeSeller(activity.timestamp)}</div>
                       <div className="mt-1 flex items-center justify-end gap-2">
                         {(() => {
+                          const t = String(activity.type)
+                          if (
+                            t.includes("BID_SUBMITTED") ||
+                            t.includes("BID_SENT")
+                          ) {
+                            return (
+                              <Badge className="bg-blue-100 text-xs text-blue-800">
+                                Bid Sent
+                              </Badge>
+                            )
+                          }
+                          if (t.includes("BID_ACCEPTED")) {
+                            return (
+                              <Badge className="bg-green-100 text-xs text-green-800">
+                                Bid Accepted
+                              </Badge>
+                            )
+                          }
+                          if (
+                            t.includes("BID_COUNTERED") ||
+                            t.includes("BUYER_COUNTER")
+                          ) {
+                            return (
+                              <Badge className="bg-emerald-100 text-xs text-emerald-800">
+                                Bid Countered
+                              </Badge>
+                            )
+                          }
                           const sellerStatus = mapToSellerStatus(activity.type)
                           const label = activity.type.includes("CONFIRMED")
                             ? "Confirmed"
