@@ -13,6 +13,7 @@ import type { Metadata } from "next"
 // import { SocialProofSection } from "./_components/SocialProofSection/SocialProofSection"
 import { MarketplaceHero } from "./_components/MarketplaceHero/MarketplaceHero"
 import { OrdersFeed } from "./_components/OrdersFeed/OrdersFeed"
+import { PartnerBanner } from "./_components/PartnerBanner/PartnerBanner"
 import { SupportChatbot } from "../../components/SupportChatbot"
 
 export const metadata: Metadata = {
@@ -25,6 +26,7 @@ export default function LandingPage() {
   return (
     <>
       <section className="container mx-auto space-y-8 p-4">
+        <PartnerBanner />
         <MarketplaceHero />
         <OrdersFeed />
       </section>

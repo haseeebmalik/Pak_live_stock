@@ -51,7 +51,7 @@ export function MarketplaceHero({
           }
         }
       `}</style>
-      <section className="relative overflow-hidden rounded-2xl bg-orange-600 p-6 text-white shadow-2xl sm:p-10">
+      <section className="relative overflow-hidden rounded-2xl bg-orange-600 p-4 text-white shadow-2xl sm:p-6">
         <div
           className="absolute inset-0 opacity-20"
           style={{
@@ -60,38 +60,43 @@ export function MarketplaceHero({
           }}
         />
 
-        <div className="relative z-10 mx-auto max-w-5xl">
-          <div className="space-y-4">
-            <h1 className="flex items-center gap-3 text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
+        <div className="relative z-10 mx-auto max-w-4xl text-center">
+          <div className="space-y-3">
+            <h1 className="flex flex-col items-center gap-2 text-2xl font-bold tracking-tight sm:flex-row sm:justify-center sm:gap-3 sm:text-3xl lg:text-4xl">
               <span>Farms to Market — Lets Connect</span>
               <div className="relative inline-block">
-                <span className="animate-bounce text-4xl sm:text-5xl lg:text-6xl">
-                  🚛
-                </span>
+                <span className="animate-bounce text-3xl sm:text-4xl">🚛</span>
                 <AnimatedRoad />
               </div>
             </h1>
-            <p className="max-w-none text-base text-orange-100/95 sm:text-lg">
-              Connect buyers with verified farms for bulk orders of chicks,
-              eggs, and milk. Place your requirements, receive competitive bids
-              from farms nearby, and build reliable supply relationships—all in
-              one place.
+
+            <p className="mx-auto max-w-2xl text-sm text-orange-100/95 sm:text-base">
+              Get competitive bids from verified farms for bulk orders of
+              chicks, eggs, and milk.
+              <span className="font-semibold">
+                {" "}
+                Start trading in Pakistan&apos;s largest livestock marketplace.
+              </span>
             </p>
-            <div className="flex flex-col gap-3 pt-3 sm:flex-row sm:pt-8">
+
+            <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-center sm:gap-3 sm:pt-4">
               <Button
-                className="md:text-md border border-orange-200 bg-orange-100 text-base font-bold text-orange-700 shadow-lg hover:bg-orange-200 hover:shadow-xl focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-orange-600"
+                className="group border-2 border-white bg-white text-base font-extrabold text-orange-600 transition-all hover:scale-105 hover:bg-orange-50 hover:text-orange-700 sm:text-lg"
                 size="lg"
                 onClick={onBecomeSeller ?? defaultRedirectToSignin}
               >
-                Become a seller
+                <span className="flex items-center gap-2 text-lg sm:text-lg">
+                  🏪 List Your Farm
+                </span>
               </Button>
               <Button
-                className="md:text-md border-orange-700 bg-orange-700 text-base font-bold text-white hover:bg-orange-800 hover:text-white"
+                className="group border-2 border-white bg-white text-base font-extrabold text-orange-600 transition-all hover:scale-105 hover:bg-orange-50 hover:text-orange-700 sm:text-lg"
                 size="lg"
-                variant="outline"
                 onClick={onBecomeBuyer ?? defaultRedirectToSignin}
               >
-                Become a buyer
+                <span className="flex items-center gap-2 text-lg sm:text-lg">
+                  🛒 Start Buying Now
+                </span>
               </Button>
             </div>
           </div>

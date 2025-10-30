@@ -1,12 +1,16 @@
 "use client"
 
-import type React from "react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 
+import { zodResolver } from "@hookform/resolvers/zod"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Input } from "@package/ui/input"
 import { Textarea } from "@package/ui/textarea"
+import {
+  type SupportTicketInput,
+  supportTicketSchema,
+} from "@package/validations"
 import {
   CheckCircle,
   HelpCircle,
@@ -16,14 +20,12 @@ import {
   Send,
   X,
 } from "lucide-react"
+import { useForm } from "react-hook-form"
 
-interface SupportFormData {
-  name: string
-  email: string
-  phone?: string
-  subject: string
-  message: string
-}
+import type { TurnstileStatus } from "@/hooks/useTurnstile"
+
+import { TurnstileWidget } from "@/components/Security/TurnstileWidget"
+import { isTurnstileEnabled } from "@/lib/turnstile.client"
 
 const quickResponses = [
   { id: "general", label: "General Question", icon: HelpCircle },
@@ -39,68 +41,76 @@ export function SupportChatbot() {
   const [error, setError] = useState<string | null>(null)
   const [showQuickResponses, setShowQuickResponses] = useState(true)
   const [contactMethod, setContactMethod] = useState<"email" | "phone">("email")
-  const [formData, setFormData] = useState<SupportFormData>({
-    name: "",
-    email: "",
-    phone: "",
-    subject: "",
-    message: "",
+
+  // Turnstile integration
+  const turnstileEnabled = isTurnstileEnabled()
+  const [turnstileStatus, setTurnstileStatus] =
+    useState<TurnstileStatus>("idle")
+  const executeRef = useRef<(() => void) | undefined>()
+
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    reset,
+    getValues,
+    formState: { errors },
+  } = useForm<SupportTicketInput>({
+    resolver: zodResolver(supportTicketSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      phone: "",
+      subject: "",
+      message: "",
+    },
   })
 
-  const handleInputChange = (field: keyof SupportFormData, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }))
-  }
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const submitForm = async (turnstileToken?: string) => {
+    const formData = getValues()
     setIsLoading(true)
     setError(null)
 
-    // basic client-side validation based on selected contact method
-    if (contactMethod === "email" && !formData.email) {
-      setError("Please enter your email")
-      setIsLoading(false)
-      return
-    }
-    if (contactMethod === "phone" && !formData.phone) {
-      setError("Please enter your phone number")
-      setIsLoading(false)
-      return
-    }
-
     try {
-      const response = await fetch("/api/support", {
+      const response = await fetch("/api/support/tickets", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formData),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: formData.name,
+          email: formData.email || undefined,
+          phone: formData.phone || undefined,
+          subject: formData.subject,
+          message: formData.message,
+          "cf-turnstile-response": turnstileToken,
+        }),
       })
 
       if (response.ok) {
         setIsSubmitted(true)
-
-        // Reset form after 3 seconds
         setTimeout(() => {
           setIsSubmitted(false)
           setIsOpen(false)
-          setFormData({
-            name: "",
-            email: "",
-            phone: "",
-            subject: "",
-            message: "",
-          })
+          reset({ name: "", email: "", phone: "", subject: "", message: "" })
           setShowQuickResponses(true)
-        }, 3000)
+        }, 6000)
       } else {
         const errorData = await response.json()
         setError(errorData.error || "Failed to submit support request")
       }
-    } catch (error) {
+    } catch (e) {
       setError("Network error. Please try again.")
     } finally {
       setIsLoading(false)
+    }
+  }
+
+  const onSubmit = async () => {
+    if (turnstileEnabled) {
+      // Trigger Turnstile verification
+      executeRef.current?.()
+    } else {
+      // Submit directly if Turnstile is disabled
+      await submitForm()
     }
   }
 
@@ -111,11 +121,7 @@ export function SupportChatbot() {
       payments: "Payments Inquiry",
       partnership: "Partnership Inquiry",
     }
-
-    setFormData((prev) => ({
-      ...prev,
-      subject: subjects[type as keyof typeof subjects],
-    }))
+    setValue("subject", subjects[type as keyof typeof subjects])
     setShowQuickResponses(false)
   }
 
@@ -194,7 +200,7 @@ export function SupportChatbot() {
           <h3 className="flex-1 px-2 text-center text-sm font-semibold text-gray-900 md:text-xs">
             Send us a message
           </h3>
-          <div className="w-8 shrink-0 sm:w-16" /> {/* Responsive spacer */}
+          <div className="w-8 shrink-0 sm:w-16" />
         </div>
 
         {error && (
@@ -203,137 +209,164 @@ export function SupportChatbot() {
           </div>
         )}
 
-        <form className="space-y-1 md:space-y-2" onSubmit={handleSubmit}>
-          <div>
-            <label
-              className="mb-0.5 block text-xs font-medium text-gray-700"
-              htmlFor="name"
-            >
-              Name *
-            </label>
-            <Input
-              required
-              className="h-8 w-full rounded-lg text-xs md:h-8"
-              id="name"
-              placeholder="Your name"
-              type="text"
-              value={formData.name}
-              onChange={(e) => handleInputChange("name", e.target.value)}
+        <form onSubmit={handleSubmit(onSubmit)}>
+          <div className="space-y-1 md:space-y-2">
+            <div>
+              <label
+                className="mb-0.5 block text-xs font-medium text-gray-700"
+                htmlFor="name"
+              >
+                Name *
+              </label>
+              <Input
+                className="h-8 w-full rounded-lg text-xs md:h-8"
+                id="name"
+                placeholder="Your name"
+                type="text"
+                {...register("name")}
+              />
+              {errors.name && (
+                <p className="mt-1 text-[10px] text-red-600">
+                  {errors.name.message}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <span className="mb-1 block text-xs font-medium text-gray-700">
+                Preferred contact
+              </span>
+              <div className="flex items-center gap-4">
+                <label className="flex items-center gap-2 text-xs text-gray-700">
+                  <input
+                    checked={contactMethod === "email"}
+                    className="size-3"
+                    name="contactMethod"
+                    type="radio"
+                    value="email"
+                    onChange={() => {
+                      setContactMethod("email")
+                      setValue("phone", "")
+                    }}
+                  />
+                  <span>Email</span>
+                </label>
+                <label className="flex items-center gap-2 text-xs text-gray-700">
+                  <input
+                    checked={contactMethod === "phone"}
+                    className="size-3"
+                    name="contactMethod"
+                    type="radio"
+                    value="phone"
+                    onChange={() => {
+                      setContactMethod("phone")
+                      setValue("email", "")
+                    }}
+                  />
+                  <span>Phone</span>
+                </label>
+              </div>
+            </div>
+
+            {contactMethod === "email" ? (
+              <div>
+                <label
+                  className="mb-0.5 block text-xs font-medium text-gray-700"
+                  htmlFor="email"
+                >
+                  Email*
+                </label>
+                <Input
+                  className="h-8 w-full rounded-lg text-xs md:h-8"
+                  id="email"
+                  placeholder="your.email@example.com"
+                  type="email"
+                  {...register("email")}
+                />
+                {errors.email && (
+                  <p className="mt-1 text-[10px] text-red-600">
+                    {errors.email.message as string}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div>
+                <label
+                  className="mb-0.5 block text-xs font-medium text-gray-700"
+                  htmlFor="phone"
+                >
+                  Phone*
+                </label>
+                <Input
+                  className="h-8 w-full rounded-lg text-xs md:h-8"
+                  id="phone"
+                  placeholder="e.g. +92 300 1234567"
+                  type="tel"
+                  {...register("phone")}
+                />
+                {errors.phone && (
+                  <p className="mt-1 text-[10px] text-red-600">
+                    {errors.phone.message as string}
+                  </p>
+                )}
+              </div>
+            )}
+
+            <div>
+              <label
+                className="mb-0.5 block text-xs font-medium text-gray-700"
+                htmlFor="subject"
+              >
+                Subject *
+              </label>
+              <Input
+                className="h-8 w-full rounded-lg text-xs md:h-8"
+                id="subject"
+                placeholder="What's this about?"
+                type="text"
+                {...register("subject")}
+              />
+              {errors.subject && (
+                <p className="mt-1 text-[10px] text-red-600">
+                  {errors.subject.message}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label
+                className="mb-0.5 block text-xs font-medium text-gray-700"
+                htmlFor="message"
+              >
+                Message *
+              </label>
+              <Textarea
+                className="w-full resize-none rounded-lg text-xs md:min-h-[60px]"
+                id="message"
+                placeholder="Describe your question or issue..."
+                rows={2}
+                {...register("message")}
+              />
+              {errors.message && (
+                <p className="mt-1 text-[10px] text-red-600">
+                  {errors.message.message}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {turnstileEnabled && (
+            <TurnstileWidget
+              className="pt-2"
+              execute={executeRef}
+              onStatusChange={setTurnstileStatus}
+              onToken={(token) => void submitForm(token)}
             />
-          </div>
-
-          {/* Contact method selector */}
-          <div>
-            <span className="mb-1 block text-xs font-medium text-gray-700">
-              Preferred contact
-            </span>
-            <div className="flex items-center gap-4">
-              <label className="flex items-center gap-2 text-xs text-gray-700">
-                <input
-                  checked={contactMethod === "email"}
-                  className="size-3"
-                  name="contactMethod"
-                  type="radio"
-                  value="email"
-                  onChange={() => {
-                    setContactMethod("email")
-                    setFormData((prev) => ({ ...prev, phone: "" }))
-                  }}
-                />
-                <span>Email</span>
-              </label>
-              <label className="flex items-center gap-2 text-xs text-gray-700">
-                <input
-                  checked={contactMethod === "phone"}
-                  className="size-3"
-                  name="contactMethod"
-                  type="radio"
-                  value="phone"
-                  onChange={() => {
-                    setContactMethod("phone")
-                    setFormData((prev) => ({ ...prev, email: "" }))
-                  }}
-                />
-                <span>Phone</span>
-              </label>
-            </div>
-          </div>
-
-          {contactMethod === "email" ? (
-            <div>
-              <label
-                className="mb-0.5 block text-xs font-medium text-gray-700"
-                htmlFor="email"
-              >
-                Email*
-              </label>
-              <Input
-                className="h-8 w-full rounded-lg text-xs md:h-8"
-                id="email"
-                placeholder="your.email@example.com"
-                type="email"
-                value={formData.email}
-                onChange={(e) => handleInputChange("email", e.target.value)}
-              />
-            </div>
-          ) : (
-            <div>
-              <label
-                className="mb-0.5 block text-xs font-medium text-gray-700"
-                htmlFor="phone"
-              >
-                Phone*
-              </label>
-              <Input
-                className="h-8 w-full rounded-lg text-xs md:h-8"
-                id="phone"
-                placeholder="e.g. +92 300 1234567"
-                type="tel"
-                value={formData.phone || ""}
-                onChange={(e) => handleInputChange("phone", e.target.value)}
-              />
-            </div>
           )}
 
-          <div>
-            <label
-              className="mb-0.5 block text-xs font-medium text-gray-700"
-              htmlFor="subject"
-            >
-              Subject *
-            </label>
-            <Input
-              required
-              className="h-8 w-full rounded-lg text-xs md:h-8"
-              id="subject"
-              placeholder="What's this about?"
-              type="text"
-              value={formData.subject}
-              onChange={(e) => handleInputChange("subject", e.target.value)}
-            />
-          </div>
-
-          <div>
-            <label
-              className="mb-0.5 block text-xs font-medium text-gray-700"
-              htmlFor="message"
-            >
-              Message *
-            </label>
-            <Textarea
-              required
-              className="w-full resize-none rounded-lg text-xs md:min-h-[60px]"
-              id="message"
-              placeholder="Describe your question or issue..."
-              rows={2}
-              value={formData.message}
-              onChange={(e) => handleInputChange("message", e.target.value)}
-            />
-          </div>
-
           <Button
-            className="h-8 w-full rounded-lg bg-orange-600 hover:bg-orange-700 disabled:opacity-50 md:h-8"
-            disabled={isLoading}
+            className="mt-6 h-8 w-full rounded-lg bg-orange-600 hover:bg-orange-700 disabled:opacity-50 md:mt-8 md:h-8"
+            disabled={isLoading || turnstileStatus === "verifying"}
             type="submit"
           >
             {isLoading ? (
@@ -355,7 +388,6 @@ export function SupportChatbot() {
 
   return (
     <>
-      {/* Floating Chat Button */}
       <button
         aria-label="Open support chat"
         className="fixed bottom-4 right-4 z-50 flex size-12 items-center justify-center rounded-full bg-orange-600 text-white shadow-lg transition-all duration-300 hover:scale-110 hover:bg-orange-700 hover:shadow-xl sm:bottom-6 sm:right-6 sm:size-14"
@@ -368,10 +400,8 @@ export function SupportChatbot() {
         )}
       </button>
 
-      {/* Chat Modal */}
       {isOpen && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-2 sm:p-4">
-          {/* Backdrop */}
           <div
             aria-label="Close support chat"
             className="absolute inset-0 bg-black/20 backdrop-blur-sm"
@@ -380,9 +410,7 @@ export function SupportChatbot() {
             onClick={toggleChatbot}
             onKeyDown={(e) => e.key === "Enter" && toggleChatbot()}
           />
-
-          {/* Chat Card */}
-          <Card className="relative my-6 flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-xl duration-300 animate-in slide-in-from-bottom-4 sm:my-8 sm:max-h-[85vh] sm:slide-in-from-right-4">
+          <Card className="relative my-6 flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-xl duration-300 animate-in slide-in-from-bottom-4 sm:my-8 sm:max-h-[85vh] sm:slide-in-from-right-4">
             <CardHeader className="sticky top-0 z-10 rounded-t-xl bg-orange-600 py-3 text-white md:py-2">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-lg font-semibold md:text-lg">
@@ -401,7 +429,6 @@ export function SupportChatbot() {
                 How can we help you today?
               </p>
             </CardHeader>
-
             <CardContent className="flex-1 overflow-y-auto p-4 pt-6 sm:p-6 sm:pt-8 md:p-4">
               {renderChatContent()}
             </CardContent>
