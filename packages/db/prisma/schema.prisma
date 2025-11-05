@@ -62,7 +62,7 @@ model User {
   isBanned Boolean @default(false)
   
   // Seller Level System (inspired by Fiverr)
-  sellerLevel           SellerLevel? @default(NEW_SELLER)
+  sellerLevel           SellerLevel?
   
   bans            Ban[]
   performedBans   Ban[] @relation("performedBans")
