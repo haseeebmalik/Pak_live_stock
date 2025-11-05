@@ -6,8 +6,9 @@
 import { useEffect, useMemo, useState } from "react"
 
 import { $Enums } from "@package/db"
-import { Card, CardHeader, CardTitle } from "@package/ui/card"
+import { Card, CardContent } from "@package/ui/card"
 import { useToast } from "@package/ui/toast"
+import { Inbox } from "lucide-react"
 import { useParams, useRouter } from "next/navigation"
 
 import { isBidExpired } from "@/lib/buyerStatusAndDateUtils"
@@ -452,10 +453,23 @@ export function NegotiationPanel() {
               onBidAction={handleBidAction}
             />
           ) : (
-            <Card>
-              <CardHeader>
-                <CardTitle>No active bids</CardTitle>
-              </CardHeader>
+            <Card className="border-dashed">
+              <CardContent className="flex flex-col items-center justify-center py-16">
+                <div className="space-y-4 text-center">
+                  <div className="mx-auto flex size-20 items-center justify-center rounded-full bg-gray-100">
+                    <Inbox className="size-10 text-gray-400" />
+                  </div>
+                  <div className="space-y-2">
+                    <h3 className="text-xl font-semibold text-gray-900">
+                      No Active Bids
+                    </h3>
+                    <p className="max-w-md text-sm text-muted-foreground">
+                      There are currently no active bids awaiting your response.
+                      Sellers may still submit bids, so check back soon.
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
             </Card>
           )}
 
