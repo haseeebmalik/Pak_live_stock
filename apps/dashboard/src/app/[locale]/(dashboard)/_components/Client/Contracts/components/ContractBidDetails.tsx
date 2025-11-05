@@ -11,6 +11,10 @@ import type { ContractBid as MockContractBid } from "@/lib/mock/contracts"
 import type { $Enums } from "@package/db"
 
 import { getContractBidExpirationBanner } from "@/lib/buyerStatusAndDateUtils"
+import {
+  formatSellerLevel,
+  getSellerLevelStyle,
+} from "@/lib/ui/sellerLevelStyles"
 
 // Fuel negotiation removed from schema – UI simplified
 
@@ -41,39 +45,10 @@ export function ContractBidDetails({
       : "Buyer Arranges Transport"
   }
 
-  const formatSellerLevel = (level: string) => {
-    switch (level) {
-      case "NEW_SELLER":
-        return "New Seller"
-      case "LEVEL_1":
-        return "Level 1"
-      case "LEVEL_2":
-        return "Level 2"
-      case "TOP_RATED":
-        return "Top Rated"
-      case "ACE":
-        return "Ace"
-      default:
-        return level.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())
-    }
-  }
+  const formatSellerLevelLocal = (level: string) => formatSellerLevel(level)
 
-  const getSellerLevelColor = (level: string) => {
-    switch (level) {
-      case "NEW_SELLER":
-        return "bg-gradient-to-r from-gray-500 to-gray-600 text-white border-gray-400 shadow-md"
-      case "LEVEL_1":
-        return "bg-gradient-to-r from-blue-500 to-indigo-500 text-white border-blue-400 shadow-md"
-      case "LEVEL_2":
-        return "bg-gradient-to-r from-emerald-500 to-green-500 text-white border-emerald-400 shadow-lg"
-      case "TOP_RATED":
-        return "bg-gradient-to-r from-amber-500 to-amber-600 text-white border-amber-400 shadow-lg"
-      case "ACE":
-        return "bg-gradient-to-r from-amber-500 to-yellow-500 text-white border-amber-400 shadow-lg"
-      default:
-        return "bg-gradient-to-r from-blue-500 to-indigo-500 text-white border-blue-400 shadow-md"
-    }
-  }
+  const getSellerLevelColor = (level: string) =>
+    getSellerLevelStyle(level).badgeClass
 
   return (
     <Card>
@@ -91,7 +66,7 @@ export function ContractBidDetails({
                 className={`${getSellerLevelColor(bid.sellerLevel)} rounded-full border-0 px-3 py-1.5 text-xs font-bold shadow-md`}
               >
                 <Award className="mr-1.5 size-3" />
-                {formatSellerLevel(bid.sellerLevel)}
+                {formatSellerLevelLocal(bid.sellerLevel)}
               </Badge>
             </div>
           </div>

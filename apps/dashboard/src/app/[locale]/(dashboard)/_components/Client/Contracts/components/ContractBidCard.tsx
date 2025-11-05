@@ -2,11 +2,12 @@
 
 import { Badge } from "@package/ui/badge"
 import { Card, CardContent } from "@package/ui/card"
-import { Award, Star } from "lucide-react"
+import { Award } from "lucide-react"
 
 import type { ContractBid as MockContractBid } from "@/lib/mock/contracts"
 
 import { getContractBidExpirationBanner } from "@/lib/buyerStatusAndDateUtils"
+import { getSellerLevelStyle } from "@/lib/ui/sellerLevelStyles"
 
 type ContractBid = MockContractBid
 
@@ -40,36 +41,6 @@ export function ContractBidCard({
     return level.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())
   }
 
-  const getSellerLevelColor = (level: string) => {
-    const normalizedLevel = level.toLowerCase()
-    if (
-      normalizedLevel.includes("premium") ||
-      normalizedLevel.includes("gold") ||
-      normalizedLevel.includes("top rated") ||
-      normalizedLevel.includes("top_rated") ||
-      normalizedLevel === "top_rated"
-    ) {
-      return "bg-gradient-to-r from-amber-500 to-amber-600 text-white border-amber-400 shadow-lg"
-    } else if (
-      normalizedLevel.includes("silver") ||
-      normalizedLevel.includes("professional")
-    ) {
-      return "bg-gradient-to-r from-slate-500 to-gray-500 text-white border-slate-400 shadow-md"
-    } else if (
-      normalizedLevel.includes("bronze") ||
-      normalizedLevel.includes("standard")
-    ) {
-      return "bg-gradient-to-r from-orange-500 to-amber-500 text-white border-orange-400 shadow-md"
-    } else if (
-      normalizedLevel.includes("verified") ||
-      normalizedLevel.includes("trusted")
-    ) {
-      return "bg-gradient-to-r from-emerald-500 to-green-500 text-white border-emerald-400 shadow-lg"
-    } else {
-      return "bg-gradient-to-r from-blue-500 to-indigo-500 text-white border-blue-400 shadow-md"
-    }
-  }
-
   return (
     <Card
       className={`cursor-pointer ${isSelected ? "border-primary" : ""}`}
@@ -81,48 +52,56 @@ export function ContractBidCard({
             <h4 className="mb-2 text-lg font-bold text-gray-900">
               {bid.farmName}
             </h4>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 sm:gap-3">
               <span className="text-sm font-semibold text-gray-600">
                 {bid.sellerName}
               </span>
               <Badge
-                className={`${getSellerLevelColor(bid.sellerLevel)} rounded-full border-0 px-2.5 py-1 text-xs font-bold shadow-md`}
+                className={`${getSellerLevelStyle(bid.sellerLevel).badgeClass} rounded-full border-0 px-2.5 py-1 text-xs font-bold shadow-md`}
               >
                 <Award className="mr-1 size-3" />
                 {formatSellerLevel(bid.sellerLevel)}
               </Badge>
-            </div>
-            {/* Seller Rating Display */}
-            <div className="mt-1 flex items-center gap-2">
-              <div className="flex items-center gap-1">
-                <Star className="size-4 fill-yellow-400 text-yellow-400" />
-                <span className="text-sm font-semibold text-gray-800">
-                  {bid.sellerRating}
-                </span>
-                <span className="text-xs text-gray-500">
-                  ({bid.sellerReviewCount} reviews)
-                </span>
-              </div>
+              {bid.sellerReviewCount > 0 ? (
+                <div className="flex items-center gap-1 rounded-full bg-yellow-50 px-2 py-0.5">
+                  <span className="text-xs font-semibold text-yellow-700">
+                    ⭐
+                  </span>
+                  <span className="text-xs font-semibold text-yellow-700">
+                    {typeof bid.sellerRating === "number"
+                      ? bid.sellerRating
+                      : "-"}
+                  </span>
+                  <span className="text-[10px] font-semibold text-yellow-700">
+                    ({bid.sellerReviewCount})
+                  </span>
+                </div>
+              ) : (
+                <div className="flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5">
+                  <span className="text-xs font-semibold text-gray-600">
+                    ⭐
+                  </span>
+                  <span className="text-[10px] font-semibold text-gray-600">
+                    No reviews yet
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         </div>
 
         <div className="space-y-2">
-          {Number.isFinite(bid.pricePerUnit) && (
-            <div className="grid grid-cols-1 gap-2 rounded bg-gray-50 p-2">
-              <div className="text-center">
-                <p className="text-xs text-muted-foreground">
-                  Seller&apos;s Offer
-                </p>
-                <p className="text-sm font-bold text-blue-600">
-                  PKR {bid.pricePerUnit}
-                </p>
-                <p className="text-[10px] text-muted-foreground">
-                  /{unitLabel}
-                </p>
-              </div>
+          <div className="grid grid-cols-1 gap-2 rounded bg-gray-50 p-2">
+            <div className="text-center">
+              <p className="text-xs text-muted-foreground">
+                Seller&apos;s Offer
+              </p>
+              <p className="text-sm font-bold text-blue-600">
+                PKR {bid.pricePerUnit}
+              </p>
+              <p className="text-[10px] text-muted-foreground">/{unitLabel}</p>
             </div>
-          )}
+          </div>
 
           <div className="space-y-1 border-t pt-2 text-sm text-muted-foreground">
             {(() => {

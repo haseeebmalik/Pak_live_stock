@@ -9,6 +9,19 @@ import type { $Enums } from "@package/db"
 // SELLER NEGOTIATION TYPES
 // ============================================
 
+export type SellerFarmInfo = {
+  id: string
+  name: string
+  province: string
+  district: string
+  tehsil: string
+  capacityMode: "ONE_TIME" | "PER_DAY"
+  capacityUnit: "KG" | "DOZEN" | "LITER"
+  availableSellingCapacity: number // For chicken farms (ONE_TIME mode)
+  availableDailyCapacity: number // For milk/egg farms (PER_DAY mode)
+  totalDailyCapacity: number | null // For milk/egg farms (PER_DAY mode)
+}
+
 export type SellerNegotiationContext = {
   orderId: string
   productType: $Enums.FarmType
@@ -16,7 +29,6 @@ export type SellerNegotiationContext = {
   quantity: number
   unit: string
   buyerName: string
-  buyerRating?: number
   deliveryDate: string
   deliveryTimeSlot?: {
     startTime: string
@@ -24,9 +36,16 @@ export type SellerNegotiationContext = {
     timezone: string
   }
   deliveryLocation: string
+  deliveryProvince: string
+  deliveryDistrict: string
+  deliveryTehsil: string
+  weightRangeInKgPerUnit?: string
+  eggSize?: $Enums.EggSize
+  eggCategory?: $Enums.EggCategory
   hasOwnVehicle: boolean
   orderStatus: $Enums.OrderStatus
   orderExpiresAt?: string
+  sellerFarms: SellerFarmInfo[]
 }
 
 export type SellerBidData = {

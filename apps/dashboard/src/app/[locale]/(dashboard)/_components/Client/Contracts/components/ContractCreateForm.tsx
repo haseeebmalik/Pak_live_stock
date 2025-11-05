@@ -322,7 +322,7 @@ export function ContractCreateForm() {
         variant: "success",
         title: "🎉 Congratulations! Contract Created Successfully!",
         description:
-          "Your contract is now live and ready for business! Sellers will start sending offers soon. Let the deals begin!",
+          "Sellers will start sending offers soon. Let the deals begin!",
       })
 
       // Clear any existing timeout to prevent bugs

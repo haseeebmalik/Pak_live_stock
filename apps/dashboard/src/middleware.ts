@@ -61,6 +61,7 @@ export default async function middleware(request: NextRequest) {
   // Define route categories for security
   const publicRoutePatterns = [
     /^\/[^/]+\/signin$/, // Auth routes: /en/signin
+    /^\/[^/]+\/signin\/orderId\/[^/]+\/[^/]+$/, // Marketing redirect: /en/signin/orderId/[orderId]/[action]
     /^\/[^/]+\/signup$/, // Auth routes: /en/signup
     /^\/[^/]+\/reset-password$/, // Password reset request: /en/reset-password
     /^\/[^/]+\/reset-password\/[^/]+$/, // Password reset with token: /en/reset-password/[token]

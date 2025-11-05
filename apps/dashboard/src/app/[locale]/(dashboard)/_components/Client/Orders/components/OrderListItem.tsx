@@ -114,11 +114,19 @@ export function OrderListItem({
               <CardTitle className="truncate text-base sm:text-lg">
                 {id}
               </CardTitle>
-              <Badge
-                className={`shrink-0 text-xs ${getOrderBadgeClass(effectiveStatus)}`}
-              >
-                {getOrderStatusText(effectiveStatus)}
-              </Badge>
+              {!(
+                mounted &&
+                isOrderPendingWithBids(
+                  effectiveStatus,
+                  effectiveActiveBidsCount
+                )
+              ) && (
+                <Badge
+                  className={`shrink-0 text-xs ${getOrderBadgeClass(effectiveStatus)}`}
+                >
+                  {getOrderStatusText(effectiveStatus)}
+                </Badge>
+              )}
             </div>
             <div className="flex flex-col gap-1 text-xs text-muted-foreground sm:flex-row sm:items-center sm:gap-4 sm:text-sm">
               <div className="flex items-center gap-1">

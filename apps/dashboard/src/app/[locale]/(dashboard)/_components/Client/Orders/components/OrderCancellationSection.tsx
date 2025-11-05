@@ -161,7 +161,7 @@ function CancellationDialogContent({
   }
 
   return (
-    <DialogContent className="mx-auto max-w-md bg-white sm:max-w-lg">
+    <DialogContent className="mx-auto w-full max-w-[min(40rem,calc(100%-2rem))] bg-white">
       <DialogHeader>
         <DialogTitle className="text-lg sm:text-xl">
           Cancel order {orderId}?
@@ -206,9 +206,9 @@ function CancellationDialogContent({
           Keep Order
         </Button>
         <Button
-          className="order-1 w-full sm:order-2 sm:w-auto"
+          className="order-1 w-full bg-orange-600 text-white hover:bg-orange-700 sm:order-2 sm:w-auto"
           disabled={isSubmitting || isVerifying || isPending}
-          variant="destructive"
+          variant="default"
           onClick={onConfirm}
         >
           {confirmButtonLabel}

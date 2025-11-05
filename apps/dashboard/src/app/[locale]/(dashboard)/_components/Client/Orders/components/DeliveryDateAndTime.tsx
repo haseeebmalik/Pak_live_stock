@@ -35,22 +35,20 @@ export function DeliveryDateAndTime({
   onTimeStartChange,
 }: DeliveryDateAndTimeProps) {
   return (
-    <div className="space-y-2 lg:col-span-1">
+    <div className="space-y-5">
       <FormField
         control={control}
         name="deliveryDate"
         render={({ field }) => (
           <FormItem data-field="deliveryDate">
-            <FormLabel className="text-sm lg:text-base">
-              Preferred Delivery Date
-            </FormLabel>
+            <FormLabel className="text-sm font-medium">Date *</FormLabel>
             <FormControl>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
                     className={cn(
-                      "w-full justify-start text-left font-normal text-sm lg:text-base",
+                      "h-12 w-full justify-start text-left font-normal",
                       !field.value && "text-muted-foreground"
                     )}
                   >
@@ -79,7 +77,7 @@ export function DeliveryDateAndTime({
         )}
       />
 
-      <div className="lg:space-y-1">
+      <div className="space-y-2">
         <TimeSlotSelection
           control={control}
           deliveryTimeEnd={deliveryTimeEnd}

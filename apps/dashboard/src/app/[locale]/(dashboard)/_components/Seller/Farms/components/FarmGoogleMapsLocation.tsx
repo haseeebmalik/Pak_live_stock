@@ -26,6 +26,7 @@ type FarmGoogleMapsLocationProps = {
   farmTehsil: string
   onAddressChange: (v: string) => void
   onFormTrigger?: () => void
+  disabled?: boolean
 }
 
 // Check if URL is a valid Google Maps URL
@@ -84,6 +85,7 @@ export function FarmGoogleMapsLocation({
   farmTehsil,
   control,
   onAddressChange,
+  disabled,
 }: FarmGoogleMapsLocationProps) {
   const addressInputRef = useRef<HTMLInputElement | null>(null)
   const [isLoading] = useState(false)
@@ -111,6 +113,7 @@ export function FarmGoogleMapsLocation({
             <div className="relative">
               <FormControl>
                 <Input
+                  disabled={disabled}
                   placeholder="Paste Google Maps URL here..."
                   className={`h-12 pr-12 text-base ${
                     field.value && !isValidGoogleMapsUrl(field.value)
@@ -159,10 +162,10 @@ export function FarmGoogleMapsLocation({
       />
 
       {/* Location Buttons */}
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {/* Get Current Location Button */}
         <FarmGetCurrentLocationButton
-          disabled={isLoading}
+          disabled={isLoading || Boolean(disabled)}
           onLocationSuccess={(latitude, longitude, mapsUrl) => {
             onAddressChange(mapsUrl)
           }}
@@ -170,14 +173,16 @@ export function FarmGoogleMapsLocation({
 
         {/* Generate Location from Address Button */}
         <Button
-          disabled={!farmProvince || !farmDistrict || !farmTehsil}
-          size="sm"
+          size="lg"
           type="button"
-          className={`w-full justify-start gap-2 ${
+          className={`h-12 w-full justify-start gap-3 rounded-lg font-medium shadow-sm transition-all ${
             farmProvince && farmDistrict && farmTehsil
-              ? "bg-orange-600 text-white hover:bg-orange-700"
-              : "border-orange-300 text-orange-600 hover:bg-orange-50"
+              ? "bg-orange-600 text-white hover:bg-orange-700 hover:shadow-md disabled:opacity-50"
+              : "border-2 border-orange-300 bg-white text-orange-600 hover:border-orange-400 hover:bg-orange-50 hover:shadow-sm disabled:opacity-50"
           }`}
+          disabled={
+            Boolean(disabled) || !farmProvince || !farmDistrict || !farmTehsil
+          }
           variant={
             !farmProvince || !farmDistrict || !farmTehsil
               ? "outline"
@@ -195,11 +200,15 @@ export function FarmGoogleMapsLocation({
           }}
         >
           <svg
-            className="size-4"
             fill="none"
             stroke="currentColor"
-            strokeWidth={2}
+            strokeWidth={2.5}
             viewBox="0 0 24 24"
+            className={`size-5 ${
+              farmProvince && farmDistrict && farmTehsil
+                ? "text-white"
+                : "text-orange-600"
+            }`}
           >
             <path
               d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
@@ -207,7 +216,7 @@ export function FarmGoogleMapsLocation({
               strokeLinejoin="round"
             />
           </svg>
-          Generate from Address
+          <span className="text-sm font-medium">Generate from Address</span>
         </Button>
       </div>
 

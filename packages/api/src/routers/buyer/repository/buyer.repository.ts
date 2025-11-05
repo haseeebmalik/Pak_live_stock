@@ -20,6 +20,8 @@ import type {
   RecentOrderData,
 } from "./buyer.repository.types"
 
+import { orderRepository } from "../../order/repository/order.repository"
+
 export class BuyerRepository {
   /**
    * Get user creation date by user ID
@@ -179,7 +181,7 @@ export class BuyerRepository {
         },
         bids: {
           where: {
-            status: BidStatus.BID_PENDING,
+            status: { in: [BidStatus.BID_PENDING, BidStatus.BID_COUNTERED] },
             expiresAt: { gt: now },
           },
           select: { id: true, status: true, expiresAt: true },
@@ -372,9 +374,13 @@ export class BuyerRepository {
       return null
     }
 
-    // Count active bids (not expired)
+    // Count active bids (not expired) - includes both pending and countered bids
     const activeBidsCount = order.bids.filter((bid) => {
-      return bid.status === BidStatus.BID_PENDING && bid.expiresAt > now
+      return (
+        (bid.status === BidStatus.BID_PENDING ||
+          bid.status === BidStatus.BID_COUNTERED) &&
+        bid.expiresAt > now
+      )
     }).length
 
     // Determine seller info if order is confirmed and beyond
@@ -387,15 +393,30 @@ export class BuyerRepository {
         order.status === OrderStatus.ORDER_ARRIVED ||
         order.status === OrderStatus.ORDER_DELIVERED)
     ) {
+      // Aggregate seller reviews
+      const reviewsAgg = await db.review.aggregate({
+        where: { sellerId: order.farm.owner.id },
+        _avg: { rating: true },
+        _count: { id: true },
+      })
       sellerInfo = {
         id: order.farm.owner.id,
         name: order.farm.owner.name || "Unknown",
         level: order.farm.owner.sellerLevel || "NEW_SELLER",
         farmName: order.farm.name,
         farmLocation: order.farm.location || "Unknown",
-        phone: order.farm.ownerPhone || "",
+        phone: order.sellerPhone || order.farm.ownerPhone || "",
+        sellerProvince: order.sellerProvince || undefined,
+        sellerDistrict: order.sellerDistrict || undefined,
+        sellerTehsil: order.sellerTehsil || undefined,
+        sellerLocation: order.sellerLocation || undefined,
+        sellerRating:
+          typeof reviewsAgg._avg.rating === "number"
+            ? Number(reviewsAgg._avg.rating)
+            : null,
+        sellerReviewCount: reviewsAgg._count.id || 0,
         joinedDate: order.farm.owner.createdAt,
-      }
+      } as OrderDetailData["sellerInfo"]
     }
 
     // Determine cancellation details
@@ -769,7 +790,10 @@ export class BuyerRepository {
         cancellationReason: order.cancellation?.reasonCategory,
         cancelledBy,
         activeBidsCount: order.bids.filter(
-          (bid) => bid.status === BidStatus.BID_PENDING && bid.expiresAt > now
+          (bid) =>
+            (bid.status === BidStatus.BID_PENDING ||
+              bid.status === BidStatus.BID_COUNTERED) &&
+            bid.expiresAt > now
         ).length,
         buyerId: "",
         farmId: null,
@@ -797,6 +821,381 @@ export class BuyerRepository {
       }
     })
     return { orders: transformedOrders, totalCount: orders.length }
+  }
+
+  /**
+   * Aggregated negotiation data for a buyer's order
+   * Returns order summary and active bids (pending and not expired)
+   */
+  public async getNegotiationData(options: {
+    buyerId: string
+    orderId: string
+  }): Promise<{
+    order: {
+      id: string
+      productType: $Enums.FarmType
+      productSubType: string | null
+      quantity: string
+      deliveryDate: string
+      deliveryTimeSlot: { startTime: string; endTime: string; timezone: string }
+      hasOwnVehicle: boolean
+      weightRangeInKgPerUnit?: string
+      eggSize?: $Enums.EggSize
+      eggCategory?: $Enums.EggCategory
+    } | null
+    bids: Array<{
+      id: string
+      farmName: string
+      sellerName: string
+      sellerLevel: string
+      sellerRating: number | null
+      sellerReviewCount: number
+      pricePerUnit: number
+      totalAmount: number
+      offersTransport: boolean
+      status: $Enums.BidStatus
+      createdAt: string
+      expiresAt: string
+    }>
+  }> {
+    const now = new Date()
+
+    const order = await db.order.findFirst({
+      where: { id: options.orderId, buyerId: options.buyerId },
+      select: {
+        id: true,
+        productType: true,
+        productSubType: true,
+        quantity: true,
+        deliveryDate: true,
+        deliveryTimeSlotStart: true,
+        deliveryTimeSlotEnd: true,
+        hasOwnVehicle: true,
+        // product specific fields
+        weightRangeInKgPerUnit: true,
+        eggSize: true,
+        eggCategory: true,
+      },
+    })
+
+    if (!order) {
+      return { order: null, bids: [] }
+    }
+
+    const bids = await db.bid.findMany({
+      where: {
+        orderId: options.orderId,
+        status: { in: [BidStatus.BID_PENDING, BidStatus.BID_COUNTERED] },
+        expiresAt: { gt: now },
+      },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        pricePerUnit: true,
+        totalAmount: true,
+        offersTransport: true,
+        status: true,
+        createdAt: true,
+        expiresAt: true,
+        farm: {
+          select: {
+            name: true,
+            location: true,
+            province: true,
+            district: true,
+            tehsil: true,
+            owner: { select: { id: true, name: true, sellerLevel: true } },
+          },
+        },
+        bidResponses: {
+          where: { buyerId: options.buyerId, action: "COUNTER" },
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          select: {
+            counterPricePerUnit: true,
+            counterTransportOffer: true,
+            createdAt: true,
+            counterOfferAccepted: true,
+            counterOfferRejected: true,
+          },
+        },
+      },
+    })
+
+    // Calculate average seller rating and review count for each bid
+    const bidsWithRatings = await Promise.all(
+      bids.map(async (b) => {
+        const sellerId = b.farm.owner.id
+        const aggregate = await db.review.aggregate({
+          where: {
+            sellerId: sellerId,
+          },
+          _avg: {
+            rating: true,
+          },
+          _count: {
+            rating: true,
+          },
+        })
+
+        const sellerRating = aggregate._avg.rating
+          ? Number(aggregate._avg.rating.toFixed(1))
+          : null
+        const sellerReviewCount = aggregate._count.rating || 0
+
+        return {
+          id: b.id,
+          farmName: b.farm.name,
+          farmLocation: b.farm.location || null,
+          farmProvince: b.farm.province || null,
+          farmDistrict: b.farm.district || null,
+          farmTehsil: b.farm.tehsil || null,
+          sellerName: b.farm.owner.name ?? "",
+          sellerLevel: (b.farm.owner.sellerLevel || "NEW_SELLER") as string,
+          sellerRating,
+          sellerReviewCount,
+          pricePerUnit: Number(b.pricePerUnit),
+          totalAmount: Number(b.totalAmount),
+          offersTransport: b.offersTransport,
+          status: b.status,
+          createdAt: b.createdAt.toISOString(),
+          expiresAt: b.expiresAt.toISOString(),
+          // Latest buyer counter-offer (if any)
+          hasCounterOffer:
+            (b.bidResponses?.length ?? 0) > 0 &&
+            !b.bidResponses[0]?.counterOfferRejected,
+          counterPricePerUnit: b.bidResponses?.[0]?.counterPricePerUnit
+            ? Number(b.bidResponses[0].counterPricePerUnit)
+            : undefined,
+          counterTransportOffer:
+            b.bidResponses?.[0]?.counterTransportOffer ?? undefined,
+          counterOfferCreatedAt: b.bidResponses?.[0]?.createdAt?.toISOString(),
+          counterOfferAccepted:
+            b.bidResponses?.[0]?.counterOfferAccepted ?? false,
+        }
+      })
+    )
+
+    // Build order payload and attach product-specific fields conditionally
+    const orderPayload: {
+      id: string
+      productType: $Enums.FarmType
+      productSubType: string | null
+      quantity: string
+      deliveryDate: string
+      deliveryTimeSlot: { startTime: string; endTime: string; timezone: string }
+      hasOwnVehicle: boolean
+      weightRangeInKgPerUnit?: string
+      eggSize?: $Enums.EggSize
+      eggCategory?: $Enums.EggCategory
+    } = {
+      id: order.id,
+      productType: order.productType,
+      productSubType: order.productSubType ?? null,
+      quantity: order.quantity,
+      deliveryDate: order.deliveryDate.toISOString().split("T")[0],
+      deliveryTimeSlot: {
+        startTime: order.deliveryTimeSlotStart,
+        endTime: order.deliveryTimeSlotEnd,
+        timezone: "PKT",
+      },
+      hasOwnVehicle: order.hasOwnVehicle,
+    }
+
+    if (order.productType === "CHICKEN") {
+      orderPayload.weightRangeInKgPerUnit =
+        order.weightRangeInKgPerUnit || undefined
+    } else if (order.productType === "EGG") {
+      orderPayload.eggSize = order.eggSize || undefined
+      orderPayload.eggCategory = order.eggCategory || undefined
+    }
+
+    return {
+      order: orderPayload,
+      bids: bidsWithRatings,
+    }
+  }
+
+  /**
+   * Create a buyer counter-offer for a bid
+   */
+  public async createCounterOffer(options: {
+    buyerId: string
+    bidId: string
+    counterPricePerUnit: number
+    counterTransportOffer?: boolean
+  }): Promise<{ bidResponseId: string }> {
+    const now = new Date()
+
+    // Ensure bid belongs to buyer's order and fetch order details for validation
+    const bid = await db.bid.findFirst({
+      where: {
+        id: options.bidId,
+        order: { buyerId: options.buyerId },
+      },
+      select: {
+        id: true,
+        status: true,
+        expiresAt: true,
+        order: {
+          select: {
+            id: true,
+            status: true,
+            expiresAt: true,
+          },
+        },
+      },
+    })
+
+    if (!bid) {
+      throw new Error("Bid not found")
+    }
+
+    // Validate order is not expired and expiresAt is not reached
+    const order = bid.order
+    const isOrderExpired =
+      order.status === OrderStatus.ORDER_EXPIRED ||
+      (order.status === OrderStatus.ORDER_PENDING &&
+        order.expiresAt !== null &&
+        order.expiresAt <= now)
+
+    if (isOrderExpired) {
+      throw new Error("Order is expired or has reached its expiration date")
+    }
+
+    // Validate bid is not expired and is active
+    const isBidExpired = bid.expiresAt <= now
+    const isBidActive = bid.status === BidStatus.BID_PENDING
+
+    if (isBidExpired) {
+      throw new Error("Bid has expired")
+    }
+
+    if (!isBidActive) {
+      throw new Error("Bid is not active")
+    }
+
+    const response = await db.bidResponse.create({
+      data: {
+        bidId: options.bidId,
+        buyerId: options.buyerId,
+        action: "COUNTER",
+        counterPricePerUnit: options.counterPricePerUnit,
+        counterTransportOffer: options.counterTransportOffer ?? null,
+      },
+      select: { id: true },
+    })
+
+    // Mark bid as countered
+    await db.bid.update({
+      where: { id: options.bidId },
+      data: { status: BidStatus.BID_COUNTERED },
+    })
+
+    return { bidResponseId: response.id }
+  }
+
+  /**
+   * Accept a bid (buyer action)
+   *
+   * This method ensures thread-safe bid acceptance using database-level locking:
+   * 1. Creates BidResponse record for audit/logging purposes
+   * 2. Calls safelyAcceptBid which uses SELECT FOR UPDATE to lock the order and farm rows
+   * 3. Only one bid acceptance per order can succeed, even with concurrent requests
+   *
+   * Note: BidResponse creation happens before safelyAcceptBid. If two concurrent requests
+   * both create BidResponse records, that's acceptable as they're just audit logs.
+   * The actual acceptance logic in safelyAcceptBid prevents both from succeeding due to
+   * row-level locking on the Order table.
+   */
+  public async acceptBid(options: {
+    buyerId: string
+    bidId: string
+  }): Promise<{ success: true }> {
+    // Fetch bid with order to validate ownership and gather required fields
+    const bid = await db.bid.findFirst({
+      where: { id: options.bidId, order: { buyerId: options.buyerId } },
+      select: {
+        id: true,
+        orderId: true,
+        farmId: true,
+        pricePerUnit: true,
+        totalAmount: true,
+        order: { select: { quantity: true, status: true } },
+      },
+    })
+    if (!bid) {
+      throw new Error("Bid not found")
+    }
+
+    // Early validation: check if order is still pending
+    // This is a quick check before proceeding with the acceptance process
+    if (bid.order.status !== OrderStatus.ORDER_PENDING) {
+      throw new Error(
+        `Cannot accept bid. Order is already ${bid.order.status}. Only pending orders can have bids accepted.`
+      )
+    }
+
+    // Parse numeric quantity from order.quantity (string like "1,200 kg")
+    const qtyMatch = bid.order.quantity.match(/\d+[\d,]*/)
+    const orderQuantity = qtyMatch
+      ? parseInt(qtyMatch[0].replace(/,/g, ""), 10)
+      : 0
+
+    // Safely accept bid with locking/capacity checks
+    // This uses SELECT FOR UPDATE to lock the order and farm rows atomically
+    // If another transaction is already accepting a bid for this order, one will:
+    // - Wait for the lock (if order is still pending)
+    // - Fail immediately (if order is already accepted)
+    // This ensures only one bid acceptance per order succeeds
+    await orderRepository.safelyAcceptBid({
+      orderId: bid.orderId,
+      bidId: bid.id,
+      farmId: bid.farmId,
+      pricePerUnit: Number(bid.pricePerUnit),
+      totalAmount: Number(bid.totalAmount),
+      performedById: options.buyerId,
+      isCounterOffer: false,
+      orderQuantity,
+    })
+
+    // Record acceptance via BidResponse (audit/logging) AFTER successful acceptance
+    // This avoids logging ACCEPT when the acceptance failed due to a race condition
+    await db.bidResponse.create({
+      data: { bidId: bid.id, buyerId: options.buyerId, action: "ACCEPT" },
+    })
+
+    return { success: true }
+  }
+
+  /**
+   * Reject a bid (buyer action)
+   */
+  public async rejectBid(options: {
+    buyerId: string
+    bidId: string
+  }): Promise<{ success: true }> {
+    const bid = await db.bid.findFirst({
+      where: { id: options.bidId, order: { buyerId: options.buyerId } },
+      select: { id: true, status: true },
+    })
+    if (!bid) throw new Error("Bid not found")
+
+    await db.$transaction([
+      db.bidResponse.create({
+        data: {
+          bidId: options.bidId,
+          buyerId: options.buyerId,
+          action: "REJECT",
+        },
+      }),
+      db.bid.update({
+        where: { id: options.bidId },
+        data: { status: BidStatus.BID_REJECTED },
+      }),
+    ])
+
+    return { success: true }
   }
 
   /**
@@ -871,6 +1270,13 @@ export class BuyerRepository {
     // Map activities to timeline
     for (const activity of order.activities) {
       switch (activity.activityType) {
+        case ActivityType.BID_ACCEPTED:
+          // Treat bid accepted as the order being confirmed
+          if (!timeline.confirmedAt) {
+            timeline.confirmedAt = activity.createdAt
+          }
+          lastStage = OrderStatus.ORDER_CONFIRMED
+          break
         case ActivityType.ORDER_CONFIRMED:
           timeline.confirmedAt = activity.createdAt
           lastStage = OrderStatus.ORDER_CONFIRMED
@@ -929,6 +1335,7 @@ export class BuyerRepository {
   /**
    * Get activities for a buyer with filtering based on environment variable
    * This method filters activities based on ALLOWED_ORDER_ACTIVITY_TYPES environment variable
+   * Also filters duplicate BID_SUBMITTED activities - only shows the latest one per (orderId, performedById)
    */
   public async getActivities(
     buyerId: string,
@@ -953,35 +1360,151 @@ export class BuyerRepository {
       }
     }
 
-    // Get total count for pagination
-    const totalCount = await db.activity.count({
-      where: whereClause,
-    })
-
-    // Get activities with pagination
-    const activities = await db.activity.findMany({
+    // Fetch a larger batch to account for filtering duplicates
+    // We'll fetch more activities than needed, filter duplicates, then paginate
+    const fetchLimit = page * limit * 2 // Fetch more to account for filtering
+    const now = new Date()
+    const allActivities = await db.activity.findMany({
       where: whereClause,
       orderBy: {
         createdAt: "desc",
       },
-      skip: (page - 1) * limit,
-      take: limit,
+      take: fetchLimit,
       select: {
         id: true,
         orderId: true,
         activityType: true,
         description: true,
+        metadata: true,
         createdAt: true,
+        performedById: true,
+        order: {
+          select: {
+            productType: true,
+            status: true,
+            expiresAt: true,
+          },
+        },
       },
     })
 
+    // Filter BID_SUBMITTED activities based on order status and expiration
+    // Exclude BID_SUBMITTED if:
+    // 1. Order status is not ORDER_PENDING, OR
+    // 2. Order status is ORDER_PENDING but expiresAt has been reached (order expired)
+    const bidSubmittedMap = new Map<string, (typeof allActivities)[0]>()
+    const otherActivities: typeof allActivities = []
+
+    for (const activity of allActivities) {
+      if (
+        activity.activityType === ActivityType.BID_SUBMITTED &&
+        activity.orderId &&
+        activity.performedById
+      ) {
+        // Check if order is valid for BID_SUBMITTED activity
+        const orderStatus = activity.order?.status
+        const orderExpiresAt = activity.order?.expiresAt
+
+        // Exclude if order status is not PENDING
+        if (orderStatus !== OrderStatus.ORDER_PENDING) {
+          continue // Skip this BID_SUBMITTED activity
+        }
+
+        // Exclude if order is PENDING but has expired
+        if (orderExpiresAt && orderExpiresAt <= now) {
+          continue // Skip this BID_SUBMITTED activity
+        }
+
+        // Create a unique key for (orderId, performedById) combination
+        const key = `${activity.orderId}:${activity.performedById}`
+
+        // Keep only the latest one (since activities are already sorted by createdAt desc)
+        if (!bidSubmittedMap.has(key)) {
+          bidSubmittedMap.set(key, activity)
+        }
+        // Skip older BID_SUBMITTED activities for this combination
+      } else {
+        // Keep all other activities
+        otherActivities.push(activity)
+      }
+    }
+
+    // Combine filtered BID_SUBMITTED activities with other activities
+    const filteredActivities = [
+      ...Array.from(bidSubmittedMap.values()),
+      ...otherActivities,
+    ]
+
+    // Sort by createdAt desc (maintain order)
+    filteredActivities.sort(
+      (a, b) => b.createdAt.getTime() - a.createdAt.getTime()
+    )
+
+    // Apply pagination to filtered results
+    const startIndex = (page - 1) * limit
+    const endIndex = startIndex + limit
+    const paginatedActivities = filteredActivities.slice(startIndex, endIndex)
+
+    // Calculate accurate total count
+    // If we have fewer filtered activities than fetchLimit, we've seen all activities
+    // Otherwise, we need to estimate by counting unique combinations
+    let totalCount: number
+    if (filteredActivities.length < fetchLimit) {
+      // We've seen all activities, so filtered count is accurate
+      totalCount = filteredActivities.length
+    } else {
+      // We haven't seen all activities, need to calculate accurate count
+      // Fetch all BID_SUBMITTED activities to count unique (orderId, performedById) combinations
+      // Only count those where order is PENDING and not expired
+      const allBidSubmitted = await db.activity.findMany({
+        where: {
+          ...whereClause,
+          activityType: ActivityType.BID_SUBMITTED,
+          order: {
+            status: OrderStatus.ORDER_PENDING,
+            expiresAt: {
+              gt: now, // Only include orders that haven't expired
+            },
+          },
+        },
+        select: {
+          orderId: true,
+          performedById: true,
+        },
+      })
+
+      // Count unique (orderId, performedById) combinations
+      const uniqueBidSubmittedKeys = new Set<string>()
+      for (const activity of allBidSubmitted) {
+        if (activity.orderId && activity.performedById) {
+          uniqueBidSubmittedKeys.add(
+            `${activity.orderId}:${activity.performedById}`
+          )
+        }
+      }
+
+      // Count non-BID_SUBMITTED activities
+      const nonBidSubmittedCount = await db.activity.count({
+        where: {
+          ...whereClause,
+          activityType: { not: ActivityType.BID_SUBMITTED },
+        },
+      })
+
+      // Total = unique BID_SUBMITTED (with valid orders) + non-BID_SUBMITTED
+      totalCount = uniqueBidSubmittedKeys.size + nonBidSubmittedCount
+    }
+
     return {
-      activities: activities.map((activity) => ({
+      activities: paginatedActivities.map((activity) => ({
         id: activity.id,
         orderId: activity.orderId!,
         activityType: activity.activityType,
         description: activity.description,
+        metadata: activity.metadata as Record<string, unknown> | null,
         createdAt: activity.createdAt,
+        performedById: activity.performedById,
+        orderProductType: activity.order?.productType || null,
       })),
       totalCount,
     }

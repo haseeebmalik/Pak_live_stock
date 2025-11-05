@@ -1,8 +1,13 @@
+/* eslint-disable react/jsx-max-depth */
 "use client"
 
 import { Badge } from "@package/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import { normalizeQuantityToProperUnits } from "@package/utils"
+import {
+  EGG_SIZE_LABELS,
+  EGG_SIZE_WEIGHTS,
+  normalizeQuantityToProperUnits,
+} from "@package/utils"
 import {
   CalendarDays,
   Clock,
@@ -27,21 +32,77 @@ type OrderDetailsCardProps = {
   showTransportHint?: boolean
 }
 
-export function OrderDetailsCard({
+type ProductBadgesProps = {
+  order: SellerNegotiationContext
+}
+
+function ProductBadges({ order }: ProductBadgesProps) {
+  return (
+    <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+      {/* Product Type Badge */}
+      <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-400 bg-gradient-to-r from-blue-500 to-blue-600 px-4 py-1.5 shadow-md">
+        <Package className="size-3.5 text-white" />
+        <span className="text-sm font-bold uppercase tracking-wide text-white">
+          {order.productType}
+        </span>
+      </div>
+
+      {/* Subtype Badge */}
+      {order.subtype && (
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-purple-400 bg-gradient-to-r from-purple-500 to-purple-600 px-4 py-1.5 shadow-md">
+          <span className="text-sm font-bold uppercase tracking-wide text-white">
+            {order.subtype}
+          </span>
+        </div>
+      )}
+
+      {/* Weight Range Badge (for CHICKEN) */}
+      {order.productType === "CHICKEN" && order.weightRangeInKgPerUnit && (
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-orange-400 bg-gradient-to-r from-orange-500 to-orange-600 px-4 py-1.5 shadow-md">
+          <span className="text-xs font-bold uppercase tracking-wide text-white">
+            ⚖️ {order.weightRangeInKgPerUnit} /chick
+          </span>
+        </div>
+      )}
+
+      {/* Egg Size Badge (for EGG) */}
+      {order.productType === "EGG" && order.eggSize && (
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400 bg-gradient-to-r from-amber-500 to-amber-600 px-4 py-1.5 shadow-md">
+          <span className="text-xs font-bold uppercase tracking-wide text-white">
+            🥚 {EGG_SIZE_LABELS[order.eggSize]} (
+            {EGG_SIZE_WEIGHTS[order.eggSize]})
+          </span>
+        </div>
+      )}
+
+      {/* Egg Category Badge (for EGG) */}
+      {order.productType === "EGG" && order.eggCategory && (
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-green-400 bg-gradient-to-r from-green-500 to-green-600 px-4 py-1.5 shadow-md">
+          <span className="text-xs font-bold uppercase tracking-wide text-white">
+            📦{" "}
+            {order.eggCategory === "TABLE_EGGS"
+              ? "Table Eggs"
+              : "Hatching Eggs"}
+          </span>
+        </div>
+      )}
+    </div>
+  )
+}
+
+type ProductSummaryCardProps = {
+  productType: string
+  normalizedQuantity: { value: number; unit: string }
+  order: SellerNegotiationContext
+}
+
+function ProductSummaryCard({
+  productType,
+  normalizedQuantity,
   order,
-  className,
-  showTransportHint = false,
-}: OrderDetailsCardProps) {
-  const deliveryInfo = formatDeliveryDate(order.deliveryDate)
-
-  // Normalize quantity display to proper units
-  const normalizedQuantity = normalizeQuantityToProperUnits(order.productType, {
-    value: order.quantity,
-    unit: order.unit,
-  })
-
+}: ProductSummaryCardProps) {
   const getProductIcon = () => {
-    switch (order.productType) {
+    switch (productType) {
       case "CHICKEN":
         return "🐔"
       case "EGG":
@@ -54,7 +115,7 @@ export function OrderDetailsCard({
   }
 
   const getProductColor = () => {
-    switch (order.productType) {
+    switch (productType) {
       case "CHICKEN":
         return "from-orange-100 to-yellow-100 border-orange-200"
       case "EGG":
@@ -65,6 +126,42 @@ export function OrderDetailsCard({
         return "from-gray-100 to-slate-100 border-gray-200"
     }
   }
+
+  return (
+    <div
+      className={`relative overflow-hidden rounded-2xl bg-gradient-to-br p-4 text-center sm:p-8 ${getProductColor()} shadow-inner`}
+    >
+      <div className="absolute inset-0 bg-white/20 backdrop-blur-sm" />
+      <div className="relative z-10">
+        <div className="mb-3 text-4xl drop-shadow-sm sm:text-6xl">
+          {getProductIcon()}
+        </div>
+        <div className="space-y-2">
+          <p className="text-xl font-bold tracking-tight text-slate-800 sm:text-3xl">
+            {normalizedQuantity.value}{" "}
+            <span className="text-lg font-medium text-slate-600 sm:text-2xl">
+              {normalizedQuantity.unit}
+            </span>
+          </p>
+          <ProductBadges order={order} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function OrderDetailsCard({
+  order,
+  className,
+  showTransportHint = false,
+}: OrderDetailsCardProps) {
+  const deliveryInfo = formatDeliveryDate(order.deliveryDate)
+
+  // Normalize quantity display to proper units
+  const normalizedQuantity = normalizeQuantityToProperUnits(order.productType, {
+    value: order.quantity,
+    unit: order.unit,
+  })
 
   const getTimeSlotDisplay = () => {
     if (order.deliveryTimeSlot) {
@@ -89,37 +186,11 @@ export function OrderDetailsCard({
       </CardHeader>
       <CardContent className="space-y-6 p-6">
         {/* Enhanced Product Summary */}
-        <div
-          className={`relative overflow-hidden rounded-2xl bg-gradient-to-br p-4 text-center sm:p-8 ${getProductColor()} shadow-inner`}
-        >
-          <div className="absolute inset-0 bg-white/20 backdrop-blur-sm" />
-          <div className="relative z-10">
-            <div className="mb-3 text-4xl drop-shadow-sm sm:text-6xl">
-              {getProductIcon()}
-            </div>
-            <div className="space-y-2">
-              <p className="text-xl font-bold tracking-tight text-slate-800 sm:text-3xl">
-                {normalizedQuantity.value}{" "}
-                <span className="text-lg font-medium text-slate-600 sm:text-2xl">
-                  {normalizedQuantity.unit}
-                </span>
-              </p>
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1">
-                <span className="text-sm font-medium text-slate-700">
-                  {order.productType}
-                </span>
-                {order.subtype && (
-                  <>
-                    <div className="size-1 rounded-full bg-slate-400" />
-                    <span className="text-sm text-slate-600">
-                      {order.subtype}
-                    </span>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
+        <ProductSummaryCard
+          normalizedQuantity={normalizedQuantity}
+          order={order}
+          productType={order.productType}
+        />
 
         {/* Enhanced Information Grid */}
         <div className="space-y-4">
@@ -179,9 +250,31 @@ export function OrderDetailsCard({
               <span className="font-medium text-purple-700">Location</span>
             </div>
             <div className="min-w-0 flex-1 text-right">
-              <span className="break-words text-sm font-medium leading-snug text-purple-800">
-                {order.deliveryLocation}
-              </span>
+              {/* Address breakdown (Tehsil, District, Province) */}
+              {(order.deliveryTehsil ||
+                order.deliveryDistrict ||
+                order.deliveryProvince) && (
+                <div className="mb-2 text-sm font-medium text-purple-800">
+                  {[
+                    order.deliveryTehsil,
+                    order.deliveryDistrict,
+                    order.deliveryProvince,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                </div>
+              )}
+              {/* View Location link */}
+              {order.deliveryLocation && (
+                <a
+                  className="text-sm font-semibold text-purple-600 underline transition-colors hover:text-purple-800"
+                  href={order.deliveryLocation}
+                  rel="noopener noreferrer"
+                  target="_blank"
+                >
+                  View Location
+                </a>
+              )}
             </div>
           </div>
 

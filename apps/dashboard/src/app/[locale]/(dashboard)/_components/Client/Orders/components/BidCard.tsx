@@ -1,15 +1,37 @@
 "use client"
 
+import { $Enums } from "@package/db"
 import { Badge } from "@package/ui/badge"
 import { Card, CardContent } from "@package/ui/card"
 import { Award } from "lucide-react"
 
-import type { Bid as MockBid } from "@/lib/mock/orders"
-
 import { getBidExpirationBanner } from "@/lib/buyerStatusAndDateUtils"
+import {
+  formatSellerLevel,
+  getSellerLevelStyle,
+} from "@/lib/ui/sellerLevelStyles"
+
 // Using native locale formatting for currency; central currency util not required
 
-type Bid = MockBid
+type Bid = {
+  id: string
+  orderId: string
+  farmId: string
+  farmName: string
+  farmRating: number
+  pricePerUnit: number
+  totalAmount: number
+  offersTransport: boolean
+  status: $Enums.BidStatus
+  bidAttemptNumber: number
+  createdAt: string
+  expiresAt: string
+  sellerName: string
+  sellerLevel: string
+  sellerRating: number | null
+  sellerReviewCount?: number
+  hasCounterOffer?: boolean
+}
 
 type BidCardProps = {
   bid: Bid
@@ -24,39 +46,6 @@ export function BidCard({
   onSelect,
   unitLabel = "unit",
 }: BidCardProps) {
-  const formatSellerLevel = (level: string) => {
-    return level.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())
-  }
-
-  const getSellerLevelColor = (level: string) => {
-    const normalizedLevel = level.toLowerCase()
-    if (
-      normalizedLevel.includes("premium") ||
-      normalizedLevel.includes("gold") ||
-      normalizedLevel.includes("top rated") ||
-      normalizedLevel.includes("top_rated") ||
-      normalizedLevel === "top_rated"
-    ) {
-      return "bg-gradient-to-r from-amber-500 to-amber-600 text-white border-amber-400 shadow-lg"
-    } else if (
-      normalizedLevel.includes("silver") ||
-      normalizedLevel.includes("professional")
-    ) {
-      return "bg-gradient-to-r from-slate-500 to-gray-500 text-white border-slate-400 shadow-md"
-    } else if (
-      normalizedLevel.includes("bronze") ||
-      normalizedLevel.includes("standard")
-    ) {
-      return "bg-gradient-to-r from-orange-500 to-amber-500 text-white border-orange-400 shadow-md"
-    } else if (
-      normalizedLevel.includes("verified") ||
-      normalizedLevel.includes("trusted")
-    ) {
-      return "bg-gradient-to-r from-emerald-500 to-green-500 text-white border-emerald-400 shadow-lg"
-    } else {
-      return "bg-gradient-to-r from-blue-500 to-indigo-500 text-white border-blue-400 shadow-md"
-    }
-  }
   type SellerOfferProps = { pricePerUnit: number; unitLabel: string }
   function SellerOffer({ pricePerUnit, unitLabel }: SellerOfferProps) {
     return (
@@ -71,23 +60,66 @@ export function BidCard({
     farmName: string
     sellerName: string
     sellerLevel: string
+    sellerRating: number | null
+    sellerReviewCount?: number
+    hasCounterOffer?: boolean
   }
-  function BidHeader({ farmName, sellerName, sellerLevel }: BidHeaderProps) {
+  function BidHeader({
+    farmName,
+    sellerName,
+    sellerLevel,
+    sellerRating,
+    sellerReviewCount,
+    hasCounterOffer,
+  }: BidHeaderProps) {
     return (
       <div className="mb-3 flex items-start justify-between">
         <div className="flex-1">
           <div className="mb-2">
-            <h4 className="mb-2 text-lg font-bold text-gray-900">{farmName}</h4>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-semibold text-gray-600">
-                {sellerName}
-              </span>
-              <Badge
-                className={`${getSellerLevelColor(sellerLevel)} rounded-full border-0 px-2.5 py-1 text-xs font-bold shadow-md`}
-              >
-                <Award className="mr-1 size-3" />
-                {formatSellerLevel(sellerLevel)}
-              </Badge>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h4 className="text-lg font-bold text-gray-900">{farmName}</h4>
+              {hasCounterOffer && (
+                <Badge className="shrink-0 whitespace-nowrap bg-yellow-500 text-xs text-white hover:bg-yellow-600">
+                  Counterd
+                </Badge>
+              )}
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="whitespace-nowrap text-sm font-semibold text-gray-600">
+                  {sellerName}
+                </span>
+                <Badge
+                  className={`${getSellerLevelStyle(sellerLevel).badgeClass} shrink-0 whitespace-nowrap rounded-full border-0 px-2.5 py-1 text-xs font-bold shadow-md`}
+                >
+                  <Award className="mr-1 size-3" />
+                  {formatSellerLevel(sellerLevel)}
+                </Badge>
+              </div>
+              <div className="flex justify-center">
+                {(sellerReviewCount ?? 0) > 0 ? (
+                  <div className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-yellow-50 px-2 py-0.5">
+                    <span className="text-sm font-semibold text-yellow-700">
+                      ⭐
+                    </span>
+                    <span className="text-sm font-semibold text-yellow-700">
+                      {typeof sellerRating === "number" ? sellerRating : "-"}
+                    </span>
+                    <span className="text-xs font-semibold text-yellow-700">
+                      ({sellerReviewCount})
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-gray-100 px-2 py-0.5">
+                    <span className="text-sm font-semibold text-gray-600">
+                      ⭐
+                    </span>
+                    <span className="text-xs font-semibold tracking-normal text-gray-600">
+                      No reviews yet
+                    </span>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -105,8 +137,11 @@ export function BidCard({
       <CardContent className="p-4">
         <BidHeader
           farmName={bid.farmName}
+          hasCounterOffer={bid.hasCounterOffer}
           sellerLevel={bid.sellerLevel}
           sellerName={bid.sellerName}
+          sellerRating={bid.sellerRating}
+          sellerReviewCount={bid.sellerReviewCount}
         />
 
         <div className="space-y-2">
@@ -134,7 +169,7 @@ export function BidCard({
           </div>
         </div>
       </CardContent>
-      {bid.status === "BID_PENDING" &&
+      {bid.status === $Enums.BidStatus.BID_PENDING &&
         (() => {
           const banner = getBidExpirationBanner(bid.status, bid.expiresAt, {
             expiresAtIso: bid.expiresAt,

@@ -59,7 +59,7 @@ export const SELLER_ORDER_STATUS_CONFIG: Record<
     displayText: "Expired",
     priority: 6,
     icon: Timer,
-    description: "Order expired - no bids received in time",
+    description: "Order expired - Bid not accepted in time",
   },
   [SellerOrderStatus.ORDER_CONFIRMED]: {
     badgeClass: "bg-blue-100 text-blue-800",

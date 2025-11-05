@@ -128,7 +128,7 @@ export function SimpleReportDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-full bg-white sm:max-w-lg">
+      <DialogContent className="mx-auto w-full max-w-[min(40rem,calc(100%-2rem))] bg-white">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {success ? (
@@ -244,6 +244,7 @@ export function SimpleReportDialog({
                 Cancel
               </Button>
               <Button
+                className="bg-orange-600 text-white hover:bg-orange-700"
                 disabled={
                   !category || !reason.trim() || isSubmitting || isVerifying
                 }

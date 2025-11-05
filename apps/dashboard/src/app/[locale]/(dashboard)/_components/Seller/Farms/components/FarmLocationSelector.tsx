@@ -29,6 +29,7 @@ type FarmLocationSelectorProps = {
   onProvinceChange: (value: string) => void
   onDistrictChange: (value: string) => void
   onTehsilChange: (value: string) => void
+  disabled?: boolean
 }
 
 // Pakistan provinces
@@ -45,6 +46,7 @@ export function FarmLocationSelector({
   onProvinceChange,
   onDistrictChange,
   onTehsilChange,
+  disabled,
 }: FarmLocationSelectorProps) {
   const [, setSelectedProvince] = useState(province)
 
@@ -62,6 +64,7 @@ export function FarmLocationSelector({
           <FormItem data-field="province">
             <FormLabel>Province *</FormLabel>
             <Select
+              disabled={disabled}
               value={field.value}
               onValueChange={(value) => {
                 field.onChange(value)
@@ -98,6 +101,7 @@ export function FarmLocationSelector({
             <FormControl>
               <Input
                 className="h-12"
+                disabled={disabled}
                 placeholder="Enter district name"
                 {...field}
                 onChange={(e) => {
@@ -120,6 +124,7 @@ export function FarmLocationSelector({
             <FormControl>
               <Input
                 className="h-12"
+                disabled={disabled}
                 placeholder="Enter tehsil name"
                 {...field}
                 onChange={(e) => {

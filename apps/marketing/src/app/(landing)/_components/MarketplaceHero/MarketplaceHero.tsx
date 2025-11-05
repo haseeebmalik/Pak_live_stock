@@ -73,7 +73,7 @@ export function MarketplaceHero({
             <p className="mx-auto max-w-2xl text-sm text-orange-100/95 sm:text-base">
               Get competitive bids from verified farms for bulk orders of
               chicks, eggs, and milk.
-              <span className="font-semibold">
+              <span>
                 {" "}
                 Start trading in Pakistan&apos;s largest livestock marketplace.
               </span>

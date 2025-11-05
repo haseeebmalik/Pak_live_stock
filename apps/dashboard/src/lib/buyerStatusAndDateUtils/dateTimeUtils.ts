@@ -201,7 +201,8 @@ export function formatTimeSlotString(timeSlot?: string): string {
       /^(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})(?:\s+([A-Za-z+/_-]+))?$/
     )
     if (!match) return timeSlot
-    const [start, end] = match
+    const start = match[1]
+    const end = match[2]
     return formatTimeRange(start, end)
   } catch {
     return timeSlot

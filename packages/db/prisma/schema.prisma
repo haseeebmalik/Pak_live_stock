@@ -637,7 +637,7 @@ model Bid {
   // fuelContributionRequest Decimal     @db.Decimal(5, 2)
   status                  BidStatus   @default(BID_PENDING)
   bidAttemptNumber        Int         @default(1)
-  expiresAt               DateTime     // if expiresAt date pass and still the bid is not accepted it considered as expired
+  expiresAt               DateTime     // if expiresAt date pass and still the bid is not accepted it considered as expired // 5hrs
   createdAt               DateTime    @default(now())
   updatedAt               DateTime    @updatedAt
 
@@ -654,7 +654,7 @@ model BidResponse {
   buyerId                 String
   action                  BidAction
   counterPricePerUnit     Decimal?  @db.Decimal(18, 2)
-  counterDeliveryDate     DateTime?
+  
   counterTransportOffer   Boolean?  // Counter-offer on transport arrangement
   // counterFuelContribution Decimal?  @db.Decimal(5, 2)
   counterOfferAccepted    Boolean   @default(false) // Whether seller accepted this counter offer

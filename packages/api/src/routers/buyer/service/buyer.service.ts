@@ -1,16 +1,22 @@
 import type {
+  AcceptRejectBidArgs,
+  AcceptRejectBidResponse,
   BuyerAnalytics,
   GetActivitiesArgs,
   GetActivitiesResponse,
   GetAllOrdersArgs,
   GetAllOrdersResponse,
   GetBuyerAnalyticsArgs,
+  GetNegotiationDataArgs,
   GetOrderDetailArgs,
   GetOrderTimelineArgs,
   GetRecentOrdersArgs,
+  NegotiationData,
   OrderDetail,
   OrderTimeline,
   RecentOrder,
+  SendCounterOfferArgs,
+  SendCounterOfferResponse,
 } from "./buyer.service.types"
 
 import { buyerRepository } from "../repository/buyer.repository"
@@ -277,7 +283,10 @@ class BuyerService {
       orderId: activity.orderId,
       activityType: activity.activityType,
       description: activity.description,
+      metadata: activity.metadata,
       createdAt: activity.createdAt.toISOString(),
+      performedById: activity.performedById,
+      orderProductType: activity.orderProductType,
     }))
 
     const totalPages = Math.ceil(activitiesData.totalCount / limit)
@@ -292,6 +301,65 @@ class BuyerService {
       hasNextPage,
       hasPreviousPage,
     }
+  }
+
+  public async getNegotiationData({
+    userId,
+    orderId,
+  }: GetNegotiationDataArgs): Promise<NegotiationData> {
+    const data = await buyerRepository.getNegotiationData({
+      buyerId: userId,
+      orderId,
+    })
+
+    return {
+      order: data.order
+        ? {
+            id: data.order.id,
+            productType: data.order.productType,
+            productSubType: data.order.productSubType,
+            quantity: data.order.quantity,
+            deliveryDate: data.order.deliveryDate,
+            deliveryTimeSlot: data.order.deliveryTimeSlot,
+            hasOwnVehicle: data.order.hasOwnVehicle,
+            weightRangeInKgPerUnit: data.order.weightRangeInKgPerUnit,
+            eggSize: data.order.eggSize,
+            eggCategory: data.order.eggCategory,
+          }
+        : null,
+      bids: data.bids,
+    }
+  }
+
+  public async sendCounterOffer({
+    userId,
+    bidId,
+    counterPricePerUnit,
+    counterTransportOffer,
+  }: SendCounterOfferArgs): Promise<SendCounterOfferResponse> {
+    const result = await buyerRepository.createCounterOffer({
+      buyerId: userId,
+      bidId,
+      counterPricePerUnit,
+      counterTransportOffer,
+    })
+    return result
+  }
+
+  public async acceptBid({
+    userId,
+    bidId,
+  }: AcceptRejectBidArgs): Promise<AcceptRejectBidResponse> {
+    await buyerRepository.acceptBid({ buyerId: userId, bidId })
+    return { success: true }
+  }
+
+  public async rejectBid({
+    userId,
+    bidId,
+  }: AcceptRejectBidArgs): Promise<AcceptRejectBidResponse> {
+    await buyerRepository.rejectBid({ buyerId: userId, bidId })
+    return { success: true }
   }
 }
 

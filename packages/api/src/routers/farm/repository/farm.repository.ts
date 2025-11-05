@@ -265,6 +265,11 @@ class FarmRepository {
         availableDailyCapacity: true,
         totalDailyCapacity: true,
         ownerId: true,
+        // Address fields for change detection
+        location: true,
+        province: true,
+        district: true,
+        tehsil: true,
       },
     })
 
@@ -280,6 +285,17 @@ class FarmRepository {
         Number(data.farmData.availableDailyCapacity) ||
       Number(currentFarm.totalDailyCapacity) !==
         Number(data.farmData.totalDailyCapacity)
+
+    // Determine if address actually changed
+    const addressChanged =
+      (typeof data.farmData.location === "string" &&
+        data.farmData.location !== currentFarm.location) ||
+      (typeof data.farmData.province === "string" &&
+        data.farmData.province !== currentFarm.province) ||
+      (typeof data.farmData.district === "string" &&
+        data.farmData.district !== currentFarm.district) ||
+      (typeof data.farmData.tehsil === "string" &&
+        data.farmData.tehsil !== currentFarm.tehsil)
 
     // Update the farm
     const updatedFarm = await db.farm.update({
@@ -301,7 +317,8 @@ class FarmRepository {
         totalDailyCapacity: data.farmData.totalDailyCapacity,
         ownerPhone: data.farmData.ownerPhone,
         farmStatus: data.farmData.farmStatus,
-        locationUpdatedAt: data.farmData.location ? new Date() : undefined,
+        // Only update timestamp if any address field truly changed
+        locationUpdatedAt: addressChanged ? new Date() : undefined,
       },
       include: {
         owner: {

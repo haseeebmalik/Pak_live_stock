@@ -32,6 +32,8 @@ interface ActivityItem {
   createdAt: string
   type?: string
   performedById?: string
+  metadata?: Record<string, unknown> | null
+  orderProductType?: string | null
 }
 
 // Narrow type for activities returned by API that we rely on here
@@ -42,6 +44,78 @@ type ApiActivityMinimal = {
   description: string
   createdAt: string
   performedById?: string
+  metadata?: Record<string, unknown> | null
+  orderProductType?: string | null
+}
+
+// Helper function to get price unit based on product type
+function getPriceUnit(productType: string | undefined): string {
+  if (!productType) return ""
+  switch (productType.toUpperCase()) {
+    case "CHICKEN":
+      return "kg"
+    case "MILK":
+      return "L"
+    case "EGG":
+      return "Dozen"
+    default:
+      return ""
+  }
+}
+
+// Helper function to format activity details as key-value pairs
+function formatActivityDetails(
+  activity: ActivityItem
+): Array<{ key: string; value: string }> {
+  const details: Array<{ key: string; value: string }> = []
+  const activityType = String(activity.type || "")
+
+  // For cancelled orders, don't show any details (reason is in detail page)
+  if (activityType.includes("ORDER_CANCELLED")) {
+    return details
+  }
+
+  // Add status value (without "Status:" label) for bid activities
+  if (
+    activityType.includes("BID_SUBMITTED") ||
+    activityType.includes("BID_SENT")
+  ) {
+    details.push({ key: "", value: "Bid Received" })
+  } else if (activityType.includes("BID_ACCEPTED")) {
+    details.push({ key: "", value: activity.lastUpdate || "Bid Accepted" })
+  } else if (activity.lastUpdate) {
+    details.push({ key: "", value: activity.lastUpdate })
+  }
+
+  // Add price information for bid activities (submitted or accepted)
+  if (
+    (activityType.includes("BID_SUBMITTED") ||
+      activityType.includes("BID_SENT") ||
+      activityType.includes("BID_ACCEPTED")) &&
+    activity.metadata &&
+    typeof activity.metadata === "object"
+  ) {
+    const pricePerUnit = activity.metadata.pricePerUnit
+    // Use productType from metadata first, fallback to orderProductType for older activities
+    const productType =
+      (activity.metadata.productType as string | undefined) ||
+      activity.orderProductType ||
+      undefined
+    const unit = getPriceUnit(productType)
+
+    if (pricePerUnit && unit) {
+      const priceValue =
+        typeof pricePerUnit === "number"
+          ? pricePerUnit.toFixed(2)
+          : String(pricePerUnit)
+      details.push({
+        key: `Price/${unit}`,
+        value: `PKR ${priceValue}`,
+      })
+    }
+  }
+
+  return details
 }
 
 export function OrderActivities() {
@@ -85,6 +159,8 @@ export function OrderActivities() {
               createdAt: activity.createdAt,
               type: activity.activityType,
               performedById: activity.performedById,
+              metadata: activity.metadata,
+              orderProductType: activity.orderProductType,
             })
           )
         )
@@ -101,6 +177,8 @@ export function OrderActivities() {
               createdAt: activity.createdAt,
               type: activity.activityType,
               performedById: activity.performedById,
+              metadata: activity.metadata,
+              orderProductType: activity.orderProductType,
             })
           ),
         ])
@@ -122,6 +200,34 @@ export function OrderActivities() {
     void refetch()
   }
 
+  // Compute visible activities: hide buyer's own bid acceptance
+  const visibleActivities = allActivities.filter((track) => {
+    const t = String(track.type || "")
+    const isBuyerOwnBidAccept =
+      t.includes("BID_ACCEPTED") &&
+      track.performedById &&
+      user?.id &&
+      track.performedById === user.id
+    return !isBuyerOwnBidAccept
+  })
+
+  // Helper: only use order badge class when status is a known order status
+  const ORDER_STATUS_KEYS = [
+    "ORDER_PENDING",
+    "ORDER_CONFIRMED",
+    "ORDER_DISPATCHED",
+    "ORDER_ARRIVED",
+    "ORDER_DELIVERED",
+    "ORDER_CANCELLED",
+    "ORDER_EXPIRED",
+    "ORDER_SCHEDULED",
+  ]
+  const getSafeOrderBadgeClass = (status: string) => {
+    return ORDER_STATUS_KEYS.includes(status)
+      ? getOrderBadgeClass(status as unknown as OrderStatus)
+      : ""
+  }
+
   let activitiesContent: React.ReactNode
   if (isLoading && currentPage === 1) {
     activitiesContent = (
@@ -129,7 +235,7 @@ export function OrderActivities() {
         <Spinner className="size-8" />
       </div>
     )
-  } else if (allActivities.length === 0) {
+  } else if (visibleActivities.length === 0) {
     activitiesContent = (
       <div className="flex items-center justify-center py-8">
         <div className="text-sm text-muted-foreground">
@@ -140,14 +246,21 @@ export function OrderActivities() {
   } else {
     activitiesContent = (
       <>
-        {allActivities.map((track) => (
+        {visibleActivities.map((track) => (
           <button
             key={track.id}
             className="w-full rounded-lg border p-3 text-left transition-colors hover:bg-gray-50/50"
             type="button"
-            onClick={() =>
-              router.push(`/${locale}/client/orders/${track.orderId}`)
-            }
+            onClick={() => {
+              const t = String(track.type || "")
+              if (t.includes("BID_SUBMITTED")) {
+                router.push(
+                  `/${locale}/client/orders/${track.orderId}/negotiate`
+                )
+              } else {
+                router.push(`/${locale}/client/orders/${track.orderId}`)
+              }
+            }}
           >
             <div className="flex items-start gap-3">
               <div
@@ -159,9 +272,23 @@ export function OrderActivities() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1">
                     <p className="text-sm font-medium">{track.orderId}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {track.lastUpdate}
-                    </p>
+                    <div className="mt-1 space-y-0.5">
+                      {formatActivityDetails(track).map((detail, idx) => (
+                        <div
+                          key={idx}
+                          className="flex gap-2 text-xs text-muted-foreground"
+                        >
+                          {detail.key ? (
+                            <>
+                              <span className="font-medium">{detail.key}:</span>
+                              <span>{detail.value}</span>
+                            </>
+                          ) : (
+                            <span>{detail.value}</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
                     <span className="mt-0.5 block text-xs text-muted-foreground">
                       {formatDateTime(track.createdAt)}
                     </span>
@@ -200,30 +327,32 @@ export function OrderActivities() {
                             </Badge>
                           )
                         }
-                        // Actor is the current user → show normal status badge only
-                        return (
-                          <Badge
-                            className={`mt-1 text-xs ${getOrderBadgeClass(track.status)}`}
-                          >
-                            {getOrderStatusText(track.status)}
-                          </Badge>
-                        )
+                        // Actor is the current user → already filtered out above
+                        return null
                       }
                       // Seller-notified only events should not render special buyer-side tags
                       if (t.includes("BID_COUNTERED")) {
                         return (
                           <Badge
-                            className={`mt-1 text-xs ${getOrderBadgeClass(track.status)}`}
+                            className={`mt-1 text-xs ${getSafeOrderBadgeClass(String(track.status))}`}
                           >
-                            {getOrderStatusText(track.status)}
+                            {getOrderStatusText(
+                              ORDER_STATUS_KEYS.includes(String(track.status))
+                                ? (track.status as OrderStatus)
+                                : ("ORDER_PENDING" as OrderStatus)
+                            )}
                           </Badge>
                         )
                       }
                       return (
                         <Badge
-                          className={`mt-1 text-xs ${getOrderBadgeClass(track.status)}`}
+                          className={`mt-1 text-xs ${getSafeOrderBadgeClass(String(track.status))}`}
                         >
-                          {getOrderStatusText(track.status)}
+                          {getOrderStatusText(
+                            ORDER_STATUS_KEYS.includes(String(track.status))
+                              ? (track.status as OrderStatus)
+                              : ("ORDER_PENDING" as OrderStatus)
+                          )}
                         </Badge>
                       )
                     })()}

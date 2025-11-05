@@ -57,7 +57,7 @@ export function useOrderForm() {
         variant: "success",
         title: "🎉 Congratulations! Order Placed Successfully!",
         description:
-          "Your order has been placed and is now live! Sellers will start sending offers soon. Get ready for some amazing deals!",
+          "Sellers will start sending offers soon. Get ready for some amazing deals!",
       })
 
       // Clear any existing timeout to prevent bugs

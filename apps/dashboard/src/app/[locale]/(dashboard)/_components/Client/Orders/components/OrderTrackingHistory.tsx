@@ -326,7 +326,7 @@ export function OrderTrackingHistory({
                   )}
                   {stage.key === "ORDER_CONFIRMED" && (
                     <p className="text-sm">
-                      Seller confirmed the order. Preparing for dispatch.
+                      Order confirmed. Preparing for dispatch.
                     </p>
                   )}
                   {stage.key === "ORDER_DISPATCHED" && (

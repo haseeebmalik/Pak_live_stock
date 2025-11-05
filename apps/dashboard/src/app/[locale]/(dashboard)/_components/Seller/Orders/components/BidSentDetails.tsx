@@ -1,5 +1,16 @@
 "use client"
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@package/ui/alert-dialog"
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
@@ -134,17 +145,41 @@ export function BidSentDetails({
           {/* Withdraw Button */}
           {onWithdraw && (
             <div className="border-t pt-4">
-              <Button
-                className="w-full border-red-200 text-red-600 hover:border-red-300 hover:bg-red-50"
-                disabled={isWithdrawing}
-                variant="outline"
-                onClick={onWithdraw}
-              >
-                <X className="mr-2 size-4" />
-                {isWithdrawing ? "Withdrawing..." : "Withdraw Bid"}
-              </Button>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    className="w-full border-red-200 text-red-600 hover:border-red-300 hover:bg-red-50"
+                    disabled={isWithdrawing}
+                    variant="outline"
+                  >
+                    <X className="mr-2 size-4" />
+                    {isWithdrawing ? "Withdrawing..." : "Withdraw Bid"}
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent className="mx-auto w-full max-w-[min(26rem,calc(100%-2rem))]">
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Withdraw your bid?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This will remove your current bid from the buyer. You can
+                      place another bid while the order remains open.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel disabled={isWithdrawing}>
+                      Cancel
+                    </AlertDialogCancel>
+                    <AlertDialogAction
+                      className="bg-orange-600 text-white hover:bg-orange-700"
+                      disabled={isWithdrawing}
+                      onClick={onWithdraw}
+                    >
+                      Confirm Withdraw
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
               <p className="mt-2 text-center text-xs text-muted-foreground">
-                You can withdraw your bid at any time before the buyer responds
+                You can withdraw your bid at any time before bid is accepted
               </p>
             </div>
           )}

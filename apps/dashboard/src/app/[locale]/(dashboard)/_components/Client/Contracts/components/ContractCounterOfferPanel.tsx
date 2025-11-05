@@ -48,6 +48,9 @@ export function ContractCounterOfferPanel({
   const getPriceComparison = (price: number) => {
     const isBelowBid = price < bid.pricePerUnit
     const isAboveBid = price > bid.pricePerUnit
+    // Round to 2 decimal places to avoid floating point precision errors
+    const rawDiff = Math.abs(price - bid.pricePerUnit)
+    const bidDiff = Math.round(rawDiff * 100) / 100
 
     return {
       isBelowMarket: false,
@@ -55,7 +58,7 @@ export function ContractCounterOfferPanel({
       isBelowBid,
       isAboveBid,
       marketDiff: 0,
-      bidDiff: Math.abs(price - bid.pricePerUnit),
+      bidDiff,
       marketPercentage: "0.0",
       bidPercentage: Math.abs(
         ((price - bid.pricePerUnit) / bid.pricePerUnit) * 100
@@ -140,7 +143,7 @@ export function ContractCounterOfferPanel({
                     return "= Same as"
                   })()}{" "}
                   {priceComparison.bidDiff > 0
-                    ? ` PKR ${priceComparison.bidDiff}`
+                    ? ` PKR ${priceComparison.bidDiff.toFixed(2).replace(/\.?0+$/, "")}`
                     : ""}
                 </span>
               </div>

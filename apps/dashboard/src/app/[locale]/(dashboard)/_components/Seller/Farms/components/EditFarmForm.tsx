@@ -229,6 +229,7 @@ export function EditFarmForm({
                     </div>
                     <FarmLocationSelector
                       control={form.control}
+                      disabled={addressRestriction.isRestricted}
                       district={watchedDistrict}
                       province={watchedProvince}
                       tehsil={watchedTehsil}
@@ -247,6 +248,7 @@ export function EditFarmForm({
                 {/* Google Maps Location */}
                 <FarmGoogleMapsLocation
                   control={form.control}
+                  disabled={addressRestriction.isRestricted}
                   farmAddress={watchedAddress}
                   farmDistrict={watchedDistrict}
                   farmProvince={watchedProvince}

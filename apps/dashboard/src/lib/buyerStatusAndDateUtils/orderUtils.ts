@@ -11,6 +11,8 @@ import {
   XCircle,
 } from "lucide-react"
 
+import type { ActivityType } from "@package/db"
+
 // Import date/time utilities
 import { getExpirationBannerText } from "./dateTimeUtils"
 
@@ -43,7 +45,7 @@ export const ORDER_STATUS_CONFIG: Record<
     displayText: "Expired",
     priority: 6,
     icon: Timer,
-    description: "Order expired - no bids received in time",
+    description: "Order expired - No bid accepted in time",
   },
   [OrderStatus.ORDER_CONFIRMED]: {
     badgeClass: "bg-blue-100 text-blue-800",
@@ -126,9 +128,30 @@ export function getOrderStatusIcon(status: OrderStatus): LucideIcon {
 }
 
 // Background color functions for activity pills and highlights
-export function getOrderActivityPillColor(status: OrderStatus): string {
-  const config = getOrderStatusConfig(status)
-  return `${config.textColor} ${config.backgroundColor}`
+export function getOrderActivityPillColor(
+  statusOrActivity: OrderStatus | ActivityType | string
+): string {
+  const t = String(statusOrActivity)
+
+  // Explicitly handle only bid-related activities
+  // if (t.includes("BID_SUBMITTED") || t.includes("BID_SENT")) {
+  //   return "text-blue-600 bg-blue-50"
+  // }
+  // if (t.includes("BID_ACCEPTED")) {
+  //   return "text-green-600 bg-green-50"
+  // }
+  // if (t.includes("BID_COUNTERED") || t.includes("BUYER_COUNTER")) {
+  //   return "text-emerald-600 bg-emerald-50"
+  // }
+
+  // Fallback to order status-based colors when applicable
+  if ((ORDER_STATUS_CONFIG as Record<string, unknown>)[t]) {
+    const config = getOrderStatusConfig(t as unknown as OrderStatus)
+    return `${config.textColor} ${config.backgroundColor}`
+  }
+
+  // Default neutral styling
+  return ""
 }
 
 // Description functions

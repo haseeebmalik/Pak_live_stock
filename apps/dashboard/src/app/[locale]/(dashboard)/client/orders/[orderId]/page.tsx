@@ -172,7 +172,9 @@ export default function OrderDetailsPage({
         activeBidsCount={activeBidsCount}
         canReview={canReview}
         createdAt={orderDetails.createdAt}
+        expiresAt={orderDetails.expiresAt}
         orderId={orderDetails.id}
+        rawStatus={orderDetails.status}
         status={getEffectiveOrderStatus(
           orderDetails.status,
           orderDetails.expiresAt,

@@ -154,11 +154,11 @@ export function OrderForm({
         />
 
         {/* Delivery Details */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[2fr_1fr] lg:items-start">
           {/* Delivery Address Section - Left side, takes 2 columns on large screens */}
-          <div className="space-y-4 lg:col-span-2">
-            <div className="space-y-2">
-              <h3 className="text-lg font-semibold">
+          <div className="rounded-lg border bg-card p-6 shadow-sm transition-shadow hover:shadow-md">
+            <div className="mb-6 space-y-1">
+              <h3 className="text-lg font-semibold text-foreground">
                 Delivery Address Details
               </h3>
               <p className="text-sm text-muted-foreground">
@@ -178,14 +178,24 @@ export function OrderForm({
           </div>
 
           {/* Delivery Date Section - Right side, takes 1 column on large screens */}
-          <DeliveryDateAndTime
-            control={control}
-            deliveryTimeEnd={watchedDeliveryTimeEnd}
-            deliveryTimeStart={watchedDeliveryTimeStart}
-            isTimeSlotValid={isTimeSlotValid}
-            onTimeEndChange={onTimeEndChange}
-            onTimeStartChange={onTimeStartChange}
-          />
+          <div className="rounded-lg border bg-card p-6 shadow-sm transition-shadow hover:shadow-md">
+            <div className="mb-6 space-y-1">
+              <h3 className="text-lg font-semibold text-foreground">
+                Preferred Delivery Date
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                Choose your preferred date and time slot for delivery.
+              </p>
+            </div>
+            <DeliveryDateAndTime
+              control={control}
+              deliveryTimeEnd={watchedDeliveryTimeEnd}
+              deliveryTimeStart={watchedDeliveryTimeStart}
+              isTimeSlotValid={isTimeSlotValid}
+              onTimeEndChange={onTimeEndChange}
+              onTimeStartChange={onTimeStartChange}
+            />
+          </div>
         </div>
 
         {/* Google Maps Location */}

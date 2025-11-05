@@ -460,11 +460,11 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
                           {form.formState.errors.ownerPhone.message}
                         </div>
                       )}
-                      {!user?.phone && !form.formState.errors.ownerPhone && (
+                      {/* {!user?.phone && !form.formState.errors.ownerPhone && (
                         <div className="mt-1 text-xs text-red-600">
                           Phone number is required for farm registration
                         </div>
-                      )}
+                      )} */}
                     </div>
                   </div>
                   <div className="mt-4 rounded-md bg-blue-50 p-3 text-xs text-blue-700">

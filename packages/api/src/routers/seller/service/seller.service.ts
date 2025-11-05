@@ -1,0 +1,252 @@
+import { getUnitFor } from "@package/utils"
+import { TRPCError } from "@trpc/server"
+
+import type {
+  GetMyBidForOrderArgs,
+  GetMyBidForOrderResponse,
+  GetOrderDetailForNegotiationArgs,
+  GetOrderDetailForNegotiationResponse,
+  PlaceBidArgs,
+  PlaceBidResponse,
+  WithdrawBidArgs,
+  WithdrawBidResponse,
+} from "./seller.service.types"
+
+import { sellerRepository } from "../repository/seller.repository"
+
+class SellerService {
+  /**
+   * Get order detail for seller negotiation/bid placement
+   * Returns data formatted for SellerNegotiationContext
+   */
+  public async getOrderDetailForNegotiation({
+    orderId,
+    sellerId,
+  }: GetOrderDetailForNegotiationArgs): Promise<GetOrderDetailForNegotiationResponse | null> {
+    const orderData = await sellerRepository.getOrderDetailForNegotiation(
+      orderId,
+      sellerId
+    )
+
+    if (!orderData) {
+      return null
+    }
+
+    // Get unit label for the product type
+    const unit = getUnitFor(orderData.productType)
+
+    // Base response data
+    const response: GetOrderDetailForNegotiationResponse = {
+      orderId: orderData.id,
+      productType: orderData.productType,
+      subtype: orderData.productSubType,
+      quantity: orderData.quantity,
+      unit: orderData.quantityUnit || unit, // Use order's unit if available, otherwise use default
+      buyerName: orderData.buyerName,
+      deliveryDate: orderData.deliveryDate.toISOString(),
+      deliveryTimeSlot: orderData.deliveryTimeSlot,
+      deliveryLocation: orderData.deliveryLocation,
+      deliveryProvince: orderData.deliveryProvince,
+      deliveryDistrict: orderData.deliveryDistrict,
+      deliveryTehsil: orderData.deliveryTehsil,
+      weightRangeInKgPerUnit: orderData.weightRangeInKgPerUnit,
+      hasOwnVehicle: orderData.hasOwnVehicle,
+      orderStatus: orderData.status,
+      orderExpiresAt: orderData.expiresAt?.toISOString(),
+      sellerFarms: orderData.sellerFarms,
+    }
+
+    // Only include egg-specific fields when productType is EGG
+    if (orderData.productType === "EGG") {
+      response.eggSize = orderData.eggSize
+      response.eggCategory = orderData.eggCategory
+    }
+
+    // Attach seller's bid if exists
+    try {
+      const myBid = await this.getMyBidForOrder({ sellerId, orderId })
+      response.myBid = myBid
+    } catch {
+      // best-effort; leave myBid undefined/null on error
+      response.myBid = null
+    }
+
+    return response
+  }
+
+  /**
+   * Get seller's bid for a specific order
+   * Returns bid data formatted for SellerBidData type
+   */
+  public async getMyBidForOrder({
+    sellerId,
+    orderId,
+  }: GetMyBidForOrderArgs): Promise<GetMyBidForOrderResponse | null> {
+    const bidData = await sellerRepository.getMyBidForOrder(sellerId, orderId)
+
+    if (!bidData) {
+      return null
+    }
+
+    // If there's a counter offer, calculate counter total amount
+    // We need to get order quantity to calculate this
+    let counterTotalAmount: number | undefined = undefined
+    if (bidData.hasCounterOffer && bidData.counterPricePerUnit) {
+      const orderData = await sellerRepository.getOrderDetailForNegotiation(
+        orderId,
+        sellerId
+      )
+      if (orderData) {
+        counterTotalAmount = bidData.counterPricePerUnit * orderData.quantity
+      }
+    }
+
+    return {
+      id: bidData.id,
+      orderId: bidData.orderId,
+      farmId: bidData.farmId,
+      pricePerUnit: bidData.pricePerUnit,
+      totalAmount: bidData.totalAmount,
+      offersTransport: bidData.offersTransport,
+      status: bidData.status,
+      bidAttemptNumber: bidData.bidAttemptNumber,
+      createdAt: bidData.createdAt,
+      expiresAt: bidData.expiresAt,
+      hasCounterOffer: bidData.hasCounterOffer,
+      counterPricePerUnit: bidData.counterPricePerUnit,
+      counterTotalAmount: counterTotalAmount ?? bidData.counterTotalAmount,
+      counterTransportOffer: bidData.counterTransportOffer,
+      counterOfferCreatedAt: bidData.counterOfferCreatedAt,
+      counterOfferExpiresAt: bidData.counterOfferExpiresAt,
+      counterOfferAccepted: bidData.counterOfferAccepted,
+    }
+  }
+
+  /**
+   * Place a bid on an order
+   * Handles business logic validation and error handling
+   */
+  public async placeBid(args: PlaceBidArgs): Promise<PlaceBidResponse> {
+    // Validate input values
+    if (args.pricePerUnit <= 0) {
+      throw new TRPCError({
+        message: "Price per unit must be greater than 0",
+        code: "BAD_REQUEST",
+      })
+    }
+
+    if (args.totalAmount <= 0) {
+      throw new TRPCError({
+        message: "Total amount must be greater than 0",
+        code: "BAD_REQUEST",
+      })
+    }
+
+    try {
+      const bid = await sellerRepository.placeBid({
+        orderId: args.orderId,
+        farmId: args.farmId,
+        sellerId: args.sellerId,
+        pricePerUnit: args.pricePerUnit,
+        totalAmount: args.totalAmount,
+        offersTransport: args.offersTransport,
+      })
+
+      return {
+        id: bid.id,
+        orderId: bid.orderId,
+        farmId: bid.farmId,
+        pricePerUnit: bid.pricePerUnit,
+        totalAmount: bid.totalAmount,
+        offersTransport: bid.offersTransport,
+        status: bid.status,
+        bidAttemptNumber: bid.bidAttemptNumber,
+        expiresAt: bid.expiresAt.toISOString(),
+        createdAt: bid.createdAt.toISOString(),
+      }
+    } catch (error) {
+      // Convert repository errors to TRPC errors
+      if (error instanceof Error) {
+        // Check for specific error messages and convert to appropriate TRPC errors
+        if (error.message.includes("not found")) {
+          throw new TRPCError({
+            message: error.message,
+            code: "NOT_FOUND",
+          })
+        }
+
+        if (
+          error.message.includes("do not own") ||
+          error.message.includes("not active") ||
+          error.message.includes("Maximum bid attempts") ||
+          error.message.includes("already have an active bid") ||
+          error.message.includes("Cannot place bid") ||
+          error.message.includes("expired")
+        ) {
+          throw new TRPCError({
+            message: error.message,
+            code: "BAD_REQUEST",
+          })
+        }
+      }
+
+      // Re-throw TRPC errors as-is
+      if (error instanceof TRPCError) {
+        throw error
+      }
+
+      // Unknown errors
+      throw new TRPCError({
+        message: "Failed to place bid. Please try again.",
+        code: "INTERNAL_SERVER_ERROR",
+        cause: error,
+      })
+    }
+  }
+
+  /**
+   * Withdraw a bid by seller
+   */
+  public async withdrawBid(
+    args: WithdrawBidArgs
+  ): Promise<WithdrawBidResponse> {
+    try {
+      const result = await sellerRepository.withdrawBid({
+        sellerId: args.sellerId,
+        bidId: args.bidId,
+      })
+
+      return {
+        id: result.id,
+        status: result.status,
+        updatedAt: result.updatedAt.toISOString(),
+      }
+    } catch (error) {
+      if (error instanceof Error) {
+        if (
+          error.message.includes("not found") ||
+          error.message.includes("does not belong")
+        ) {
+          throw new TRPCError({ message: error.message, code: "NOT_FOUND" })
+        }
+        if (
+          error.message.includes("Cannot withdraw") ||
+          error.message.includes("expired") ||
+          error.message.includes("already finalized")
+        ) {
+          throw new TRPCError({ message: error.message, code: "BAD_REQUEST" })
+        }
+      }
+
+      if (error instanceof TRPCError) throw error
+
+      throw new TRPCError({
+        message: "Failed to withdraw bid. Please try again.",
+        code: "INTERNAL_SERVER_ERROR",
+        cause: error,
+      })
+    }
+  }
+}
+
+export const sellerService = new SellerService()

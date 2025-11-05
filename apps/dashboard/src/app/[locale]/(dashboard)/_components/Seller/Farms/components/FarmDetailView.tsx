@@ -142,7 +142,6 @@ export function FarmDetailView({
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
           <div className="mx-auto mb-4 size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-          <p className="text-muted-foreground">Loading farm details...</p>
         </div>
       </div>
     )
@@ -249,6 +248,9 @@ export function FarmDetailView({
       .join(" ")
   }
 
+  // Marketing site URL for CTA
+  const marketingUrl = process.env.NEXT_PUBLIC_MARKETING_APP_URL
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-orange-50/30">
       <div className="container mx-auto space-y-8 p-4">
@@ -323,6 +325,36 @@ export function FarmDetailView({
                 </Button>
               </div>
             )}
+          </div>
+        </div>
+
+        {/* CTA: Start Placing Bids */}
+        <div className="rounded-2xl border border-orange-200/60 bg-gradient-to-br from-orange-50 to-amber-50 p-4 shadow-sm sm:p-6">
+          <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+            <div className="max-w-2xl">
+              <div className="mb-1 inline-flex items-center gap-2 rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-700">
+                <TrendingUp className="size-3.5" />
+                Grow your sales
+              </div>
+              <h2 className="text-xl font-bold text-slate-800 sm:text-2xl">
+                Start Placing Bids
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Your farm is set. The next step is exciting—head to the
+                marketplace to place bids and get discovered by buyers.
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <Button
+                className="bg-orange-600 text-white hover:bg-orange-700"
+                disabled={!marketingUrl}
+                onClick={() => {
+                  if (marketingUrl) window.open(marketingUrl, "_blank")
+                }}
+              >
+                Start Placing Bids
+              </Button>
+            </div>
           </div>
         </div>
 
@@ -464,28 +496,39 @@ export function FarmDetailView({
                       <BarChart3 className="size-5" />
                       Production Capacity
                     </h3>
-                    <Popover>
-                      <PopoverTrigger asChild>
+                    <div className="flex items-center gap-2">
+                      {onEdit && (
                         <Button
-                          className="justify-start"
+                          className="bg-orange-600 text-white hover:bg-orange-700"
                           size="sm"
-                          variant="outline"
+                          onClick={() => onEdit(farmId)}
                         >
-                          <Calendar className="mr-2 size-4" />
-                          {capacityDate
-                            ? formatDateConsistent(capacityDate.toISOString())
-                            : "Pick a date"}
+                          Edit Capacity
                         </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0">
-                        <UiCalendar
-                          initialFocus
-                          mode="single"
-                          selected={capacityDate}
-                          onSelect={(date) => setCapacityDate(date)}
-                        />
-                      </PopoverContent>
-                    </Popover>
+                      )}
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            className="justify-start"
+                            size="sm"
+                            variant="outline"
+                          >
+                            <Calendar className="mr-2 size-4" />
+                            {capacityDate
+                              ? formatDateConsistent(capacityDate.toISOString())
+                              : "Pick a date"}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0">
+                          <UiCalendar
+                            initialFocus
+                            mode="single"
+                            selected={capacityDate}
+                            onSelect={(date) => setCapacityDate(date)}
+                          />
+                        </PopoverContent>
+                      </Popover>
+                    </div>
                   </div>
                   <div
                     className={`rounded-lg border p-4 shadow-sm ${

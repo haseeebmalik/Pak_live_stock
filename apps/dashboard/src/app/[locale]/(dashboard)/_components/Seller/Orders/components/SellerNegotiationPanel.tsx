@@ -1,11 +1,10 @@
 /* eslint-disable @typescript-eslint/no-unnecessary-condition */
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 
-import { $Enums } from "@package/db"
 import { Card, CardHeader, CardTitle } from "@package/ui/card"
-import { getUnitFor } from "@package/utils"
+import { useToast } from "@package/ui/toast"
 import { useParams } from "next/navigation"
 
 import type {
@@ -14,8 +13,7 @@ import type {
 } from "@/lib/sellerStatusAndDateUtils/negotiationUtils"
 
 import { GovernmentPortals } from "@/app/[locale]/(dashboard)/_components/Client/components/GovernmentPortals"
-import { getSellerBidForOrder } from "@/lib/mock/sellerBids"
-import { getSellerOrderById } from "@/lib/mock/sellerData"
+import { api } from "@/lib/trpc/react"
 
 import { BidSentDetails } from "./BidSentDetails"
 import { SimpleBidForm } from "./SimpleBidForm"
@@ -29,150 +27,149 @@ function useSellerNegotiationContext(): {
   isLoading: boolean
 } {
   const params = useParams<{ orderId: string }>()
-  const orderId = params.orderId
-  const [isLoading, setIsLoading] = useState(true)
+  const orderId = params.orderId as string
 
-  useEffect(() => {
-    // Simulate loading
-    const timer = setTimeout(() => setIsLoading(false), 500)
-    return () => clearTimeout(timer)
-  }, [])
-
-  if (!orderId) return { order: null, bid: null, isLoading }
-
-  const orderDetails = getSellerOrderById(orderId)
-  if (!orderDetails) return { order: null, bid: null, isLoading }
-
-  const unit = getUnitFor(orderDetails.productType)
-
-  // Parse quantity number from display string
-  const qtyMatch = orderDetails.quantityFormatted?.match(/\d+[\d,]*/)
-  const qty = qtyMatch ? parseInt(qtyMatch[0].replace(/,/g, "")) : 0
-
-  const order: OrderContext = {
-    orderId: orderDetails.id,
-    productType: orderDetails.productType,
-    subtype:
-      (orderDetails as { subtype?: string; productSubtype?: string }).subtype ||
-      (orderDetails as { subtype?: string; productSubtype?: string })
-        .productSubtype ||
-      "",
-    quantity: qty,
-    unit,
-    buyerName: orderDetails.buyerName,
-    buyerRating: 4.2, // Mock rating
-    deliveryDate: orderDetails.deliveryDate,
-    deliveryTimeSlot: orderDetails.deliveryTimeSlot,
-    // Some mock orders have `deliveryLocation` as an object; normalize to string
-    deliveryLocation: (() => {
-      const deliveryLocation = (
-        orderDetails as { deliveryLocation?: string | { fullAddress?: string } }
-      ).deliveryLocation
-      if (typeof deliveryLocation === "string") {
-        return deliveryLocation
-      }
-      return deliveryLocation?.fullAddress || ""
-    })(),
-    hasOwnVehicle: orderDetails.hasOwnVehicle,
-    orderStatus: orderDetails.status,
-    orderExpiresAt: orderDetails.expiresAt,
-  }
-
-  let bid = getSellerBidForOrder(orderId)
-
-  // Fallback: if no explicit bid found but order indicates a bid exists,
-  // synthesize a minimal bid object using order fields so UI renders correctly
-  const orderWithBidInfo = orderDetails as {
-    hasMyBid?: boolean
-    myBidStatus?: $Enums.BidStatus
-    quantityFormatted?: string
-    totalAmountFormatted?: string
-    hasCounterOffer?: boolean
-    hasOwnVehicle?: boolean
-    createdAt?: string
-    bidExpiresAt?: string
-    expiresAt?: string
-  }
-
-  if (!bid && orderWithBidInfo.hasMyBid && orderWithBidInfo.myBidStatus) {
-    // Try to infer unit quantity from formatted quantity string (e.g., "100 liters")
-    const inferredQtyMatch = (orderWithBidInfo.quantityFormatted ?? "").match(
-      /\d+[\d,]*/
-    )
-    const inferredQty = inferredQtyMatch
-      ? parseInt(inferredQtyMatch[0].replace(/,/g, ""))
-      : 0
-
-    // Try to infer total amount numeric value from formatted currency (e.g., "PKR 3,300")
-    const totalAmountNum =
-      typeof orderWithBidInfo.totalAmountFormatted === "string"
-        ? parseInt(
-            (orderWithBidInfo.totalAmountFormatted as string).replace(
-              /[^0-9]/g,
-              ""
-            )
-          ) || 0
-        : 0
-
-    // Derive a reasonable pricePerUnit; avoid zero to prevent divide-by-zero in UI
-    const derivedPricePerUnit =
-      inferredQty > 0 && totalAmountNum > 0
-        ? Math.max(1, Math.round(totalAmountNum / inferredQty))
-        : 100
-
-    // If counter offer exists, suggest a counter price slightly different
-    const hasCounter = orderWithBidInfo.hasCounterOffer ?? false
-    const derivedCounterPrice = hasCounter
-      ? Math.max(1, Math.round(derivedPricePerUnit * 0.95))
-      : undefined
-    const derivedCounterTotal =
-      hasCounter && inferredQty > 0
-        ? derivedCounterPrice! * inferredQty
-        : undefined
-    bid = {
-      id: `synthetic_${orderId}`,
-      orderId,
-      farmId: "synthetic_farm",
-      pricePerUnit: derivedPricePerUnit,
-      totalAmount:
-        inferredQty > 0
-          ? derivedPricePerUnit * inferredQty
-          : derivedPricePerUnit,
-      offersTransport: !orderWithBidInfo.hasOwnVehicle,
-      status: orderWithBidInfo.myBidStatus || "BID_PENDING",
-      bidAttemptNumber: 1,
-      createdAt: orderWithBidInfo.createdAt ?? new Date().toISOString(),
-      expiresAt:
-        orderWithBidInfo.bidExpiresAt ||
-        orderWithBidInfo.expiresAt ||
-        new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-      hasCounterOffer: hasCounter,
-      counterPricePerUnit: derivedCounterPrice,
-      counterTotalAmount: derivedCounterTotal,
-      counterTransportOffer: hasCounter ? false : undefined,
-      counterOfferCreatedAt: undefined,
-      counterOfferAccepted: false,
+  // Fetch order detail for negotiation
+  const {
+    data: orderData,
+    isLoading: isLoadingOrder,
+    error: orderError,
+  } = api.seller.getOrderDetailForNegotiation.useQuery(
+    { orderId },
+    {
+      enabled: !!orderId,
+      retry: false,
     }
+  )
+
+  const isLoading = isLoadingOrder
+
+  // Return loading state
+  if (isLoading) {
+    return { order: null, bid: null, isLoading: true }
   }
 
-  return { order, bid, isLoading }
+  // Return error state (order not found)
+  if (orderError || !orderData) {
+    return { order: null, bid: null, isLoading: false }
+  }
+
+  // Transform order data to SellerNegotiationContext
+  const order: OrderContext = {
+    orderId: orderData.orderId,
+    productType: orderData.productType,
+    subtype: orderData.subtype,
+    quantity: orderData.quantity,
+    unit: orderData.unit,
+    buyerName: orderData.buyerName,
+    deliveryDate: orderData.deliveryDate,
+    deliveryTimeSlot: orderData.deliveryTimeSlot,
+    deliveryLocation: orderData.deliveryLocation,
+    deliveryProvince: orderData.deliveryProvince,
+    deliveryDistrict: orderData.deliveryDistrict,
+    deliveryTehsil: orderData.deliveryTehsil,
+    weightRangeInKgPerUnit: orderData.weightRangeInKgPerUnit,
+    eggSize: orderData.eggSize,
+    eggCategory: orderData.eggCategory,
+    hasOwnVehicle: orderData.hasOwnVehicle,
+    orderStatus: orderData.orderStatus,
+    orderExpiresAt: orderData.orderExpiresAt,
+    sellerFarms: orderData.sellerFarms || [],
+  }
+
+  // Transform bid data to SellerBidData
+  const bid: SellerBidData | null = orderData?.myBid
+    ? {
+        id: orderData.myBid.id,
+        orderId: orderData.myBid.orderId,
+        farmId: orderData.myBid.farmId,
+        pricePerUnit: orderData.myBid.pricePerUnit,
+        totalAmount: orderData.myBid.totalAmount,
+        offersTransport: orderData.myBid.offersTransport,
+        status: orderData.myBid.status,
+        bidAttemptNumber: orderData.myBid.bidAttemptNumber,
+        createdAt: orderData.myBid.createdAt,
+        expiresAt: orderData.myBid.expiresAt,
+        hasCounterOffer: orderData.myBid.hasCounterOffer,
+        counterPricePerUnit: orderData.myBid.counterPricePerUnit,
+        counterTotalAmount: orderData.myBid.counterTotalAmount,
+        counterTransportOffer: orderData.myBid.counterTransportOffer,
+        counterOfferCreatedAt: orderData.myBid.counterOfferCreatedAt,
+        counterOfferExpiresAt: orderData.myBid.counterOfferExpiresAt,
+        counterOfferAccepted: orderData.myBid.counterOfferAccepted,
+      }
+    : null
+
+  return { order, bid, isLoading: false }
 }
 
 export function SellerNegotiationPanel() {
-  const { order, bid } = useSellerNegotiationContext()
+  const { toast } = useToast()
+  const { order, bid, isLoading } = useSellerNegotiationContext()
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const utils = api.useUtils()
 
-  // if (isLoading === true) {
-  //   return (
-  //     <div className="flex items-center justify-center p-8">
-  //       <div className="text-center">
-  //         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
-  //         <p className="mt-2 text-sm text-muted-foreground">Loading...</p>
-  //       </div>
-  //     </div>
-  //   )
-  // }
+  // Initialize mutation hook - must be called unconditionally (Rules of Hooks)
+  const placeBidMutation = api.seller.placeBid.useMutation({
+    onSuccess: async () => {
+      // Refetch order and bid data
+      if (order) {
+        await utils.seller.getOrderDetailForNegotiation.invalidate({
+          orderId: order.orderId,
+        })
+      }
+      toast({
+        variant: "success",
+        title: "Bid submitted successfully",
+        description: "We'll notify you when the buyer responds.",
+      })
+    },
+    onError: (error) => {
+      // console.error("Failed to place bid:", error)
+      toast({
+        variant: "destructive",
+        title: "Failed to Place Bid",
+        description:
+          error.message ||
+          "An error occurred while placing your bid. Please try again.",
+      })
+    },
+  })
 
+  const withdrawBidMutation = api.seller.withdrawBid.useMutation({
+    onSuccess: async () => {
+      if (order) {
+        await utils.seller.getOrderDetailForNegotiation.invalidate({
+          orderId: order.orderId,
+        })
+      }
+      toast({
+        variant: "success",
+        title: "Bid withdrawn",
+        description: "Your bid has been withdrawn successfully.",
+      })
+    },
+    onError: (error) => {
+      toast({
+        variant: "destructive",
+        title: "Failed to withdraw bid",
+        description: error.message || "Please try again.",
+      })
+    },
+  })
+
+  // Show loading state
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <div className="text-center">
+          <div className="mx-auto size-8 animate-spin rounded-full border-b-2 border-blue-600" />
+        </div>
+      </div>
+    )
+  }
+
+  // Show error state (order not found)
   if (!order) {
     return (
       <Card>
@@ -184,15 +181,31 @@ export function SellerNegotiationPanel() {
   }
 
   // Handle bid submission
-  const handleBidSubmit = async () => {
+  const handleBidSubmit = async (bidData: {
+    farmId: string
+    pricePerUnit: number
+    offersTransport: boolean
+  }) => {
+    if (!order) return
+
     setIsSubmitting(true)
 
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1500))
+    try {
+      const totalAmount = bidData.pricePerUnit * order.quantity
 
-    setIsSubmitting(false)
-
-    // TODO: Replace with toast notification and actual API calls
+      await placeBidMutation.mutateAsync({
+        orderId: order.orderId,
+        farmId: bidData.farmId,
+        pricePerUnit: bidData.pricePerUnit,
+        totalAmount,
+        offersTransport: bidData.offersTransport,
+      })
+    } catch (error) {
+      // Error is handled by mutation onError
+      // console.error("Bid submission error:", error)
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   // Handle counter offer response
@@ -209,14 +222,13 @@ export function SellerNegotiationPanel() {
 
   // Handle bid withdrawal
   const handleWithdraw = async () => {
+    if (!bid) return
     setIsSubmitting(true)
-
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1500))
-
-    setIsSubmitting(false)
-
-    // TODO: Replace with toast notification and actual API calls
+    try {
+      await withdrawBidMutation.mutateAsync({ bidId: bid.id })
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -233,16 +245,15 @@ export function SellerNegotiationPanel() {
             <SimpleBidForm
               isSubmitting={isSubmitting}
               order={order}
+              orderId={order.orderId}
               onSubmit={handleBidSubmit}
             />
           )
         }
 
-        if (
-          bid.hasCounterOffer &&
-          bid.status === $Enums.BidStatus.BID_COUNTERED
-        ) {
+        if (bid.hasCounterOffer && !bid.counterOfferAccepted) {
           // State 2: Buyer's counter offer - show accept/reject
+          // Check both hasCounterOffer flag and ensure it hasn't been accepted yet
           return (
             <SimpleCounterResponse
               bid={bid}
@@ -253,7 +264,7 @@ export function SellerNegotiationPanel() {
           )
         }
 
-        // State 3: Bid sent - show bid details
+        // State 3: Bid sent - show bid details with built-in confirm dialog
         return (
           <BidSentDetails
             bid={bid}

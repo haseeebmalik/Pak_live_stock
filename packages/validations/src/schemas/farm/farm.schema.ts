@@ -102,7 +102,7 @@ export const createFarmSchema = farmBaseSchema
           return (
             data.capacityMode === "PER_DAY" &&
             data.totalDailyCapacity !== undefined &&
-            data.totalDailyCapacity > 0
+            data.totalDailyCapacity >= 100
           )
         default:
           return true
@@ -117,8 +117,8 @@ export const createFarmSchema = farmBaseSchema
     (data) => {
       // Validate capacity values based on farm type
       if (data.type === "CHICKEN") {
-        // For chicken farms, availableSellingCapacity should be > 0
-        return data.availableSellingCapacity > 0
+        // For chicken farms, availableSellingCapacity minimum is 100kg
+        return data.availableSellingCapacity >= 100
       } else if (data.type === "MILK" || data.type === "EGG") {
         // For milk/egg farms, availableDailyCapacity should be > 0
         return data.availableDailyCapacity > 0
@@ -126,8 +126,33 @@ export const createFarmSchema = farmBaseSchema
       return true
     },
     {
-      message: "Capacity must be greater than 0 for the selected farm type",
+      message:
+        "Available selling capacity must be at least 100kg for chicken farms",
       path: ["availableSellingCapacity"],
+    }
+  )
+  .refine(
+    (data) => {
+      // Validate totalDailyCapacity minimums based on farm type
+      if (data.type === "EGG") {
+        // For egg farms, totalDailyCapacity minimum is 100 Dozen
+        return (
+          data.totalDailyCapacity !== undefined &&
+          data.totalDailyCapacity >= 100
+        )
+      } else if (data.type === "MILK") {
+        // For milk farms, totalDailyCapacity minimum is 100L
+        return (
+          data.totalDailyCapacity !== undefined &&
+          data.totalDailyCapacity >= 100
+        )
+      }
+      return true
+    },
+    {
+      message:
+        "Total daily capacity must be at least 100 for egg (Dozen) and milk (Liters) farms",
+      path: ["totalDailyCapacity"],
     }
   )
   .refine(
@@ -164,7 +189,7 @@ export const farmSchema = farmBaseSchema
           return (
             data.capacityMode === "PER_DAY" &&
             data.totalDailyCapacity !== undefined &&
-            data.totalDailyCapacity > 0
+            data.totalDailyCapacity >= 100
           )
         default:
           return true
@@ -179,8 +204,8 @@ export const farmSchema = farmBaseSchema
     (data) => {
       // Validate capacity values based on farm type
       if (data.type === "CHICKEN") {
-        // For chicken farms, availableSellingCapacity should be > 0
-        return data.availableSellingCapacity > 0
+        // For chicken farms, availableSellingCapacity minimum is 100kg
+        return data.availableSellingCapacity >= 100
       } else if (data.type === "MILK" || data.type === "EGG") {
         // For milk/egg farms, availableDailyCapacity should be > 0
         return data.availableDailyCapacity > 0
@@ -188,8 +213,33 @@ export const farmSchema = farmBaseSchema
       return true
     },
     {
-      message: "Capacity must be greater than 0 for the selected farm type",
+      message:
+        "Available selling capacity must be at least 100kg for chicken farms",
       path: ["availableSellingCapacity"],
+    }
+  )
+  .refine(
+    (data) => {
+      // Validate totalDailyCapacity minimums based on farm type
+      if (data.type === "EGG") {
+        // For egg farms, totalDailyCapacity minimum is 100 Dozen
+        return (
+          data.totalDailyCapacity !== undefined &&
+          data.totalDailyCapacity >= 100
+        )
+      } else if (data.type === "MILK") {
+        // For milk farms, totalDailyCapacity minimum is 100L
+        return (
+          data.totalDailyCapacity !== undefined &&
+          data.totalDailyCapacity >= 100
+        )
+      }
+      return true
+    },
+    {
+      message:
+        "Total daily capacity must be at least 100 for egg (Dozen) and milk (Liters) farms",
+      path: ["totalDailyCapacity"],
     }
   )
   .refine(
@@ -230,7 +280,7 @@ export const editFarmSchema = farmBaseSchema
           return (
             data.capacityMode === "PER_DAY" &&
             data.totalDailyCapacity !== undefined &&
-            data.totalDailyCapacity > 0
+            data.totalDailyCapacity >= 100
           )
         default:
           return true
@@ -245,8 +295,8 @@ export const editFarmSchema = farmBaseSchema
     (data) => {
       // Validate capacity values based on farm type
       if (data.type === "CHICKEN") {
-        // For chicken farms, availableSellingCapacity should be > 0
-        return data.availableSellingCapacity > 0
+        // For chicken farms, availableSellingCapacity minimum is 100kg
+        return data.availableSellingCapacity >= 100
       } else if (data.type === "MILK" || data.type === "EGG") {
         // For milk/egg farms, availableDailyCapacity should be > 0
         return data.availableDailyCapacity > 0
@@ -254,8 +304,33 @@ export const editFarmSchema = farmBaseSchema
       return true
     },
     {
-      message: "Capacity must be greater than 0 for the selected farm type",
+      message:
+        "Available selling capacity must be at least 100kg for chicken farms",
       path: ["availableSellingCapacity"],
+    }
+  )
+  .refine(
+    (data) => {
+      // Validate totalDailyCapacity minimums based on farm type
+      if (data.type === "EGG") {
+        // For egg farms, totalDailyCapacity minimum is 100 Dozen
+        return (
+          data.totalDailyCapacity !== undefined &&
+          data.totalDailyCapacity >= 100
+        )
+      } else if (data.type === "MILK") {
+        // For milk farms, totalDailyCapacity minimum is 100L
+        return (
+          data.totalDailyCapacity !== undefined &&
+          data.totalDailyCapacity >= 100
+        )
+      }
+      return true
+    },
+    {
+      message:
+        "Total daily capacity must be at least 100 for egg (Dozen) and milk (Liters) farms",
+      path: ["totalDailyCapacity"],
     }
   )
   .refine(
@@ -347,17 +422,43 @@ export const farmFormSchema = z
     (data) => {
       // Validate capacity based on farm type
       if (data.type === "CHICKEN") {
-        return data.availableSellingCapacity > 0
+        // For chicken farms, availableSellingCapacity minimum is 100kg
+        return data.availableSellingCapacity >= 100
       } else if (data.type === "MILK" || data.type === "EGG") {
+        // For milk/egg farms, totalDailyCapacity minimum is 100
         return (
-          data.totalDailyCapacity !== undefined && data.totalDailyCapacity > 0
+          data.totalDailyCapacity !== undefined &&
+          data.totalDailyCapacity >= 100
         )
       }
       return true
     },
     {
-      message: "Capacity must be greater than 0 for the selected farm type",
+      message:
+        "Available selling capacity must be at least 100kg for chicken farms",
       path: ["availableSellingCapacity"],
+    }
+  )
+  .refine(
+    (data) => {
+      // Validate totalDailyCapacity minimums for egg and milk farms
+      if (data.type === "EGG") {
+        return (
+          data.totalDailyCapacity !== undefined &&
+          data.totalDailyCapacity >= 100
+        )
+      } else if (data.type === "MILK") {
+        return (
+          data.totalDailyCapacity !== undefined &&
+          data.totalDailyCapacity >= 100
+        )
+      }
+      return true
+    },
+    {
+      message:
+        "Total daily capacity must be at least 100 Dozen for egg farms and 100L for milk farms",
+      path: ["totalDailyCapacity"],
     }
   )
   .refine(

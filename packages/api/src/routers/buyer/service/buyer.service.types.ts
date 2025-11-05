@@ -1,5 +1,6 @@
 import type {
   ActivityType,
+  BidStatus,
   EggCategory,
   EggSize,
   FarmType,
@@ -111,6 +112,12 @@ export type OrderDetail = {
     farmName: string
     farmLocation: string
     phone: string
+    sellerProvince?: string
+    sellerDistrict?: string
+    sellerTehsil?: string
+    sellerLocation?: string
+    sellerRating?: number | null
+    sellerReviewCount?: number
     joinedDate?: string
   }
 
@@ -193,7 +200,10 @@ export type Activity = {
   orderId: string
   activityType: ActivityType
   description: string
+  metadata: Record<string, unknown> | null
   createdAt: string
+  performedById: string
+  orderProductType: string | null
 }
 
 export type GetActivitiesResponse = {
@@ -204,3 +214,65 @@ export type GetActivitiesResponse = {
   hasNextPage: boolean
   hasPreviousPage: boolean
 }
+
+// Negotiation aggregated payload
+export type GetNegotiationDataArgs = {
+  userId: string
+  orderId: string
+}
+
+export type NegotiationBid = {
+  id: string
+  farmName: string
+  farmLocation?: string | null
+  farmProvince?: string | null
+  farmDistrict?: string | null
+  farmTehsil?: string | null
+  sellerName: string
+  sellerLevel: string
+  sellerRating: number | null
+  sellerReviewCount: number
+  pricePerUnit: number
+  totalAmount: number
+  offersTransport: boolean
+  status: BidStatus
+  createdAt: string
+  expiresAt: string
+}
+
+export type NegotiationOrder = {
+  id: string
+  productType: FarmType
+  productSubType: string | null
+  quantity: string
+  deliveryDate: string
+  deliveryTimeSlot: { startTime: string; endTime: string; timezone: string }
+  hasOwnVehicle: boolean
+  // Optional product-specific fields for UI detail
+  weightRangeInKgPerUnit?: string
+  eggSize?: EggSize
+  eggCategory?: EggCategory
+}
+
+export type NegotiationData = {
+  order: NegotiationOrder | null
+  bids: NegotiationBid[]
+}
+
+export type SendCounterOfferArgs = {
+  userId: string
+  bidId: string
+  counterPricePerUnit: number
+  counterTransportOffer?: boolean
+}
+
+export type SendCounterOfferResponse = {
+  bidResponseId: string
+}
+
+export type AcceptRejectBidArgs = {
+  userId: string
+  bidId: string
+}
+
+export type AcceptRejectBidResponse = { success: true }

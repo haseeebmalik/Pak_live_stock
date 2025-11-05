@@ -63,13 +63,13 @@ export function ProductionCapacityFields({
             <Input
               className="h-10 w-32 border-gray-300 text-base focus:border-green-500 focus:ring-green-500"
               id="availableSellingCapacity"
-              min="0"
+              min="100"
               placeholder="300"
               type="number"
               {...form.register("availableSellingCapacity", {
                 valueAsNumber: true,
                 required: "Available selling capacity is required",
-                min: { value: 0, message: "Capacity must be non-negative" },
+                min: { value: 100, message: "Minimum capacity is 100kg" },
               })}
             />
             <span className="text-sm font-medium text-gray-600">
@@ -108,13 +108,19 @@ export function ProductionCapacityFields({
             <Input
               className="h-10 w-32 border-gray-300 text-base focus:border-green-500 focus:ring-green-500"
               id="totalDailyCapacity"
-              min="0"
+              min="100"
               placeholder="300"
               type="number"
               {...form.register("totalDailyCapacity", {
                 valueAsNumber: true,
                 required: "Total daily capacity is required",
-                min: { value: 0, message: "Capacity must be non-negative" },
+                min: {
+                  value: 100,
+                  message:
+                    farmType === "EGG"
+                      ? "Minimum capacity is 100 Dozen"
+                      : "Minimum capacity is 100L",
+                },
               })}
             />
             <span className="text-sm font-medium text-gray-600">

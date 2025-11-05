@@ -146,19 +146,40 @@ class FarmService {
       })
     }
 
-    // Check location update restrictions (30-day cooldown)
-    if (args.input.location && existingFarm.locationUpdatedAt) {
-      const daysSinceLastUpdate = Math.floor(
-        (Date.now() - existingFarm.locationUpdatedAt.getTime()) /
-          (1000 * 60 * 60 * 24)
-      )
+    // Check address update restrictions (30-day cooldown across location, province, district, tehsil)
+    if (existingFarm.locationUpdatedAt) {
+      const wantsToChangeLocation =
+        typeof args.input.location === "string" &&
+        args.input.location !== existingFarm.location
+      const wantsToChangeProvince =
+        typeof args.input.province === "string" &&
+        args.input.province !== existingFarm.province
+      const wantsToChangeDistrict =
+        typeof args.input.district === "string" &&
+        args.input.district !== existingFarm.district
+      const wantsToChangeTehsil =
+        typeof args.input.tehsil === "string" &&
+        args.input.tehsil !== existingFarm.tehsil
 
-      if (daysSinceLastUpdate < 30) {
-        throw new TRPCError({
-          message:
-            "Farm location can only be updated once every 30 days. Please wait before making another location change.",
-          code: "FORBIDDEN",
-        })
+      const wantsToChangeAnyAddressField =
+        wantsToChangeLocation ||
+        wantsToChangeProvince ||
+        wantsToChangeDistrict ||
+        wantsToChangeTehsil
+
+      if (wantsToChangeAnyAddressField) {
+        const daysSinceLastUpdate = Math.floor(
+          (Date.now() - existingFarm.locationUpdatedAt.getTime()) /
+            (1000 * 60 * 60 * 24)
+        )
+
+        if (daysSinceLastUpdate < 30) {
+          throw new TRPCError({
+            message:
+              "Farm address (location, province, district, tehsil) can only be updated once every 30 days. Please wait before making another address change.",
+            code: "FORBIDDEN",
+          })
+        }
       }
     }
 

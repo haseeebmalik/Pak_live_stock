@@ -253,7 +253,7 @@ export function getSellerBidExpirationBannerText(
   }
 
   return {
-    label: "⏰ Bid expires if not accepted by buyer before",
+    label: "⏰ Bid expires if not accepted before",
     timeText,
   }
 }

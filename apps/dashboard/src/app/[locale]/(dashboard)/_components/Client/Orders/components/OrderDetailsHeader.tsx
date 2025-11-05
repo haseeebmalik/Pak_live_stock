@@ -9,7 +9,7 @@ import {
   formatDate,
   getOrderBadgeClass,
   getOrderStatusText,
-  isOrderPendingWithBids,
+  isOrderTrulyExpired,
 } from "@/lib/buyerStatusAndDateUtils"
 
 type OrderStatus = $Enums.OrderStatus
@@ -17,7 +17,9 @@ type OrderStatus = $Enums.OrderStatus
 type OrderDetailsHeaderProps = {
   orderId: string
   status: OrderStatus
+  rawStatus?: OrderStatus
   createdAt: string
+  expiresAt?: string
   activeBidsCount: number
   canReview: boolean
   onShowReviewModal: () => void
@@ -27,7 +29,9 @@ type OrderDetailsHeaderProps = {
 export function OrderDetailsHeader({
   orderId,
   status,
+  rawStatus,
   createdAt,
+  expiresAt,
   activeBidsCount,
   canReview,
   onShowReviewModal,
@@ -63,20 +67,22 @@ export function OrderDetailsHeader({
 
       {/* Quick Actions */}
       <div className="flex gap-2">
-        {isOrderPendingWithBids(status, activeBidsCount) && (
-          <Button
-            className="relative border-green-600 bg-green-600 text-white hover:border-green-700 hover:bg-green-700"
-            onClick={() => router.push(`/client/orders/${orderId}/negotiate`)}
-          >
-            <span className="relative mr-2 inline-flex">
-              <Bell className="size-4" />
-              <span className="absolute -right-2 -top-2 inline-flex items-center justify-center rounded-full bg-red-600 px-1.5 text-[10px] font-bold leading-4 text-white">
-                {activeBidsCount}
+        {(rawStatus ?? status) === "ORDER_PENDING" &&
+          activeBidsCount > 0 &&
+          !isOrderTrulyExpired(rawStatus ?? status, expiresAt) && (
+            <Button
+              className="relative border-green-600 bg-green-600 text-white hover:border-green-700 hover:bg-green-700"
+              onClick={() => router.push(`/client/orders/${orderId}/negotiate`)}
+            >
+              <span className="relative mr-2 inline-flex">
+                <Bell className="size-4" />
+                <span className="absolute -right-2 -top-2 inline-flex items-center justify-center rounded-full bg-red-600 px-1.5 text-[10px] font-bold leading-4 text-white">
+                  {activeBidsCount}
+                </span>
               </span>
-            </span>
-            View all bids
-          </Button>
-        )}
+              View all bids
+            </Button>
+          )}
 
         {status === "ORDER_DELIVERED" && canReview && (
           <Button onClick={onShowReviewModal}>

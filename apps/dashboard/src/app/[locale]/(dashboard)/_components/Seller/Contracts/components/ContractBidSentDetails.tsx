@@ -184,7 +184,7 @@ export function ContractBidSentDetails({
                 {isWithdrawing ? "Withdrawing..." : "Withdraw Bid"}
               </Button>
               <p className="mt-2 text-center text-xs text-muted-foreground">
-                You can withdraw your bid at any time before the buyer responds
+                You can withdraw your bid at any time before the bid is accepted
               </p>
             </div>
           )}

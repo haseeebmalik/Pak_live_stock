@@ -339,11 +339,12 @@ export function getActiveBidsCount(
     if (orderExpired) return 0
 
     return bids.filter((b) => {
-      const isPending = b.status === "BID_PENDING"
+      const isPendingOrCountered =
+        b.status === "BID_PENDING" || b.status === "BID_COUNTERED"
       const created = new Date(b.createdAt).getTime()
       const expires = new Date(b.expiresAt).getTime()
       const hasValidWindow = created < expires && now < expires
-      return isPending && hasValidWindow
+      return isPendingOrCountered && hasValidWindow
     }).length
   } catch {
     return 0

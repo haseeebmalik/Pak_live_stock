@@ -6,11 +6,22 @@ import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Input } from "@package/ui/input"
 import { Label } from "@package/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@package/ui/select"
 import { Switch } from "@package/ui/switch"
+import { useToast } from "@package/ui/toast"
 import { normalizeQuantityToProperUnits } from "@package/utils"
-import { DollarSign, Truck } from "lucide-react"
+import { AlertTriangle, DollarSign, Plus, Truck } from "lucide-react"
+import { useRouter } from "next/navigation"
 
 import type { SellerNegotiationContext } from "@/lib/sellerStatusAndDateUtils/negotiationUtils"
+
+import { useLocale } from "@/hooks/useLocale"
 
 import { OrderDetailsCard } from "./OrderDetailsCard"
 
@@ -18,9 +29,11 @@ type SimpleBidFormProps = {
   order: SellerNegotiationContext
   isSubmitting: boolean
   onSubmit: (bidData: {
+    farmId: string
     pricePerUnit: number
     offersTransport: boolean
   }) => void
+  orderId: string
 }
 
 type PriceInputSectionProps = {
@@ -126,24 +139,230 @@ function TransportSection({
   )
 }
 
+type FarmSelectionSectionProps = {
+  farms: SellerNegotiationContext["sellerFarms"]
+  selectedFarmId: string
+  onSelectFarm: (farmId: string) => void
+  orderQuantity: number
+  productType: "EGG" | "CHICKEN" | "MILK"
+  orderId: string
+}
+
+function FarmSelectionSection({
+  farms,
+  selectedFarmId,
+  onSelectFarm,
+  orderQuantity,
+  productType,
+  orderId,
+}: FarmSelectionSectionProps) {
+  const router = useRouter()
+  const { locale } = useLocale()
+  const selectedFarm = farms.find((f) => f.id === selectedFarmId)
+
+  // Calculate if selected farm has enough capacity
+  const hasEnoughCapacity = selectedFarm
+    ? (() => {
+        if (selectedFarm.capacityMode === "ONE_TIME") {
+          // For chicken farms
+          return selectedFarm.availableSellingCapacity >= orderQuantity
+        } else {
+          // For milk/egg farms
+          return selectedFarm.availableDailyCapacity >= orderQuantity
+        }
+      })()
+    : false // Changed from true to false - if no farm selected, can't proceed
+
+  const getCapacityDisplay = (farm: (typeof farms)[0]) => {
+    if (farm.capacityMode === "ONE_TIME") {
+      return `${farm.availableSellingCapacity.toLocaleString()} ${farm.capacityUnit}`
+    } else {
+      return `${farm.availableDailyCapacity.toLocaleString()} / ${farm.totalDailyCapacity?.toLocaleString() || "N/A"} ${farm.capacityUnit}`
+    }
+  }
+
+  const capitalizeProvince = (province: string) => {
+    if (!province) return province
+    return province.charAt(0).toUpperCase() + province.slice(1).toLowerCase()
+  }
+
+  if (farms.length === 0) {
+    return (
+      <div className="space-y-3">
+        <Label className="text-base font-semibold">Select Farm</Label>
+        <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4">
+          <p className="mb-3 text-sm text-yellow-800">
+            ⚠️ No active farms found for {productType} products. Please create a
+            farm first.
+          </p>
+          <Button
+            className="w-full bg-orange-600 text-white hover:bg-orange-700"
+            type="button"
+            onClick={() => {
+              // Store orderId in localStorage before navigating to create farm page
+              localStorage.setItem(
+                "pak-livestock-create-farm-return-order-id",
+                orderId
+              )
+              router.push(`/${locale}/seller/farms/new`)
+            }}
+          >
+            <Plus className="mr-2 size-4" />
+            Create Farm
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-3">
+      <Label className="text-base font-semibold">Select Farm</Label>
+      <Select value={selectedFarmId} onValueChange={onSelectFarm}>
+        <SelectTrigger>
+          <SelectValue placeholder="Choose a farm to bid from" />
+        </SelectTrigger>
+        <SelectContent>
+          {farms.map((farm) => (
+            <SelectItem key={farm.id} value={farm.id}>
+              {farm.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      {selectedFarm && (
+        <div className="space-y-2 rounded-lg border bg-gray-50 p-4">
+          <div className="space-y-1">
+            <p className="text-sm font-semibold text-gray-900">
+              {selectedFarm.name}
+            </p>
+            <p className="text-xs text-gray-600">
+              📍 {selectedFarm.tehsil}, {selectedFarm.district},{" "}
+              {capitalizeProvince(selectedFarm.province)}
+            </p>
+          </div>
+          <div className="border-t pt-2">
+            <p className="text-xs font-medium text-gray-700">
+              Available Capacity:
+            </p>
+            <p className="text-sm font-semibold text-gray-900">
+              {getCapacityDisplay(selectedFarm)}
+            </p>
+            {selectedFarm.capacityMode === "PER_DAY" &&
+              selectedFarm.totalDailyCapacity && (
+                <p className="text-xs text-gray-500">
+                  Total Daily:{" "}
+                  {selectedFarm.totalDailyCapacity.toLocaleString()}{" "}
+                  {selectedFarm.capacityUnit}
+                </p>
+              )}
+          </div>
+        </div>
+      )}
+
+      {selectedFarm && !hasEnoughCapacity && (
+        <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-red-600" />
+          <div className="flex-1">
+            <p className="text-sm font-semibold text-red-800">
+              Insufficient Capacity
+            </p>
+            <p className="mt-1 text-xs text-red-700">
+              Order requires {orderQuantity.toLocaleString()}{" "}
+              {selectedFarm.capacityUnit}, but farm has{" "}
+              {selectedFarm.capacityMode === "ONE_TIME"
+                ? selectedFarm.availableSellingCapacity.toLocaleString()
+                : selectedFarm.availableDailyCapacity.toLocaleString()}{" "}
+              {selectedFarm.capacityUnit}. Please increase your farm capacity.
+            </p>
+            <div className="mt-3">
+              <Button
+                className="h-8 bg-orange-600 px-3 py-1 text-xs text-white hover:bg-orange-700"
+                type="button"
+                onClick={() => router.push(`/${locale}/?tab=farms`)}
+              >
+                Add Capacity
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function SimpleBidForm({
   order,
   isSubmitting,
   onSubmit,
+  orderId,
 }: SimpleBidFormProps) {
+  const { toast } = useToast()
   const [pricePerUnit, setPricePerUnit] = useState<string>("")
   const [offersTransport, setOffersTransport] = useState<boolean>(false)
+  const [selectedFarmId, setSelectedFarmId] = useState<string>(
+    order.sellerFarms[0]?.id || ""
+  )
+
+  const selectedFarm = order.sellerFarms.find((f) => f.id === selectedFarmId)
+
+  // Calculate if selected farm has enough capacity
+  const hasEnoughCapacity = selectedFarm
+    ? (() => {
+        if (selectedFarm.capacityMode === "ONE_TIME") {
+          // For chicken farms
+          return selectedFarm.availableSellingCapacity >= order.quantity
+        } else {
+          // For milk/egg farms
+          return selectedFarm.availableDailyCapacity >= order.quantity
+        }
+      })()
+    : false
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     const price = parseFloat(pricePerUnit)
 
     if (isNaN(price) || price <= 0) {
-      alert("Please enter a valid price")
+      toast({
+        variant: "destructive",
+        title: "Invalid Price",
+        description: "Please enter a valid price greater than zero.",
+      })
+      return
+    }
+
+    if (!selectedFarmId) {
+      toast({
+        variant: "destructive",
+        title: "Farm Selection Required",
+        description: "Please select a farm to place your bid.",
+      })
+      return
+    }
+
+    // Validate capacity before submitting
+    if (!hasEnoughCapacity && selectedFarm) {
+      const capacityField =
+        selectedFarm.capacityMode === "ONE_TIME"
+          ? "selling capacity"
+          : "daily available capacity"
+      const availableCapacity =
+        selectedFarm.capacityMode === "ONE_TIME"
+          ? selectedFarm.availableSellingCapacity
+          : selectedFarm.availableDailyCapacity
+
+      toast({
+        variant: "destructive",
+        title: "Insufficient Capacity",
+        description: `Order requires ${order.quantity.toLocaleString()} ${selectedFarm.capacityUnit}, but farm has ${availableCapacity.toLocaleString()} ${selectedFarm.capacityUnit}. Please increase your farm's ${capacityField}.`,
+      })
       return
     }
 
     onSubmit({
+      farmId: selectedFarmId,
       pricePerUnit: price,
       offersTransport,
     })
@@ -160,7 +379,7 @@ export function SimpleBidForm({
       <OrderDetailsCard showTransportHint order={order} />
 
       {/* Bid Form */}
-      <Card className="border-l-4 border-l-blue-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
+      <Card className="h-fit self-start border-l-4 border-l-blue-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <DollarSign className="size-5" />
@@ -172,6 +391,15 @@ export function SimpleBidForm({
         </CardHeader>
         <CardContent>
           <form className="space-y-6" onSubmit={handleSubmit}>
+            <FarmSelectionSection
+              farms={order.sellerFarms}
+              orderId={orderId}
+              orderQuantity={order.quantity}
+              productType={order.productType as "EGG" | "CHICKEN" | "MILK"}
+              selectedFarmId={selectedFarmId}
+              onSelectFarm={setSelectedFarmId}
+            />
+
             <PriceInputSection
               calculateTotal={calculateTotal}
               pricePerUnit={pricePerUnit}
@@ -187,11 +415,16 @@ export function SimpleBidForm({
             />
 
             <Button
-              className="w-full bg-gradient-to-r from-orange-500 via-orange-600 to-red-600 text-white shadow hover:from-orange-600 hover:via-orange-700 hover:to-red-700"
+              className="w-full bg-orange-600 text-white shadow hover:bg-orange-700"
               size="lg"
               type="submit"
               disabled={
-                isSubmitting || !pricePerUnit || isNaN(parseFloat(pricePerUnit))
+                isSubmitting ||
+                !pricePerUnit ||
+                isNaN(parseFloat(pricePerUnit)) ||
+                !selectedFarmId ||
+                order.sellerFarms.length === 0 ||
+                !hasEnoughCapacity
               }
             >
               {isSubmitting ? "Submitting Bid..." : "Submit Bid"}

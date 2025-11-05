@@ -307,13 +307,10 @@ export default function SellerOrderDetailsPage({
       {/* Simple Report Dialog */}
       <SimpleReportDialog
         isOpen={openSimpleReport}
+        orderId={orderDetails.id}
         reports={reports}
         onClose={() => setOpenSimpleReport(false)}
         onReportsChange={setReports}
-        onSubmit={() => {
-          // Handle report submission
-          setOpenSimpleReport(false)
-        }}
       />
     </div>
   )

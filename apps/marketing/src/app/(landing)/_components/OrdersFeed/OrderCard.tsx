@@ -112,7 +112,7 @@ export function OrderCard({ order: o, onPostBid, onViewDetails }: Props) {
         <div className="space-y-3">
           <div className="grid grid-cols-1 gap-2 text-sm text-gray-600 sm:grid-cols-2">
             <div className="flex items-center gap-2">
-              <span className="font-medium text-gray-700">Period:</span>
+              <span className="font-medium text-gray-700">Delivery:</span>
               <span>{formatPeriod(o)}</span>
             </div>
             <div className="flex items-center gap-2">

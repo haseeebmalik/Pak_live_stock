@@ -64,6 +64,12 @@ export type RecentOrderData = {
     farmName: string
     farmLocation: string
     phone: string
+    sellerProvince?: string
+    sellerDistrict?: string
+    sellerTehsil?: string
+    sellerLocation?: string
+    sellerRating?: number | null
+    sellerReviewCount?: number
     joinedDate?: Date
   }
 
@@ -190,7 +196,10 @@ export type ActivityData = {
   orderId: string
   activityType: ActivityType
   description: string
+  metadata: Record<string, unknown> | null
   createdAt: Date
+  performedById: string
+  orderProductType: string | null
 }
 
 export type GetActivitiesData = {

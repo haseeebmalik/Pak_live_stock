@@ -9,6 +9,8 @@ import { DollarSign, Package, Star } from "lucide-react"
 
 import type { SellerMetrics } from "@/lib/mock/sellerData"
 
+import { getSellerLevelStyle } from "@/lib/ui/sellerLevelStyles"
+
 import { ContractsCard } from "./ContractsCard"
 import { EarningsCard } from "./EarningsCard"
 import { NextAnalysisCard } from "./NextAnalysisCard"
@@ -41,41 +43,33 @@ export function SellerAnalyticsCard({
     return Math.max(0, diffDays)
   }, [nextEvaluationDate])
 
-  // Get seller level display info with beautiful gradients
+  // Get seller level display info with consistent colors (shared mapping)
   const levelInfo = useMemo(() => {
-    const levelConfig = {
-      NEW_SELLER: {
-        name: "New Seller",
-        color: "bg-gradient-to-br from-slate-600 via-slate-700 to-slate-800",
-        badge: "🆕",
-        accent: "from-slate-500/20 to-slate-600/30",
-      },
-      LEVEL_1: {
-        name: "Level 1 Seller",
-        color: "bg-orange-600",
-        badge: "⭐",
-        accent: "from-orange-400/20 to-orange-500/30",
-      },
-      LEVEL_2: {
-        name: "Level 2 Seller",
-        color: "bg-gradient-to-br from-purple-500 via-purple-600 to-violet-700",
-        badge: "⭐⭐",
-        accent: "from-purple-400/20 to-violet-500/30",
-      },
-      TOP_RATED: {
-        name: "Top Rated Seller",
-        color: "bg-orange-600",
-        badge: "👑",
-        accent: "from-orange-400/20 to-orange-500/30",
-      },
-      ACE: {
-        name: "Ace Seller",
-        color: "bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-600",
-        badge: "💎",
-        accent: "from-emerald-400/20 to-cyan-500/30",
-      },
+    const shared = getSellerLevelStyle(sellerLevel)
+    // Keep the existing badges and accents, but align colors to shared scheme
+    const accentByLevel: Record<string, string> = {
+      NEW_SELLER: "from-blue-400/20 to-indigo-500/30",
+      LEVEL_1: "from-orange-400/20 to-amber-500/30",
+      LEVEL_2: "from-violet-400/20 to-purple-500/30",
+      TOP_RATED: "from-amber-300/25 to-yellow-500/30",
+      ACE: "from-emerald-400/20 to-teal-500/30",
     }
-    return levelConfig[sellerLevel]
+    const badgeByLevel: Record<string, string> = {
+      NEW_SELLER: "🆕",
+      LEVEL_1: "⭐",
+      LEVEL_2: "⭐⭐",
+      TOP_RATED: "👑",
+      ACE: "💎",
+    }
+    const key = sellerLevel.replace(/\s+/g, "_").toUpperCase()
+    return {
+      name: shared.displayName + " Seller",
+      color: shared.badgeClass.replace("text-white", "").split(" ")[0] // not used directly in header background
+        ? shared.badgeClass
+        : shared.badgeClass,
+      badge: badgeByLevel[key] ?? "⭐",
+      accent: accentByLevel[key] ?? "from-blue-400/20 to-indigo-500/30",
+    }
   }, [sellerLevel])
 
   // Format seller level for display (convert LEVEL_1 to "Level 1")

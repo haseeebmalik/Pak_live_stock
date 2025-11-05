@@ -2,12 +2,17 @@
 
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
+import { Card, CardContent, CardHeader } from "@package/ui/card"
 import { Label } from "@package/ui/label"
 import { Separator } from "@package/ui/separator"
 import { Award, CheckCircle, XCircle } from "lucide-react"
 
 import type { $Enums } from "@package/db"
+
+import {
+  formatSellerLevel,
+  getSellerLevelStyle,
+} from "@/lib/ui/sellerLevelStyles"
 
 // Removed status calculations from details header
 // Using native locale formatting for currency; central currency util not required
@@ -18,33 +23,71 @@ type BidHeaderProps = {
   farmName: string
   sellerName: string
   sellerLevel: string
-  getSellerLevelColor: (level: string) => string
-  formatSellerLevel: (level: string) => string
+  sellerRating: number | null
+  sellerReviewCount?: number
+  hasCounterOffer?: boolean
 }
 
 function BidHeader({
   farmName,
   sellerName,
   sellerLevel,
-  getSellerLevelColor,
-  formatSellerLevel,
+  sellerRating,
+  sellerReviewCount,
+  hasCounterOffer,
 }: BidHeaderProps) {
   return (
-    <div className="flex-1">
-      <div className="mb-2">
-        <h3 className="mb-2 text-xl font-bold text-gray-900">{farmName}</h3>
-        <div className="flex items-center gap-3">
-          <span className="text-sm font-semibold text-gray-600">
-            {sellerName}
-          </span>
-          <Badge
-            className={`${getSellerLevelColor(sellerLevel)} rounded-full border-0 px-3 py-1.5 text-xs font-bold shadow-md`}
-          >
-            <Award className="mr-1.5 size-3" />
-            {formatSellerLevel(sellerLevel)}
-          </Badge>
+    <div className="mb-3 flex items-start justify-between">
+      <div className="flex-1">
+        <div className="mb-2">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h4 className="text-lg font-bold text-gray-900">{farmName}</h4>
+            {hasCounterOffer && (
+              <Badge className="shrink-0 whitespace-nowrap bg-yellow-500 text-xs text-white hover:bg-yellow-600">
+                Countered
+              </Badge>
+            )}
+          </div>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="whitespace-nowrap text-sm font-semibold text-gray-600">
+                {sellerName}
+              </span>
+              <Badge
+                className={`${getSellerLevelStyle(sellerLevel).badgeClass} shrink-0 whitespace-nowrap rounded-full border-0 px-2.5 py-1 text-xs font-bold shadow-md`}
+              >
+                <Award className="mr-1 size-3" />
+                {formatSellerLevel(sellerLevel)}
+              </Badge>
+            </div>
+            <div className="flex justify-center">
+              {(sellerReviewCount ?? 0) > 0 ? (
+                <div className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-yellow-50 px-2 py-0.5">
+                  <span className="text-sm font-semibold text-yellow-700">
+                    ⭐
+                  </span>
+                  <span className="text-sm font-semibold text-yellow-700">
+                    {typeof sellerRating === "number" ? sellerRating : "-"}
+                  </span>
+                  <span className="text-xs font-semibold text-yellow-700">
+                    ({sellerReviewCount})
+                  </span>
+                </div>
+              ) : (
+                <div className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-gray-100 px-2 py-0.5">
+                  <span className="text-sm font-semibold text-gray-600">
+                    ⭐
+                  </span>
+                  <span className="text-xs font-semibold tracking-normal text-gray-600">
+                    No reviews yet
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </div>
+      {/* Removed status badge for cleaner mini card UI */}
     </div>
   )
 }
@@ -53,6 +96,10 @@ type Bid = {
   id: string
   orderId: string
   farmName: string
+  farmLocation?: string | null
+  farmProvince?: string | null
+  farmDistrict?: string | null
+  farmTehsil?: string | null
   farmRating: number
   pricePerUnit: number
   totalAmount: number
@@ -63,6 +110,8 @@ type Bid = {
   createdAt: string
   sellerName: string
   sellerLevel: string
+  sellerRating: number | null
+  sellerReviewCount?: number
 }
 
 type OrderContext = {
@@ -74,9 +123,12 @@ type OrderContext = {
 }
 
 type BidDetailsProps = {
-  bid: Bid
+  bid: Bid & { hasCounterOffer?: boolean }
   orderContext: OrderContext
   isSubmitting: boolean
+  isAccepting?: boolean
+  isRejecting?: boolean
+  hideActions?: boolean
   onBidAction: (action: "ACCEPT" | "REJECT") => void
 }
 
@@ -84,6 +136,9 @@ export function BidDetails({
   bid,
   orderContext,
   isSubmitting,
+  isAccepting,
+  isRejecting,
+  hideActions,
   onBidAction,
 }: BidDetailsProps) {
   // Get transport display
@@ -93,53 +148,25 @@ export function BidDetails({
       : "Buyer Arranges Transport"
   }
 
-  const formatSellerLevel = (level: string) => {
-    switch (level) {
-      case "NEW_SELLER":
-        return "New Seller"
-      case "LEVEL_1":
-        return "Level 1"
-      case "LEVEL_2":
-        return "Level 2"
-      case "TOP_RATED":
-        return "Top Rated"
-      case "ACE":
-        return "Ace"
-      default:
-        return level.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())
-    }
+  const capitalizeFirst = (value?: string | null): string => {
+    if (!value) return ""
+    const lower = value.toLowerCase()
+    return lower.charAt(0).toUpperCase() + lower.slice(1)
   }
 
-  const getSellerLevelColor = (level: string) => {
-    switch (level) {
-      case "NEW_SELLER":
-        return "bg-gradient-to-r from-gray-500 to-gray-600 text-white border-gray-400 shadow-md"
-      case "LEVEL_1":
-        return "bg-gradient-to-r from-blue-500 to-indigo-500 text-white border-blue-400 shadow-md"
-      case "LEVEL_2":
-        return "bg-gradient-to-r from-emerald-500 to-green-500 text-white border-emerald-400 shadow-lg"
-      case "TOP_RATED":
-        return "bg-gradient-to-r from-amber-500 to-amber-600 text-white border-amber-400 shadow-lg"
-      case "ACE":
-        return "bg-gradient-to-r from-amber-500 to-yellow-500 text-white border-amber-400 shadow-lg"
-      default:
-        return "bg-gradient-to-r from-blue-500 to-indigo-500 text-white border-blue-400 shadow-md"
-    }
-  }
+  // Formatting and color are now handled by shared sellerLevelStyles util
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center justify-between">
-          <BidHeader
-            farmName={bid.farmName}
-            formatSellerLevel={formatSellerLevel}
-            getSellerLevelColor={getSellerLevelColor}
-            sellerLevel={bid.sellerLevel}
-            sellerName={bid.sellerName}
-          />
-          {/* Status badge removed from details header */}
-        </CardTitle>
+        <BidHeader
+          farmName={bid.farmName}
+          hasCounterOffer={bid.hasCounterOffer}
+          sellerLevel={bid.sellerLevel}
+          sellerName={bid.sellerName}
+          sellerRating={bid.sellerRating}
+          sellerReviewCount={bid.sellerReviewCount}
+        />
       </CardHeader>
 
       <CardContent className="space-y-4">
@@ -190,16 +217,44 @@ export function BidDetails({
               {getTransportDisplay(bid.offersTransport)}
             </p>
           </div>
-          {/* <div>
-            <Label className="text-sm text-muted-foreground">Farm Rating</Label>
-            <p className="font-medium">⭐ {bid.farmRating}/5</p>
-          </div> */}
+          {(bid.farmTehsil || bid.farmDistrict || bid.farmProvince) && (
+            <div>
+              <Label className="text-sm text-muted-foreground">
+                Farm Location
+              </Label>
+              <p className="truncate font-medium">
+                {[
+                  bid.farmTehsil,
+                  bid.farmDistrict,
+                  bid.farmProvince
+                    ? capitalizeFirst(bid.farmProvince)
+                    : undefined,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+              </p>
+            </div>
+          )}
+          {bid.farmLocation && (
+            <div className="flex items-end justify-start">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  window.open(bid.farmLocation as string, "_blank")
+                }
+              >
+                View on Map
+              </Button>
+            </div>
+          )}
+          {/* Seller Reviews moved to header next to seller level */}
         </div>
 
         <Separator />
 
         {/* Quick Actions */}
-        {bid.status === "BID_PENDING" && (
+        {bid.status === "BID_PENDING" && !hideActions && (
           <div className="flex gap-2">
             <Button
               className="flex-1 bg-green-600 hover:bg-green-700"
@@ -207,7 +262,7 @@ export function BidDetails({
               onClick={() => onBidAction("ACCEPT")}
             >
               <CheckCircle className="mr-2 size-4" />
-              Accept Bid
+              {isAccepting ? "Accepting..." : "Accept Bid"}
             </Button>
             <Button
               className="flex-1"
@@ -216,7 +271,7 @@ export function BidDetails({
               onClick={() => onBidAction("REJECT")}
             >
               <XCircle className="mr-2 size-4" />
-              Reject Bid
+              {isRejecting ? "Rejecting..." : "Reject Bid"}
             </Button>
           </div>
         )}

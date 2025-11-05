@@ -219,7 +219,7 @@ export function DeliveryAddressInput({
       />
 
       {/* Location Buttons */}
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {/* Get Current Location Button */}
         <GetCurrentLocationButton
           disabled={isLoading}
@@ -232,12 +232,12 @@ export function DeliveryAddressInput({
         {/* Generate Location from Address Button */}
         <Button
           disabled={!deliveryProvince || !deliveryDistrict || !deliveryTehsil}
-          size="sm"
+          size="lg"
           type="button"
-          className={`w-full justify-start gap-2 ${
+          className={`h-12 w-full justify-start gap-3 rounded-lg font-medium shadow-sm transition-all ${
             deliveryProvince && deliveryDistrict && deliveryTehsil
-              ? "bg-orange-600 text-white hover:bg-orange-700"
-              : "border-orange-300 text-orange-600 hover:bg-orange-50"
+              ? "bg-orange-600 text-white hover:bg-orange-700 hover:shadow-md disabled:opacity-50"
+              : "border-2 border-orange-300 bg-white text-orange-600 hover:border-orange-400 hover:bg-orange-50 hover:shadow-sm disabled:opacity-50"
           }`}
           variant={
             !deliveryProvince || !deliveryDistrict || !deliveryTehsil
@@ -256,11 +256,15 @@ export function DeliveryAddressInput({
           }}
         >
           <svg
-            className="size-4"
             fill="none"
             stroke="currentColor"
-            strokeWidth={2}
+            strokeWidth={2.5}
             viewBox="0 0 24 24"
+            className={`size-5 ${
+              deliveryProvince && deliveryDistrict && deliveryTehsil
+                ? "text-white"
+                : "text-orange-600"
+            }`}
           >
             <path
               d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
@@ -268,7 +272,7 @@ export function DeliveryAddressInput({
               strokeLinejoin="round"
             />
           </svg>
-          Generate from Address
+          <span className="text-sm font-medium">Generate from Address</span>
         </Button>
       </div>
 

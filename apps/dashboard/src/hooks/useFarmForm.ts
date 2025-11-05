@@ -163,9 +163,22 @@ export function useFarmForm() {
       // Invalidate and refetch farm queries
       await utils.farm.getMyFarms.invalidate()
 
-      // Navigate to farm detail page after toast disappears (default is 5 seconds)
+      // Check if user came from order negotiation page (place bid form)
+      const returnOrderId = localStorage.getItem(
+        "pak-livestock-create-farm-return-order-id"
+      )
+
+      // Navigate after toast disappears (default is 5 seconds)
       timeoutRef.current = setTimeout(() => {
-        router.push(`/${locale}/seller/farms/${data.id}`)
+        if (returnOrderId) {
+          // Remove the localStorage item
+          localStorage.removeItem("pak-livestock-create-farm-return-order-id")
+          // Redirect to order negotiation page
+          router.push(`/${locale}/seller/orders/${returnOrderId}/negotiate`)
+        } else {
+          // Default: Navigate to farm detail page
+          router.push(`/${locale}/seller/farms/${data.id}`)
+        }
       }, 5000)
     },
     onError: (error) => {

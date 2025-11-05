@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 
 import { Button } from "@package/ui/button"
 import {
@@ -20,8 +20,10 @@ import {
 import { Textarea } from "@package/ui/textarea"
 import { AlertTriangle } from "lucide-react"
 
+import type { TurnstileStatus } from "@/hooks/useTurnstile"
 import type { $Enums } from "@package/db"
 
+import { TurnstileWidget } from "@/components/Security/Turnstile/TurnstileWidget"
 import { formatDateConsistent } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 import {
   getSellerReportColor,
@@ -30,6 +32,8 @@ import {
   SELLER_REPORT_REASON_LABELS,
   SELLER_REPORT_REASONS,
 } from "@/lib/sellerStatusAndDateUtils/sellerReportUtils"
+import { api } from "@/lib/trpc/react"
+import { isTurnstileEnabled } from "@/lib/turnstile.client"
 
 type ReportData = {
   id: string
@@ -41,7 +45,7 @@ type ReportData = {
 type SimpleReportDialogProps = {
   isOpen: boolean
   onClose: () => void
-  onSubmit: (reason: string, description: string) => void
+  orderId: string
   reports: ReportData[]
   onReportsChange: (reports: ReportData[]) => void
 }
@@ -51,29 +55,86 @@ type SimpleReportDialogProps = {
 export function SimpleReportDialog({
   isOpen,
   onClose,
-  onSubmit,
+  orderId,
   reports,
   onReportsChange,
 }: SimpleReportDialogProps) {
   const [reason, setReason] = useState("")
   const [description, setDescription] = useState("")
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isVerifying, setIsVerifying] = useState(false)
+  const [, setTurnstileStatus] = useState<TurnstileStatus>("idle")
+  const executeTurnstile = useRef<() => void>()
+  const enabled = isTurnstileEnabled()
 
-  const handleSubmit = () => {
-    if (reason && description.trim()) {
+  const createReportMutation = api.order.createReport.useMutation({
+    onSuccess: () => {
+      setIsSubmitting(false)
+      setIsVerifying(false)
+      // Append a minimal record to the local list for immediate UI feedback
       const newReport: ReportData = {
         id: `report-${Date.now()}`,
         reason,
         status: "OPEN",
         createdAt: new Date().toISOString(),
       }
-
-      onSubmit(reason, description)
       onReportsChange([...reports, newReport])
-
-      // Reset form
       setReason("")
       setDescription("")
       onClose()
+    },
+    onError: () => {
+      setIsSubmitting(false)
+      setIsVerifying(false)
+    },
+  })
+
+  const mapReasonToCategory = (r: string): $Enums.ReportCategory => {
+    switch (r) {
+      case "PAYMENT_DELAY":
+      case "PAYMENT_DISPUTE":
+        return "PAYMENT_ISSUE"
+      case "FALSE_QUALITY_CLAIMS":
+        return "FALSE_CLAIMS"
+      case "HARASSMENT":
+        return "HARASSMENT"
+      case "COMMUNICATION_ISSUES":
+        return "COMMUNICATION"
+      case "CONTRACT_VIOLATION":
+        return "CONTRACT_BREACH"
+      case "FRAUDULENT_BEHAVIOR":
+        return "FRAUD_CONCERN"
+      case "UNREASONABLE_DEMANDS":
+        return "POLICY_VIOLATION"
+      default:
+        return "OTHER"
+    }
+  }
+
+  const submitReport = async (token?: string) => {
+    if (!reason || !description.trim()) return
+    setIsSubmitting(true)
+    try {
+      await createReportMutation.mutateAsync({
+        orderId,
+        reportType: "SELLER_REPORTS_BUYER",
+        category: mapReasonToCategory(reason),
+        reason: description.trim(),
+        additionalInfo: undefined,
+        "cf-turnstile-response": token || "dev-bypass",
+      })
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const handleSubmit = () => {
+    if (!reason || !description.trim()) return
+    if (enabled) {
+      setIsVerifying(true)
+      executeTurnstile.current?.()
+    } else {
+      void submitReport()
     }
   }
 
@@ -85,7 +146,7 @@ export function SimpleReportDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="mx-auto w-full max-w-[min(40rem,calc(100%-2rem))]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <AlertTriangle className="size-5 text-red-600" />
@@ -173,6 +234,19 @@ export function SimpleReportDialog({
               </div>
             </div>
           )}
+
+          {enabled && (
+            <div className="flex justify-center">
+              <TurnstileWidget
+                execute={executeTurnstile}
+                onStatusChange={setTurnstileStatus}
+                onToken={(t) => {
+                  setIsVerifying(false)
+                  void submitReport(t)
+                }}
+              />
+            </div>
+          )}
         </div>
 
         <DialogFooter>
@@ -180,8 +254,10 @@ export function SimpleReportDialog({
             Cancel
           </Button>
           <Button
-            className="bg-red-600 hover:bg-red-700"
-            disabled={!reason || !description.trim()}
+            className="bg-orange-600 text-white hover:bg-orange-700"
+            disabled={
+              !reason || !description.trim() || isSubmitting || isVerifying
+            }
             onClick={handleSubmit}
           >
             Report Buyer

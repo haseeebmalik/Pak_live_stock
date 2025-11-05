@@ -12,9 +12,9 @@ import type { Metadata } from "next"
 // import { PricingSection } from "./_components/PricingSection/PricingSection"
 // import { SocialProofSection } from "./_components/SocialProofSection/SocialProofSection"
 import { MarketplaceHero } from "./_components/MarketplaceHero/MarketplaceHero"
-import { OrdersFeed } from "./_components/OrdersFeed/OrdersFeed"
 import { PartnerBanner } from "./_components/PartnerBanner/PartnerBanner"
 import { SupportChatbot } from "../../components/SupportChatbot"
+import { MarketplaceOrdersFeed } from "./_components/MarketplaceOrdersFeed/MarketplaceOrdersFeed"
 
 export const metadata: Metadata = {
   title: "Marketplace | Pak Livestock | Dairy & Poultry Marketplace",
@@ -28,7 +28,7 @@ export default function LandingPage() {
       <section className="container mx-auto space-y-8 p-4">
         <PartnerBanner />
         <MarketplaceHero />
-        <OrdersFeed />
+        <MarketplaceOrdersFeed />
       </section>
       <SupportChatbot />
     </>
