@@ -23,9 +23,10 @@ import {
 
 import type { ContractApiItem, OrderApiItem, OrderListItem } from "./types"
 
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll"
+
 import { OrderCard } from "./OrderCard"
 import { parseQuantity, parseWeightRange } from "./utils"
-import { useInfiniteScroll } from "../../../../hooks/useInfiniteScroll"
 
 // Types moved to ./types
 

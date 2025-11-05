@@ -5,13 +5,16 @@ import { cn, featureFlags } from "@package/utils"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
+import { getLocaleFromPath } from "@/lib/locale"
+
 type LinksProps = {
   className?: string
   onLinkClick?: () => void
 }
 
 export function DesktopLinks({ className, onLinkClick }: LinksProps) {
-  const currentUrl = usePathname()
+  const pathname = usePathname()
+  const locale = getLocaleFromPath(pathname)
 
   return (
     <section
@@ -22,16 +25,17 @@ export function DesktopLinks({ className, onLinkClick }: LinksProps) {
     >
       <Link
         className="flex items-center gap-2 text-lg font-semibold lg:text-base"
-        href={"/"}
+        href={`/${locale}`}
         onClick={onLinkClick}
       >
         <Logo />
         <span className="sr-only">Acme</span>
       </Link>
       <Link
-        href="/"
+        href={`/${locale}`}
         className={cn("text-muted-foreground hover:text-foreground text-lg", {
-          "text-foreground font-bold": currentUrl === "/",
+          "text-foreground font-bold":
+            pathname === `/${locale}` || pathname === `/${locale}/`,
         })}
         onClick={onLinkClick}
       >
@@ -39,9 +43,9 @@ export function DesktopLinks({ className, onLinkClick }: LinksProps) {
       </Link>
       {featureFlags.blog && (
         <Link
-          href="/blog"
+          href={`/${locale}/blog`}
           className={cn("text-muted-foreground hover:text-foreground text-lg", {
-            "text-foreground font-bold": currentUrl === "/blog",
+            "text-foreground font-bold": pathname.startsWith(`/${locale}/blog`),
           })}
           onClick={onLinkClick}
         >
@@ -50,9 +54,9 @@ export function DesktopLinks({ className, onLinkClick }: LinksProps) {
       )}
       {featureFlags.docs && (
         <Link
-          href="/docs"
+          href={`/${locale}/docs`}
           className={cn("text-muted-foreground hover:text-foreground text-lg", {
-            "text-foreground font-bold": currentUrl === "/docs",
+            "text-foreground font-bold": pathname.startsWith(`/${locale}/docs`),
           })}
           onClick={onLinkClick}
         >

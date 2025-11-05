@@ -1,6 +1,7 @@
 "use client"
 
-import { useOrderActions } from "../../../../hooks/useOrderActions"
+import { useOrderActions } from "@/hooks/useOrderActions"
+
 import { OrdersFeed } from "../OrdersFeed/OrdersFeed"
 
 export function MarketplaceOrdersFeed() {

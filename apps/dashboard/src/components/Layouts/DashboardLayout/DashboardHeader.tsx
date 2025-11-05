@@ -17,7 +17,7 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 
-import { LanguageSwitcher } from "@/components/LanguageSwitcher"
+// import { LanguageSwitcher } from "@/components/LanguageSwitcher"
 
 import { DashboardMobileSidebar } from "./DashboardMobileSidebar"
 import { UserMenu } from "./UserMenu"
@@ -81,7 +81,8 @@ export function DashboardHeader() {
 
         {/* Mobile and Desktop Actions */}
         <div className="flex items-center gap-2">
-          <LanguageSwitcher />
+          {/** Language switcher temporarily hidden */}
+          {/** <LanguageSwitcher /> */}
           {featureFlags.themeToggle && <ThemeToggle />}
           <DashboardMobileSidebar />
           <UserMenu />

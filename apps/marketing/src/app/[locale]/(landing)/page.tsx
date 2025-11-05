@@ -11,10 +11,11 @@ import type { Metadata } from "next"
 // import { PainSection } from "./_components/PainSection/PainSection"
 // import { PricingSection } from "./_components/PricingSection/PricingSection"
 // import { SocialProofSection } from "./_components/SocialProofSection/SocialProofSection"
+import { SupportChatbot } from "@/components/SupportChatbot"
+
 import { MarketplaceHero } from "./_components/MarketplaceHero/MarketplaceHero"
-import { PartnerBanner } from "./_components/PartnerBanner/PartnerBanner"
-import { SupportChatbot } from "../../components/SupportChatbot"
 import { MarketplaceOrdersFeed } from "./_components/MarketplaceOrdersFeed/MarketplaceOrdersFeed"
+import { PartnerBanner } from "./_components/PartnerBanner/PartnerBanner"
 
 export const metadata: Metadata = {
   title: "Marketplace | Pak Livestock | Dairy & Poultry Marketplace",
