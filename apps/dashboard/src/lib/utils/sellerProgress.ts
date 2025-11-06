@@ -30,22 +30,16 @@ export function calculateProgressFromAnalytics(
   } = options
   const levelRequirements = getLevelRequirementsForAnalytics()
 
-  // Determine current and next level
-  const currentLevel = sellerLevel || "NEW_SELLER"
+  // Determine current and next level - ensure it's properly typed as enum
+  // Normalize the sellerLevel string to match enum format
+  const normalizedLevel = (sellerLevel || "NEW_SELLER")
+    .toString()
+    .toUpperCase()
+    .replace(/\s+/g, "_") as $Enums.SellerLevel
+  const currentLevel: $Enums.SellerLevel = normalizedLevel
 
-  // Map current level to next level
-  const levelMap: Record<$Enums.SellerLevel, $Enums.SellerLevel | null> = {
-    NEW_SELLER: "LEVEL_1",
-    LEVEL_1: "LEVEL_2",
-    LEVEL_2: "TOP_RATED",
-    TOP_RATED: "ACE",
-    ACE: null,
-  }
-
-  const nextLevel = levelMap[currentLevel]
-
-  if (!nextLevel) {
-    // Already at max level
+  // If explicitly at ACE, return max-level state
+  if (currentLevel === "ACE") {
     return {
       currentLevel,
       nextLevel: null,
@@ -59,8 +53,19 @@ export function calculateProgressFromAnalytics(
     }
   }
 
-  // Type assertion: nextLevel can only be LEVEL_1, LEVEL_2, TOP_RATED, or ACE here
-  // (never NEW_SELLER, since NEW_SELLER maps to LEVEL_1 in the levelMap)
+  // Minimal deterministic mapping for next level (ACE handled above)
+  const NEXT_LEVEL_MAP = {
+    NEW_SELLER: "LEVEL_1",
+    LEVEL_1: "LEVEL_2",
+    LEVEL_2: "TOP_RATED",
+    TOP_RATED: "ACE",
+  } as const
+
+  const nextLevel = NEXT_LEVEL_MAP[
+    currentLevel as keyof typeof NEXT_LEVEL_MAP
+  ] as $Enums.SellerLevel
+
+  // Lookup requirements for computed next level
   const nextLevelReq =
     levelRequirements[nextLevel as "LEVEL_1" | "LEVEL_2" | "TOP_RATED" | "ACE"]
 

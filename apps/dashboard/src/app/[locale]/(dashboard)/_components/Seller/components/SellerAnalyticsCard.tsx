@@ -117,7 +117,7 @@ export function SellerAnalyticsCard({
                   Performance Requirements
                 </CardTitle>
               </div>
-              {progressToNextLevel.nextLevel && (
+              {progressToNextLevel.currentLevel !== "ACE" && (
                 <div className="inline-flex items-center space-x-2 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 px-4 py-2 shadow-md">
                   {/* Star icon */}
                   <Star className="size-3.5 fill-white text-white" />
@@ -125,7 +125,7 @@ export function SellerAnalyticsCard({
                   {/* Text */}
                   <span className="text-xs font-semibold text-white">
                     Next:{" "}
-                    {progressToNextLevel.nextLevel
+                    {(progressToNextLevel.nextLevel ?? "")
                       .replace("_", " ")
                       .replace(/\b\w/g, (l) => l.toUpperCase())}
                   </span>
@@ -133,7 +133,7 @@ export function SellerAnalyticsCard({
               )}
             </div>
 
-            {progressToNextLevel.nextLevel ? (
+            {progressToNextLevel.currentLevel !== "ACE" ? (
               <div className="space-y-4">
                 {/* Overall Progress */}
                 <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
