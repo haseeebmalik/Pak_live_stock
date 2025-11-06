@@ -4,8 +4,10 @@ import { FileText } from "lucide-react"
 
 export function ContractsCard({
   contracts,
+  loading = false,
 }: {
   contracts: number
+  loading?: boolean
 }): JSX.Element {
   return (
     <div className="group relative overflow-hidden rounded-2xl bg-white p-4 shadow-lg transition-all duration-300 hover:shadow-xl sm:p-5">
@@ -22,7 +24,11 @@ export function ContractsCard({
           </span>
         </div>
         <div className="mb-1 text-lg font-bold text-gray-900 sm:text-xl lg:text-2xl">
-          {contracts}
+          {loading ? (
+            <span className="inline-block size-5 animate-spin rounded-full border-2 border-orange-400 border-t-transparent align-middle" />
+          ) : (
+            contracts
+          )}
         </div>
         <div className="text-xs font-medium text-orange-600/70">Completed</div>
       </div>

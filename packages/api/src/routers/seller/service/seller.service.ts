@@ -1,3 +1,4 @@
+import { db } from "@package/db"
 import { getUnitFor } from "@package/utils"
 import { TRPCError } from "@trpc/server"
 
@@ -6,8 +7,10 @@ import type {
   GetMyBidForOrderResponse,
   GetOrderDetailForNegotiationArgs,
   GetOrderDetailForNegotiationResponse,
+  GetSellerDashboardAnalyticsArgs,
   PlaceBidArgs,
   PlaceBidResponse,
+  SellerDashboardAnalytics,
   WithdrawBidArgs,
   WithdrawBidResponse,
 } from "./seller.service.types"
@@ -245,6 +248,67 @@ class SellerService {
         code: "INTERNAL_SERVER_ERROR",
         cause: error,
       })
+    }
+  }
+
+  /**
+   * Seller dashboard analytics (lightweight, on-demand)
+   */
+  public async getDashboardAnalytics({
+    userId,
+  }: GetSellerDashboardAnalyticsArgs): Promise<SellerDashboardAnalytics> {
+    const createdAt = await sellerRepository.getUserCreatedAt(userId)
+
+    // Fetch all metrics in parallel for better performance
+    const [
+      ordersCompleted,
+      totalEarnings,
+      totalActiveDays,
+      ordersSinceLastAnalysis,
+      avgRatingSinceLastAnalysis,
+      reportsSinceLastAnalysis,
+    ] = await Promise.all([
+      sellerRepository.getLifetimeCompletedOrdersCount(userId),
+      sellerRepository.getLifetimeEarningsForSeller(userId),
+      sellerRepository.getTotalActiveDays(userId),
+      sellerRepository.getCompletedOrdersSinceLastAnalysis(userId),
+      sellerRepository.getAverageRatingSinceLastAnalysis(userId),
+      sellerRepository.getReportsCountSinceLastAnalysis(userId),
+    ])
+
+    // Prefer next evaluation date from repository (SellerMetrics); fallback to computing from account creation
+    const nextEvaluationFromMetrics =
+      await sellerRepository.getNextEvaluationDateForSeller(userId)
+
+    let nextEval: Date
+    if (nextEvaluationFromMetrics) {
+      nextEval = nextEvaluationFromMetrics
+    } else {
+      const now = new Date()
+      const cycleMs = 60 * 24 * 60 * 60 * 1000
+      const createdTime = createdAt.getTime()
+      const elapsed = now.getTime() - createdTime
+      const cyclesElapsed = Math.floor(elapsed / cycleMs)
+      nextEval = new Date(createdTime + (cyclesElapsed + 1) * cycleMs)
+    }
+
+    const user = await db.user.findUnique({
+      where: { id: userId },
+      select: { sellerLevel: true, name: true },
+    })
+
+    return {
+      userId,
+      sellerLevel: user?.sellerLevel ?? null,
+      sellerSinceIso: createdAt.toISOString(),
+      nextEvaluationDateIso: nextEval.toISOString(),
+      totalOrdersCompleted: ordersCompleted,
+      totalEarningsLifetime: Number(totalEarnings),
+      userName: user?.name ?? null,
+      totalActiveDays,
+      ordersCompletedSinceLastAnalysis: ordersSinceLastAnalysis,
+      averageRatingSinceLastAnalysis: Number(avgRatingSinceLastAnalysis),
+      reportsCountSinceLastAnalysis: reportsSinceLastAnalysis,
     }
   }
 }

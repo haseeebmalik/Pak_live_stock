@@ -98,3 +98,23 @@ export type WithdrawBidResponse = {
   status: $Enums.BidStatus
   updatedAt: string
 }
+
+// ============ Seller Dashboard Analytics ============
+export type GetSellerDashboardAnalyticsArgs = {
+  userId: string
+}
+
+export type SellerDashboardAnalytics = {
+  userId: string
+  sellerLevel?: $Enums.SellerLevel | null
+  sellerSinceIso: string
+  nextEvaluationDateIso: string
+  totalOrdersCompleted: number
+  totalEarningsLifetime: number
+  userName?: string | null
+  // New metrics from last level analysis
+  totalActiveDays: number
+  ordersCompletedSinceLastAnalysis: number
+  averageRatingSinceLastAnalysis: number
+  reportsCountSinceLastAnalysis: number
+}

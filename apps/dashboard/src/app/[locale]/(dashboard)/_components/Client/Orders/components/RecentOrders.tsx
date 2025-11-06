@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unnecessary-condition */
 "use client"
 
 import { Button } from "@package/ui/button"
@@ -17,9 +18,13 @@ export function RecentOrders() {
   // Fetch recent orders from API with refetch on focus
   const { data: recentOrdersData, isLoading } =
     api.buyer.getRecentOrders.useQuery(undefined, {
+      // Keep previous list visible during background refresh
+      placeholderData: (prev) => prev,
+      // Reasonable freshness window to reduce API costs
+      staleTime: 30 * 60 * 1000, // 30 minutes: recent but not hyper-fresh
       refetchOnWindowFocus: true,
       refetchOnMount: true,
-      staleTime: 0, // Always consider data stale to ensure fresh data
+      refetchOnReconnect: true,
     })
 
   // Extract orders and total count from the response
@@ -31,7 +36,7 @@ export function RecentOrders() {
   }
 
   let content: JSX.Element
-  if (isLoading) {
+  if (isLoading && !recentOrdersData) {
     content = (
       <div className="flex items-center justify-center py-8">
         <Spinner className="size-8" />

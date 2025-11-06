@@ -2,7 +2,13 @@
 
 import { DollarSign } from "lucide-react"
 
-export function EarningsCard({ earnings }: { earnings: string }): JSX.Element {
+export function EarningsCard({
+  earnings,
+  loading = false,
+}: {
+  earnings: string
+  loading?: boolean
+}): JSX.Element {
   return (
     <div className="group relative overflow-hidden rounded-2xl bg-white p-4 shadow-lg transition-all duration-300 hover:shadow-xl sm:p-5">
       <div className="absolute inset-0 bg-gradient-to-br from-orange-50/80 via-red-50/40 to-transparent" />
@@ -18,7 +24,11 @@ export function EarningsCard({ earnings }: { earnings: string }): JSX.Element {
           </span>
         </div>
         <div className="mb-1 text-lg font-bold text-gray-900 sm:text-xl lg:text-2xl">
-          {earnings}
+          {loading ? (
+            <span className="inline-block size-5 animate-spin rounded-full border-2 border-orange-400 border-t-transparent align-middle" />
+          ) : (
+            earnings
+          )}
         </div>
         <div className="text-xs font-medium text-orange-600/70">Lifetime</div>
       </div>

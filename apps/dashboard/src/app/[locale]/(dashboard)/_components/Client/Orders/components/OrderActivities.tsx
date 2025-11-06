@@ -138,9 +138,13 @@ export function OrderActivities() {
       limit: 6, // Load 6 activities per page
     },
     {
+      // Keep previous pages visible during background refresh to avoid UI jumps
+      placeholderData: (prev) => prev,
       refetchOnWindowFocus: true,
       refetchOnMount: true,
-      staleTime: 0, // Always consider data stale to ensure fresh data
+      refetchOnReconnect: true,
+      // Reasonable freshness window to balance cost and freshness
+      staleTime: 10 * 60 * 1000, // 10 minutes: keep activities fairly fresh
     }
   )
 

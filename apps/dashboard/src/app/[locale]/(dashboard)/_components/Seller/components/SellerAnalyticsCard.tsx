@@ -1,17 +1,16 @@
+/* eslint-disable no-nested-ternary */
 "use client"
 
 import { useMemo } from "react"
 
 import { Card, CardContent, CardTitle } from "@package/ui/card"
 import { Progress } from "@package/ui/progress"
-import { formatCurrencyCompact } from "@package/utils"
-import { DollarSign, Package, Star } from "lucide-react"
+import { getLevelDisplay, REQUIREMENT_ICON_KEYS } from "@package/utils"
+import { AlertTriangle, Calendar, Package, Star } from "lucide-react"
 
-import type { SellerMetrics } from "@/lib/mock/sellerData"
+import type { SellerMetrics } from "@/lib/types/seller"
 
-import { getSellerLevelStyle } from "@/lib/ui/sellerLevelStyles"
-
-import { ContractsCard } from "./ContractsCard"
+// import { ContractsCard } from "./ContractsCard"
 import { EarningsCard } from "./EarningsCard"
 import { NextAnalysisCard } from "./NextAnalysisCard"
 import { OrdersCard } from "./OrdersCard"
@@ -19,18 +18,21 @@ import { SellerHeader } from "./SellerHeader"
 
 interface SellerAnalyticsCardProps {
   metrics: SellerMetrics
+  loading?: boolean
 }
 
 export function SellerAnalyticsCard({
   metrics,
+  loading,
 }: SellerAnalyticsCardProps): JSX.Element {
   const {
+    sellerName,
     sellerLevel,
     createdAt,
     nextEvaluationDate,
     lifetimeOrders,
     lifetimeEarnings,
-    lifetimeContractsCompleted,
+    // lifetimeContractsCompleted,
     progressToNextLevel,
   } = metrics
 
@@ -43,34 +45,27 @@ export function SellerAnalyticsCard({
     return Math.max(0, diffDays)
   }, [nextEvaluationDate])
 
-  // Get seller level display info with consistent colors (shared mapping)
+  // Get seller level display info from centralized mapping
   const levelInfo = useMemo(() => {
-    const shared = getSellerLevelStyle(sellerLevel)
-    // Keep the existing badges and accents, but align colors to shared scheme
-    const accentByLevel: Record<string, string> = {
-      NEW_SELLER: "from-blue-400/20 to-indigo-500/30",
-      LEVEL_1: "from-orange-400/20 to-amber-500/30",
-      LEVEL_2: "from-violet-400/20 to-purple-500/30",
-      TOP_RATED: "from-amber-300/25 to-yellow-500/30",
-      ACE: "from-emerald-400/20 to-teal-500/30",
-    }
-    const badgeByLevel: Record<string, string> = {
-      NEW_SELLER: "🆕",
-      LEVEL_1: "⭐",
-      LEVEL_2: "⭐⭐",
-      TOP_RATED: "👑",
-      ACE: "💎",
-    }
-    const key = sellerLevel.replace(/\s+/g, "_").toUpperCase()
+    const meta = getLevelDisplay(sellerLevel)
     return {
-      name: shared.displayName + " Seller",
-      color: shared.badgeClass.replace("text-white", "").split(" ")[0] // not used directly in header background
-        ? shared.badgeClass
-        : shared.badgeClass,
-      badge: badgeByLevel[key] ?? "⭐",
-      accent: accentByLevel[key] ?? "from-blue-400/20 to-indigo-500/30",
+      name: meta.displayName,
+      color: meta.color,
+      badge: meta.badge,
+      accent: meta.accent,
     }
   }, [sellerLevel])
+
+  const renderRequirementIcon = (
+    key: "orders" | "activeDays" | "rating" | "reports"
+  ) => {
+    const id = REQUIREMENT_ICON_KEYS[key]
+    if (id === "package") return <Package className="size-4 text-blue-600" />
+    if (id === "calendar") return <Calendar className="size-4 text-blue-600" />
+    if (id === "star") return <Star className="size-4 text-amber-600" />
+    if (id === "alert") return <AlertTriangle className="size-4 text-red-600" />
+    return null
+  }
 
   // Format seller level for display (convert LEVEL_1 to "Level 1")
   const formattedSellerLevel = useMemo(() => {
@@ -86,25 +81,27 @@ export function SellerAnalyticsCard({
           badge={levelInfo.badge}
           createdAt={createdAt}
           formattedSellerLevel={formattedSellerLevel}
-          levelName={levelInfo.name}
+          levelName={sellerName ?? levelInfo.name}
+          loading={!!loading}
         />
 
         {/* Card body below header */}
         <CardContent className="bg-white p-6">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {/* Total Earnings - Modern Card */}
-            <EarningsCard earnings={lifetimeEarnings} />
+            <EarningsCard earnings={lifetimeEarnings} loading={!!loading} />
 
             {/* Total Orders - Modern Card */}
-            <OrdersCard orders={lifetimeOrders} />
+            <OrdersCard loading={!!loading} orders={lifetimeOrders} />
 
             {/* Total Contracts - Modern Card */}
-            <ContractsCard contracts={lifetimeContractsCompleted} />
+            {/* <ContractsCard contracts={lifetimeContractsCompleted} /> */}
 
             {/* Next Analysis Date - Modern Card */}
             <NextAnalysisCard
               daysLeft={daysLeft}
               evaluationDate={nextEvaluationDate}
+              loading={!!loading}
             />
           </div>
         </CardContent>
@@ -165,7 +162,7 @@ export function SellerAnalyticsCard({
                   <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
                     <div className="flex items-center space-x-3">
                       <div className="rounded-lg bg-blue-100 p-2">
-                        <Package className="size-4 text-blue-600" />
+                        {renderRequirementIcon("orders")}
                       </div>
                       <div>
                         <div className="text-sm font-semibold text-slate-800">
@@ -187,14 +184,19 @@ export function SellerAnalyticsCard({
                     <div className="flex items-center space-x-3">
                       <Progress
                         className="h-[5px] w-20"
-                        value={Math.min(
-                          100,
-                          (progressToNextLevel.requirements.ordersCompleted
-                            .current /
-                            progressToNextLevel.requirements.ordersCompleted
-                              .required) *
-                            100
-                        )}
+                        value={
+                          progressToNextLevel.requirements.ordersCompleted
+                            .required === 0
+                            ? 0
+                            : Math.min(
+                                100,
+                                (progressToNextLevel.requirements
+                                  .ordersCompleted.current /
+                                  progressToNextLevel.requirements
+                                    .ordersCompleted.required) *
+                                  100
+                              )
+                        }
                       />
                       {progressToNextLevel.requirements.ordersCompleted.met ? (
                         <div className="flex size-6 items-center justify-center rounded-full bg-emerald-500 text-white">
@@ -208,48 +210,48 @@ export function SellerAnalyticsCard({
                     </div>
                   </div>
 
-                  {/* Total Earnings */}
+                  {/* Total Active Days */}
                   <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
                     <div className="flex items-center space-x-3">
-                      <div className="rounded-lg bg-emerald-100 p-2">
-                        <DollarSign className="size-4 text-emerald-600" />
+                      <div className="rounded-lg bg-blue-100 p-2">
+                        {renderRequirementIcon("activeDays")}
                       </div>
                       <div>
                         <div className="text-sm font-semibold text-slate-800">
-                          Total Earnings
+                          Active Days
                         </div>
                         <div className="text-xs text-slate-500">
-                          {formatCurrencyCompact(
-                            progressToNextLevel.requirements.earnings.current
-                          )}{" "}
+                          {
+                            progressToNextLevel.requirements.totalActiveDays
+                              .current
+                          }{" "}
                           /{" "}
-                          {formatCurrencyCompact(
-                            progressToNextLevel.requirements.earnings.required
-                          )}
+                          {
+                            progressToNextLevel.requirements.totalActiveDays
+                              .required
+                          }{" "}
+                          days
                         </div>
                       </div>
                     </div>
                     <div className="flex items-center space-x-3">
                       <Progress
                         className="h-[5px] w-20"
-                        value={Math.min(
-                          100,
-                          (parseFloat(
-                            progressToNextLevel.requirements.earnings.current.replace(
-                              /[^\d]/g,
-                              ""
-                            )
-                          ) /
-                            parseFloat(
-                              progressToNextLevel.requirements.earnings.required.replace(
-                                /[^\d]/g,
-                                ""
+                        value={
+                          progressToNextLevel.requirements.totalActiveDays
+                            .required === 0
+                            ? 0
+                            : Math.min(
+                                100,
+                                (progressToNextLevel.requirements
+                                  .totalActiveDays.current /
+                                  progressToNextLevel.requirements
+                                    .totalActiveDays.required) *
+                                  100
                               )
-                            )) *
-                            100
-                        )}
+                        }
                       />
-                      {progressToNextLevel.requirements.earnings.met ? (
+                      {progressToNextLevel.requirements.totalActiveDays.met ? (
                         <div className="flex size-6 items-center justify-center rounded-full bg-emerald-500 text-white">
                           ✓
                         </div>
@@ -265,7 +267,7 @@ export function SellerAnalyticsCard({
                   <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
                     <div className="flex items-center space-x-3">
                       <div className="rounded-lg bg-amber-100 p-2">
-                        <Star className="size-4 text-amber-600" />
+                        {renderRequirementIcon("rating")}
                       </div>
                       <div>
                         <div className="text-sm font-semibold text-slate-800">
@@ -285,12 +287,18 @@ export function SellerAnalyticsCard({
                     <div className="flex items-center space-x-3">
                       <Progress
                         className="h-[5px] w-20"
-                        value={Math.min(
-                          100,
-                          (progressToNextLevel.requirements.rating.current /
-                            progressToNextLevel.requirements.rating.required) *
-                            100
-                        )}
+                        value={
+                          progressToNextLevel.requirements.rating.required === 0
+                            ? 0
+                            : Math.min(
+                                100,
+                                (progressToNextLevel.requirements.rating
+                                  .current /
+                                  progressToNextLevel.requirements.rating
+                                    .required) *
+                                  100
+                              )
+                        }
                       />
                       {progressToNextLevel.requirements.rating.met ? (
                         <div className="flex size-6 items-center justify-center rounded-full bg-emerald-500 text-white">
@@ -308,11 +316,7 @@ export function SellerAnalyticsCard({
                   <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
                     <div className="flex items-center space-x-3">
                       <div className="rounded-lg bg-red-100 p-2">
-                        <div className="flex size-4 items-center justify-center rounded-full bg-red-500">
-                          <span className="text-xs font-bold text-white">
-                            !
-                          </span>
-                        </div>
+                        {renderRequirementIcon("reports")}
                       </div>
                       <div>
                         <div className="text-sm font-semibold text-slate-800">
@@ -329,17 +333,24 @@ export function SellerAnalyticsCard({
                       <Progress
                         className="h-[5px] w-20"
                         value={
-                          progressToNextLevel.requirements.reports.current === 0
-                            ? 100
-                            : Math.max(
-                                0,
-                                100 -
-                                  (progressToNextLevel.requirements.reports
-                                    .current /
-                                    progressToNextLevel.requirements.reports
-                                      .maxAllowed) *
-                                    100
-                              )
+                          progressToNextLevel.requirements.reports
+                            .maxAllowed === 0
+                            ? progressToNextLevel.requirements.reports
+                                .current === 0
+                              ? 100
+                              : 0
+                            : progressToNextLevel.requirements.reports
+                                  .current === 0
+                              ? 100
+                              : Math.max(
+                                  0,
+                                  100 -
+                                    (progressToNextLevel.requirements.reports
+                                      .current /
+                                      progressToNextLevel.requirements.reports
+                                        .maxAllowed) *
+                                      100
+                                )
                         }
                       />
                       {progressToNextLevel.requirements.reports.met ? (

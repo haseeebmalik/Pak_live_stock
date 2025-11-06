@@ -4,6 +4,10 @@ import { createTRPCRouter, protectedProcedure } from "../../trpc"
 import { sellerService } from "./service/seller.service"
 
 export const sellerRouter = createTRPCRouter({
+  // Dashboard analytics (lifetime totals + next evaluation date)
+  getDashboardAnalytics: protectedProcedure.query(async ({ ctx }) => {
+    return sellerService.getDashboardAnalytics({ userId: ctx.session.user.id })
+  }),
   getOrderDetailForNegotiation: protectedProcedure
     .input(
       z.object({

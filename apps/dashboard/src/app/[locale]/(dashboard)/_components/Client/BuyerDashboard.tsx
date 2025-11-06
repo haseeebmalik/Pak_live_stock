@@ -26,9 +26,18 @@ export function BuyerDashboard() {
     | "contracts"
   const [activeTab, setActiveTab] = useState<typeof initialTab>(initialTab)
 
-  // Fetch buyer analytics from API
-  const { data: buyerAnalytics, isLoading: isAnalyticsLoading } =
-    api.buyer.getAnalytics.useQuery()
+  // Fetch buyer analytics from API with sane defaults
+  const {
+    data: buyerAnalytics,
+    isLoading: isAnalyticsLoading,
+    isFetching,
+  } = api.buyer.getAnalytics.useQuery(undefined, {
+    placeholderData: (prev) => prev, // keepPreviousData behavior
+    staleTime: 5 * 60 * 60 * 1000, // 5 hours: analytics change infrequently
+    refetchOnMount: true, // ensure latest on mount if stale
+    refetchOnWindowFocus: true, // refresh when user returns
+    refetchOnReconnect: true, // network reconnect
+  })
 
   // Keep state in sync if the URL changes (e.g., via back/forward navigation)
   useEffect(() => {
@@ -40,7 +49,7 @@ export function BuyerDashboard() {
     <div className="space-y-6">
       {/* Analytics Card */}
       <BuyerAnalyticsCard
-        isLoading={isAnalyticsLoading}
+        isLoading={isAnalyticsLoading || isFetching}
         metrics={buyerAnalytics}
       />
 

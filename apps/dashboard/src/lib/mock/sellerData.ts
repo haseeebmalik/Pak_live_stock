@@ -2,14 +2,15 @@
 /**
  * Mock data for Seller Dashboard
  * Includes seller metrics, farms, and seller-specific orders
+ *
+ * NOTE: Seller analytics and next level analytics use real API data only.
+ * This mock data is for other dashboard features (orders, farms, etc.)
  */
 
+import type { SellerMetrics } from "@/lib/types/seller"
 import type { $Enums } from "@prisma/client"
 
-import {
-  formatPkr,
-  getLevelRequirementsForAnalytics,
-} from "@/lib/env/levelCriteria"
+import { calculateProgressFromAnalytics } from "@/lib/utils/sellerProgress"
 
 import { addDays, MOCK_ANCHOR_DATE, ymd, ymdHm } from "./time"
 
@@ -17,110 +18,27 @@ import { addDays, MOCK_ANCHOR_DATE, ymd, ymdHm } from "./time"
 // SELLER METRICS MOCK DATA
 // ============================================
 
-export type SellerMetrics = {
-  userId: string
-  sellerLevel: $Enums.SellerLevel
-  createdAt: string
-  lastEvaluatedAt: string | null
-  nextEvaluationDate: string
-  evaluationCycle: number
-
-  // 60-day metrics
-  ordersCompleted60d: number
-  earnings60d: string
-  averageRating60d: number
-  onTimeDeliveryRate60d: number
-
-  // Lifetime metrics
-  lifetimeOrders: number
-  lifetimeEarnings: string
-  lifetimeRating: number
-  lifetimeContractsCompleted: number
-
-  // Report tracking
-  reportedOrdersLast30Days: number
-  lastReportedAt: string | null
-
-  // Progress toward next level (calculated)
-  progressToNextLevel: {
-    currentLevel: $Enums.SellerLevel
-    nextLevel: $Enums.SellerLevel | null
-    requirements: {
-      ordersCompleted: { current: number; required: number; met: boolean }
-      earnings: { current: string; required: string; met: boolean }
-      rating: { current: number; required: number; met: boolean }
-      onTimeDelivery: { current: number; required: number; met: boolean }
-      reports: { current: number; maxAllowed: number; met: boolean }
-    }
-    overallProgress: number // 0-100
-  }
-}
-
 const base = MOCK_ANCHOR_DATE
 
-// Get level requirements from environment variables
-const levelRequirements = getLevelRequirementsForAnalytics()
-
 // Calculate progress requirements based on environment variables
+// Use the same calculation function as the real data to prevent hydration mismatches
 const calculateProgressRequirements = () => {
-  const currentLevel = "LEVEL_1"
-  const nextLevel = "LEVEL_2"
-  const nextLevelReq = levelRequirements[nextLevel]
+  const currentLevel = "LEVEL_1" as $Enums.SellerLevel
 
-  // Mock current performance
-  const currentOrders = 45
-  const currentEarnings = 6890000 // PKR 6.89M (total earnings)
-  const currentRating = 4.7
-  const currentOnTimeDelivery = 93.2
-  const currentReports = 1
+  // Mock current performance (from last level analysis)
+  const currentActiveDays = 180 // Days since user created
+  const currentOrders = 45 // Orders completed since last analysis
+  const currentRating = 4.7 // Average rating since last analysis
+  const currentReports = 1 // Reports since last analysis
 
-  return {
-    currentLevel: currentLevel as $Enums.SellerLevel,
-    nextLevel: nextLevel as $Enums.SellerLevel,
-    requirements: {
-      ordersCompleted: {
-        current: currentOrders,
-        required: nextLevelReq.requirements.ordersCompleted60d,
-        met: currentOrders >= nextLevelReq.requirements.ordersCompleted60d,
-      },
-      earnings: {
-        current: formatPkr(currentEarnings),
-        required: formatPkr(nextLevelReq.requirements.earnings60d),
-        met: currentEarnings >= nextLevelReq.requirements.earnings60d,
-      },
-      rating: {
-        current: currentRating,
-        required: nextLevelReq.requirements.averageRating60d,
-        met: currentRating >= nextLevelReq.requirements.averageRating60d,
-      },
-      onTimeDelivery: {
-        current: currentOnTimeDelivery,
-        required: nextLevelReq.requirements.onTimeDeliveryRate60d,
-        met:
-          currentOnTimeDelivery >=
-          nextLevelReq.requirements.onTimeDeliveryRate60d,
-      },
-      reports: {
-        current: currentReports,
-        maxAllowed: nextLevelReq.requirements.maxReports30d,
-        met: currentReports <= nextLevelReq.requirements.maxReports30d,
-      },
-    },
-    overallProgress: Math.round(
-      (Object.values({
-        ordersCompleted:
-          currentOrders >= nextLevelReq.requirements.ordersCompleted60d,
-        earnings: currentEarnings >= nextLevelReq.requirements.earnings60d,
-        rating: currentRating >= nextLevelReq.requirements.averageRating60d,
-        onTimeDelivery:
-          currentOnTimeDelivery >=
-          nextLevelReq.requirements.onTimeDeliveryRate60d,
-        reports: currentReports <= nextLevelReq.requirements.maxReports30d,
-      }).filter(Boolean).length /
-        5) *
-        100
-    ),
-  }
+  // Use the same calculation function as real data
+  return calculateProgressFromAnalytics({
+    averageRatingSinceLastAnalysis: currentRating,
+    ordersCompletedSinceLastAnalysis: currentOrders,
+    reportsCountSinceLastAnalysis: currentReports,
+    sellerLevel: currentLevel,
+    totalActiveDays: currentActiveDays,
+  })
 }
 
 // Performance chart data for analytics
@@ -139,26 +57,23 @@ export const mockPerformanceData = Array.from({ length: 12 }, (_, i) => {
 
 export const mockSellerMetrics: SellerMetrics = {
   userId: "seller-001",
+  sellerName: "",
   sellerLevel: "LEVEL_1",
   createdAt: addDays(base, -180).toISOString(),
   lastEvaluatedAt: addDays(base, -30).toISOString(),
   nextEvaluationDate: addDays(base, 30).toISOString(),
-  evaluationCycle: 2,
 
   // 60-day window metrics
   ordersCompleted60d: 45,
-  earnings60d: "PKR 6,890,000", // Using total earnings for consistency
   averageRating60d: 4.7,
-  onTimeDeliveryRate60d: 93.2,
 
   // Lifetime metrics
   lifetimeOrders: 128,
   lifetimeEarnings: "PKR 6,890,000",
-  lifetimeRating: 4.6,
   lifetimeContractsCompleted: 15,
 
   // Reports
-  reportedOrdersLast30Days: 1,
+  reportedOrdersLast60Days: 1,
   lastReportedAt: addDays(base, -15).toISOString(),
 
   // Progress calculation using environment variables
@@ -1684,5 +1599,4 @@ export function getActivitiesForSellerOrder(orderId: string) {
 // ============================================
 // SELLER LEVEL REQUIREMENTS
 // ============================================
-// Note: Level requirements are now loaded from environment variables
-// See: @/lib/env/levelCriteria.ts
+// Note: Level requirements are now in @package/utils/constants/sellerLevelCriteria

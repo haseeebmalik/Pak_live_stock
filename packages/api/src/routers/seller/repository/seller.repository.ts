@@ -21,6 +21,161 @@ import type {
 
 export class SellerRepository {
   /**
+   * Seller dashboard analytics helpers
+   */
+  public async getUserCreatedAt(userId: string): Promise<Date> {
+    const user = await db.user.findUnique({
+      where: { id: userId },
+      select: { createdAt: true },
+    })
+    if (!user) throw new Error("User not found")
+    return user.createdAt
+  }
+
+  public async getNextEvaluationDateForSeller(
+    userId: string
+  ): Promise<Date | null> {
+    const metrics = await db.sellerMetrics.findUnique({
+      where: { userId },
+      select: { nextEvaluationDate: true },
+    })
+    if (!metrics?.nextEvaluationDate) return null
+    return metrics.nextEvaluationDate
+  }
+
+  public async getLifetimeCompletedOrdersCount(
+    sellerId: string
+  ): Promise<number> {
+    return db.order.count({
+      where: {
+        status: OrderStatus.ORDER_DELIVERED,
+        farm: { ownerId: sellerId },
+      },
+    })
+  }
+
+  // Note: Contract-level analytics intentionally excluded from dashboard for now
+
+  public async getLifetimeEarningsForSeller(sellerId: string): Promise<number> {
+    // Sum seller earnings = payment amount - commission for completed payments
+    const result = await db.payment.aggregate({
+      _sum: { amount: true, commission: true },
+      where: {
+        status: "COMPLETED",
+        order: {
+          status: OrderStatus.ORDER_DELIVERED,
+          farm: { ownerId: sellerId },
+        },
+      },
+    })
+
+    const totalAmount = Number(result._sum.amount || 0)
+    const totalCommission = Number(result._sum.commission || 0)
+    return Math.max(0, totalAmount - totalCommission)
+  }
+
+  /**
+   * Get the date when seller's level was last analyzed/updated
+   * Returns the last evaluation date from SellerMetrics, or user creation date if never evaluated
+   */
+  public async getLastLevelAnalysisDate(userId: string): Promise<Date> {
+    const user = await db.user.findUnique({
+      where: { id: userId },
+      select: { createdAt: true },
+    })
+
+    if (!user) throw new Error("User not found")
+
+    // Try to get from SellerMetrics if it exists
+    const metrics = await db.sellerMetrics.findUnique({
+      where: { userId },
+      select: { createdAt: true },
+    })
+
+    // If metrics exist, the createdAt is the last evaluation date
+    if (metrics?.createdAt) return metrics.createdAt
+
+    // Fallback to user creation date
+    return user.createdAt
+  }
+
+  /**
+   * Get total active days since user creation
+   */
+  public async getTotalActiveDays(userId: string): Promise<number> {
+    const createdAt = await this.getUserCreatedAt(userId)
+    const now = new Date()
+    const diffTime = now.getTime() - createdAt.getTime()
+    return Math.floor(diffTime / (1000 * 60 * 60 * 24))
+  }
+
+  /**
+   * Get count of completed orders from last level analysis onward
+   * Uses Activity records to accurately determine when orders were delivered
+   */
+  public async getCompletedOrdersSinceLastAnalysis(
+    sellerId: string
+  ): Promise<number> {
+    const lastAnalysisDate = await this.getLastLevelAnalysisDate(sellerId)
+
+    // Find all orders that were marked as DELIVERED after last analysis date
+    // Using Activity records to get the exact delivery timestamp
+    const deliveredActivities = await db.activity.findMany({
+      where: {
+        activityType: ActivityType.ORDER_DELIVERED,
+        subjectType: ActivitySubjectType.ORDER,
+        createdAt: { gte: lastAnalysisDate },
+        order: {
+          status: OrderStatus.ORDER_DELIVERED,
+          farm: { ownerId: sellerId },
+        },
+      },
+      select: {
+        orderId: true,
+      },
+    })
+
+    // Get unique order IDs (in case there are multiple activities for same order)
+    const uniqueOrderIds = new Set(deliveredActivities.map((a) => a.orderId))
+    return uniqueOrderIds.size
+  }
+
+  /**
+   * Get average rating from reviews since last level analysis
+   */
+  public async getAverageRatingSinceLastAnalysis(
+    sellerId: string
+  ): Promise<number> {
+    const lastAnalysisDate = await this.getLastLevelAnalysisDate(sellerId)
+
+    const result = await db.review.aggregate({
+      _avg: { rating: true },
+      where: {
+        sellerId,
+        createdAt: { gte: lastAnalysisDate },
+      },
+    })
+
+    return Number(result._avg.rating || 0)
+  }
+
+  /**
+   * Get count of reports against seller since last level analysis
+   */
+  public async getReportsCountSinceLastAnalysis(
+    sellerId: string
+  ): Promise<number> {
+    const lastAnalysisDate = await this.getLastLevelAnalysisDate(sellerId)
+
+    return db.orderReport.count({
+      where: {
+        reportedAgainstId: sellerId,
+        createdAt: { gte: lastAnalysisDate },
+      },
+    })
+  }
+
+  /**
    * Get order detail for seller negotiation/bid placement
    * Sellers can view any pending order that hasn't been confirmed yet
    * This returns the data needed for the negotiation panel

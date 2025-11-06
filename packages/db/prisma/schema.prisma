@@ -114,7 +114,7 @@ model User {
   
   // Seller metrics and level history
   sellerMetrics         SellerMetrics[]
-  sellerLevelHistory    SellerLevelHistory[]
+  
 
   // Customer support relations
   supportTickets        CustomerSupport[]
@@ -1112,55 +1112,33 @@ model SellerMetrics {
   id                    String   @id @default(cuid())
   userId                String   @unique
   
-  // Core Metrics (Rolling 60-day window)
-  ordersCompleted60d    Int      @default(0)
-  
-  averageRating60d      Decimal  @default(0) @db.Decimal(3, 2) // 0.00 to 5.00
+ 
   
   
   
   
-  // Lifetime Metrics (All time)
-  lifetimeOrders        Int      @default(0)
-  lifetimeEarnings      Decimal  @default(0) @db.Decimal(18, 2)
+
   
   
-  // Report System (policy-related)
-  reportedOrdersLast30Days    Int      @default(0)
-  lastReportedAt         DateTime?
+
+
   
   // 60-Day Evaluation System
  
   nextEvaluationDate    DateTime? // Next scheduled 60-day evaluation
   evaluationCycle       Int       @default(1) // Current evaluation cycle number
   
-
+  sellerLevel           SellerLevel?
   createdAt             DateTime @default(now())
   
   user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   
-  @@index([averageRating60d, ordersCompleted60d])
+
 
   @@index([nextEvaluationDate])
 }
 
-// Track seller level changes over time
-model SellerLevelHistory {
-  id              String      @id @default(cuid())
-  userId          String
-  previousLevel   SellerLevel?
-  newLevel        SellerLevel
-  reason          String?     // e.g., "Met Level 1 criteria", "Demoted due to low rating"
-  
 
-  
-  createdAt       DateTime    @default(now())
-  
-  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  @@index([userId, createdAt])
-  @@index([newLevel, createdAt])
-}
 
 
 //
