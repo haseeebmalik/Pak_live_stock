@@ -100,3 +100,40 @@ export type WithdrawBidResponse = {
   status: $Enums.BidStatus
   updatedAt: Date
 }
+
+export type SellerRecentOrderData = {
+  // Core order information (only what's used in UI)
+  id: string
+  productType: $Enums.FarmType
+  quantity: string
+  totalAmount: string
+  status: $Enums.OrderStatus
+  deliveryDate: string
+  deliveryTimeSlot: {
+    startTime: string
+    endTime: string
+    timezone: string
+  }
+  expiresAt?: string
+
+  // Buyer information (only what's displayed)
+  buyerName: string
+  buyerLocation: string
+
+  // Delivery location details
+  deliveryTehsil: string
+  deliveryDistrict: string
+  deliveryProvince: string
+
+  // Bid information (seller's own bid only)
+  myBidStatus:
+    | "NO_BID"
+    | "BID_SENT"
+    | "BID_PENDING"
+    | "BID_ACCEPTED"
+    | "BID_REJECTED"
+    | "BID_COUNTERED"
+    | "BID_EXPIRED"
+    | "BID_WITHDRAWN"
+  bidExpiresAt?: string
+}

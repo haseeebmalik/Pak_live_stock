@@ -108,7 +108,7 @@ export type SellerOrderDisplayInput = {
     | "BID_COUNTERED"
     | "BID_EXPIRED"
     | "BID_WITHDRAWN"
-  bidsCount: number
+
   bidExpiresAt?: string
   expiresAt?: string
   createdAt: string

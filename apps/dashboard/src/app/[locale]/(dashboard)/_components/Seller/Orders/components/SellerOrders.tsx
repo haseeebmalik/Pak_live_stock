@@ -1,14 +1,13 @@
+/* eslint-disable @typescript-eslint/no-unnecessary-condition */
 "use client"
 
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
+import { Spinner } from "@package/ui/spinner"
 import { useRouter } from "next/navigation"
 
 import { useLocale } from "@/hooks/useLocale"
-import {
-  getActiveSellerOrders,
-  type SellerOrderListItem as SellerOrder,
-} from "@/lib/sellerStatusAndDateUtils"
+import { api } from "@/lib/trpc/react"
 
 import { SellerOrderListItem } from "./SellerOrderListItem"
 
@@ -16,11 +15,67 @@ export function SellerOrders() {
   const router = useRouter()
   const { locale } = useLocale()
 
+  // Fetch recent orders from API with refetch on focus
+  const { data: recentOrdersData, isLoading } =
+    api.seller.getRecentOrders.useQuery(undefined, {
+      // Keep previous list visible during background refresh
+      placeholderData: (prev) => prev,
+      // Reasonable freshness window to reduce API costs
+      staleTime: 30 * 60 * 1000, // 30 minutes: recent but not hyper-fresh
+      refetchOnWindowFocus: true,
+      refetchOnMount: true,
+      refetchOnReconnect: true,
+    })
+
+  // Extract orders and total count from the response
+  const recentOrders = recentOrdersData?.orders
+  const totalOrdersCount = recentOrdersData?.totalCount
+
   const handleViewAllOrders = () => {
     router.push(`/${locale}/seller/orders/all`)
   }
 
-  const orders = getActiveSellerOrders()
+  let content: JSX.Element
+  if (isLoading && !recentOrdersData) {
+    content = (
+      <div className="flex items-center justify-center py-8">
+        <Spinner className="size-8" />
+      </div>
+    )
+  } else if (recentOrders && recentOrders.length > 0) {
+    content = (
+      <>
+        {recentOrders.map((order) => (
+          <SellerOrderListItem
+            key={order.id}
+            bidExpiresAt={order.bidExpiresAt}
+            buyerLocation={order.buyerLocation}
+            buyerName={order.buyerName}
+            deliveryDate={order.deliveryDate}
+            deliveryDistrict={order.deliveryDistrict}
+            deliveryProvince={order.deliveryProvince}
+            deliveryTehsil={order.deliveryTehsil}
+            deliveryTimeSlot={order.deliveryTimeSlot}
+            expiresAt={order.expiresAt}
+            id={order.id}
+            myBidStatus={order.myBidStatus || "NO_BID"}
+            productType={order.productType}
+            quantity={order.quantity}
+            status={order.status}
+            totalAmount={order.totalAmount}
+          />
+        ))}
+      </>
+    )
+  } else {
+    content = (
+      <div className="flex items-center justify-center py-8">
+        <div className="text-sm text-muted-foreground">
+          No recent orders found
+        </div>
+      </div>
+    )
+  }
 
   return (
     <Card>
@@ -33,36 +88,18 @@ export function SellerOrders() {
         </p> */}
       </CardHeader>
       <CardContent>
-        <div className="space-y-4">
-          {orders.map((order: SellerOrder) => (
-            <SellerOrderListItem
-              key={order.id}
-              bidExpiresAt={order.bidExpiresAt}
-              bidsCount={order.bidsCount}
-              buyerLocation={order.buyerLocation}
-              buyerName={order.buyerName}
-              deliveryDate={order.deliveryDate}
-              deliveryTimeSlot={order.deliveryTimeSlot}
-              expiresAt={order.expiresAt}
-              hasOwnVehicle={order.hasOwnVehicle}
-              id={order.id}
-              myBidStatus={order.myBidStatus}
-              productType={order.productType}
-              quantity={`${order.quantity.value} ${order.quantity.unit}`}
-              status={order.status}
-              totalAmount={order.totalAmount?.toString() || "0"}
-            />
-          ))}
-        </div>
-        <div className="mt-4 border-t pt-4">
-          <Button
-            className="w-full"
-            variant="outline"
-            onClick={handleViewAllOrders}
-          >
-            View All Orders
-          </Button>
-        </div>
+        <div className="space-y-4">{content}</div>
+        {totalOrdersCount && totalOrdersCount > 6 ? (
+          <div className="mt-4 border-t pt-4">
+            <Button
+              className="w-full"
+              variant="outline"
+              onClick={handleViewAllOrders}
+            >
+              View All Orders
+            </Button>
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   )

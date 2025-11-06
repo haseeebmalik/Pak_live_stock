@@ -1075,6 +1075,21 @@ export class BuyerRepository {
       throw new Error("Bid is not active")
     }
 
+    // Check if a counter offer already exists for this bid
+    // This is a defensive check; the database constraint will also prevent duplicates
+    const existingCounterOffer = await db.bidResponse.findFirst({
+      where: {
+        bidId: options.bidId,
+        action: "COUNTER",
+      },
+    })
+
+    if (existingCounterOffer) {
+      throw new Error(
+        "A counter offer already exists for this bid. Only one counter offer is allowed per bid."
+      )
+    }
+
     const response = await db.bidResponse.create({
       data: {
         bidId: options.bidId,

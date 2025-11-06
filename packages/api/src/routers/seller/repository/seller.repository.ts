@@ -15,6 +15,7 @@ import type {
   PlaceBidResponse,
   SellerBidData,
   SellerOrderDetailForNegotiationData,
+  SellerRecentOrderData,
   WithdrawBidData,
   WithdrawBidResponse,
 } from "./seller.repository.types"
@@ -417,6 +418,8 @@ export class SellerRepository {
             counterOfferRejected: true,
             createdAt: true,
           },
+          orderBy: { createdAt: "desc" }, // Get most recent counter offer first
+          take: 1, // Business logic expects only one counter offer per bid, but take 1 as defensive measure
         },
       },
     })
@@ -753,6 +756,370 @@ export class SellerRepository {
         status: updated.status,
         updatedAt: updated.updatedAt,
       }
+    })
+  }
+
+  /**
+   * Get recent orders for a seller
+   * Returns orders where seller has placed a bid, with essential data only for the recent orders component
+   *
+   * FRONTEND USAGE (SellerOrderListItem component):
+   * - id: Used in order title display (line 121) and navigation to order details (line 73)
+   * - productType: Displayed in product info section (line 133)
+   * - quantity: Parsed and normalized for display in product info (lines 62-70, 133)
+   * - status: Used in shouldShowSellerPriceInfo() (line 77) and getSellerOrderDisplayStatus() (line 90)
+   * - totalAmount: Displayed only if shouldShowSellerPriceInfo() returns true (lines 76-80)
+   * - deliveryDate: Used in formatDeliverySchedule() or formatDateConsistent() (lines 156-157)
+   * - deliveryTimeSlot: Used in formatDeliverySchedule() (line 156)
+   * - expiresAt: Used in shouldShowSellerPriceInfo() (line 77) and getSellerOrderDisplayStatus() (line 102)
+   * - buyerName: Displayed in buyer info section (line 152)
+   * - buyerLocation: Displayed in location info section (line 138)
+   * - myBidStatus: Used in getSellerOrderDisplayStatus() for badge display (lines 91-99, 124-126)
+   * - bidExpiresAt: Used in getSellerOrderDisplayStatus() (line 101)
+   *
+   * Excludes:
+   * - Expired orders (ORDER_EXPIRED status)
+   * - Cancelled orders (ORDER_CANCELLED status)
+   * - Scheduled orders (ORDER_SCHEDULED status - these are contract orders)
+   * - Pending orders that have expired (ORDER_PENDING with expiresAt <= now)
+   */
+  public async getRecentOrders(
+    sellerId: string
+  ): Promise<SellerRecentOrderData[]> {
+    const now = new Date()
+
+    // QUERY 1: Get all farms owned by the seller
+    // Purpose: Find which farms belong to this seller to identify their bids
+    // Used for: Filtering bids to only those from seller's farms
+    const sellerFarms = await db.farm.findMany({
+      where: {
+        ownerId: sellerId,
+      },
+      select: {
+        id: true,
+      },
+    })
+
+    if (sellerFarms.length === 0) {
+      return []
+    }
+
+    const farmIds = sellerFarms.map((farm) => farm.id)
+
+    // QUERY 2: Find all bids from seller's farms to get order IDs
+    // Purpose: Identify which orders the seller has placed bids on
+    // Note: This initial query is needed to get order IDs, then we fetch full order data
+    // We only need orderId from this query, but fetching bid data here to avoid another query later
+    const bidsFromSeller = await db.bid.findMany({
+      where: {
+        farmId: { in: farmIds },
+      },
+      select: {
+        orderId: true, // Used to: Get list of order IDs seller has bid on
+      },
+      orderBy: { createdAt: "desc" },
+    })
+
+    if (bidsFromSeller.length === 0) {
+      return []
+    }
+
+    // Get unique order IDs (seller may have multiple bids on same order)
+    const orderIds = [...new Set(bidsFromSeller.map((bid) => bid.orderId))]
+
+    // QUERY 3: Fetch full order data with related information
+    // Purpose: Get all order details needed for the list item component
+    const orders = await db.order.findMany({
+      where: {
+        id: { in: orderIds },
+        isRecurringOrder: false, // Exclude contract-generated orders (handled separately)
+        NOT: {
+          OR: [
+            { status: OrderStatus.ORDER_EXPIRED }, // Exclude expired orders
+            { status: OrderStatus.ORDER_CANCELLED }, // Exclude cancelled orders
+            { status: OrderStatus.ORDER_SCHEDULED }, // Exclude scheduled contract orders
+            {
+              // Exclude pending orders that have expired
+              AND: [
+                { status: OrderStatus.ORDER_PENDING },
+                { expiresAt: { lte: now } },
+              ],
+            },
+          ],
+        },
+      },
+      include: {
+        // BUYER DATA: Only fetch buyer name (used in line 152 of component)
+        buyer: {
+          select: {
+            name: true, // Used for: buyerName prop in component
+          },
+        },
+        // BID DATA: Fetch seller's bids to determine bid status
+        // Used for: myBidStatus and bidExpiresAt props in component
+        bids: {
+          where: {
+            farmId: { in: farmIds }, // Only seller's bids
+          },
+          select: {
+            id: true, // Not used in response, but needed for query
+            status: true, // Used for: Determining myBidStatus (BID_PENDING, BID_ACCEPTED, etc.)
+            expiresAt: true, // Used for: bidExpiresAt prop and checking if bid expired
+            bidResponses: {
+              where: {
+                action: "COUNTER", // Only counter offers
+              },
+              select: {
+                counterOfferAccepted: true, // Used for: Checking if counter offer is still active
+                counterOfferRejected: true, // Used for: Checking if counter offer is still active
+              },
+              orderBy: { createdAt: "desc" }, // Get most recent counter offer first
+              take: 1, // Business logic expects only one counter offer per bid, but take 1 as defensive measure
+            },
+          },
+          orderBy: { createdAt: "desc" }, // Get most recent bid first
+        },
+        // ACTIVITY DATA: Used for sorting orders by most recent activity
+        // Purpose: Sort orders by when they were last updated (not just created)
+        activities: {
+          orderBy: { createdAt: "desc" },
+          select: { createdAt: true }, // Used for: Sorting orders by recency
+          take: 1, // Only need the latest activity
+        },
+      },
+      orderBy: { createdAt: "desc" }, // Initial sort by creation date
+      take: 20, // Fetch more than needed, then sort and take top 6
+    })
+
+    // SORT: Sort by most recent activity (or updatedAt if no activity)
+    // Purpose: Show most recently active orders first in the list
+    // Used for: Displaying orders in order of relevance (most recent activity = most relevant)
+    orders.sort((a, b) => {
+      const aDate = a.activities[0]?.createdAt ?? a.updatedAt
+      const bDate = b.activities[0]?.createdAt ?? b.updatedAt
+      return bDate.getTime() - aDate.getTime()
+    })
+
+    // Take top 6 most recent orders for display
+    const topRecent = orders.slice(0, 6)
+
+    // MAP: Transform database data to API response format
+    // Each field is mapped to match what the frontend component expects
+    return topRecent.map((order) => {
+      // BID STATUS LOGIC: Determine seller's bid status for this order
+      // Purpose: Calculate myBidStatus and bidExpiresAt props used in component
+      // Used in component: getSellerOrderDisplayStatus() function (lines 86-107)
+
+      // Get the most recent bid from seller (already ordered by createdAt desc in query)
+      const sellerBid = order.bids[0]
+
+      // Find active bid (pending or countered, not expired)
+      // Active bid takes priority over most recent bid for status calculation
+      const activeBid = order.bids.find(
+        (bid) =>
+          (bid.status === BidStatus.BID_PENDING ||
+            bid.status === BidStatus.BID_COUNTERED) &&
+          bid.expiresAt &&
+          bid.expiresAt > now
+      )
+
+      // Initialize bid status variables
+      // Used for: myBidStatus prop in component (line 91-99, 124-126)
+      let myBidStatus:
+        | "NO_BID"
+        | "BID_SENT"
+        | "BID_PENDING"
+        | "BID_ACCEPTED"
+        | "BID_REJECTED"
+        | "BID_COUNTERED"
+        | "BID_EXPIRED"
+        | "BID_WITHDRAWN" = "NO_BID"
+
+      // Used for: bidExpiresAt prop in component (line 101)
+      let bidExpiresAt: string | undefined = undefined
+
+      if (activeBid || sellerBid) {
+        const bid = activeBid || sellerBid
+        if (bid) {
+          bidExpiresAt = bid.expiresAt?.toISOString()
+
+          // Check for counter offer from buyer
+          // If counter offer exists and not accepted/rejected, status becomes BID_COUNTERED
+          const counterResponse = bid.bidResponses?.[0]
+          const hasCounterOffer =
+            counterResponse &&
+            !counterResponse.counterOfferAccepted &&
+            !counterResponse.counterOfferRejected
+
+          // Map database bid status to component bid status
+          switch (bid.status) {
+            case BidStatus.BID_PENDING:
+              // If there's a counter offer, it's actually countered, not just pending
+              myBidStatus = hasCounterOffer ? "BID_COUNTERED" : "BID_PENDING"
+              break
+            case BidStatus.BID_COUNTERED:
+              myBidStatus = "BID_COUNTERED"
+              break
+            case BidStatus.BID_ACCEPTED:
+              myBidStatus = "BID_ACCEPTED"
+              break
+            case BidStatus.BID_REJECTED:
+              myBidStatus = "BID_REJECTED"
+              break
+            case BidStatus.BID_WITHDRAWN:
+              myBidStatus = "BID_WITHDRAWN"
+              break
+            case BidStatus.BID_EXPIRED:
+              myBidStatus = "BID_EXPIRED"
+              break
+            default:
+              myBidStatus = "BID_SENT"
+          }
+
+          // Check if bid expired by time (even if status is still PENDING)
+          // This handles cases where bid status hasn't been updated but expiry time passed
+          if (
+            bid.expiresAt &&
+            bid.expiresAt <= now &&
+            myBidStatus === "BID_PENDING"
+          ) {
+            myBidStatus = "BID_EXPIRED"
+          }
+        }
+      }
+
+      // PARSE DELIVERY LOCATION: Extract full address from JSON
+      // Purpose: Convert deliveryLocation JSON to readable string for buyerLocation prop
+      // Used in component: Displayed in location info section (line 138)
+      let deliveryLocationString = ""
+      try {
+        if (order.deliveryLocation) {
+          const locationData =
+            typeof order.deliveryLocation === "string"
+              ? JSON.parse(order.deliveryLocation)
+              : order.deliveryLocation
+          deliveryLocationString =
+            typeof locationData === "object" && locationData !== null
+              ? locationData.fullAddress || JSON.stringify(locationData)
+              : String(order.deliveryLocation)
+        }
+      } catch {
+        deliveryLocationString = String(order.deliveryLocation || "")
+      }
+
+      // RETURN: Map to API response format matching SellerRecentOrderData type
+      // Each field corresponds to a prop in SellerOrderListItem component
+      return {
+        // id: Used in component line 121 (title) and line 73 (navigation)
+        id: order.id,
+
+        // productType: Used in component line 133 (product info display)
+        productType: order.productType,
+
+        // quantity: Used in component lines 62-70 (parsed and normalized) and line 133 (display)
+        quantity: order.quantity,
+
+        // totalAmount: Used in component line 79 (only if shouldShowSellerPriceInfo returns true)
+        totalAmount: order.totalAmount?.toString() || "0",
+
+        // status: Used in component line 77 (shouldShowSellerPriceInfo) and line 90 (getSellerOrderDisplayStatus)
+        status: order.status,
+
+        // deliveryDate: Used in component lines 156-157 (formatDeliverySchedule or formatDateConsistent)
+        deliveryDate: order.deliveryDate.toISOString().split("T")[0],
+
+        // deliveryTimeSlot: Used in component line 156 (formatDeliverySchedule)
+        deliveryTimeSlot: {
+          startTime: order.deliveryTimeSlotStart,
+          endTime: order.deliveryTimeSlotEnd,
+          timezone: "PKT",
+        },
+
+        // expiresAt: Used in component line 77 (shouldShowSellerPriceInfo) and line 102 (getSellerOrderDisplayStatus)
+        expiresAt: order.expiresAt?.toISOString(),
+
+        // buyerName: Used in component line 152 (buyer info display)
+        buyerName: order.buyer?.name || "Unknown Buyer",
+
+        // buyerLocation: Used in component line 138 (location info display)
+        buyerLocation: deliveryLocationString,
+
+        // deliveryTehsil: Used in component for formatted location display
+        deliveryTehsil: order.deliveryTehsil || "",
+
+        // deliveryDistrict: Used in component for formatted location display
+        deliveryDistrict: order.deliveryDistrict || "",
+
+        // deliveryProvince: Used in component for formatted location display
+        deliveryProvince: order.deliveryProvince || "",
+
+        // myBidStatus: Used in component lines 91-99 and 124-126 (getSellerOrderDisplayStatus for badge)
+        myBidStatus,
+
+        // bidExpiresAt: Used in component line 101 (getSellerOrderDisplayStatus)
+        bidExpiresAt,
+      }
+    })
+  }
+
+  /**
+   * Get total count of orders for a seller
+   * This includes all orders where seller has placed a bid, except recurring orders
+   */
+  public async getTotalOrdersCount(sellerId: string): Promise<number> {
+    const now = new Date()
+
+    // Get all farms owned by the seller
+    const sellerFarms = await db.farm.findMany({
+      where: {
+        ownerId: sellerId,
+      },
+      select: {
+        id: true,
+      },
+    })
+
+    if (sellerFarms.length === 0) {
+      return 0
+    }
+
+    const farmIds = sellerFarms.map((farm) => farm.id)
+
+    // Count orders where seller has placed a bid
+    // We need to count distinct orders that have bids from seller's farms
+    const bidsFromSeller = await db.bid.findMany({
+      where: {
+        farmId: { in: farmIds },
+      },
+      select: {
+        orderId: true,
+      },
+    })
+
+    if (bidsFromSeller.length === 0) {
+      return 0
+    }
+
+    const orderIds = [...new Set(bidsFromSeller.map((bid) => bid.orderId))]
+
+    return db.order.count({
+      where: {
+        id: { in: orderIds },
+        isRecurringOrder: false,
+        NOT: {
+          OR: [
+            { status: OrderStatus.ORDER_EXPIRED },
+            { status: OrderStatus.ORDER_CANCELLED },
+            { status: OrderStatus.ORDER_SCHEDULED },
+            {
+              AND: [
+                { status: OrderStatus.ORDER_PENDING },
+                { expiresAt: { lte: now } },
+              ],
+            },
+          ],
+        },
+      },
     })
   }
 }

@@ -29,7 +29,9 @@ interface SellerOrderListItemProps {
   deliveryTimeSlot?: { startTime: string; endTime: string; timezone: string }
   buyerName: string
   buyerLocation: string
-  bidsCount?: number
+  deliveryTehsil?: string
+  deliveryDistrict?: string
+  deliveryProvince?: string
 
   // Bid-related props for seller experience
   myBidStatus?: string
@@ -50,7 +52,9 @@ export function SellerOrderListItem({
   deliveryTimeSlot,
   buyerName,
   buyerLocation,
-  bidsCount = 0,
+  deliveryTehsil,
+  deliveryDistrict,
+  deliveryProvince,
   myBidStatus = "NO_BID",
   bidExpiresAt,
   expiresAt,
@@ -68,6 +72,24 @@ export function SellerOrderListItem({
     }
   )
   const displayQuantity = `${normalizedQuantity.value} ${normalizedQuantity.unit}`
+
+  // Format delivery location: capitalize first letter, lowercase rest for each word
+  // Format: "Tehsil, District, Province" (e.g., "Jand, Attock, Punjab")
+  const formatLocation = (str: string): string => {
+    if (!str) return ""
+    return str
+      .split(" ")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(" ")
+  }
+
+  const formattedLocation = (() => {
+    const parts: string[] = []
+    if (deliveryTehsil) parts.push(formatLocation(deliveryTehsil))
+    if (deliveryDistrict) parts.push(formatLocation(deliveryDistrict))
+    if (deliveryProvince) parts.push(formatLocation(deliveryProvince))
+    return parts.length > 0 ? parts.join(", ") : buyerLocation
+  })()
 
   const handleViewDetails = () => {
     router.push(`/${locale}/seller/orders/${id}`)
@@ -97,7 +119,7 @@ export function SellerOrderListItem({
         | "BID_COUNTERED"
         | "BID_EXPIRED"
         | "BID_WITHDRAWN",
-      bidsCount,
+
       bidExpiresAt,
       expiresAt,
       createdAt: new Date().toISOString(), // Mock creation date
@@ -135,7 +157,7 @@ export function SellerOrderListItem({
               </div>
               <div className="flex items-center gap-1">
                 <MapPin className="size-3 sm:size-4" />
-                <span className="truncate">{buyerLocation}</span>
+                <span className="truncate">{formattedLocation}</span>
               </div>
             </div>
           </div>

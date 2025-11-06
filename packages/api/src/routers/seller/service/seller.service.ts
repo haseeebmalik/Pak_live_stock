@@ -7,10 +7,12 @@ import type {
   GetMyBidForOrderResponse,
   GetOrderDetailForNegotiationArgs,
   GetOrderDetailForNegotiationResponse,
+  GetRecentOrdersArgs,
   GetSellerDashboardAnalyticsArgs,
   PlaceBidArgs,
   PlaceBidResponse,
   SellerDashboardAnalytics,
+  SellerRecentOrder,
   WithdrawBidArgs,
   WithdrawBidResponse,
 } from "./seller.service.types"
@@ -309,6 +311,49 @@ class SellerService {
       ordersCompletedSinceLastAnalysis: ordersSinceLastAnalysis,
       averageRatingSinceLastAnalysis: Number(avgRatingSinceLastAnalysis),
       reportsCountSinceLastAnalysis: reportsSinceLastAnalysis,
+    }
+  }
+
+  /**
+   * Get recent orders for a seller
+   * Returns orders where seller has placed a bid, formatted for the frontend
+   */
+  public async getRecentOrders({ userId }: GetRecentOrdersArgs): Promise<{
+    orders: SellerRecentOrder[]
+    totalCount: number
+  }> {
+    // Get recent orders data and total count from repository
+    const [ordersData, totalCount] = await Promise.all([
+      sellerRepository.getRecentOrders(userId),
+      sellerRepository.getTotalOrdersCount(userId),
+    ])
+
+    // Transform the data for API response (only fields used in UI list item)
+    const orders = ordersData.map((order) => ({
+      // Core order information
+      id: order.id,
+      productType: order.productType,
+      quantity: order.quantity,
+      totalAmount: order.totalAmount,
+      status: order.status,
+      deliveryDate: order.deliveryDate,
+      deliveryTimeSlot: order.deliveryTimeSlot,
+      expiresAt: order.expiresAt,
+      // Buyer information (only what's displayed)
+      buyerName: order.buyerName,
+      buyerLocation: order.buyerLocation,
+      // Delivery location details
+      deliveryTehsil: order.deliveryTehsil,
+      deliveryDistrict: order.deliveryDistrict,
+      deliveryProvince: order.deliveryProvince,
+      // Bid information for UI calculations (seller's own bid only)
+      myBidStatus: order.myBidStatus,
+      bidExpiresAt: order.bidExpiresAt,
+    }))
+
+    return {
+      orders,
+      totalCount,
     }
   }
 }

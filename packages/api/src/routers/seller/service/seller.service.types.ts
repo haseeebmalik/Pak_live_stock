@@ -118,3 +118,47 @@ export type SellerDashboardAnalytics = {
   averageRatingSinceLastAnalysis: number
   reportsCountSinceLastAnalysis: number
 }
+
+// ============ Seller Recent Orders ============
+export type GetRecentOrdersArgs = {
+  userId: string
+}
+
+export type SellerRecentOrder = {
+  // Core order information
+  id: string
+  productType: $Enums.FarmType
+  quantity: string
+  totalAmount: string
+  status: $Enums.OrderStatus
+  deliveryDate: string
+  deliveryTimeSlot?: {
+    startTime: string
+    endTime: string
+    timezone: string
+  }
+  expiresAt?: string
+
+  // Buyer information (only what's displayed in list item)
+  buyerName: string
+  buyerLocation: string
+
+  // Delivery location details
+  deliveryTehsil: string
+  deliveryDistrict: string
+  deliveryProvince: string
+
+  // Bid information for UI calculations (seller's own bid only)
+  myBidStatus?:
+    | "NO_BID"
+    | "BID_SENT"
+    | "BID_PENDING"
+    | "BID_ACCEPTED"
+    | "BID_REJECTED"
+    | "BID_COUNTERED"
+    | "BID_EXPIRED"
+    | "BID_WITHDRAWN"
+  bidExpiresAt?: string
+  // Note: bidsCount and hasOwnVehicle are optional in component but not needed from API
+  // Component has defaults: bidsCount = 0, hasOwnVehicle is unused
+}

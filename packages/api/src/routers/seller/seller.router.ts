@@ -76,4 +76,9 @@ export const sellerRouter = createTRPCRouter({
         bidId: input.bidId,
       })
     }),
+  getRecentOrders: protectedProcedure.query(async ({ ctx }) => {
+    return sellerService.getRecentOrders({
+      userId: ctx.session.user.id,
+    })
+  }),
 })
