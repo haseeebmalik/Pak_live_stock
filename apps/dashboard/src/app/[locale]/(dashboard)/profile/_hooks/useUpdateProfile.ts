@@ -5,11 +5,13 @@ import { useCallback, useEffect } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useToast } from "@package/ui/toast"
 import { profileSchema } from "@package/validations"
+import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
 
 import type { Profile } from "@package/validations"
 
 import { useAuth } from "@/hooks/useAuth"
+import { useLocale } from "@/hooks/useLocale"
 import { defaultCountryCode } from "@/lib/countryCodes"
 import {
   formatPhoneForDisplay,
@@ -22,6 +24,8 @@ export function useUpdateProfile() {
   const { user } = useAuth()
   const { toast } = useToast()
   const utils = api.useUtils()
+  const router = useRouter()
+  const { locale } = useLocale()
 
   const form = useForm<Profile>({
     resolver: zodResolver(profileSchema),
@@ -62,6 +66,21 @@ export function useUpdateProfile() {
         title: "Success",
         description: "Profile updated successfully!",
       })
+
+      // Check if user came from order create page
+      if (typeof window !== "undefined") {
+        const redirectToOrderCreate = localStorage.getItem(
+          "redirectToOrderCreate"
+        )
+        if (redirectToOrderCreate === "true") {
+          // Clear the redirect flag
+          localStorage.removeItem("redirectToOrderCreate")
+          // Set flag to scroll to phone section after redirect
+          localStorage.setItem("scrollToPhoneSection", "true")
+          // Redirect to order create page
+          router.push(`/${locale}/client/orders/new`)
+        }
+      }
     },
   })
 

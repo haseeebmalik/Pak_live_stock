@@ -4,9 +4,10 @@ import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Separator } from "@package/ui/separator"
 import { Phone, Plus } from "lucide-react"
-import Link from "next/link"
+import { useRouter } from "next/navigation"
 
 import { useAuth } from "@/hooks/useAuth"
+import { useLocale } from "@/hooks/useLocale"
 
 type Props = {
   productLabel: string
@@ -36,6 +37,16 @@ export function OrderSummary({
   isFormSubmitted,
 }: Props) {
   const { user } = useAuth()
+  const router = useRouter()
+  const { locale } = useLocale()
+
+  const handleAddPhoneClick = () => {
+    // Set localStorage flag to indicate user came from order create page
+    if (typeof window !== "undefined") {
+      localStorage.setItem("redirectToOrderCreate", "true")
+    }
+    router.push(`/${locale}/profile`)
+  }
 
   // Format phone number for display
   const formatPhoneForDisplay = (phone: string | null | undefined) => {
@@ -135,7 +146,7 @@ export function OrderSummary({
         <Separator />
 
         {/* Contact Information */}
-        <div className="space-y-2">
+        <div className="space-y-2" id="phone-section">
           <h4 className="text-sm font-medium text-muted-foreground">
             Contact Information
           </h4>
@@ -152,15 +163,13 @@ export function OrderSummary({
                   </div>
                 ) : (
                   <Button
-                    asChild
                     className="h-6 px-2 text-xs text-orange-600 hover:text-orange-700"
                     size="sm"
                     variant="ghost"
+                    onClick={handleAddPhoneClick}
                   >
-                    <Link href="/profile">
-                      <Plus className="mr-1 size-3" />
-                      Add Phone Number
-                    </Link>
+                    <Plus className="mr-1 size-3" />
+                    Add Phone Number
                   </Button>
                 )}
               </div>

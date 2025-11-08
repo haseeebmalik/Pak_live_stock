@@ -4,6 +4,8 @@
 
 "use client"
 
+import { useEffect } from "react"
+
 import { Form } from "@package/ui/form"
 import { useRouter } from "next/navigation"
 
@@ -47,6 +49,17 @@ export function OrderPlacement() {
   )
 
   const minQuantity = getMinQuantity(watchedProductType)
+
+  // Scroll to phone section when returning from profile page
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const scrollToPhoneSection = localStorage.getItem("scrollToPhoneSection")
+      if (scrollToPhoneSection === "true") {
+        // Clear the flag
+        localStorage.removeItem("scrollToPhoneSection")
+      }
+    }
+  }, [])
 
   // Button text logic - same as ContractCreateForm
   const getButtonText = () => {
