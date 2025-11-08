@@ -1122,6 +1122,412 @@ export class SellerRepository {
       },
     })
   }
+
+  /**
+   * Get activities for a seller with filtering based on environment variable
+   * Returns activities for orders where seller has placed bids
+   *
+   * Activities shown (filtered by ALLOWED_SELLER_ORDER_ACTIVITY_TYPES env variable):
+   * 1. BID_ACCEPTED - when buyer accepts seller's bid (not when seller accepts buyer's counter)
+   * 2. BID_COUNTERED - when buyer sends counter offer on seller's bid (derived from BidResponse)
+   * 3. ORDER_ARRIVED - when order arrives at destination
+   * 4. ORDER_DELIVERED - when order is delivered
+   *
+   * Bid activities (BID_ACCEPTED, BID_COUNTERED) are excluded if:
+   * - Order is expired or cancelled
+   * - Bid is expired, rejected, or withdrawn
+   * - Counter offer is rejected (excludes all bid-related activities for that bid)
+   *
+   * This ensures no bid activities are shown for invalid orders or bids
+   */
+  public async getActivities(
+    sellerId: string,
+    page: number = 1,
+    limit: number = 10
+  ): Promise<{
+    activities: Array<{
+      id: string
+      orderId: string
+      activityType: ActivityType
+      description: string
+      metadata: Record<string, unknown> | null
+      createdAt: Date
+      performedById: string
+      orderProductType: string | null
+    }>
+    totalCount: number
+  }> {
+    const now = new Date()
+
+    // Get allowed activity types from environment variable
+    const allowedActivityTypes = this.getAllowedActivityTypes()
+
+    // Get all farms owned by the seller
+    const sellerFarms = await db.farm.findMany({
+      where: { ownerId: sellerId },
+      select: { id: true },
+    })
+
+    if (sellerFarms.length === 0) {
+      return { activities: [], totalCount: 0 }
+    }
+
+    const farmIds = sellerFarms.map((farm) => farm.id)
+
+    // Get all bids from seller's farms to identify relevant orders
+    const sellerBids = await db.bid.findMany({
+      where: {
+        farmId: { in: farmIds },
+      },
+      select: {
+        id: true,
+        orderId: true,
+        status: true,
+        expiresAt: true,
+        order: {
+          select: {
+            id: true,
+            status: true,
+            expiresAt: true,
+            productType: true,
+          },
+        },
+      },
+    })
+
+    if (sellerBids.length === 0) {
+      return { activities: [], totalCount: 0 }
+    }
+
+    // Create a map of orderId -> valid bids for that order
+    const orderBidMap = new Map<
+      string,
+      Array<{ bidId: string; status: BidStatus; expiresAt: Date }>
+    >()
+
+    for (const bid of sellerBids) {
+      // Exclude expired, rejected, or withdrawn bids
+      const isBidExpired = bid.expiresAt <= now
+      const isBidInvalid =
+        bid.status === BidStatus.BID_EXPIRED ||
+        bid.status === BidStatus.BID_REJECTED ||
+        bid.status === BidStatus.BID_WITHDRAWN
+
+      if (isBidExpired || isBidInvalid) {
+        continue
+      }
+
+      // Exclude if order is expired or cancelled
+      const order = bid.order
+      const isOrderExpired =
+        order.status === OrderStatus.ORDER_EXPIRED ||
+        order.status === OrderStatus.ORDER_CANCELLED ||
+        (order.status === OrderStatus.ORDER_PENDING &&
+          order.expiresAt !== null &&
+          order.expiresAt <= now)
+
+      if (isOrderExpired) {
+        continue
+      }
+
+      if (!orderBidMap.has(bid.orderId)) {
+        orderBidMap.set(bid.orderId, [])
+      }
+      orderBidMap.get(bid.orderId)!.push({
+        bidId: bid.id,
+        status: bid.status,
+        expiresAt: bid.expiresAt,
+      })
+    }
+
+    const validOrderIds = Array.from(orderBidMap.keys())
+
+    if (validOrderIds.length === 0) {
+      return { activities: [], totalCount: 0 }
+    }
+
+    // Get all valid bid IDs for filtering
+    const validBidIds = new Set<string>()
+    for (const bids of orderBidMap.values()) {
+      for (const bid of bids) {
+        validBidIds.add(bid.bidId)
+      }
+    }
+
+    // Fetch farmIds for all valid orders (to check if bid was accepted)
+    const ordersWithFarm = await db.order.findMany({
+      where: { id: { in: validOrderIds } },
+      select: { id: true, farmId: true },
+    })
+    const orderFarmIdMap = new Map<string, string | null>()
+    for (const order of ordersWithFarm) {
+      orderFarmIdMap.set(order.id, order.farmId)
+    }
+
+    // Get all rejected counter offers for seller's bids (to exclude them from activities)
+    const rejectedCounterOffers = await db.bidResponse.findMany({
+      where: {
+        action: "COUNTER",
+        counterOfferRejected: true,
+        bid: {
+          farmId: { in: farmIds },
+          orderId: { in: validOrderIds },
+        },
+      },
+      select: {
+        bidId: true,
+      },
+    })
+    const rejectedCounterOfferBidIds = new Set(
+      rejectedCounterOffers.map((co) => co.bidId)
+    )
+
+    // Fetch activities for these orders
+    // We'll filter by activity types and then validate against bid status
+    const fetchLimit = page * limit * 2 // Fetch more to account for filtering
+
+    // Default activity types if environment variable is not set
+    const defaultActivityTypes: ActivityType[] = [
+      ActivityType.BID_ACCEPTED,
+      ActivityType.BID_COUNTERED,
+      ActivityType.ORDER_ARRIVED,
+      ActivityType.ORDER_DELIVERED,
+    ]
+
+    // Use environment variable if set, otherwise use defaults
+    // Filter to only include valid seller activity types
+    const activityTypesToFetch: ActivityType[] =
+      allowedActivityTypes.length > 0
+        ? allowedActivityTypes.filter((type) =>
+            defaultActivityTypes.includes(type as ActivityType)
+          )
+        : defaultActivityTypes
+
+    if (activityTypesToFetch.length === 0) {
+      return { activities: [], totalCount: 0 }
+    }
+
+    const allActivities = await db.activity.findMany({
+      where: {
+        orderId: { in: validOrderIds },
+        activityType: {
+          in: activityTypesToFetch,
+        },
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+      take: fetchLimit,
+      select: {
+        id: true,
+        orderId: true,
+        activityType: true,
+        description: true,
+        metadata: true,
+        createdAt: true,
+        performedById: true,
+        order: {
+          select: {
+            productType: true,
+            status: true,
+            expiresAt: true,
+            buyerId: true, // Need buyerId to verify performedById is buyer, not seller
+          },
+        },
+      },
+    })
+
+    // Filter activities based on business rules
+    const filteredActivities: typeof allActivities = []
+
+    for (const activity of allActivities) {
+      const orderId = activity.orderId
+      if (!orderId) continue
+
+      const order = activity.order
+      if (!order) continue
+
+      // CRITICAL FILTERING RULE: Exclude bid activities if order is expired or cancelled
+      // This ensures no bid activities (BID_ACCEPTED, BID_COUNTERED) are shown for invalid orders
+      const isOrderExpired =
+        order.status === OrderStatus.ORDER_EXPIRED ||
+        order.status === OrderStatus.ORDER_CANCELLED ||
+        (order.status === OrderStatus.ORDER_PENDING &&
+          order.expiresAt !== null &&
+          order.expiresAt <= now)
+
+      if (isOrderExpired) {
+        continue
+      }
+
+      // Handle different activity types
+      if (activity.activityType === ActivityType.BID_ACCEPTED) {
+        // Only show BID_ACCEPTED if:
+        // 1. Buyer accepted seller's bid (performedById is buyer, not seller)
+        // 2. The bid belongs to seller's farm (check metadata.farmId)
+        const metadata = activity.metadata as {
+          farmId?: string
+          isCounterOffer?: boolean
+          bidId?: string
+        } | null
+
+        if (!metadata?.farmId) {
+          continue
+        }
+
+        // Check if this farm belongs to seller
+        if (!farmIds.includes(metadata.farmId)) {
+          continue
+        }
+
+        // Only show if buyer accepted (not seller accepting buyer's counter)
+        // If isCounterOffer is true, it means seller accepted buyer's counter - exclude this
+        if (metadata.isCounterOffer === true) {
+          continue
+        }
+
+        // Additional safeguard: Verify performedById is the buyer (not the seller)
+        // When seller accepts buyer's counter, performedById = sellerId
+        // When buyer accepts seller's bid, performedById = buyerId
+        if (activity.performedById === sellerId) {
+          continue // Exclude if seller performed the action (seller accepting counter)
+        }
+
+        // Verify performedById matches the order's buyerId
+        if (order.buyerId && activity.performedById !== order.buyerId) {
+          continue // Exclude if performedById is not the buyer
+        }
+
+        // CRITICAL FILTERING RULE: Verify the bid is still valid
+        // Exclude if bid is expired, rejected, or withdrawn
+        // This ensures no bid activities are shown for invalid bids
+        const bidsForOrder = orderBidMap.get(orderId) || []
+        const bidStillValid = bidsForOrder.some(
+          (b) =>
+            b.status !== BidStatus.BID_EXPIRED &&
+            b.status !== BidStatus.BID_REJECTED &&
+            b.status !== BidStatus.BID_WITHDRAWN
+        )
+
+        if (!bidStillValid) {
+          continue
+        }
+
+        // CRITICAL FILTERING RULE: Exclude if counter offer was rejected
+        // If counter offer was rejected, don't show any bid activities for this bid
+        if (metadata.bidId && rejectedCounterOfferBidIds.has(metadata.bidId)) {
+          continue // Skip this activity if bid has a rejected counter offer
+        }
+
+        filteredActivities.push(activity)
+      } else if (activity.activityType === ActivityType.BID_COUNTERED) {
+        // For BID_COUNTERED activities (if they exist), verify the bid belongs to seller
+        const metadata = activity.metadata as {
+          bidId?: string
+          farmId?: string
+        } | null
+
+        if (!metadata?.farmId || !farmIds.includes(metadata.farmId)) {
+          continue
+        }
+
+        // CRITICAL FILTERING RULE: Verify the bid is still valid
+        // Exclude if bid is expired, rejected, or withdrawn
+        const bidsForOrder = orderBidMap.get(orderId) || []
+        const bidStillValid = bidsForOrder.some(
+          (b) =>
+            b.status !== BidStatus.BID_EXPIRED &&
+            b.status !== BidStatus.BID_REJECTED &&
+            b.status !== BidStatus.BID_WITHDRAWN
+        )
+
+        if (!bidStillValid) {
+          continue
+        }
+
+        // CRITICAL FILTERING RULE: Exclude if counter offer was rejected
+        // If counter offer was rejected, don't show any bid activities for this bid
+        if (metadata.bidId && rejectedCounterOfferBidIds.has(metadata.bidId)) {
+          continue // Skip this activity if counter offer was rejected
+        }
+
+        filteredActivities.push(activity)
+      } else if (
+        activity.activityType === ActivityType.ORDER_ARRIVED ||
+        activity.activityType === ActivityType.ORDER_DELIVERED
+      ) {
+        // For ORDER_ARRIVED and ORDER_DELIVERED, only show if:
+        // 1. Order has seller's bid (seller was involved)
+        // 2. Order is not expired/cancelled (already checked above)
+        // 3. Order has a farmId (meaning a bid was accepted and order is confirmed)
+        if (orderBidMap.has(orderId)) {
+          // Check if order has a farmId (bid was accepted)
+          const orderFarmId = orderFarmIdMap.get(orderId)
+          if (orderFarmId) {
+            filteredActivities.push(activity)
+          }
+        }
+      }
+    }
+
+    // Sort by createdAt desc (maintain order)
+    filteredActivities.sort(
+      (a, b) => b.createdAt.getTime() - a.createdAt.getTime()
+    )
+
+    // Apply pagination
+    const startIndex = (page - 1) * limit
+    const endIndex = startIndex + limit
+    const paginatedActivities = filteredActivities.slice(startIndex, endIndex)
+
+    // Calculate total count
+    let totalCount: number
+    if (filteredActivities.length < fetchLimit) {
+      // We've seen all activities
+      totalCount = filteredActivities.length
+    } else {
+      // Need to count all matching activities
+      // This is an approximation - for exact count, we'd need to fetch all and filter
+      // For now, we'll use the filtered count as an estimate
+      totalCount = filteredActivities.length
+    }
+
+    return {
+      activities: paginatedActivities.map((activity) => ({
+        id: activity.id,
+        orderId: activity.orderId!,
+        activityType: activity.activityType,
+        description: activity.description,
+        metadata: activity.metadata as Record<string, unknown> | null,
+        createdAt: activity.createdAt,
+        performedById: activity.performedById,
+        orderProductType: activity.order?.productType || null,
+      })),
+      totalCount,
+    }
+  }
+
+  /**
+   * Get allowed activity types from environment variable
+   * This method parses the ALLOWED_SELLER_ORDER_ACTIVITY_TYPES environment variable
+   * If not set, returns empty array (will use default activity types)
+   */
+  private getAllowedActivityTypes(): ActivityType[] {
+    try {
+      const raw = process.env.ALLOWED_SELLER_ORDER_ACTIVITY_TYPES
+      if (!raw) return []
+
+      const parsed = JSON.parse(raw)
+      if (!Array.isArray(parsed)) return []
+
+      // Validate that all items are valid ActivityType values
+      return parsed.filter((item): item is ActivityType =>
+        Object.values(ActivityType).includes(item as ActivityType)
+      )
+    } catch {
+      return []
+    }
+  }
 }
 
 export const sellerRepository = new SellerRepository()

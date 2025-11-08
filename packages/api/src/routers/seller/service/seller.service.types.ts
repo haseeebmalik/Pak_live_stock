@@ -162,3 +162,30 @@ export type SellerRecentOrder = {
   // Note: bidsCount and hasOwnVehicle are optional in component but not needed from API
   // Component has defaults: bidsCount = 0, hasOwnVehicle is unused
 }
+
+// ============ Seller Activities ============
+export type GetActivitiesArgs = {
+  userId: string
+  page?: number
+  limit?: number
+}
+
+export type Activity = {
+  id: string
+  orderId: string
+  activityType: $Enums.ActivityType
+  description: string
+  metadata: Record<string, unknown> | null
+  createdAt: string
+  performedById: string
+  orderProductType: string | null
+}
+
+export type GetActivitiesResponse = {
+  activities: Activity[]
+  totalCount: number
+  currentPage: number
+  totalPages: number
+  hasNextPage: boolean
+  hasPreviousPage: boolean
+}

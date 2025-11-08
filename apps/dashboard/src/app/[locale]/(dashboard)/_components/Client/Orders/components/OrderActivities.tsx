@@ -13,7 +13,6 @@ import { useRouter } from "next/navigation"
 
 import type { OrderStatus } from "@package/db"
 
-import { useAuth } from "@/hooks/useAuth"
 import { useLocale } from "@/hooks/useLocale"
 import {
   formatDateTime,
@@ -121,7 +120,6 @@ function formatActivityDetails(
 export function OrderActivities() {
   const router = useRouter()
   const { locale } = useLocale()
-  const { user } = useAuth()
   const [currentPage, setCurrentPage] = useState(1)
   const [allActivities, setAllActivities] = useState<ActivityItem[]>([])
   const [hasMoreActivities, setHasMoreActivities] = useState(true)
@@ -151,45 +149,42 @@ export function OrderActivities() {
   // Update activities when new data arrives
   useEffect(() => {
     if (activitiesData?.activities) {
+      // Transform API activities to component format
+      const newActivities = (
+        activitiesData.activities as unknown as ApiActivityMinimal[]
+      ).map((activity) => ({
+        id: activity.id,
+        orderId: activity.orderId,
+        status: activity.activityType as OrderStatus,
+        lastUpdate: activity.description,
+        createdAt: activity.createdAt,
+        type: activity.activityType,
+        performedById: activity.performedById,
+        metadata: activity.metadata,
+        orderProductType: activity.orderProductType,
+      }))
+
       if (currentPage === 1) {
         // First page - replace all activities
-        setAllActivities(
-          (activitiesData.activities as unknown as ApiActivityMinimal[]).map(
-            (activity) => ({
-              id: activity.id,
-              orderId: activity.orderId,
-              status: activity.activityType as OrderStatus,
-              lastUpdate: activity.description,
-              createdAt: activity.createdAt,
-              type: activity.activityType,
-              performedById: activity.performedById,
-              metadata: activity.metadata,
-              orderProductType: activity.orderProductType,
-            })
-          )
-        )
+        setAllActivities(newActivities)
       } else {
-        // Subsequent pages - append to existing activities
-        setAllActivities((prev) => [
-          ...prev,
-          ...(activitiesData.activities as unknown as ApiActivityMinimal[]).map(
-            (activity) => ({
-              id: activity.id,
-              orderId: activity.orderId,
-              status: activity.activityType as OrderStatus,
-              lastUpdate: activity.description,
-              createdAt: activity.createdAt,
-              type: activity.activityType,
-              performedById: activity.performedById,
-              metadata: activity.metadata,
-              orderProductType: activity.orderProductType,
-            })
-          ),
-        ])
+        // Subsequent pages - append to existing activities, avoiding duplicates
+        setAllActivities((prev) => {
+          // Create a Set of existing activity IDs for quick lookup
+          const existingIds = new Set(prev.map((a) => a.id))
+
+          // Filter out any duplicates from new activities
+          const uniqueNewActivities = newActivities.filter(
+            (activity) => !existingIds.has(activity.id)
+          )
+
+          // Append only unique new activities
+          return [...prev, ...uniqueNewActivities]
+        })
       }
 
-      // Update hasMoreActivities based on whether we got a full page
-      setHasMoreActivities(activitiesData.activities.length === 6)
+      // Use hasNextPage from API response for accurate pagination state
+      setHasMoreActivities(activitiesData.hasNextPage)
     }
   }, [activitiesData, currentPage])
 
@@ -204,16 +199,11 @@ export function OrderActivities() {
     void refetch()
   }
 
-  // Compute visible activities: hide buyer's own bid acceptance
-  const visibleActivities = allActivities.filter((track) => {
-    const t = String(track.type || "")
-    const isBuyerOwnBidAccept =
-      t.includes("BID_ACCEPTED") &&
-      track.performedById &&
-      user?.id &&
-      track.performedById === user.id
-    return !isBuyerOwnBidAccept
-  })
+  // All filtering is now done on the backend
+  // BID_ACCEPTED activities are already filtered:
+  // - Only shown if seller accepted buyer's counter offer (isCounterOffer === true)
+  // - Excluded if buyer accepted seller's bid directly (isCounterOffer !== true)
+  const visibleActivities = allActivities
 
   // Helper: only use order badge class when status is a known order status
   const ORDER_STATUS_KEYS = [
@@ -315,24 +305,16 @@ export function OrderActivities() {
                           </span>
                         )
                       }
-                      // BID_ACCEPTED: notify only the opposite party (actor != current user)
+                      // BID_ACCEPTED: Backend only returns BID_ACCEPTED where seller accepted buyer's counter
+                      // (isCounterOffer === true), so performedById will always be seller, not buyer
                       if (t.includes("BID_ACCEPTED")) {
-                        const actorId = track.performedById
-                        const currentUserId = user?.id
-                        const actorIsCurrentUser = Boolean(
-                          actorId && currentUserId && actorId === currentUserId
+                        return (
+                          <Badge
+                            className={`mt-1 bg-green-100 text-xs text-green-800`}
+                          >
+                            Bid Accepted
+                          </Badge>
                         )
-                        if (!actorIsCurrentUser) {
-                          return (
-                            <Badge
-                              className={`mt-1 bg-green-100 text-xs text-green-800`}
-                            >
-                              Bid Accepted
-                            </Badge>
-                          )
-                        }
-                        // Actor is the current user → already filtered out above
-                        return null
                       }
                       // Seller-notified only events should not render special buyer-side tags
                       if (t.includes("BID_COUNTERED")) {

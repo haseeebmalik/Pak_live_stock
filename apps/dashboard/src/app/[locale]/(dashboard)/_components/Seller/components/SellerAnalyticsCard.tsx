@@ -111,17 +111,14 @@ export function SellerAnalyticsCard({
       <div className="mt-6">
         <Card>
           <CardContent className="bg-gradient-to-br from-slate-50/50 to-white p-6">
-            <div className="mb-6 flex items-center justify-between">
+            <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
               <div className="flex items-center space-x-3">
                 <CardTitle className="text-xl font-bold text-slate-800">
                   Performance Requirements
                 </CardTitle>
               </div>
               {progressToNextLevel.currentLevel !== "ACE" && (
-                <div className="inline-flex items-center space-x-2 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 px-4 py-2 shadow-md">
-                  {/* Star icon */}
-                  <Star className="size-3.5 fill-white text-white" />
-
+                <div className="inline-flex w-fit items-center space-x-2 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 px-4 py-2 shadow-md">
                   {/* Text */}
                   <span className="text-xs font-semibold text-white">
                     Next:{" "}

@@ -1349,8 +1349,50 @@ export class BuyerRepository {
 
   /**
    * Get activities for a buyer with filtering based on environment variable
-   * This method filters activities based on ALLOWED_ORDER_ACTIVITY_TYPES environment variable
-   * Also filters duplicate BID_SUBMITTED activities - only shows the latest one per (orderId, performedById)
+   *
+   * This method filters activities based on ALLOWED_BUYER_ORDER_ACTIVITY_TYPES environment variable
+   * and applies additional business logic filtering to ensure only relevant activities are shown.
+   *
+   * ACTIVITIES EXCLUDED/NEGLECTED:
+   *
+   * 1. BID_SUBMITTED Activities:
+   *    - Excluded if order status is NOT ORDER_PENDING (order already confirmed/cancelled/etc)
+   *    - Excluded if order is expired (status = ORDER_EXPIRED OR status = ORDER_PENDING with expiresAt <= now)
+   *    - Excluded if order is cancelled (status = ORDER_CANCELLED)
+   *    - Deduplication: Only the latest BID_SUBMITTED per (orderId, performedById) combination is shown
+   *      (older BID_SUBMITTED activities from the same seller on the same order are excluded)
+   *    - Note: This ensures no BID_SUBMITTED activities are shown for invalid/expired orders
+   *
+   * 2. BID_ACCEPTED Activities:
+   *    - SHOW only if: isCounterOffer === true (seller accepted buyer's counter offer)
+   *      - This means the seller accepted the buyer's counter offer, so buyer should see this notification
+   *    - EXCLUDE if: isCounterOffer === false or undefined (buyer accepted seller's bid directly)
+   *      - This means buyer performed the action themselves, so no need to show it
+   *    - Excluded if order is expired or cancelled (same as BID_SUBMITTED)
+   *    - Note: This filtering ensures buyers only see BID_ACCEPTED when seller accepts their counter,
+   *      not when they accept a seller's bid directly (which they already know about)
+   *
+   * 3. BID_COUNTERED Activities:
+   *    - EXCLUDED: BID_COUNTERED is only relevant for sellers, not buyers
+   *    - Buyers are the ones who send counter offers, so they don't need to see this activity
+   *      (they already know they sent the counter offer)
+   *    - Note: This activity type is seller-only and should not appear in buyer activities
+   *
+   * 4. Contract-Generated Orders:
+   *    - All activities from contract-generated orders (isRecurringOrder = true) are excluded
+   *    - Only independent orders are included to avoid duplicates
+   *
+   * 5. Environment Variable Filtering:
+   *    - If ALLOWED_BUYER_ORDER_ACTIVITY_TYPES is set, only activities matching those types are included
+   *    - If not set or invalid, all activity types are included (subject to other filtering rules above)
+   *
+   * FILTERING ORDER:
+   * 1. First: Filter by environment variable (if set)
+   * 2. Second: Filter BID_SUBMITTED by order status and expiration, then deduplicate
+   * 3. Third: Filter BID_ACCEPTED (only show if seller accepted buyer's counter)
+   * 4. Fourth: Exclude BID_COUNTERED (seller-only activity)
+   * 5. Fifth: Combine and sort by createdAt desc
+   * 6. Finally: Apply pagination
    */
   public async getActivities(
     buyerId: string,
@@ -1403,66 +1445,122 @@ export class BuyerRepository {
       },
     })
 
-    // Filter BID_SUBMITTED activities based on order status and expiration
-    // Exclude BID_SUBMITTED if:
-    // 1. Order status is not ORDER_PENDING, OR
-    // 2. Order status is ORDER_PENDING but expiresAt has been reached (order expired)
+    // ============================================================
+    // FILTERING STEP 2: Filter BID_SUBMITTED and BID_ACCEPTED activities
+    // ============================================================
+    // BID_SUBMITTED: Exclude if order status is not PENDING or expired
+    // Also deduplicate: Only keep the latest BID_SUBMITTED per (orderId, performedById)
+    //
+    // BID_ACCEPTED: Only show if seller accepted buyer's counter offer (isCounterOffer === true)
+    // Exclude if buyer accepted seller's bid directly (isCounterOffer === false/undefined)
     const bidSubmittedMap = new Map<string, (typeof allActivities)[0]>()
     const otherActivities: typeof allActivities = []
 
     for (const activity of allActivities) {
+      const orderStatus = activity.order?.status
+      const orderExpiresAt = activity.order?.expiresAt
+
+      // Check if order is expired or cancelled (applies to all bid activities)
+      const isOrderExpired =
+        orderStatus === OrderStatus.ORDER_EXPIRED ||
+        orderStatus === OrderStatus.ORDER_CANCELLED ||
+        (orderStatus === OrderStatus.ORDER_PENDING &&
+          orderExpiresAt !== null &&
+          orderExpiresAt !== undefined &&
+          orderExpiresAt <= now)
+
+      // Handle BID_SUBMITTED activities
       if (
         activity.activityType === ActivityType.BID_SUBMITTED &&
         activity.orderId &&
         activity.performedById
       ) {
-        // Check if order is valid for BID_SUBMITTED activity
-        const orderStatus = activity.order?.status
-        const orderExpiresAt = activity.order?.expiresAt
+        // EXCLUDE: Order is expired or cancelled
+        if (isOrderExpired) {
+          continue
+        }
 
-        // Exclude if order status is not PENDING
+        // EXCLUDE: Order status is not PENDING (order already moved past pending stage)
         if (orderStatus !== OrderStatus.ORDER_PENDING) {
-          continue // Skip this BID_SUBMITTED activity
+          continue
         }
 
-        // Exclude if order is PENDING but has expired
-        if (orderExpiresAt && orderExpiresAt <= now) {
-          continue // Skip this BID_SUBMITTED activity
-        }
-
-        // Create a unique key for (orderId, performedById) combination
+        // DEDUPLICATION: Create a unique key for (orderId, performedById) combination
+        // This ensures we only show the latest bid from each seller per order
         const key = `${activity.orderId}:${activity.performedById}`
 
         // Keep only the latest one (since activities are already sorted by createdAt desc)
         if (!bidSubmittedMap.has(key)) {
           bidSubmittedMap.set(key, activity)
         }
-        // Skip older BID_SUBMITTED activities for this combination
-      } else {
-        // Keep all other activities
+        // Skip older BID_SUBMITTED activities for this combination (deduplication)
+      }
+      // Handle BID_ACCEPTED activities
+      else if (activity.activityType === ActivityType.BID_ACCEPTED) {
+        // EXCLUDE: Order is expired or cancelled
+        if (isOrderExpired) {
+          continue
+        }
+
+        // Parse metadata to check isCounterOffer flag
+        const metadata = activity.metadata as {
+          isCounterOffer?: boolean
+          farmId?: string
+          bidId?: string
+        } | null
+
+        // SHOW only if: isCounterOffer === true (seller accepted buyer's counter offer)
+        // EXCLUDE if: isCounterOffer === false or undefined (buyer accepted seller's bid directly)
+        // This ensures buyers only see BID_ACCEPTED when seller accepts their counter,
+        // not when they accept a seller's bid directly (which they already know about)
+        if (metadata?.isCounterOffer !== true) {
+          continue // Skip BID_ACCEPTED where buyer accepted seller's bid directly
+        }
+
+        // Include this BID_ACCEPTED activity (seller accepted buyer's counter)
+        otherActivities.push(activity)
+      }
+      // Handle BID_COUNTERED activities
+      else if (activity.activityType === ActivityType.BID_COUNTERED) {
+        // EXCLUDE: BID_COUNTERED is only relevant for sellers, not buyers
+        // Buyers are the ones who send counter offers, so they don't need to see this activity
+        // (they already know they sent the counter offer)
+        continue
+      }
+      // Keep all other activities (ORDER_*, etc.)
+      else {
+        // Note: These are not filtered here, but may be filtered by environment variable
         otherActivities.push(activity)
       }
     }
 
-    // Combine filtered BID_SUBMITTED activities with other activities
+    // ============================================================
+    // FILTERING STEP 3: Combine and sort filtered activities
+    // ============================================================
+    // Combine deduplicated BID_SUBMITTED activities with all other activities
     const filteredActivities = [
-      ...Array.from(bidSubmittedMap.values()),
-      ...otherActivities,
+      ...Array.from(bidSubmittedMap.values()), // Only latest BID_SUBMITTED per (orderId, performedById)
+      ...otherActivities, // All other activity types (already filtered by env var if set)
     ]
 
-    // Sort by createdAt desc (maintain order)
+    // Sort by createdAt desc (most recent first)
     filteredActivities.sort(
       (a, b) => b.createdAt.getTime() - a.createdAt.getTime()
     )
 
+    // ============================================================
+    // FILTERING STEP 4: Apply pagination
+    // ============================================================
     // Apply pagination to filtered results
     const startIndex = (page - 1) * limit
     const endIndex = startIndex + limit
     const paginatedActivities = filteredActivities.slice(startIndex, endIndex)
 
-    // Calculate accurate total count
+    // ============================================================
+    // Calculate accurate total count for pagination
+    // ============================================================
     // If we have fewer filtered activities than fetchLimit, we've seen all activities
-    // Otherwise, we need to estimate by counting unique combinations
+    // Otherwise, we need to calculate accurate count by querying the database
     let totalCount: number
     if (filteredActivities.length < fetchLimit) {
       // We've seen all activities, so filtered count is accurate
@@ -1470,7 +1568,7 @@ export class BuyerRepository {
     } else {
       // We haven't seen all activities, need to calculate accurate count
       // Fetch all BID_SUBMITTED activities to count unique (orderId, performedById) combinations
-      // Only count those where order is PENDING and not expired
+      // Only count those where order is PENDING and not expired (same filtering as above)
       const allBidSubmitted = await db.activity.findMany({
         where: {
           ...whereClause,
@@ -1527,11 +1625,11 @@ export class BuyerRepository {
 
   /**
    * Get allowed activity types from environment variable
-   * This method parses the ALLOWED_ORDER_ACTIVITY_TYPES environment variable
+   * This method parses the ALLOWED_BUYER_ORDER_ACTIVITY_TYPES environment variable
    */
   private getAllowedActivityTypes(): ActivityType[] {
     try {
-      const raw = process.env.ALLOWED_ORDER_ACTIVITY_TYPES
+      const raw = process.env.ALLOWED_BUYER_ORDER_ACTIVITY_TYPES
       if (!raw) return []
 
       const parsed = JSON.parse(raw)

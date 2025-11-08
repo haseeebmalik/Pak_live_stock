@@ -1,11 +1,11 @@
 "use client"
 
 import { Badge } from "@package/ui/badge"
+import { User } from "lucide-react"
 
 import { formatDateConsistent } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 
 export function SellerHeader({
-  badge,
   levelName,
   createdAt,
   formattedSellerLevel,
@@ -22,14 +22,13 @@ export function SellerHeader({
       <div className="relative z-10">
         <div className="flex items-center justify-between text-white">
           <div className="flex items-center space-x-3">
-            <div className="rounded-2xl bg-white/20 p-3 backdrop-blur-sm">
-              <span className="text-xl sm:text-2xl">
-                {loading ? (
-                  <span className="inline-block size-5 animate-spin rounded-full border-2 border-white/70 border-t-transparent align-middle" />
-                ) : (
-                  badge
-                )}
-              </span>
+            {/* Replaced emoji badge with clear icon for better mobile visibility */}
+            <div className="flex size-12 items-center justify-center rounded-2xl bg-white/10 p-3 sm:size-14">
+              {loading ? (
+                <span className="inline-block size-5 animate-spin rounded-full border-2 border-white/70 border-t-transparent" />
+              ) : (
+                <User className="size-6 text-white sm:size-7" />
+              )}
             </div>
             <div>
               <h2 className="text-lg font-bold tracking-tight sm:text-2xl lg:text-3xl">
@@ -40,12 +39,13 @@ export function SellerHeader({
               </p>
             </div>
           </div>
+          {/* Changed from glassy background to solid white for better visibility */}
           <Badge
-            className="border-white/30 bg-white/20 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm hover:bg-white/30 sm:text-sm"
+            className="border-white/20 bg-white px-3 py-1.5 text-xs font-semibold text-orange-600 hover:bg-orange-50 sm:text-sm"
             variant="outline"
           >
             {loading ? (
-              <span className="inline-block size-4 animate-spin rounded-full border-2 border-white/70 border-t-transparent align-middle" />
+              <span className="inline-block size-4 animate-spin rounded-full border-2 border-orange-600/70 border-t-transparent" />
             ) : (
               formattedSellerLevel
             )}

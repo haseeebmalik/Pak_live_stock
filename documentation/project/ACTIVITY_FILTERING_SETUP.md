@@ -2,64 +2,127 @@
 
 ## Overview
 
-The buyer activities API now properly filters activities based on the `ALLOWED_ORDER_ACTIVITY_TYPES` environment variable. This ensures that only the specified activity types are returned from the API, providing better control over what activities are shown to users.
+Both buyer and seller activities APIs now properly filter activities based on environment variables. This ensures that only the specified activity types are returned from the API, providing better control over what activities are shown to users.
 
 ## Environment Variable Configuration
 
-Set the following environment variable in your `.env` file:
+Set the following environment variables in your `.env` file:
 
+### Buyer Activities
 ```env
-ALLOWED_ORDER_ACTIVITY_TYPES=["ORDER_CANCELLED","ORDER_CONFIRMED","ORDER_DISPATCHED","ORDER_ARRIVED","ORDER_DELIVERED"]
+ALLOWED_BUYER_ORDER_ACTIVITY_TYPES
+```
+
+### Seller Activities
+```env
+ALLOWED_SELLER_ORDER_ACTIVITY_TYPES
 ```
 
 ### Format
 - Must be a valid JSON array of strings
 - Each string must be a valid `ActivityType` enum value from the database schema
-- If not set or invalid, all activities will be returned (no filtering)
+- **Buyer**: If not set or invalid, all activities will be returned (no filtering)
+- **Seller**: If not set or invalid, defaults to `["BID_ACCEPTED","BID_COUNTERED","ORDER_ARRIVED","ORDER_DELIVERED"]`
 
 ### Valid Activity Types
 Based on the current database schema, the valid activity types are:
+
+**Order Activities:**
 - `ORDER_CANCELLED`
 - `ORDER_CONFIRMED`
 - `ORDER_DISPATCHED`
 - `ORDER_ARRIVED`
 - `ORDER_DELIVERED`
-- `CONTRACT_CONFIRMED`
-- `CONTRACT_PAUSED`
-- `CONTRACT_CANCELLED`
-- `CONTRACT_TERMINATED`
-- `CONTRACT_EXTENSION_REQUESTED`
-- `CONTRACT_EXTENSION_ACCEPTED`
-- `CONTRACT_EXTENSION_REJECTED`
+
+**Bid Activities:**
+- `BID_SUBMITTED` (buyer side only)
+- `BID_ACCEPTED` (both sides)
+- `BID_COUNTERED` (seller side only)
+
+`
 
 ## Implementation Details
 
 ### Backend Changes
-1. **New API Endpoint**: `api.buyer.getActivities` - Fetches activities with server-side filtering
-2. **Repository Method**: `getActivities()` - Filters activities based on environment variable
+
+#### Buyer Activities
+1. **API Endpoint**: `api.buyer.getActivities` - Fetches activities with server-side filtering
+2. **Repository Method**: `buyerRepository.getActivities()` - Filters activities based on `ALLOWED_BUYER_ORDER_ACTIVITY_TYPES`
 3. **Environment Parsing**: `getAllowedActivityTypes()` - Safely parses and validates the environment variable
 
+#### Seller Activities
+1. **API Endpoint**: `api.seller.getActivities` - Fetches activities with server-side filtering
+2. **Repository Method**: `sellerRepository.getActivities()` - Filters activities based on `ALLOWED_SELLER_ORDER_ACTIVITY_TYPES`
+3. **Environment Parsing**: `getAllowedActivityTypes()` - Safely parses and validates the environment variable
+4. **Default Behavior**: If environment variable is not set, defaults to `["BID_ACCEPTED","BID_COUNTERED","ORDER_ARRIVED","ORDER_DELIVERED"]`
+
 ### Frontend Changes
-1. **Updated Component**: `OrderActivities.tsx` now uses the new activities API
-2. **Removed Client-Side Filtering**: No longer filters activities on the frontend
-3. **Better Performance**: Server-side filtering reduces data transfer and improves performance
+1. **Buyer Component**: `OrderActivities.tsx` uses `api.buyer.getActivities`
+2. **Seller Component**: `SellerOrderActivities.tsx` uses `api.seller.getActivities`
+3. **Server-Side Filtering**: All filtering is done server-side for better performance
 
 ### Key Features
+
+#### Common Features (Both Buyer & Seller)
 - **Server-Side Filtering**: Activities are filtered at the database level
-- **Pagination Support**: The API supports pagination with `page` and `limit` parameters
-- **Security**: Only returns activities for orders belonging to the authenticated buyer
+- **Pagination Support**: Both APIs support pagination with `page` and `limit` parameters
 - **Independent Orders Only**: Excludes contract-generated orders to avoid duplicates
 - **Error Handling**: Gracefully handles invalid environment variable values
 
+#### Buyer-Specific Features
+- **Security**: Only returns activities for orders belonging to the authenticated buyer
+- **BID_SUBMITTED Deduplication**: Shows only the latest BID_SUBMITTED per (orderId, performedById)
+- **Order Status Filtering**: Excludes BID_SUBMITTED for expired or non-pending orders
+- **BID_COUNTERED Exclusion**: BID_COUNTERED activities are excluded (seller-only activity)
+  - Buyers are the ones who send counter offers, so they don't need to see this activity
+  - They already know they sent the counter offer
+
+#### Seller-Specific Features
+- **Bid Validation**: Only shows activities for orders where seller has placed bids
+- **Complex Bid Filtering**: Excludes bid activities if:
+  - Order is expired or cancelled
+  - Bid is expired, rejected, or withdrawn
+  - Counter offer was rejected
+- **Virtual Activities**: Creates BID_COUNTERED activities from BidResponse table if no Activity exists
+
 ## Usage
 
-The activities API is now used in the buyer dashboard:
+### Buyer Activities
+The activities API is used in the buyer dashboard:
 
 ```typescript
 const { data: activitiesData, isLoading } = api.buyer.getActivities.useQuery({
   page: 1,
-  limit: 20,
+  limit: 6,
 })
 ```
 
-The API returns activities that are already filtered based on the environment variable, so no additional filtering is needed on the frontend.
+### Seller Activities
+The activities API is used in the seller dashboard:
+
+```typescript
+const { data: activitiesData, isLoading } = api.seller.getActivities.useQuery({
+  page: 1,
+  limit: 6,
+})
+```
+
+Both APIs return activities that are already filtered based on the environment variables, so no additional filtering is needed on the frontend.
+
+## Bid Activity Filtering Rules
+
+**Critical Rule**: No bid activities (BID_ACCEPTED, BID_COUNTERED, BID_SUBMITTED) are shown if:
+
+1. **Order is expired or cancelled**
+   - Order status is `ORDER_EXPIRED` or `ORDER_CANCELLED`
+   - Order status is `ORDER_PENDING` but `expiresAt` has passed
+
+2. **Bid is invalid**
+   - Bid status is `BID_EXPIRED`
+   - Bid status is `BID_REJECTED`
+   - Bid status is `BID_WITHDRAWN`
+
+3. **Counter offer was rejected**
+   - If a counter offer on a bid was rejected, all bid-related activities for that bid are excluded
+
+These rules ensure that users only see relevant, actionable activities and are not confused by activities for invalid orders or bids.

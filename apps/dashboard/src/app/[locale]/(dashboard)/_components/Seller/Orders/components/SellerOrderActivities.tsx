@@ -1,84 +1,305 @@
 "use client"
 
-import { useState } from "react"
+import type React from "react"
+import { useEffect, useState } from "react"
 
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Separator } from "@package/ui/separator"
-import { Package } from "lucide-react"
+import { Spinner } from "@package/ui/spinner"
+import { CheckCircle2, Package, RefreshCw } from "lucide-react"
 import { useRouter } from "next/navigation"
 
-// import type { $Enums } from "@package/db"
-
-import type { SellerOrderStatus } from "@/lib/sellerStatusAndDateUtils/sellerOrderStatus"
-
 import { useLocale } from "@/hooks/useLocale"
-import { mockSellerOrders } from "@/lib/mock/sellerData"
+import {
+  getSellerBidBadgeClass,
+  getSellerBidStatusText,
+  SellerBidStatus,
+} from "@/lib/sellerStatusAndDateUtils/bidUtils"
 import {
   formatDateTimeConsistent,
   formatRelativeTimeSeller,
 } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 import {
-  // getSellerOrderActivityPillColor,
-  getSellerOrderActivitySolidBg,
   getSellerOrderBadgeClass,
-  getSellerOrderStatusText,
+  SellerOrderStatus,
 } from "@/lib/sellerStatusAndDateUtils/sellerOrderStatus"
+import { api } from "@/lib/trpc/react"
 
+// API activity type from backend
+type ApiActivity = {
+  id: string
+  orderId: string
+  activityType: string
+  description: string
+  createdAt: string
+  performedById?: string
+  metadata?: Record<string, unknown> | null
+  orderProductType?: string | null
+}
+
+// Internal activity item type for component
 type SellerOrderActivityItem = {
   id: string
   orderId: string
-  status: SellerOrderStatus
-  lastUpdate: string
+  activityType: string
+  description: string
   createdAt: string
-  myBidStatus?:
-    | "NO_BID"
-    | "BID_SENT"
-    | "BID_PENDING"
-    | "BID_ACCEPTED"
-    | "BID_REJECTED"
-    | "BID_COUNTERED"
-    | "BID_EXPIRED"
-    | "BID_WITHDRAWN"
+  performedById?: string
+  metadata?: Record<string, unknown> | null
+  orderProductType?: string | null
 }
 
-// Order activity filtering is now handled on the backend
+// Helper function to get activity badge color and text
+// Uses global utils for all activity types to maintain consistency across the seller UI
+function getActivityBadgeInfo(activityType: string): {
+  badgeClass: string
+  label: string
+  iconBg: string
+} {
+  const type = String(activityType).toUpperCase()
 
-// Build recent activities from centralized mock seller orders
-const recentSellerActivities: SellerOrderActivityItem[] = (() => {
-  const orders = mockSellerOrders.filter((o) => !o.isRecurringOrder)
-  return orders
-    .map((o) => {
-      // Derive last activity similar to buyer logic using status and timestamps
-      const status = o.status as unknown as SellerOrderStatus
-      // Prefer updatedAt if present; otherwise createdAt
-      const createdAt = o.updatedAt || o.createdAt
-      const lastUpdate = String(o.status).replace(/_/g, " ")
-      return {
-        id: `REC-${o.id}`,
-        orderId: o.id,
-        status,
-        lastUpdate,
-        createdAt,
-        myBidStatus: o.myBidStatus as SellerOrderActivityItem["myBidStatus"],
-      }
-    })
-    .sort(
-      (a, b) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  // Use global utils for BID_ACCEPTED (order bid status, not contract)
+  if (type.includes("BID_ACCEPTED")) {
+    const badgeClass = getSellerBidBadgeClass(SellerBidStatus.BID_ACCEPTED)
+    const label = getSellerBidStatusText(SellerBidStatus.BID_ACCEPTED)
+    return {
+      badgeClass: `${badgeClass} text-xs`, // "bg-green-100 text-green-800" from global utils
+      label: label, // "Confirmed" from global utils (for order context)
+      iconBg: "bg-green-500",
+    }
+  }
+
+  // Use global utils for BID_COUNTERED (order bid status, not contract)
+  if (type.includes("BID_COUNTERED")) {
+    const badgeClass = getSellerBidBadgeClass(SellerBidStatus.BID_COUNTERED)
+    const label = getSellerBidStatusText(SellerBidStatus.BID_COUNTERED)
+    return {
+      badgeClass: `${badgeClass} text-xs`, // "bg-green-100 text-green-800 ring-2 ring-green-300 font-semibold" from global utils
+      label: label, // "🔥 Buyer's Counter Offer" from global utils
+      iconBg: "bg-emerald-500",
+    }
+  }
+
+  // Use global utils for ORDER_ARRIVED to match recent orders UI badge colors
+  if (type.includes("ORDER_ARRIVED")) {
+    const badgeClass = getSellerOrderBadgeClass(SellerOrderStatus.ORDER_ARRIVED)
+    return {
+      badgeClass: `${badgeClass} text-xs`, // Same colors as recent orders: "bg-purple-100 text-purple-800"
+      label: "Order Reached", // Descriptive label for activities
+      iconBg: "bg-purple-500",
+    }
+  }
+
+  // Use global utils for ORDER_DELIVERED to match recent orders UI badge colors
+  if (type.includes("ORDER_DELIVERED")) {
+    const badgeClass = getSellerOrderBadgeClass(
+      SellerOrderStatus.ORDER_DELIVERED
     )
-})()
+    return {
+      badgeClass: `${badgeClass} text-xs`, // Same colors as recent orders: "bg-green-100 text-green-800"
+      label: "Order Delivered", // Descriptive label for activities
+      iconBg: "bg-green-500",
+    }
+  }
+
+  // Default fallback
+  return {
+    badgeClass: "bg-gray-100 text-xs text-gray-800",
+    label: "Activity",
+    iconBg: "bg-gray-500",
+  }
+}
+
+// Helper function to get activity icon background color
+function getActivityIconBg(activityType: string): string {
+  const info = getActivityBadgeInfo(activityType)
+  return info.iconBg
+}
 
 export function SellerOrderActivities() {
   const router = useRouter()
   const { locale } = useLocale()
-  const [visibleOrderActivityCount, setVisibleOrderActivityCount] = useState(5)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [allActivities, setAllActivities] = useState<SellerOrderActivityItem[]>(
+    []
+  )
+  const [hasMoreActivities, setHasMoreActivities] = useState(true)
+
+  // Fetch activities from the new activities API with pagination and refresh on focus
+  const {
+    data: activitiesData,
+    isLoading,
+    isFetching,
+    refetch,
+  } = api.seller.getActivities.useQuery(
+    {
+      page: currentPage,
+      limit: 6, // Load 6 activities per page
+    },
+    {
+      // Keep previous pages visible during background refresh to avoid UI jumps
+      placeholderData: (prev) => prev,
+      refetchOnWindowFocus: true,
+      refetchOnMount: true,
+      refetchOnReconnect: true,
+      // Reasonable freshness window to balance cost and freshness
+      staleTime: 10 * 60 * 1000, // 10 minutes: keep activities fairly fresh
+    }
+  )
+
+  // Update activities when new data arrives
+  useEffect(() => {
+    if (activitiesData?.activities) {
+      // Transform API activities to component format
+      const newActivities = (
+        activitiesData.activities as unknown as ApiActivity[]
+      ).map((activity) => ({
+        id: activity.id,
+        orderId: activity.orderId,
+        activityType: activity.activityType,
+        description: activity.description,
+        createdAt: activity.createdAt,
+        performedById: activity.performedById,
+        metadata: activity.metadata,
+        orderProductType: activity.orderProductType,
+      }))
+
+      if (currentPage === 1) {
+        // First page - replace all activities
+        setAllActivities(newActivities)
+      } else {
+        // Subsequent pages - append to existing activities, avoiding duplicates
+        setAllActivities((prev) => {
+          // Create a Set of existing activity IDs for quick lookup
+          const existingIds = new Set(prev.map((a) => a.id))
+
+          // Filter out any duplicates from new activities
+          const uniqueNewActivities = newActivities.filter(
+            (activity) => !existingIds.has(activity.id)
+          )
+
+          // Append only unique new activities
+          return [...prev, ...uniqueNewActivities]
+        })
+      }
+
+      // Use hasNextPage from API response for accurate pagination state
+      setHasMoreActivities(activitiesData.hasNextPage)
+    }
+  }, [activitiesData, currentPage])
+
+  const handleLoadMore = () => {
+    setCurrentPage((prev) => prev + 1)
+  }
+
+  const handleRefresh = () => {
+    setCurrentPage(1)
+    setAllActivities([])
+    setHasMoreActivities(true)
+    void refetch()
+  }
+
+  let activitiesContent: React.ReactNode
+  if (isLoading && currentPage === 1) {
+    activitiesContent = (
+      <div className="flex items-center justify-center py-8">
+        <Spinner className="size-8" />
+      </div>
+    )
+  } else if (allActivities.length === 0) {
+    activitiesContent = (
+      <div className="flex items-center justify-center py-8">
+        <div className="text-sm text-muted-foreground">
+          No recent activities found
+        </div>
+      </div>
+    )
+  } else {
+    activitiesContent = (
+      <>
+        {allActivities.map((activity, index) => {
+          const badgeInfo = getActivityBadgeInfo(activity.activityType)
+          const iconBg = getActivityIconBg(activity.activityType)
+
+          return (
+            <div key={activity.id}>
+              <button
+                className="flex w-full items-start gap-3 rounded-lg p-3 text-left transition-colors hover:bg-gray-50/50"
+                type="button"
+                onClick={() => {
+                  const activityType = String(
+                    activity.activityType
+                  ).toUpperCase()
+                  // Navigate to negotiation page for BID_COUNTERED activities
+                  if (activityType.includes("BID_COUNTERED")) {
+                    router.push(
+                      `/${locale}/seller/orders/${activity.orderId}/negotiate`
+                    )
+                  } else {
+                    router.push(`/${locale}/seller/orders/${activity.orderId}`)
+                  }
+                }}
+              >
+                <div className={`rounded-full p-2 ${iconBg}`}>
+                  {activity.activityType.includes("ORDER_DELIVERED") ? (
+                    <CheckCircle2 className="size-4 text-white" />
+                  ) : (
+                    <Package className="size-4 text-white" />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex-1">
+                      <p className="text-sm font-medium">{activity.orderId}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {activity.description}
+                      </p>
+                      <span className="mt-0.5 block text-xs text-muted-foreground">
+                        {formatDateTimeConsistent(activity.createdAt)}
+                      </span>
+                    </div>
+                    <div className="text-right text-xs text-muted-foreground">
+                      <span className="block">
+                        {formatRelativeTimeSeller(activity.createdAt)}
+                      </span>
+                      <div className="mt-1 flex items-center justify-end gap-2">
+                        <Badge className={badgeInfo.badgeClass}>
+                          {badgeInfo.label}
+                        </Badge>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </button>
+              {index < allActivities.length - 1 && (
+                <Separator className="my-2" />
+              )}
+            </div>
+          )
+        })}
+      </>
+    )
+  }
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Order Activities</CardTitle>
+        <CardTitle className="flex items-center justify-between">
+          <span>Order Activities</span>
+          <Button
+            className="size-8 p-0"
+            disabled={isLoading || isFetching}
+            size="sm"
+            variant="ghost"
+            onClick={handleRefresh}
+          >
+            <RefreshCw
+              className={`size-4 ${isLoading || isFetching ? "animate-spin" : ""}`}
+            />
+          </Button>
+        </CardTitle>
         <p className="text-sm text-muted-foreground">
           These activities include only independent orders and exclude
           contract-generated orders to avoid duplicates. To view scheduled
@@ -86,111 +307,23 @@ export function SellerOrderActivities() {
         </p>
       </CardHeader>
       <CardContent>
-        <div className="space-y-3">
-          {recentSellerActivities
-            .slice(0, visibleOrderActivityCount)
-            .map((track, index) => (
-              <div key={track.id}>
-                <button
-                  className="flex w-full items-start gap-3 rounded-lg p-3 text-left transition-colors hover:bg-gray-50/50"
-                  type="button"
-                  onClick={() =>
-                    router.push(`/${locale}/seller/orders/${track.orderId}`)
-                  }
-                >
-                  <div
-                    className={`rounded-full p-2 ${getSellerOrderActivitySolidBg(track.status)}`}
-                  >
-                    <Package className="size-4 text-white" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex-1">
-                        <p className="text-sm font-medium">{track.orderId}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {track.lastUpdate}
-                        </p>
-                        <span className="mt-0.5 block text-xs text-muted-foreground">
-                          {formatDateTimeConsistent(track.createdAt)}
-                        </span>
-                      </div>
-                      <div className="text-right text-xs text-muted-foreground">
-                        <span className="block">
-                          {formatRelativeTimeSeller(track.createdAt)}
-                        </span>
-                        <div className="mt-1 flex items-center justify-end gap-2">
-                          {(() => {
-                            // Optional secondary bid tag for activities list (scoped to this UI)
-                            const b = track.myBidStatus || ""
-                            // Hide seller-side secondary tags for Bid Sent/Pending
-                            if (b === "BID_SENT" || b === "BID_PENDING") {
-                              return (
-                                <Badge
-                                  className={`text-xs ${getSellerOrderBadgeClass(track.status)}`}
-                                >
-                                  {getSellerOrderStatusText(track.status)}
-                                </Badge>
-                              )
-                            }
-                            if (b === "BID_COUNTERED") {
-                              return (
-                                <>
-                                  <Badge
-                                    className={`text-xs ${getSellerOrderBadgeClass(track.status)}`}
-                                  >
-                                    {getSellerOrderStatusText(track.status)}
-                                  </Badge>
-                                  <Badge className="bg-emerald-100 text-xs text-emerald-800">
-                                    Bid Countered
-                                  </Badge>
-                                </>
-                              )
-                            }
-                            if (b === "BID_ACCEPTED") {
-                              return (
-                                <>
-                                  <Badge
-                                    className={`text-xs ${getSellerOrderBadgeClass(track.status)}`}
-                                  >
-                                    {getSellerOrderStatusText(track.status)}
-                                  </Badge>
-                                  <Badge className="bg-green-100 text-xs text-green-800">
-                                    Bid Accepted
-                                  </Badge>
-                                </>
-                              )
-                            }
-                            return (
-                              <Badge
-                                className={`text-xs ${getSellerOrderBadgeClass(track.status)}`}
-                              >
-                                {getSellerOrderStatusText(track.status)}
-                              </Badge>
-                            )
-                          })()}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </button>
-                {index < recentSellerActivities.length - 1 && (
-                  <Separator className="my-2" />
-                )}
-              </div>
-            ))}
-        </div>
-        {visibleOrderActivityCount < recentSellerActivities.length && (
+        <div className="space-y-3">{activitiesContent}</div>
+        {hasMoreActivities && allActivities.length > 0 && (
           <div className="mt-4 border-t pt-4">
             <Button
               className="w-full"
+              disabled={isFetching}
               variant="outline"
-              onClick={() =>
-                setVisibleOrderActivityCount((prev) =>
-                  Math.min(prev + 5, recentSellerActivities.length)
-                )
-              }
+              onClick={handleLoadMore}
             >
-              Load more
+              {isFetching ? (
+                <div className="flex items-center gap-2">
+                  <Spinner className="size-4" />
+                  <span>Loading...</span>
+                </div>
+              ) : (
+                "Load more"
+              )}
             </Button>
           </div>
         )}

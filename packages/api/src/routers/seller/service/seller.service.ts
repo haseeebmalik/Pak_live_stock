@@ -3,6 +3,8 @@ import { getUnitFor } from "@package/utils"
 import { TRPCError } from "@trpc/server"
 
 import type {
+  GetActivitiesArgs,
+  GetActivitiesResponse,
   GetMyBidForOrderArgs,
   GetMyBidForOrderResponse,
   GetOrderDetailForNegotiationArgs,
@@ -354,6 +356,48 @@ class SellerService {
     return {
       orders,
       totalCount,
+    }
+  }
+
+  /**
+   * Get activities for a seller
+   * Returns activities for orders where seller has placed bids
+   */
+  public async getActivities({
+    userId,
+    page = 1,
+    limit = 10,
+  }: GetActivitiesArgs): Promise<GetActivitiesResponse> {
+    // Get activities data from repository
+    const activitiesData = await sellerRepository.getActivities(
+      userId,
+      page,
+      limit
+    )
+
+    // Transform the data for API response
+    const activities = activitiesData.activities.map((activity) => ({
+      id: activity.id,
+      orderId: activity.orderId,
+      activityType: activity.activityType,
+      description: activity.description,
+      metadata: activity.metadata,
+      createdAt: activity.createdAt.toISOString(),
+      performedById: activity.performedById,
+      orderProductType: activity.orderProductType,
+    }))
+
+    const totalPages = Math.ceil(activitiesData.totalCount / limit)
+    const hasNextPage = page < totalPages
+    const hasPreviousPage = page > 1
+
+    return {
+      activities,
+      totalCount: activitiesData.totalCount,
+      currentPage: page,
+      totalPages,
+      hasNextPage,
+      hasPreviousPage,
     }
   }
 }

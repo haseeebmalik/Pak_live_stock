@@ -81,4 +81,18 @@ export const sellerRouter = createTRPCRouter({
       userId: ctx.session.user.id,
     })
   }),
+  getActivities: protectedProcedure
+    .input(
+      z.object({
+        page: z.number().min(1).default(1),
+        limit: z.number().min(1).max(100).default(10),
+      })
+    )
+    .query(async ({ ctx, input }) => {
+      return sellerService.getActivities({
+        userId: ctx.session.user.id,
+        page: input.page,
+        limit: input.limit,
+      })
+    }),
 })
