@@ -3,7 +3,11 @@
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import { normalizeQuantityToProperUnits, parseQuantity } from "@package/utils"
+import {
+  getUnitFor,
+  normalizeQuantityToProperUnits,
+  parseQuantity,
+} from "@package/utils"
 import { Eye, MapPin, Package } from "lucide-react"
 import { useRouter } from "next/navigation"
 
@@ -71,7 +75,11 @@ export function SellerOrderListItem({
       unit: qtyUnit,
     }
   )
-  const displayQuantity = `${normalizedQuantity.value} ${normalizedQuantity.unit}`
+  // Ensure unit is always present - use default unit for product type if missing
+  const finalUnit =
+    normalizedQuantity.unit ||
+    getUnitFor(productType as "EGG" | "CHICKEN" | "MILK")
+  const displayQuantity = `${normalizedQuantity.value} ${finalUnit}`
 
   // Format delivery location: capitalize first letter, lowercase rest for each word
   // Format: "Tehsil, District, Province" (e.g., "Jand, Attock, Punjab")
