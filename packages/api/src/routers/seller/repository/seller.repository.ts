@@ -782,6 +782,9 @@ export class SellerRepository {
    * - Cancelled orders (ORDER_CANCELLED status)
    * - Scheduled orders (ORDER_SCHEDULED status - these are contract orders)
    * - Pending orders that have expired (ORDER_PENDING with expiresAt <= now)
+   * - Orders where the LATEST seller's bid is rejected (BID_REJECTED status)
+   * - Orders where the LATEST seller's bid is withdrawn (BID_WITHDRAWN status)
+   * - Orders where the LATEST seller's bid has a rejected counter offer (counterOfferRejected = true)
    */
   public async getRecentOrders(
     sellerId: string
@@ -891,17 +894,52 @@ export class SellerRepository {
       take: 20, // Fetch more than needed, then sort and take top 6
     })
 
+    // FILTER: Exclude orders where the LATEST/MOST RECENT seller's bid is rejected, withdrawn, or has rejected counter offer
+    // Purpose: Only show orders where seller's most recent bid is valid
+    // Excludes orders where the latest bid is:
+    // - Rejected (BID_REJECTED status)
+    // - Withdrawn (BID_WITHDRAWN status)
+    // - Has a rejected counter offer (counterOfferRejected = true)
+    const filteredOrders = orders.filter((order) => {
+      // If seller has no bids on this order, exclude it (shouldn't happen, but defensive)
+      if (order.bids.length === 0) {
+        return false
+      }
+
+      // Get the most recent bid (already ordered by createdAt desc in query, so first one is latest)
+      const latestBid = order.bids[0]
+
+      // Exclude if latest bid is rejected
+      if (latestBid.status === BidStatus.BID_REJECTED) {
+        return false
+      }
+
+      // Exclude if latest bid is withdrawn
+      if (latestBid.status === BidStatus.BID_WITHDRAWN) {
+        return false
+      }
+
+      // Check for rejected counter offer on latest bid
+      const counterResponse = latestBid.bidResponses?.[0]
+      if (counterResponse?.counterOfferRejected === true) {
+        return false
+      }
+
+      // Latest bid is valid (not rejected, not withdrawn, no rejected counter offer)
+      return true
+    })
+
     // SORT: Sort by most recent activity (or updatedAt if no activity)
     // Purpose: Show most recently active orders first in the list
     // Used for: Displaying orders in order of relevance (most recent activity = most relevant)
-    orders.sort((a, b) => {
+    filteredOrders.sort((a, b) => {
       const aDate = a.activities[0]?.createdAt ?? a.updatedAt
       const bDate = b.activities[0]?.createdAt ?? b.updatedAt
       return bDate.getTime() - aDate.getTime()
     })
 
     // Take top 6 most recent orders for display
-    const topRecent = orders.slice(0, 6)
+    const topRecent = filteredOrders.slice(0, 6)
 
     // MAP: Transform database data to API response format
     // Each field is mapped to match what the frontend component expects
