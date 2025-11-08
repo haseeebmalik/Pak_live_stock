@@ -294,7 +294,6 @@ export default function AllSellerOrdersPage() {
               <SellerOrderListItem
                 key={order.id}
                 bidExpiresAt={order.bidExpiresAt}
-                bidsCount={order.bidsCount}
                 buyerLocation={order.buyerLocation}
                 buyerName={order.buyerName}
                 deliveryDate={order.deliveryDateFormatted || order.deliveryDate}
