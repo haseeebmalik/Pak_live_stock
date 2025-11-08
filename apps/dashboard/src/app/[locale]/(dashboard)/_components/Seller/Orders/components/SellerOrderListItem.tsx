@@ -79,7 +79,9 @@ export function SellerOrderListItem({
   const finalUnit =
     normalizedQuantity.unit ||
     getUnitFor(productType as "EGG" | "CHICKEN" | "MILK")
-  const displayQuantity = `${normalizedQuantity.value} ${finalUnit}`
+  // Format unit for display (convert "liter" to "L" for consistency)
+  const displayUnit = finalUnit === "liter" ? "L" : finalUnit
+  const displayQuantity = `${normalizedQuantity.value} ${displayUnit}`
 
   // Format delivery location: capitalize first letter, lowercase rest for each word
   // Format: "Tehsil, District, Province" (e.g., "Jand, Attock, Punjab")

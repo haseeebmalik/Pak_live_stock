@@ -4,7 +4,12 @@ import { useEffect, useState } from "react"
 
 import { Badge } from "@package/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import { formatCurrency } from "@package/utils"
+import {
+  formatCurrency,
+  getUnitFor,
+  normalizeQuantityToProperUnits,
+  parseQuantity,
+} from "@package/utils"
 import { Bell, Calendar, Package } from "lucide-react"
 
 import type { $Enums } from "@package/db"
@@ -21,20 +26,6 @@ import {
 } from "@/lib/buyerStatusAndDateUtils"
 
 import { OrderActionButtons } from "./OrderActionButtons"
-
-// Map product types to their appropriate units
-function getProductUnit(productType: $Enums.FarmType): string {
-  switch (productType) {
-    case "CHICKEN":
-      return "kg"
-    case "EGG":
-      return "dozen"
-    case "MILK":
-      return "L"
-    default:
-      return ""
-  }
-}
 
 export type OrderListItemProps = {
   id: string
@@ -93,6 +84,26 @@ export function OrderListItem({
   // Use bids count from API
   const effectiveActiveBidsCount = activeBidsCount
 
+  // Normalize quantity display to proper units
+  const { value: qtyValue, unit: qtyUnit } = parseQuantity(quantity)
+  const normalizedQuantity = normalizeQuantityToProperUnits(
+    productType as "EGG" | "CHICKEN" | "MILK",
+    {
+      value: qtyValue,
+      unit: qtyUnit,
+    }
+  )
+  // Ensure unit is always present - use default unit for product type if missing
+  // For display, use "L" for milk instead of "liter" to match the original design
+  const finalUnit =
+    normalizedQuantity.unit ||
+    (productType === "MILK"
+      ? "L"
+      : getUnitFor(productType as "EGG" | "CHICKEN" | "MILK"))
+  // Format unit for display (convert "liter" to "L" for consistency)
+  const displayUnit = finalUnit === "liter" ? "L" : finalUnit
+  const displayQuantity = `${normalizedQuantity.value} ${displayUnit}`
+
   const renderTotalAmount = () => {
     if (shouldShowPriceInfo(effectiveStatus, expiresAt)) {
       return <p className="text-lg font-bold">{formatCurrency(totalAmount)}</p>
@@ -132,7 +143,7 @@ export function OrderListItem({
               <div className="flex items-center gap-1">
                 <Package className="size-3 sm:size-4" />
                 <span className="truncate">
-                  {productType} • {quantity} {getProductUnit(productType)}
+                  {productType} • {displayQuantity}
                 </span>
               </div>
               {deliveryDate && (
