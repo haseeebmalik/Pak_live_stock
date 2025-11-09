@@ -17,6 +17,7 @@ import { calculateProgressFromAnalytics } from "@/lib/utils/sellerProgress"
 import { SellerAnalyticsCard } from "./components/SellerAnalyticsCard"
 import { SellerFarms } from "./Farms"
 import { SellerOrderActivities, SellerOrders } from "./Orders"
+import { GovernmentPortals } from "../Client/components/GovernmentPortals"
 
 export function SellerDashboard(): JSX.Element {
   const router = useRouter()
@@ -127,6 +128,9 @@ export function SellerDashboard(): JSX.Element {
         loading={analyticsQuery.isFetching}
         metrics={metrics}
       />
+
+      {/* Government Price Portals */}
+      <GovernmentPortals closable />
 
       {/* Main Content Tabs */}
       <Tabs

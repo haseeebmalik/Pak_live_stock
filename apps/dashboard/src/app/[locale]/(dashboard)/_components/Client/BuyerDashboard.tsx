@@ -54,7 +54,7 @@ export function BuyerDashboard() {
       />
 
       {/* Government Price Portals */}
-      <GovernmentPortals />
+      <GovernmentPortals closable />
 
       {/* Main Content Tabs */}
       <Tabs
