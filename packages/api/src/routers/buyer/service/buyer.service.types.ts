@@ -46,11 +46,7 @@ export type RecentOrder = {
   autoConfirmAtIso?: string
   // Bid information for UI calculations
   activeBidsCount: number
-  // Cancellation information for UI logic
-  cancellationReason?: string
-  cancelledBy?: "BUYER" | "SELLER" | "SYSTEM"
-  // Delivery address information
-  deliveryLocation: string
+  // Delivery address information (only province/district/tehsil are used in OrderListItem)
   deliveryProvince: string
   deliveryDistrict: string
   deliveryTehsil: string
@@ -148,8 +144,8 @@ export type GetAllOrdersArgs = {
   page?: number
   limit?: number
   status?: string
-  search?: string
-  farmFilter?: string
+  orderId?: string
+  productType?: string
   dateFilter?: string
   startDate?: string
   endDate?: string
@@ -158,10 +154,10 @@ export type GetAllOrdersArgs = {
 export type GetAllOrdersResponse = {
   orders: RecentOrder[]
   totalCount: number
-  currentPage: number
-  totalPages: number
-  hasNextPage: boolean
-  hasPreviousPage: boolean
+  currentPage?: number
+  totalPages?: number
+  hasNextPage?: boolean
+  hasPreviousPage?: boolean
 }
 
 export type OrderTimeline = {

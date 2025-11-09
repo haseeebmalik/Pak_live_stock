@@ -10,7 +10,6 @@ import type {
   GetNegotiationDataArgs,
   GetOrderDetailArgs,
   GetOrderTimelineArgs,
-  GetRecentOrdersArgs,
   NegotiationData,
   OrderDetail,
   OrderTimeline,
@@ -37,18 +36,45 @@ class BuyerService {
     }
   }
 
-  public async getRecentOrders({ userId }: GetRecentOrdersArgs): Promise<{
-    orders: RecentOrder[]
-    totalCount: number
-  }> {
-    // Get recent orders data and total count from repository
-    const [ordersData, totalCount] = await Promise.all([
-      buyerRepository.getRecentOrders(userId),
-      buyerRepository.getTotalOrdersCount(userId),
-    ])
+  public async getOrders({
+    userId,
+    page,
+    limit,
+    orderId,
+    productType,
+    dateFilter,
+    startDate,
+    endDate,
+    status,
+  }: GetAllOrdersArgs): Promise<GetAllOrdersResponse> {
+    const usePagination = page !== undefined && limit !== undefined
 
-    // Transform the data for API response (only fields used in UI)
-    const orders = ordersData.map((order) => ({
+    // Get orders data from repository
+    const ordersData = await buyerRepository.getOrders({
+      buyerId: userId,
+      page,
+      limit,
+      orderId,
+      productType,
+      dateFilter,
+      startDate,
+      endDate,
+      status,
+    })
+
+    // Get filtered count - this ensures totalCount matches the filtered results
+    const totalCount = await buyerRepository.getFilteredOrdersCount({
+      buyerId: userId,
+      orderId,
+      productType,
+      dateFilter,
+      startDate,
+      endDate,
+      status,
+    })
+
+    // Transform the data for API response (only fields used by OrderListItem component)
+    const orders: RecentOrder[] = ordersData.map((order) => ({
       // Core order information
       id: order.id,
       productType: order.productType,
@@ -60,24 +86,33 @@ class BuyerService {
       hasOwnVehicle: order.hasOwnVehicle,
       expiresAt: order.expiresAt,
       isRecurringOrder: order.isRecurringOrder,
-      // Transport info (only if available)
-      driverName: order.driverName,
-      driverPhone: order.driverPhone,
-      vehicleNumber: order.vehicleNumber,
       // Optional fields for status calculation
       autoConfirmAtIso: order.autoConfirmAt,
       // Bid information for UI calculations
       activeBidsCount: order.activeBidsCount,
-      // Cancellation information for UI logic
-      cancellationReason: order.cancellationReason,
-      cancelledBy: order.cancelledBy,
-      // Delivery address information
-      deliveryLocation: order.deliveryLocation,
+      // Delivery address information (only province/district/tehsil are used in component)
       deliveryProvince: order.deliveryProvince,
       deliveryDistrict: order.deliveryDistrict,
       deliveryTehsil: order.deliveryTehsil,
     }))
 
+    // Calculate pagination metadata if pagination is used
+    if (usePagination && page && limit) {
+      const totalPages = Math.ceil(totalCount / limit)
+      const hasNextPage = page < totalPages
+      const hasPreviousPage = page > 1
+
+      return {
+        orders,
+        totalCount,
+        currentPage: page,
+        totalPages,
+        hasNextPage,
+        hasPreviousPage,
+      }
+    }
+
+    // For non-paginated (recent orders), return without pagination metadata
     return {
       orders,
       totalCount,
@@ -157,75 +192,6 @@ class BuyerService {
       // Contract information
       contractId: orderData.contractId,
       contractOrderSeq: orderData.contractOrderSeq,
-    }
-  }
-
-  public async getAllOrders({
-    userId,
-    page = 1,
-    limit = 10,
-    status,
-    search,
-    farmFilter,
-    dateFilter,
-    startDate,
-    endDate,
-  }: GetAllOrdersArgs): Promise<GetAllOrdersResponse> {
-    // Get all orders data from repository
-    const ordersData = await buyerRepository.getAllOrders({
-      buyerId: userId,
-      page,
-      limit,
-      status,
-      search,
-      farmFilter,
-      dateFilter,
-      startDate,
-      endDate,
-    })
-
-    // Transform the data for API response (only fields used in UI)
-    const orders: RecentOrder[] = ordersData.orders.map((order) => ({
-      // Core order information
-      id: order.id,
-      productType: order.productType,
-      quantity: order.quantity,
-      totalAmount: order.totalAmount,
-      status: order.status,
-      deliveryDate: order.deliveryDate,
-      deliveryTimeSlot: order.deliveryTimeSlot,
-      hasOwnVehicle: order.hasOwnVehicle,
-      expiresAt: order.expiresAt,
-      isRecurringOrder: order.isRecurringOrder,
-      // Transport info (only if available)
-      driverName: order.driverName,
-      driverPhone: order.driverPhone,
-      vehicleNumber: order.vehicleNumber,
-      // Optional fields for status calculation
-      autoConfirmAtIso: order.autoConfirmAt,
-      // Bid information for UI calculations
-      activeBidsCount: order.activeBidsCount,
-      // Cancellation information for UI logic
-      cancellationReason: order.cancellationReason,
-      cancelledBy: order.cancelledBy,
-      // Delivery address information
-      deliveryLocation: order.deliveryLocation,
-      deliveryProvince: order.deliveryProvince,
-      deliveryDistrict: order.deliveryDistrict,
-      deliveryTehsil: order.deliveryTehsil,
-    }))
-
-    const totalPages = Math.ceil(ordersData.totalCount / limit)
-    const hasNextPage = page < totalPages
-    const hasPreviousPage = page > 1
-
-    return {
-      orders,
-      totalCount: ordersData.totalCount,
-      currentPage: page,
-      totalPages,
-      hasNextPage,
-      hasPreviousPage,
     }
   }
 

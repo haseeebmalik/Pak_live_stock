@@ -1,6 +1,7 @@
 /* eslint-disable max-lines */
 /* eslint-disable @typescript-eslint/no-unnecessary-condition */
 import {
+  type $Enums,
   ActivitySubjectType,
   ActivityType,
   BidStatus,
@@ -760,8 +761,8 @@ export class SellerRepository {
   }
 
   /**
-   * Get recent orders for a seller
-   * Returns orders where seller has placed a bid, with essential data only for the recent orders component
+   * Get orders for a seller
+   * Returns orders where seller has placed a bid, with essential data only for the orders component
    *
    * FRONTEND USAGE (SellerOrderListItem component):
    * - id: Used in order title display (line 121) and navigation to order details (line 73)
@@ -785,11 +786,38 @@ export class SellerRepository {
    * - Orders where the LATEST seller's bid is rejected (BID_REJECTED status)
    * - Orders where the LATEST seller's bid is withdrawn (BID_WITHDRAWN status)
    * - Orders where the LATEST seller's bid has a rejected counter offer (counterOfferRejected = true)
+   *
    */
-  public async getRecentOrders(
+  public async getOrders(options: {
     sellerId: string
-  ): Promise<SellerRecentOrderData[]> {
+    page?: number
+    limit?: number
+    orderId?: string
+    productType?: string
+    dateFilter?: string
+    startDate?: string
+    endDate?: string
+    status?: string
+  }): Promise<SellerRecentOrderData[]> {
+    const {
+      sellerId,
+      page,
+      limit,
+      orderId,
+      productType,
+      dateFilter,
+      startDate,
+      endDate,
+      status,
+    } = options
     const now = new Date()
+
+    // Determine if pagination is requested
+    const usePagination = page !== undefined && limit !== undefined
+    const defaultLimit = 6 // Default for recent orders
+    const actualLimit = usePagination ? limit : defaultLimit
+    const actualPage = usePagination ? page : 1
+    const skip = usePagination ? (actualPage - 1) * actualLimit : 0
 
     // QUERY 1: Get all farms owned by the seller
     // Purpose: Find which farms belong to this seller to identify their bids
@@ -809,48 +837,216 @@ export class SellerRepository {
 
     const farmIds = sellerFarms.map((farm) => farm.id)
 
-    // QUERY 2: Find all bids from seller's farms to get order IDs
-    // Purpose: Identify which orders the seller has placed bids on
-    // Note: This initial query is needed to get order IDs, then we fetch full order data
-    // We only need orderId from this query, but fetching bid data here to avoid another query later
-    const bidsFromSeller = await db.bid.findMany({
+    // QUERY 2: Find valid order IDs where seller has placed bids
+    // Purpose: Identify which orders the seller has placed bids on, excluding orders where latest bid is rejected/withdrawn
+    // We use a subquery approach to filter at database level
+    // Step 2a: Get all bids to find order IDs
+    const allBidsFromSeller = await db.bid.findMany({
       where: {
         farmId: { in: farmIds },
       },
       select: {
-        orderId: true, // Used to: Get list of order IDs seller has bid on
+        orderId: true,
+        id: true,
+        status: true,
+        createdAt: true,
       },
       orderBy: { createdAt: "desc" },
     })
 
-    if (bidsFromSeller.length === 0) {
+    if (allBidsFromSeller.length === 0) {
       return []
     }
 
-    // Get unique order IDs (seller may have multiple bids on same order)
-    const orderIds = [...new Set(bidsFromSeller.map((bid) => bid.orderId))]
+    // Step 2b: Group by orderId and find latest bid per order, then filter out invalid ones
+    const orderBidMap = new Map<
+      string,
+      { bidId: string; status: BidStatus; createdAt: Date }[]
+    >()
+    for (const bid of allBidsFromSeller) {
+      if (!orderBidMap.has(bid.orderId)) {
+        orderBidMap.set(bid.orderId, [])
+      }
+      orderBidMap.get(bid.orderId)!.push({
+        bidId: bid.id,
+        status: bid.status,
+        createdAt: bid.createdAt,
+      })
+    }
+
+    // Step 2c: Filter order IDs where latest bid is NOT rejected or withdrawn
+    const validOrderIds: string[] = []
+    for (const [orderId, bids] of orderBidMap.entries()) {
+      // Get latest bid (first one since sorted by createdAt desc)
+      const latestBid = bids[0]
+      if (
+        latestBid.status !== BidStatus.BID_REJECTED &&
+        latestBid.status !== BidStatus.BID_WITHDRAWN
+      ) {
+        validOrderIds.push(orderId)
+      }
+    }
+
+    if (validOrderIds.length === 0) {
+      return []
+    }
+
+    // Step 2d: Check for rejected counter offers on latest bids
+    // Get latest bids for valid orders to check for rejected counter offers
+    const latestBidsForValidOrders = await db.bid.findMany({
+      where: {
+        farmId: { in: farmIds },
+        orderId: { in: validOrderIds },
+      },
+      select: {
+        id: true,
+        orderId: true,
+        status: true,
+        createdAt: true,
+        bidResponses: {
+          where: {
+            action: "COUNTER",
+            counterOfferRejected: true,
+          },
+          select: {
+            id: true,
+          },
+          take: 1,
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    })
+
+    // Group by orderId and get latest bid per order
+    const latestBidPerOrder = new Map<
+      string,
+      (typeof latestBidsForValidOrders)[0]
+    >()
+    for (const bid of latestBidsForValidOrders) {
+      if (!latestBidPerOrder.has(bid.orderId)) {
+        latestBidPerOrder.set(bid.orderId, bid)
+      }
+    }
+
+    // Filter out orders where latest bid has rejected counter offer
+    const finalValidOrderIds = validOrderIds.filter((orderId) => {
+      const latestBid = latestBidPerOrder.get(orderId)
+      if (!latestBid) return false
+      // Exclude if latest bid has a rejected counter offer
+      return latestBid.bidResponses.length === 0
+    })
+
+    if (finalValidOrderIds.length === 0) {
+      return []
+    }
+
+    const orderIds = finalValidOrderIds
 
     // QUERY 3: Fetch full order data with related information
     // Purpose: Get all order details needed for the list item component
-    const orders = await db.order.findMany({
-      where: {
-        id: { in: orderIds },
-        isRecurringOrder: false, // Exclude contract-generated orders (handled separately)
-        NOT: {
-          OR: [
-            { status: OrderStatus.ORDER_EXPIRED }, // Exclude expired orders
-            { status: OrderStatus.ORDER_CANCELLED }, // Exclude cancelled orders
-            { status: OrderStatus.ORDER_SCHEDULED }, // Exclude scheduled contract orders
-            {
-              // Exclude pending orders that have expired
-              AND: [
-                { status: OrderStatus.ORDER_PENDING },
-                { expiresAt: { lte: now } },
-              ],
-            },
-          ],
-        },
+    // Note: Invalid bids (rejected/withdrawn) are already filtered at database level, so fetch exactly what's needed
+    const fetchLimit = usePagination ? skip + actualLimit : defaultLimit // For non-paginated (recent orders), use default limit
+
+    // Build where clause with filters
+    const orderWhereClause: Prisma.OrderWhereInput = {
+      id: { in: orderIds },
+      isRecurringOrder: false, // Exclude contract-generated orders (handled separately)
+      NOT: {
+        OR: [
+          { status: OrderStatus.ORDER_EXPIRED }, // Exclude expired orders
+          { status: OrderStatus.ORDER_CANCELLED }, // Exclude cancelled orders
+          { status: OrderStatus.ORDER_SCHEDULED }, // Exclude scheduled contract orders
+          {
+            // Exclude pending orders that have expired
+            AND: [
+              { status: OrderStatus.ORDER_PENDING },
+              { expiresAt: { lte: now } },
+            ],
+          },
+        ],
       },
+    }
+
+    // Order ID filter - exact match (no debouncing needed, direct query)
+    if (orderId) {
+      orderWhereClause.id = {
+        in: orderIds.filter((id) => id === orderId), // Filter orderIds to only include matching ID
+      }
+    }
+
+    // Product Type filter - exact enum match
+    if (productType && productType !== "all") {
+      orderWhereClause.productType = productType as $Enums.FarmType
+    }
+
+    // Status filter - exact enum match
+    if (status && status !== "all") {
+      orderWhereClause.status = status as OrderStatus
+    }
+
+    // Date filtering
+    if (dateFilter && dateFilter !== "all") {
+      const today = new Date()
+      let dateCondition: Prisma.OrderWhereInput = {}
+
+      switch (dateFilter) {
+        case "today": {
+          const start = new Date(
+            Date.UTC(
+              today.getUTCFullYear(),
+              today.getUTCMonth(),
+              today.getUTCDate()
+            )
+          )
+          const end = new Date(start)
+          end.setUTCHours(23, 59, 59, 999)
+          dateCondition = { deliveryDate: { gte: start, lte: end } }
+          break
+        }
+        case "week": {
+          const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000)
+          dateCondition = { deliveryDate: { gte: weekAgo } }
+          break
+        }
+        case "month": {
+          const monthAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000)
+          dateCondition = { deliveryDate: { gte: monthAgo } }
+          break
+        }
+        case "last3months": {
+          const threeMonthsAgo = new Date(
+            today.getTime() - 90 * 24 * 60 * 60 * 1000
+          )
+          dateCondition = { deliveryDate: { gte: threeMonthsAgo } }
+          break
+        }
+        case "custom": {
+          if (startDate || endDate) {
+            const range: Prisma.DateTimeFilter<"Order"> = {}
+            if (startDate) {
+              range.gte = new Date(startDate)
+            }
+            if (endDate) {
+              const endDateTime = new Date(endDate)
+              endDateTime.setHours(23, 59, 59, 999)
+              range.lte = endDateTime
+            }
+            dateCondition = { deliveryDate: range }
+          }
+          break
+        }
+      }
+
+      if (Object.keys(dateCondition).length > 0) {
+        orderWhereClause.AND = ([] as Prisma.OrderWhereInput[]).concat(
+          (orderWhereClause.AND as Prisma.OrderWhereInput[] | undefined) ?? [],
+          [dateCondition]
+        )
+      }
+    }
+
+    const orders = await db.order.findMany({
+      where: orderWhereClause,
       include: {
         // BUYER DATA: Only fetch buyer name (used in line 152 of component)
         buyer: {
@@ -882,68 +1078,81 @@ export class SellerRepository {
           },
           orderBy: { createdAt: "desc" }, // Get most recent bid first
         },
-        // ACTIVITY DATA: Used for sorting orders by most recent activity
-        // Purpose: Sort orders by when they were last updated (not just created)
-        activities: {
-          orderBy: { createdAt: "desc" },
-          select: { createdAt: true }, // Used for: Sorting orders by recency
-          take: 1, // Only need the latest activity
-        },
       },
-      orderBy: { createdAt: "desc" }, // Initial sort by creation date
-      take: 20, // Fetch more than needed, then sort and take top 6
+      // Simple sort by createdAt (most recent first) at database level
+      orderBy: { createdAt: "desc" },
+      take: fetchLimit, // Fetch exactly what's needed (filtering done at database level)
     })
 
-    // FILTER: Exclude orders where the LATEST/MOST RECENT seller's bid is rejected, withdrawn, or has rejected counter offer
-    // Purpose: Only show orders where seller's most recent bid is valid
-    // Excludes orders where the latest bid is:
-    // - Rejected (BID_REJECTED status)
-    // - Withdrawn (BID_WITHDRAWN status)
-    // - Has a rejected counter offer (counterOfferRejected = true)
+    // FINAL SAFETY CHECK: Filter out orders that violate exclusion criteria
+    // This ensures all exclusion conditions are met before sending response to frontend
     const filteredOrders = orders.filter((order) => {
-      // If seller has no bids on this order, exclude it (shouldn't happen, but defensive)
-      if (order.bids.length === 0) {
+      // Exclude expired orders (ORDER_EXPIRED status)
+      if (order.status === OrderStatus.ORDER_EXPIRED) {
         return false
       }
 
-      // Get the most recent bid (already ordered by createdAt desc in query, so first one is latest)
-      const latestBid = order.bids[0]
+      // Exclude cancelled orders (ORDER_CANCELLED status)
+      if (order.status === OrderStatus.ORDER_CANCELLED) {
+        return false
+      }
 
-      // Exclude if latest bid is rejected
+      // Exclude scheduled orders (ORDER_SCHEDULED status - these are contract orders)
+      if (order.status === OrderStatus.ORDER_SCHEDULED) {
+        return false
+      }
+
+      // Exclude pending orders that have expired (ORDER_PENDING with expiresAt <= now)
+      if (
+        order.status === OrderStatus.ORDER_PENDING &&
+        order.expiresAt &&
+        order.expiresAt <= now
+      ) {
+        return false
+      }
+
+      // Get seller's bids for this order (already filtered to seller's farms)
+      const sellerBids = order.bids
+
+      if (sellerBids.length === 0) {
+        // If no bids, we shouldn't have this order in the list
+        return false
+      }
+
+      // Get the latest bid (first one since ordered by createdAt desc)
+      const latestBid = sellerBids[0]
+
+      // Exclude orders where the LATEST seller's bid is rejected (BID_REJECTED status)
       if (latestBid.status === BidStatus.BID_REJECTED) {
         return false
       }
 
-      // Exclude if latest bid is withdrawn
+      // Exclude orders where the LATEST seller's bid is withdrawn (BID_WITHDRAWN status)
       if (latestBid.status === BidStatus.BID_WITHDRAWN) {
         return false
       }
 
-      // Check for rejected counter offer on latest bid
-      const counterResponse = latestBid.bidResponses?.[0]
-      if (counterResponse?.counterOfferRejected === true) {
+      // Exclude orders where the LATEST seller's bid has a rejected counter offer (counterOfferRejected = true)
+      const latestBidCounterResponse = latestBid.bidResponses?.[0]
+      if (
+        latestBidCounterResponse &&
+        latestBidCounterResponse.counterOfferRejected === true
+      ) {
         return false
       }
 
-      // Latest bid is valid (not rejected, not withdrawn, no rejected counter offer)
+      // All exclusion criteria passed
       return true
     })
 
-    // SORT: Sort by most recent activity (or updatedAt if no activity)
-    // Purpose: Show most recently active orders first in the list
-    // Used for: Displaying orders in order of relevance (most recent activity = most relevant)
-    filteredOrders.sort((a, b) => {
-      const aDate = a.activities[0]?.createdAt ?? a.updatedAt
-      const bDate = b.activities[0]?.createdAt ?? b.updatedAt
-      return bDate.getTime() - aDate.getTime()
-    })
-
-    // Take top 6 most recent orders for display
-    const topRecent = filteredOrders.slice(0, 6)
+    // Apply pagination after filtering
+    const paginatedOrders = usePagination
+      ? filteredOrders.slice(skip, skip + actualLimit)
+      : filteredOrders.slice(0, defaultLimit)
 
     // MAP: Transform database data to API response format
     // Each field is mapped to match what the frontend component expects
-    return topRecent.map((order) => {
+    return paginatedOrders.map((order) => {
       // BID STATUS LOGIC: Determine seller's bid status for this order
       // Purpose: Calculate myBidStatus and bidExpiresAt props used in component
       // Used in component: getSellerOrderDisplayStatus() function (lines 86-107)
@@ -1101,8 +1310,169 @@ export class SellerRepository {
   }
 
   /**
-   * Get total count of orders for a seller
+   * Get filtered count of orders for a seller with same filters as getOrders
+   * This ensures the count matches the filtered results
+   */
+  public async getFilteredOrdersCount(options: {
+    sellerId: string
+    orderId?: string
+    productType?: string
+    dateFilter?: string
+    startDate?: string
+    endDate?: string
+    status?: string
+  }): Promise<number> {
+    const {
+      sellerId,
+      orderId,
+      productType,
+      dateFilter,
+      startDate,
+      endDate,
+      status,
+    } = options
+    const now = new Date()
+
+    // Get all farms owned by the seller
+    const sellerFarms = await db.farm.findMany({
+      where: {
+        ownerId: sellerId,
+      },
+      select: {
+        id: true,
+      },
+    })
+
+    if (sellerFarms.length === 0) {
+      return 0
+    }
+
+    const farmIds = sellerFarms.map((farm) => farm.id)
+
+    // Find all bids from seller's farms to get order IDs
+    const bidsFromSeller = await db.bid.findMany({
+      where: {
+        farmId: { in: farmIds },
+      },
+      select: {
+        orderId: true,
+      },
+    })
+
+    if (bidsFromSeller.length === 0) {
+      return 0
+    }
+
+    // Get unique order IDs (seller may have multiple bids on same order)
+    const orderIds = [...new Set(bidsFromSeller.map((bid) => bid.orderId))]
+
+    // Build where clause with same filters as getOrders
+    const orderWhereClause: Prisma.OrderWhereInput = {
+      id: { in: orderIds },
+      isRecurringOrder: false,
+      NOT: {
+        OR: [
+          { status: OrderStatus.ORDER_EXPIRED },
+          { status: OrderStatus.ORDER_CANCELLED },
+          { status: OrderStatus.ORDER_SCHEDULED },
+          {
+            AND: [
+              { status: OrderStatus.ORDER_PENDING },
+              { expiresAt: { lte: now } },
+            ],
+          },
+        ],
+      },
+    }
+
+    // Order ID filter - exact match
+    if (orderId) {
+      orderWhereClause.id = {
+        in: orderIds.filter((id) => id === orderId),
+      }
+    }
+
+    // Product Type filter - exact enum match
+    if (productType && productType !== "all") {
+      orderWhereClause.productType = productType as $Enums.FarmType
+    }
+
+    // Status filter - exact enum match
+    if (status && status !== "all") {
+      orderWhereClause.status = status as OrderStatus
+    }
+
+    // Date filtering (same logic as getOrders)
+    if (dateFilter && dateFilter !== "all") {
+      const today = new Date()
+      let dateCondition: Prisma.OrderWhereInput = {}
+
+      switch (dateFilter) {
+        case "today": {
+          const start = new Date(
+            Date.UTC(
+              today.getUTCFullYear(),
+              today.getUTCMonth(),
+              today.getUTCDate()
+            )
+          )
+          const end = new Date(start)
+          end.setUTCHours(23, 59, 59, 999)
+          dateCondition = { deliveryDate: { gte: start, lte: end } }
+          break
+        }
+        case "week": {
+          const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000)
+          dateCondition = { deliveryDate: { gte: weekAgo } }
+          break
+        }
+        case "month": {
+          const monthAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000)
+          dateCondition = { deliveryDate: { gte: monthAgo } }
+          break
+        }
+        case "last3months": {
+          const threeMonthsAgo = new Date(
+            today.getTime() - 90 * 24 * 60 * 60 * 1000
+          )
+          dateCondition = { deliveryDate: { gte: threeMonthsAgo } }
+          break
+        }
+        case "custom": {
+          if (startDate || endDate) {
+            const range: Prisma.DateTimeFilter<"Order"> = {}
+            if (startDate) {
+              range.gte = new Date(startDate)
+            }
+            if (endDate) {
+              const endDateTime = new Date(endDate)
+              endDateTime.setHours(23, 59, 59, 999)
+              range.lte = endDateTime
+            }
+            dateCondition = { deliveryDate: range }
+          }
+          break
+        }
+      }
+
+      if (Object.keys(dateCondition).length > 0) {
+        orderWhereClause.AND = ([] as Prisma.OrderWhereInput[]).concat(
+          (orderWhereClause.AND as Prisma.OrderWhereInput[] | undefined) ?? [],
+          [dateCondition]
+        )
+      }
+    }
+
+    // Count orders with filters applied
+    return db.order.count({
+      where: orderWhereClause,
+    })
+  }
+
+  /**
+   * Get total count of orders for a seller (unfiltered)
    * This includes all orders where seller has placed a bid, except recurring orders
+   * @deprecated Use getFilteredOrdersCount for filtered counts
    */
   public async getTotalOrdersCount(sellerId: string): Promise<number> {
     const now = new Date()

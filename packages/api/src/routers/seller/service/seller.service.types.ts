@@ -119,9 +119,17 @@ export type SellerDashboardAnalytics = {
   reportsCountSinceLastAnalysis: number
 }
 
-// ============ Seller Recent Orders ============
-export type GetRecentOrdersArgs = {
+// ============ Seller Orders ============
+export type GetOrdersArgs = {
   userId: string
+  page?: number
+  limit?: number
+  orderId?: string
+  productType?: string
+  dateFilter?: string
+  startDate?: string
+  endDate?: string
+  status?: string
 }
 
 export type SellerRecentOrder = {

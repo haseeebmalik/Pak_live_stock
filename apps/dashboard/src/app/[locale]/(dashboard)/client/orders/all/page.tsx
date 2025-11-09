@@ -16,10 +16,9 @@ import {
   SelectValue,
 } from "@package/ui/select"
 import { Separator } from "@package/ui/separator"
-import { ArrowLeft, Calendar, Filter, Loader2, Search, X } from "lucide-react"
+import { ArrowLeft, Calendar, Filter, X } from "lucide-react"
 import { useRouter } from "next/navigation"
 
-import { useDebouncedFilters } from "@/hooks/useDebouncedFilters"
 import { ORDER_STATUS_FILTER_OPTIONS } from "@/lib/buyerStatusAndDateUtils"
 import { api } from "@/lib/trpc/react"
 
@@ -37,46 +36,46 @@ export default function AllOrdersPage() {
   const router = useRouter()
   const [currentPage, setCurrentPage] = useState(1)
   const [statusFilter, setStatusFilter] = useState<"all" | OrderStatus>("all")
+  const [productTypeFilter, setProductTypeFilter] = useState<
+    "all" | "CHICKEN" | "EGG" | "MILK"
+  >("all")
+  const [orderIdFilter, setOrderIdFilter] = useState("")
+  const [debouncedOrderId, setDebouncedOrderId] = useState("")
+  const [, setIsDebouncingOrderId] = useState(false)
   const [dateFilter, setDateFilter] = useState<string>("all")
   const [startDate, setStartDate] = useState("")
   const [endDate, setEndDate] = useState("")
   const [isClient, setIsClient] = useState(false)
   const ordersPerPage = 10
 
-  // State for actual API query parameters
-  const [apiFilters, setApiFilters] = useState({
-    searchQuery: "",
-    farmFilter: "",
-  })
-
-  // State to track if we're currently searching (debounced)
-  const [isSearching, setIsSearching] = useState(false)
-
   // Fix hydration by ensuring client-side rendering
   useEffect(() => {
     setIsClient(true)
   }, [])
 
-  // Debounced filters hook
-  const {
-    searchQuery,
-    farmFilter,
-    isDebouncing,
-    setSearchQuery,
-    setFarmFilter,
-    resetFilters,
-  } = useDebouncedFilters({
-    onFiltersChange: (filters) => {
-      setApiFilters(filters)
-      setCurrentPage(1) // Reset to first page when filters change
-      setIsSearching(false) // Clear searching state when filters are applied
-    },
-  })
-
-  // Update searching state based on debouncing
+  // Debounce orderId filter (3 seconds delay) - same pattern as marketing page
   useEffect(() => {
-    setIsSearching(isDebouncing)
-  }, [isDebouncing])
+    // If empty, clear immediately
+    if (orderIdFilter === "") {
+      setDebouncedOrderId("")
+      setIsDebouncingOrderId(false)
+      return
+    }
+
+    // Show debouncing indicator
+    setIsDebouncingOrderId(true)
+
+    // Set timeout - will be cleared if user types again (cleanup function handles it)
+    const t = setTimeout(() => {
+      setDebouncedOrderId(orderIdFilter.trim())
+      setIsDebouncingOrderId(false)
+    }, 3000) // 3 seconds debounce delay
+
+    // Cleanup: clear timeout if orderIdFilter changes before 3 seconds
+    // This is the key - every time orderIdFilter changes, we clear the old timeout
+    // and start a new 3-second timer
+    return () => clearTimeout(t)
+  }, [orderIdFilter])
 
   // Fetch all orders from API with pagination and filtering
   const {
@@ -87,8 +86,8 @@ export default function AllOrdersPage() {
     page: currentPage,
     limit: ordersPerPage,
     status: statusFilter === "all" ? undefined : statusFilter,
-    search: apiFilters.searchQuery || undefined,
-    farmFilter: apiFilters.farmFilter || undefined,
+    orderId: debouncedOrderId || undefined,
+    productType: productTypeFilter === "all" ? undefined : productTypeFilter,
     dateFilter: dateFilter === "all" ? undefined : dateFilter,
     startDate: startDate || undefined,
     endDate: endDate || undefined,
@@ -111,12 +110,25 @@ export default function AllOrdersPage() {
     }
   }, [isLoading, isFetching, allOrdersData])
 
-  // Orders are now filtered on the backend to exclude expired orders
-  const filteredOrders = orders
+  // Orders are now filtered on the backend (status, orderId, productType, date filters)
+  // No client-side filtering needed
 
-  // Handle immediate filter updates (status, date filters)
+  // Handle immediate filter updates (status, product type, order ID, date filters)
   const handleStatusFilterChange = useCallback((value: "all" | OrderStatus) => {
     setStatusFilter(value)
+    setCurrentPage(1)
+  }, [])
+
+  const handleProductTypeFilterChange = useCallback(
+    (value: "all" | "CHICKEN" | "EGG" | "MILK") => {
+      setProductTypeFilter(value)
+      setCurrentPage(1)
+    },
+    []
+  )
+
+  const handleOrderIdFilterChange = useCallback((value: string) => {
+    setOrderIdFilter(value)
     setCurrentPage(1)
   }, [])
 
@@ -140,28 +152,26 @@ export default function AllOrdersPage() {
   // Clear all filters
   const handleClearFilters = useCallback(() => {
     setStatusFilter("all")
+    setProductTypeFilter("all")
+    setOrderIdFilter("")
     setDateFilter("all")
     setStartDate("")
     setEndDate("")
-    setIsSearching(false)
-    resetFilters()
     setCurrentPage(1)
-  }, [resetFilters])
+  }, [])
 
   // Check if any filters are active
   const hasActiveFilters =
     statusFilter !== "all" ||
+    productTypeFilter !== "all" ||
+    orderIdFilter !== "" ||
     dateFilter !== "all" ||
-    searchQuery !== "" ||
-    (farmFilter !== "all" && farmFilter !== "") ||
     startDate !== "" ||
     endDate !== ""
 
-  // Removed getStatusBadge and getStatusText functions - now using utility functions
-
   // IDs for accessible labels
-  const searchInputId = useId()
-  const farmInputId = useId()
+  const orderIdInputId = useId()
+  const productTypeSelectId = useId()
 
   // Show loading state during hydration or initial API loading
   if (!isClient || isLoading) {
@@ -220,9 +230,9 @@ export default function AllOrdersPage() {
                   {
                     [
                       statusFilter !== "all",
+                      productTypeFilter !== "all",
+                      orderIdFilter !== "",
                       dateFilter !== "all",
-                      searchQuery !== "",
-                      farmFilter !== "all" && farmFilter !== "",
                       startDate !== "",
                       endDate !== "",
                     ].filter(Boolean).length
@@ -245,38 +255,31 @@ export default function AllOrdersPage() {
           </div>
         </CardHeader>
         <CardContent className="space-y-6">
-          {/* Search and Status Filters */}
+          {/* Order ID and Product Type Filters */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <div>
-                <label
-                  className="text-sm font-medium text-muted-foreground"
-                  htmlFor={searchInputId}
-                >
-                  Search Orders
-                </label>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Search by order ID (exact), product subtype, or farm name
-                </p>
-              </div>
+              <label
+                className="text-sm font-medium text-muted-foreground"
+                htmlFor={orderIdInputId}
+              >
+                Order ID
+              </label>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Enter exact order ID for direct lookup
+              </p>
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  className="px-10"
-                  id={searchInputId}
-                  placeholder="Search by order ID, product subtype, or farm name..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  id={orderIdInputId}
+                  placeholder="Enter order ID..."
+                  value={orderIdFilter}
+                  onChange={(e) => handleOrderIdFilterChange(e.target.value)}
                 />
-                {isSearching && searchQuery !== "" && (
-                  <Loader2 className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
-                )}
-                {searchQuery && !isDebouncing && (
+                {orderIdFilter && (
                   <Button
                     className="absolute right-1 top-1/2 size-6 -translate-y-1/2 p-0"
                     size="sm"
                     variant="ghost"
-                    onClick={() => setSearchQuery("")}
+                    onClick={() => handleOrderIdFilterChange("")}
                   >
                     <X className="size-3" />
                   </Button>
@@ -284,6 +287,32 @@ export default function AllOrdersPage() {
               </div>
             </div>
 
+            <div className="space-y-2">
+              <label
+                className="text-sm font-medium text-muted-foreground"
+                htmlFor={productTypeSelectId}
+              >
+                Product Type
+              </label>
+              <Select
+                value={productTypeFilter}
+                onValueChange={handleProductTypeFilterChange}
+              >
+                <SelectTrigger id={productTypeSelectId}>
+                  <SelectValue placeholder="All Product Types" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Product Types</SelectItem>
+                  <SelectItem value="CHICKEN">Chicken</SelectItem>
+                  <SelectItem value="EGG">Egg</SelectItem>
+                  <SelectItem value="MILK">Milk</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {/* Status Filter */}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="space-y-2">
               <span className="text-sm font-medium text-muted-foreground">
                 Order Status
@@ -305,16 +334,6 @@ export default function AllOrdersPage() {
               </Select>
             </div>
           </div>
-
-          {/* Farm Name Filter */}
-          <FarmNameFilter
-            id={farmInputId}
-            isDebouncing={isDebouncing}
-            isSearching={isSearching}
-            value={farmFilter === "all" ? "" : farmFilter}
-            onChange={(value) => setFarmFilter(value || "all")}
-            onClear={() => setFarmFilter("all")}
-          />
 
           {/* Date Filters */}
           <div className="space-y-4">
@@ -368,15 +387,7 @@ export default function AllOrdersPage() {
 
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div className="text-sm text-muted-foreground">
-              Showing {filteredOrders.length} of {totalCount} orders
-              {isSearching &&
-                (searchQuery !== "" ||
-                  (farmFilter !== "all" && farmFilter !== "")) && (
-                  <span className="ml-2 text-blue-600">(Searching...)</span>
-                )}
-              {isFetching && !isDebouncing && (
-                <span className="ml-2 text-blue-600">(Loading...)</span>
-              )}
+              Showing {orders.length} of {totalCount} orders
             </div>
             <div className="text-sm text-muted-foreground">
               Page {currentPage} of {totalPages}
@@ -394,19 +405,16 @@ export default function AllOrdersPage() {
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {filteredOrders.map((order) => (
+            {orders.map((order) => (
               <OrderListItem
                 key={order.id}
                 activeBidsCount={order.activeBidsCount}
                 autoConfirmAtIso={order.autoConfirmAtIso}
                 deliveryDate={order.deliveryDate}
                 deliveryDistrict={order.deliveryDistrict}
-                deliveryLocation={order.deliveryLocation}
                 deliveryProvince={order.deliveryProvince}
                 deliveryTehsil={order.deliveryTehsil}
                 deliveryTimeSlot={order.deliveryTimeSlot}
-                driverName={order.driverName}
-                driverPhone={order.driverPhone}
                 expiresAt={order.expiresAt}
                 hasOwnVehicle={order.hasOwnVehicle}
                 id={order.id}
@@ -415,7 +423,6 @@ export default function AllOrdersPage() {
                 quantity={order.quantity}
                 status={order.status}
                 totalAmount={order.totalAmount}
-                vehicleNumber={order.vehicleNumber}
               />
             ))}
           </div>
@@ -454,55 +461,6 @@ export default function AllOrdersPage() {
           )}
         </CardContent>
       </Card>
-    </div>
-  )
-}
-
-type FarmNameFilterProps = {
-  id: string
-  value: string
-  isSearching: boolean
-  isDebouncing: boolean
-  onChange: (value: string) => void
-  onClear: () => void
-}
-
-function FarmNameFilter({
-  id,
-  value,
-  isSearching,
-  isDebouncing,
-  onChange,
-  onClear,
-}: FarmNameFilterProps) {
-  return (
-    <div className="space-y-2">
-      <label className="text-sm font-medium text-muted-foreground" htmlFor={id}>
-        Farm Name
-      </label>
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          className="px-10"
-          id={id}
-          placeholder="Filter by farm name..."
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-        />
-        {isSearching && value !== "" && (
-          <Loader2 className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
-        )}
-        {value !== "" && !isDebouncing && (
-          <Button
-            className="absolute right-1 top-1/2 size-6 -translate-y-1/2 p-0"
-            size="sm"
-            variant="ghost"
-            onClick={onClear}
-          >
-            <X className="size-3" />
-          </Button>
-        )}
-      </div>
     </div>
   )
 }

@@ -2,33 +2,34 @@ import { useCallback, useEffect, useRef, useState } from "react"
 
 interface UseDebouncedFiltersProps {
   initialSearchQuery?: string
-  initialFarmFilter?: string
   debounceDelay?: number
-  onFiltersChange: (filters: {
-    searchQuery: string
-    farmFilter: string
-  }) => void
+  onFiltersChange: (filters: { searchQuery: string }) => void
 }
 
 export function useDebouncedFilters({
   initialSearchQuery = "",
-  initialFarmFilter = "all",
   debounceDelay = 3000, // 3 seconds as requested
   onFiltersChange,
 }: UseDebouncedFiltersProps) {
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery)
-  const [farmFilter, setFarmFilter] = useState(initialFarmFilter)
   const [isDebouncing, setIsDebouncing] = useState(false)
 
-  // Use refs to track timeouts
+  // Use ref to track timeout
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null)
-  const farmTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 
-  // Clear timeouts on unmount
+  // Store the callback in a ref to avoid including it in dependencies
+  // This prevents infinite loops when the callback is not memoized
+  const onFiltersChangeRef = useRef(onFiltersChange)
+
+  // Update the ref when the callback changes
+  useEffect(() => {
+    onFiltersChangeRef.current = onFiltersChange
+  }, [onFiltersChange])
+
+  // Clear timeout on unmount
   useEffect(() => {
     return () => {
       if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current)
-      if (farmTimeoutRef.current) clearTimeout(farmTimeoutRef.current)
     }
   }, [])
 
@@ -42,14 +43,16 @@ export function useDebouncedFilters({
     // If search query is empty or same as initial, don't debounce
     if (searchQuery === initialSearchQuery || searchQuery === "") {
       setIsDebouncing(false)
+      onFiltersChangeRef.current({
+        searchQuery: "",
+      })
       return
     }
 
     setIsDebouncing(true)
     searchTimeoutRef.current = setTimeout(() => {
-      onFiltersChange({
+      onFiltersChangeRef.current({
         searchQuery,
-        farmFilter: farmFilter === "all" ? "" : farmFilter,
       })
       setIsDebouncing(false)
     }, debounceDelay)
@@ -59,90 +62,38 @@ export function useDebouncedFilters({
         clearTimeout(searchTimeoutRef.current)
       }
     }
-  }, [
-    searchQuery,
-    farmFilter,
-    debounceDelay,
-    onFiltersChange,
-    initialSearchQuery,
-  ])
+  }, [searchQuery, debounceDelay, initialSearchQuery])
 
-  // Debounced effect for farm filter
-  useEffect(() => {
-    // Clear existing timeout
-    if (farmTimeoutRef.current) {
-      clearTimeout(farmTimeoutRef.current)
-    }
-
-    // If farm filter is empty or same as initial, don't debounce
-    if (
-      farmFilter === initialFarmFilter ||
-      farmFilter === "all" ||
-      farmFilter === ""
-    ) {
-      setIsDebouncing(false)
-      return
-    }
-
-    setIsDebouncing(true)
-    farmTimeoutRef.current = setTimeout(() => {
-      onFiltersChange({
-        searchQuery,
-        farmFilter: farmFilter === "all" ? "" : farmFilter,
-      })
-      setIsDebouncing(false)
-    }, debounceDelay)
-
-    return () => {
-      if (farmTimeoutRef.current) {
-        clearTimeout(farmTimeoutRef.current)
-      }
-    }
-  }, [
-    farmFilter,
-    searchQuery,
-    debounceDelay,
-    onFiltersChange,
-    initialFarmFilter,
-  ])
-
-  // Immediate update for non-debounced filters (like status, date)
+  // Immediate update for non-debounced filters
   const updateFiltersImmediately = useCallback(
-    (filters: { searchQuery?: string; farmFilter?: string }) => {
+    (filters: { searchQuery?: string }) => {
       // Clear any pending timeouts
       if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current)
-      if (farmTimeoutRef.current) clearTimeout(farmTimeoutRef.current)
 
       setIsDebouncing(false)
-      onFiltersChange({
+      onFiltersChangeRef.current({
         searchQuery: filters.searchQuery ?? searchQuery,
-        farmFilter: filters.farmFilter ?? farmFilter,
       })
     },
-    [searchQuery, farmFilter, onFiltersChange]
+    [searchQuery]
   )
 
   // Reset filters
   const resetFilters = useCallback(() => {
     // Clear any pending timeouts
     if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current)
-    if (farmTimeoutRef.current) clearTimeout(farmTimeoutRef.current)
 
     setSearchQuery(initialSearchQuery)
-    setFarmFilter(initialFarmFilter)
     setIsDebouncing(false)
-    onFiltersChange({
+    onFiltersChangeRef.current({
       searchQuery: initialSearchQuery,
-      farmFilter: initialFarmFilter === "all" ? "" : initialFarmFilter,
     })
-  }, [initialSearchQuery, initialFarmFilter, onFiltersChange])
+  }, [initialSearchQuery])
 
   return {
     searchQuery,
-    farmFilter,
     isDebouncing,
     setSearchQuery,
-    setFarmFilter,
     updateFiltersImmediately,
     resetFilters,
   }

@@ -10,8 +10,9 @@ export const buyerRouter = createTRPCRouter({
     })
   }),
   getRecentOrders: protectedProcedure.query(async ({ ctx }) => {
-    return buyerService.getRecentOrders({
+    return buyerService.getOrders({
       userId: ctx.session.user.id,
+      // No pagination - returns top 6 recent orders
     })
   }),
   getOrderDetail: protectedProcedure
@@ -44,21 +45,21 @@ export const buyerRouter = createTRPCRouter({
         page: z.number().min(1).default(1),
         limit: z.number().min(1).max(100).default(10),
         status: z.string().optional(),
-        search: z.string().optional(),
-        farmFilter: z.string().optional(),
+        orderId: z.string().optional(),
+        productType: z.string().optional(),
         dateFilter: z.string().optional(),
         startDate: z.string().optional(),
         endDate: z.string().optional(),
       })
     )
     .query(async ({ ctx, input }) => {
-      return buyerService.getAllOrders({
+      return buyerService.getOrders({
         userId: ctx.session.user.id,
         page: input.page,
         limit: input.limit,
         status: input.status,
-        search: input.search,
-        farmFilter: input.farmFilter,
+        orderId: input.orderId,
+        productType: input.productType,
         dateFilter: input.dateFilter,
         startDate: input.startDate,
         endDate: input.endDate,

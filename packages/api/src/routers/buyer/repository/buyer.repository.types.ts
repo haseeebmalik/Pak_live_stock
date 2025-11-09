@@ -14,18 +14,12 @@ export type BuyerAnalyticsData = {
 }
 
 export type RecentOrderData = {
-  // Basic order information
+  // Basic order information (only fields used by OrderListItem component)
   id: string
-  buyerId: string
-  farmId: string | null
   productType: FarmType
-  productSubType: string | null
   quantity: string
   totalAmount: string
-  pricePerUnit?: number
   status: OrderStatus
-  createdAt: Date
-  updatedAt: Date
   deliveryDate: string
   deliveryTimeSlot: {
     startTime: string
@@ -35,28 +29,31 @@ export type RecentOrderData = {
   hasOwnVehicle: boolean
   expiresAt?: string
   isRecurringOrder: boolean
-  autoConfirm: boolean
   autoConfirmAt?: string
-  adminNotes?: string
-
-  // Product-specific details
-  weightRangeInKgPerUnit?: string
-  eggSize?: EggSize
-  eggCategory?: EggCategory
-
-  // Delivery information - string as per DB schema
-  deliveryLocation: string
+  // Bid information
+  activeBidsCount: number
+  // Delivery location (only province/district/tehsil are used)
   deliveryProvince: string
   deliveryDistrict: string
   deliveryTehsil: string
+  // Optional fields for type compatibility (not used in component)
+  buyerId?: string
+  farmId?: string | null
+  productSubType?: string | null
+  pricePerUnit?: number
+  createdAt?: Date
+  updatedAt?: Date
+  autoConfirm?: boolean
+  adminNotes?: string
+  weightRangeInKgPerUnit?: string
+  eggSize?: EggSize
+  eggCategory?: EggCategory
+  eggSubtype?: string
+  deliveryLocation?: string
   specialRequirements?: string
-
-  // Transport information
   driverName?: string
   driverPhone?: string
   vehicleNumber?: string
-
-  // Seller information (when order is confirmed and beyond)
   sellerInfo?: {
     id: string
     name: string
@@ -72,20 +69,11 @@ export type RecentOrderData = {
     sellerReviewCount?: number
     joinedDate?: Date
   }
-
-  // Order lifecycle
   deliveredAt?: string
   hasReview?: boolean
-
-  // Cancellation information
   cancellationReason?: string
   cancelledBy?: "BUYER" | "SELLER" | "SYSTEM"
   cancelledAtStage?: OrderStatus
-
-  // Bid information
-  activeBidsCount: number
-
-  // Contract information
   contractId?: string
   contractOrderSeq?: number
 }

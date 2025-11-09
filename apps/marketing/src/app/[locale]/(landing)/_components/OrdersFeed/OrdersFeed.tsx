@@ -581,7 +581,7 @@ export function OrdersFeed({
               <div className="py-4 text-center text-gray-500">
                 You&apos;ve reached the end of the list.{" "}
                 {totalCount > 0 &&
-                  `Showing ${filtered.length} of ${totalCount} orders.`}
+                  `Showing ${orders.length} of ${totalCount} orders.`}
               </div>
             )}
             {manualLoadMore && hasNextPage && !isLoadingMore && (

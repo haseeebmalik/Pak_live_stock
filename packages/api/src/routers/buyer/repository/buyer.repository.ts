@@ -14,7 +14,6 @@ import {
 import type {
   BuyerAnalyticsData,
   GetActivitiesData,
-  GetAllOrdersData,
   OrderDetailData,
   OrderTimelineData,
   RecentOrderData,
@@ -126,36 +125,151 @@ export class BuyerRepository {
   }
 
   /**
-   * Get recent orders for a buyer
-   * Returns orders with essential data only for the recent orders component
+   * Get orders for a buyer with optional pagination and filtering
+   * Returns orders with essential data only for the orders component
    * Excludes expired orders and expired bids
+   *
+   * When pagination is not provided (page/limit undefined), returns top 6 recent orders
+   * sorted by createdAt (most recent first).
+   *
+   * When pagination is provided, returns paginated results sorted by createdAt.
    */
-  public async getRecentOrders(buyerId: string): Promise<RecentOrderData[]> {
+  public async getOrders(options: {
+    buyerId: string
+    page?: number
+    limit?: number
+    orderId?: string
+    productType?: string
+    dateFilter?: string
+    startDate?: string
+    endDate?: string
+    status?: string
+  }): Promise<RecentOrderData[]> {
+    const {
+      buyerId,
+      page,
+      limit,
+      orderId,
+      productType,
+      dateFilter,
+      startDate,
+      endDate,
+      status,
+    } = options
     const now = new Date()
-    // Fetch up to 20 most recent (based on createdAt) after filtering
-    const orders = await db.order.findMany({
-      where: {
-        buyerId,
-        isRecurringOrder: false,
-        NOT: {
-          OR: [
-            { status: OrderStatus.ORDER_EXPIRED },
-            {
-              AND: [
-                { status: OrderStatus.ORDER_PENDING },
-                { expiresAt: { lte: now } },
-              ],
-            },
-          ],
-        },
+
+    // Determine if pagination is requested
+    const usePagination = page !== undefined && limit !== undefined
+    const defaultLimit = 6 // Default for recent orders
+    const actualLimit = usePagination ? limit : defaultLimit
+    const actualPage = usePagination ? page : 1
+    const skip = usePagination ? (actualPage - 1) * actualLimit : 0
+
+    // Build where clause for filtering
+    const whereClause: Prisma.OrderWhereInput = {
+      buyerId,
+      // Exclude contract-related orders from this view
+      isRecurringOrder: false,
+      // Exclude expired orders: status = ORDER_EXPIRED OR (status = ORDER_PENDING AND expiresAt <= now)
+      NOT: {
+        OR: [
+          { status: OrderStatus.ORDER_EXPIRED },
+          {
+            AND: [
+              { status: OrderStatus.ORDER_PENDING },
+              { expiresAt: { lte: now } },
+            ],
+          },
+        ],
       },
+      AND: [],
+    }
+
+    // Status filter
+    if (status && status !== "all") {
+      whereClause.status = status as $Enums.OrderStatus
+    }
+
+    // Order ID filter - exact match (no debouncing needed, direct query)
+    if (orderId) {
+      whereClause.id = { equals: orderId }
+    }
+
+    // Product Type filter - exact enum match
+    if (productType && productType !== "all") {
+      whereClause.productType = productType as $Enums.FarmType
+    }
+
+    // Date filtering
+    if (dateFilter && dateFilter !== "all") {
+      const today = new Date()
+      let dateCondition: Prisma.OrderWhereInput = {}
+
+      switch (dateFilter) {
+        case "today": {
+          const start = new Date(
+            Date.UTC(
+              today.getUTCFullYear(),
+              today.getUTCMonth(),
+              today.getUTCDate()
+            )
+          )
+          const end = new Date(start)
+          end.setUTCHours(23, 59, 59, 999)
+          dateCondition = { createdAt: { gte: start, lte: end } }
+          break
+        }
+        case "week": {
+          const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000)
+          dateCondition = { createdAt: { gte: weekAgo } }
+          break
+        }
+        case "month": {
+          const monthAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000)
+          dateCondition = { createdAt: { gte: monthAgo } }
+          break
+        }
+        case "last3months": {
+          const threeMonthsAgo = new Date(
+            today.getTime() - 90 * 24 * 60 * 60 * 1000
+          )
+          dateCondition = { createdAt: { gte: threeMonthsAgo } }
+          break
+        }
+        case "custom": {
+          if (startDate || endDate) {
+            const range: Prisma.DateTimeFilter<"Order"> = {}
+            if (startDate) {
+              range.gte = new Date(startDate)
+            }
+            if (endDate) {
+              const endDateTime = new Date(endDate)
+              endDateTime.setHours(23, 59, 59, 999)
+              range.lte = endDateTime
+            }
+            dateCondition = { createdAt: range }
+          }
+          break
+        }
+      }
+
+      if (Object.keys(dateCondition).length > 0) {
+        whereClause.AND = ([] as Prisma.OrderWhereInput[]).concat(
+          (whereClause.AND as Prisma.OrderWhereInput[] | undefined) ?? [],
+          [dateCondition]
+        )
+      }
+    }
+
+    // Fetch orders with all filters applied - only fetch fields used by OrderListItem component
+    const orders = await db.order.findMany({
+      where: whereClause,
       select: {
         id: true,
         productType: true,
         quantity: true,
         totalAmount: true,
         status: true,
-        deliveryLocation: true,
         deliveryProvince: true,
         deliveryDistrict: true,
         deliveryTehsil: true,
@@ -166,93 +280,44 @@ export class BuyerRepository {
         expiresAt: true,
         isRecurringOrder: true,
         autoConfirmAt: true,
-        updatedAt: true,
-        activities: {
-          orderBy: { createdAt: "desc" },
-          select: { createdAt: true },
-          take: 1,
-        },
-        transportAssignment: {
-          select: {
-            driverName: true,
-            driverPhone: true,
-            vehicleNumber: true,
-          },
-        },
+        // Only fetch bids count (not full bid data)
         bids: {
           where: {
             status: { in: [BidStatus.BID_PENDING, BidStatus.BID_COUNTERED] },
             expiresAt: { gt: now },
           },
-          select: { id: true, status: true, expiresAt: true },
+          select: { id: true }, // Only need count, so just select id
         },
-        cancellation: { select: { reasonCategory: true, cancelledByID: true } },
       },
+      // Sort by createdAt (most recent first) at database level
       orderBy: { createdAt: "desc" },
-      take: 20,
+      skip: skip,
+      take: actualLimit,
     })
-    // Sort by most recent activity (or updatedAt if none)
-    orders.sort((a, b) => {
-      const aDate = a.activities[0]?.createdAt ?? a.updatedAt
-      const bDate = b.activities[0]?.createdAt ?? b.updatedAt
-      return bDate.getTime() - aDate.getTime()
-    })
-    const topRecent = orders.slice(0, 6)
-    // Map as before
-    return topRecent.map((order) => {
-      let cancelledBy: "BUYER" | "SELLER" | "SYSTEM" | undefined = undefined
-      if (order.cancellation?.cancelledByID === buyerId) {
-        cancelledBy = "BUYER"
-      } else if (order.cancellation?.cancelledByID) {
-        cancelledBy = "SELLER"
-      } // SYSTEM skipped, keep undefined unless business logic wants to treat others as system
-      return {
-        id: order.id,
-        productType: order.productType,
-        quantity: order.quantity,
-        totalAmount: order.totalAmount?.toString() || "0",
-        status: order.status,
-        deliveryDate: order.deliveryDate.toISOString().split("T")[0],
-        deliveryTimeSlot: {
-          startTime: order.deliveryTimeSlotStart,
-          endTime: order.deliveryTimeSlotEnd,
-          timezone: "PKT",
-        },
-        hasOwnVehicle: order.hasOwnVehicle,
-        expiresAt: order.expiresAt?.toISOString(),
-        isRecurringOrder: order.isRecurringOrder,
-        autoConfirmAt: order.autoConfirmAt?.toISOString(),
-        driverName: order.transportAssignment?.driverName || undefined,
-        driverPhone: order.transportAssignment?.driverPhone || undefined,
-        vehicleNumber: order.transportAssignment?.vehicleNumber || undefined,
-        cancellationReason: order.cancellation?.reasonCategory || undefined,
-        cancelledBy,
-        activeBidsCount: order.bids.length,
-        buyerId: "",
-        farmId: null,
-        productSubType: null,
-        pricePerUnit: undefined,
-        createdAt: new Date(),
-        updatedAt: order.updatedAt,
-        autoConfirm: false,
-        adminNotes: undefined,
-        weightRangeInKgPerUnit: undefined,
-        eggSize: undefined,
-        eggCategory: undefined,
-        eggSubtype: undefined,
-        deliveryLocation: order.deliveryLocation || "",
-        deliveryProvince: order.deliveryProvince || "",
-        deliveryDistrict: order.deliveryDistrict || "",
-        deliveryTehsil: order.deliveryTehsil || "",
-        specialRequirements: undefined,
-        sellerInfo: undefined,
-        deliveredAt: undefined,
-        hasReview: false,
-        cancelledAtStage: undefined,
-        contractId: undefined,
-        contractOrderSeq: undefined,
-      }
-    })
+
+    // Map to response format - ONLY fields used by OrderListItem component
+    return orders.map((order) => ({
+      // Core fields used in UI
+      id: order.id,
+      productType: order.productType,
+      quantity: order.quantity,
+      totalAmount: order.totalAmount?.toString() || "0",
+      status: order.status,
+      deliveryDate: order.deliveryDate.toISOString().split("T")[0],
+      deliveryTimeSlot: {
+        startTime: order.deliveryTimeSlotStart,
+        endTime: order.deliveryTimeSlotEnd,
+        timezone: "PKT",
+      },
+      hasOwnVehicle: order.hasOwnVehicle,
+      expiresAt: order.expiresAt?.toISOString(),
+      isRecurringOrder: order.isRecurringOrder,
+      autoConfirmAt: order.autoConfirmAt?.toISOString(),
+      activeBidsCount: order.bids.length,
+      deliveryProvince: order.deliveryProvince || "",
+      deliveryDistrict: order.deliveryDistrict || "",
+      deliveryTehsil: order.deliveryTehsil || "",
+    }))
   }
 
   /**
@@ -533,44 +598,41 @@ export class BuyerRepository {
   }
 
   /**
-   * Get all orders for a buyer with pagination and filtering
+   * Get filtered count of orders for a buyer with same filters as getOrders
+   * This ensures the count matches the filtered results
    */
-  public async getAllOrders(options: {
+  public async getFilteredOrdersCount(options: {
     buyerId: string
-    page?: number
-    limit?: number
-    status?: string
-    search?: string
-    farmFilter?: string
+    orderId?: string
+    productType?: string
     dateFilter?: string
     startDate?: string
     endDate?: string
-  }): Promise<GetAllOrdersData> {
+    status?: string
+  }): Promise<number> {
     const {
       buyerId,
-      page = 1,
-      limit = 10,
-      status,
-      search,
-      farmFilter,
+      orderId,
+      productType,
       dateFilter,
       startDate,
       endDate,
+      status,
     } = options
-    const skip = (page - 1) * limit
     const now = new Date()
 
-    // Build where clause for filtering
+    // Build where clause with same filters as getOrders
     const whereClause: Prisma.OrderWhereInput = {
       buyerId,
-      // Exclude contract-related orders from this view
       isRecurringOrder: false,
-      // Exclude expired orders: status = ORDER_EXPIRED OR (status = ORDER_PENDING AND expiresAt <= now)
       NOT: {
         OR: [
-          { status: "ORDER_EXPIRED" },
+          { status: OrderStatus.ORDER_EXPIRED },
           {
-            AND: [{ status: "ORDER_PENDING" }, { expiresAt: { lte: now } }],
+            AND: [
+              { status: OrderStatus.ORDER_PENDING },
+              { expiresAt: { lte: now } },
+            ],
           },
         ],
       },
@@ -582,74 +644,17 @@ export class BuyerRepository {
       whereClause.status = status as $Enums.OrderStatus
     }
 
-    // Handle search and farm filtering
-    let farmIds: string[] = []
-
-    // Get farm IDs for both search and farm filter
-    if (search || farmFilter) {
-      const farmSearchConditions: Prisma.FarmWhereInput[] = []
-
-      if (farmFilter) {
-        farmSearchConditions.push({
-          name: { contains: farmFilter, mode: "insensitive" as const },
-        })
-      }
-
-      if (search) {
-        farmSearchConditions.push({
-          name: { contains: search, mode: "insensitive" as const },
-        })
-      }
-
-      if (farmSearchConditions.length > 0) {
-        const matchingFarms = await db.farm.findMany({
-          where: {
-            OR: farmSearchConditions,
-          },
-          select: { id: true },
-        })
-
-        farmIds = matchingFarms.map((farm) => farm.id)
-      }
+    // Order ID filter - exact match
+    if (orderId) {
+      whereClause.id = { equals: orderId }
     }
 
-    // Search filter (only on string fields that support contains)
-    if (search) {
-      const searchConditions: Prisma.OrderWhereInput[] = [
-        { productSubType: { contains: search, mode: "insensitive" } },
-      ]
-
-      // Add exact ID match for order ID search (UUIDs don't support contains)
-      if (search.length > 5) {
-        // Only search by ID if search term is long enough
-        searchConditions.push({ id: { equals: search } })
-      }
-
-      // Add exact productType match (enums don't support contains)
-      const upperSearch = search.toUpperCase()
-      if (["CHICKEN", "EGG", "MILK"].includes(upperSearch)) {
-        searchConditions.push({ productType: upperSearch as $Enums.FarmType })
-      }
-
-      // Add farm ID condition if we have matching farms
-      if (farmIds.length > 0) {
-        searchConditions.push({ farmId: { in: farmIds } })
-      }
-
-      whereClause.OR = searchConditions
+    // Product Type filter - exact enum match
+    if (productType && productType !== "all") {
+      whereClause.productType = productType as $Enums.FarmType
     }
 
-    // Farm name filter - use farm IDs
-    if (farmFilter) {
-      if (farmIds.length > 0) {
-        whereClause.farmId = { in: farmIds }
-      } else {
-        // No farms match, so no orders should match
-        whereClause.farmId = { in: [] }
-      }
-    }
-
-    // Date filtering
+    // Date filtering (same logic as getOrders)
     if (dateFilter && dateFilter !== "all") {
       const today = new Date()
       let dateCondition: Prisma.OrderWhereInput = {}
@@ -710,117 +715,10 @@ export class BuyerRepository {
       }
     }
 
-    // fetch more than needed so we can sort and page in JS
-    const orders = await db.order.findMany({
+    // Count orders with filters applied
+    return db.order.count({
       where: whereClause,
-      select: {
-        id: true,
-        productType: true,
-        quantity: true,
-        totalAmount: true,
-        status: true,
-        deliveryLocation: true,
-        deliveryProvince: true,
-        deliveryDistrict: true,
-        deliveryTehsil: true,
-        deliveryDate: true,
-        deliveryTimeSlotStart: true,
-        deliveryTimeSlotEnd: true,
-        hasOwnVehicle: true,
-        expiresAt: true,
-        isRecurringOrder: true,
-        autoConfirmAt: true,
-        updatedAt: true,
-        activities: {
-          orderBy: { createdAt: "desc" },
-          select: { createdAt: true },
-          take: 1,
-        },
-        farm: { select: { name: true } },
-        transportAssignment: {
-          select: { driverName: true, driverPhone: true, vehicleNumber: true },
-        },
-        bids: { select: { id: true, status: true, expiresAt: true } },
-        cancellation: {
-          select: {
-            reasonCategory: true,
-            cancelledByID: true,
-            cancelledAt: true,
-          },
-        },
-      },
-      orderBy: { createdAt: "desc" },
-      skip: skip,
-      take: limit * 2, // Fetch more for client-side activity sorting
     })
-    // Sort by latest (activity[0]?.createdAt, updatedAt)
-    orders.sort((a, b) => {
-      const aDate = a.activities[0]?.createdAt ?? a.updatedAt
-      const bDate = b.activities[0]?.createdAt ?? b.updatedAt
-      return bDate.getTime() - aDate.getTime()
-    })
-    const pageOfOrders = orders.slice(0, limit)
-    // Map as before
-    const transformedOrders = pageOfOrders.map((order) => {
-      let cancelledBy: "BUYER" | "SELLER" | "SYSTEM" | undefined = undefined
-      if (order.cancellation?.cancelledByID === buyerId) {
-        cancelledBy = "BUYER"
-      } else if (order.cancellation?.cancelledByID) {
-        cancelledBy = "SELLER"
-      }
-      return {
-        id: order.id,
-        productType: order.productType,
-        quantity: order.quantity,
-        totalAmount: order.totalAmount?.toString() || "0",
-        status: order.status,
-        deliveryDate: order.deliveryDate.toISOString().split("T")[0],
-        deliveryTimeSlot: {
-          startTime: order.deliveryTimeSlotStart,
-          endTime: order.deliveryTimeSlotEnd,
-          timezone: "PKT",
-        },
-        hasOwnVehicle: order.hasOwnVehicle,
-        expiresAt: order.expiresAt?.toISOString(),
-        isRecurringOrder: order.isRecurringOrder,
-        autoConfirmAt: order.autoConfirmAt?.toISOString(),
-        driverName: order.transportAssignment?.driverName || undefined,
-        driverPhone: order.transportAssignment?.driverPhone || undefined,
-        vehicleNumber: order.transportAssignment?.vehicleNumber || undefined,
-        cancellationReason: order.cancellation?.reasonCategory,
-        cancelledBy,
-        activeBidsCount: order.bids.filter(
-          (bid) =>
-            (bid.status === BidStatus.BID_PENDING ||
-              bid.status === BidStatus.BID_COUNTERED) &&
-            bid.expiresAt > now
-        ).length,
-        buyerId: "",
-        farmId: null,
-        productSubType: null,
-        pricePerUnit: undefined,
-        createdAt: new Date(),
-        updatedAt: order.updatedAt,
-        autoConfirm: false,
-        adminNotes: undefined,
-        weightRangeInKgPerUnit: undefined,
-        eggSize: undefined,
-        eggCategory: undefined,
-        eggSubtype: undefined,
-        deliveryLocation: order.deliveryLocation || "",
-        deliveryProvince: order.deliveryProvince || "",
-        deliveryDistrict: order.deliveryDistrict || "",
-        deliveryTehsil: order.deliveryTehsil || "",
-        specialRequirements: undefined,
-        sellerInfo: undefined,
-        deliveredAt: undefined,
-        hasReview: false,
-        cancelledAtStage: undefined,
-        contractId: undefined,
-        contractOrderSeq: undefined,
-      }
-    })
-    return { orders: transformedOrders, totalCount: orders.length }
   }
 
   /**

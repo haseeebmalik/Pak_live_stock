@@ -1,4 +1,10 @@
-import { z } from "zod"
+import {
+  orderIdSchema,
+  placeBidSchema,
+  sellerActivitiesPaginationSchema,
+  sellerOrdersPaginationSchema,
+  withdrawBidSchema,
+} from "@package/validations"
 
 import { createTRPCRouter, protectedProcedure } from "../../trpc"
 import { sellerService } from "./service/seller.service"
@@ -9,11 +15,7 @@ export const sellerRouter = createTRPCRouter({
     return sellerService.getDashboardAnalytics({ userId: ctx.session.user.id })
   }),
   getOrderDetailForNegotiation: protectedProcedure
-    .input(
-      z.object({
-        orderId: z.string(),
-      })
-    )
+    .input(orderIdSchema)
     .query(async ({ ctx, input }) => {
       return sellerService.getOrderDetailForNegotiation({
         orderId: input.orderId,
@@ -21,11 +23,7 @@ export const sellerRouter = createTRPCRouter({
       })
     }),
   getMyBidForOrder: protectedProcedure
-    .input(
-      z.object({
-        orderId: z.string(),
-      })
-    )
+    .input(orderIdSchema)
     .query(async ({ ctx, input }) => {
       return sellerService.getMyBidForOrder({
         sellerId: ctx.session.user.id,
@@ -33,27 +31,7 @@ export const sellerRouter = createTRPCRouter({
       })
     }),
   placeBid: protectedProcedure
-    .input(
-      z.object({
-        orderId: z.string().min(1, "Order ID is required"),
-        farmId: z.string().min(1, "Farm ID is required"),
-        pricePerUnit: z
-          .number()
-          .positive("Price per unit must be greater than 0")
-          .refine(
-            (val) => !isNaN(val) && isFinite(val),
-            "Price per unit must be a valid number"
-          ),
-        totalAmount: z
-          .number()
-          .positive("Total amount must be greater than 0")
-          .refine(
-            (val) => !isNaN(val) && isFinite(val),
-            "Total amount must be a valid number"
-          ),
-        offersTransport: z.boolean(),
-      })
-    )
+    .input(placeBidSchema)
     .mutation(async ({ ctx, input }) => {
       return sellerService.placeBid({
         sellerId: ctx.session.user.id,
@@ -65,29 +43,30 @@ export const sellerRouter = createTRPCRouter({
       })
     }),
   withdrawBid: protectedProcedure
-    .input(
-      z.object({
-        bidId: z.string().min(1, "Bid ID is required"),
-      })
-    )
+    .input(withdrawBidSchema)
     .mutation(async ({ ctx, input }) => {
       return sellerService.withdrawBid({
         sellerId: ctx.session.user.id,
         bidId: input.bidId,
       })
     }),
-  getRecentOrders: protectedProcedure.query(async ({ ctx }) => {
-    return sellerService.getRecentOrders({
-      userId: ctx.session.user.id,
-    })
-  }),
-  getActivities: protectedProcedure
-    .input(
-      z.object({
-        page: z.number().min(1).default(1),
-        limit: z.number().min(1).max(100).default(10),
+  getOrders: protectedProcedure
+    .input(sellerOrdersPaginationSchema)
+    .query(async ({ ctx, input }) => {
+      return sellerService.getOrders({
+        userId: ctx.session.user.id,
+        page: input?.page,
+        limit: input?.limit,
+        orderId: input?.orderId,
+        productType: input?.productType,
+        dateFilter: input?.dateFilter,
+        startDate: input?.startDate,
+        endDate: input?.endDate,
+        status: input?.status,
       })
-    )
+    }),
+  getActivities: protectedProcedure
+    .input(sellerActivitiesPaginationSchema)
     .query(async ({ ctx, input }) => {
       return sellerService.getActivities({
         userId: ctx.session.user.id,

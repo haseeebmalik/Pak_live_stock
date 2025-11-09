@@ -16,8 +16,9 @@ export function SellerOrders() {
   const { locale } = useLocale()
 
   // Fetch recent orders from API with refetch on focus
-  const { data: recentOrdersData, isLoading } =
-    api.seller.getRecentOrders.useQuery(undefined, {
+  const { data: recentOrdersData, isLoading } = api.seller.getOrders.useQuery(
+    undefined,
+    {
       // Keep previous list visible during background refresh
       placeholderData: (prev) => prev,
       // Reasonable freshness window to reduce API costs
@@ -25,7 +26,8 @@ export function SellerOrders() {
       refetchOnWindowFocus: true,
       refetchOnMount: true,
       refetchOnReconnect: true,
-    })
+    }
+  )
 
   // Extract orders and total count from the response
   const recentOrders = recentOrdersData?.orders

@@ -9,7 +9,7 @@ import type {
   GetMyBidForOrderResponse,
   GetOrderDetailForNegotiationArgs,
   GetOrderDetailForNegotiationResponse,
-  GetRecentOrdersArgs,
+  GetOrdersArgs,
   GetSellerDashboardAnalyticsArgs,
   PlaceBidArgs,
   PlaceBidResponse,
@@ -317,18 +317,53 @@ class SellerService {
   }
 
   /**
-   * Get recent orders for a seller
+   * Get orders for a seller
    * Returns orders where seller has placed a bid, formatted for the frontend
+   * Supports pagination when page and limit are provided
    */
-  public async getRecentOrders({ userId }: GetRecentOrdersArgs): Promise<{
+  public async getOrders({
+    userId,
+    page,
+    limit,
+    orderId,
+    productType,
+    dateFilter,
+    startDate,
+    endDate,
+    status,
+  }: GetOrdersArgs): Promise<{
     orders: SellerRecentOrder[]
     totalCount: number
+    currentPage?: number
+    totalPages?: number
+    hasNextPage?: boolean
+    hasPreviousPage?: boolean
   }> {
-    // Get recent orders data and total count from repository
-    const [ordersData, totalCount] = await Promise.all([
-      sellerRepository.getRecentOrders(userId),
-      sellerRepository.getTotalOrdersCount(userId),
-    ])
+    const usePagination = page !== undefined && limit !== undefined
+
+    // Get orders data from repository
+    const ordersData = await sellerRepository.getOrders({
+      sellerId: userId,
+      page,
+      limit,
+      orderId,
+      productType,
+      dateFilter,
+      startDate,
+      endDate,
+      status,
+    })
+
+    // Get filtered count - this ensures totalCount matches the filtered results
+    const totalCount = await sellerRepository.getFilteredOrdersCount({
+      sellerId: userId,
+      orderId,
+      productType,
+      dateFilter,
+      startDate,
+      endDate,
+      status,
+    })
 
     // Transform the data for API response (only fields used in UI list item)
     const orders = ordersData.map((order) => ({
@@ -352,6 +387,23 @@ class SellerService {
       myBidStatus: order.myBidStatus,
       bidExpiresAt: order.bidExpiresAt,
     }))
+
+    // Calculate pagination metadata if pagination is used
+    if (usePagination && limit) {
+      const totalPages = Math.ceil(totalCount / limit)
+      const currentPageNum = page || 1
+      const hasNextPage = currentPageNum < totalPages
+      const hasPreviousPage = currentPageNum > 1
+
+      return {
+        orders,
+        totalCount,
+        currentPage: currentPageNum,
+        totalPages,
+        hasNextPage,
+        hasPreviousPage,
+      }
+    }
 
     return {
       orders,
