@@ -2,7 +2,7 @@
 
 import { Badge } from "@package/ui/badge"
 import { Card, CardContent } from "@package/ui/card"
-import { CheckCircle, Loader2, ShoppingBag } from "lucide-react"
+import { CheckCircle, Loader2, User } from "lucide-react"
 
 import { formatDateConsistent } from "@/lib/sellerStatusAndDateUtils"
 
@@ -110,8 +110,8 @@ export function BuyerAnalyticsCard({
           ) : (
             <div className="relative z-10 flex items-center justify-between text-white">
               <div className="flex items-center space-x-3">
-                <div className="rounded-2xl bg-white/20 p-3 backdrop-blur-sm">
-                  <ShoppingBag className="size-6 text-white sm:size-7" />
+                <div className="flex size-12 items-center justify-center rounded-2xl bg-white/10 p-3 sm:size-14">
+                  <User className="size-6 text-white sm:size-7" />
                 </div>
                 <div>
                   <h2 className="text-lg font-bold tracking-tight sm:text-2xl lg:text-3xl">
