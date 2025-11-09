@@ -1,6 +1,8 @@
 import {
+  acceptCounterOfferSchema,
   orderIdSchema,
   placeBidSchema,
+  rejectCounterOfferSchema,
   sellerActivitiesPaginationSchema,
   sellerOrdersPaginationSchema,
   withdrawBidSchema,
@@ -80,6 +82,26 @@ export const sellerRouter = createTRPCRouter({
         userId: ctx.session.user.id,
         page: input.page,
         limit: input.limit,
+      })
+    }),
+
+  // Accept a counter offer from buyer
+  acceptCounterOffer: protectedProcedure
+    .input(acceptCounterOfferSchema)
+    .mutation(async ({ ctx, input }) => {
+      return sellerService.acceptCounterOffer({
+        sellerId: ctx.session.user.id,
+        bidResponseId: input.bidResponseId,
+      })
+    }),
+
+  // Reject a counter offer from buyer
+  rejectCounterOffer: protectedProcedure
+    .input(rejectCounterOfferSchema)
+    .mutation(async ({ ctx, input }) => {
+      return sellerService.rejectCounterOffer({
+        sellerId: ctx.session.user.id,
+        bidResponseId: input.bidResponseId,
       })
     }),
 })

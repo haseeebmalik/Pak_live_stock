@@ -68,6 +68,7 @@ export type SellerBidData = {
   counterOfferCreatedAt?: string
   counterOfferExpiresAt?: string // When the counter offer expires
   counterOfferAccepted?: boolean
+  bidResponseId?: string // ID of the BidResponse for accepting/rejecting counter offers
 }
 
 export type BidActionType =

@@ -81,3 +81,23 @@ export const sellerActivitiesPaginationSchema = z.object({
 export type SellerActivitiesPaginationInput = z.infer<
   typeof sellerActivitiesPaginationSchema
 >
+
+/**
+ * Accept counter offer schema
+ * Used for accepting a buyer's counter offer on seller's bid
+ */
+export const acceptCounterOfferSchema = z.object({
+  bidResponseId: z.string().min(1, "Bid response ID is required"),
+})
+
+export type AcceptCounterOfferInput = z.infer<typeof acceptCounterOfferSchema>
+
+/**
+ * Reject counter offer schema
+ * Used for rejecting a buyer's counter offer on seller's bid
+ */
+export const rejectCounterOfferSchema = z.object({
+  bidResponseId: z.string().min(1, "Bid response ID is required"),
+})
+
+export type RejectCounterOfferInput = z.infer<typeof rejectCounterOfferSchema>

@@ -64,6 +64,7 @@ export type GetMyBidForOrderResponse = {
   counterOfferCreatedAt?: string // ISO string
   counterOfferExpiresAt?: string // ISO string
   counterOfferAccepted?: boolean
+  bidResponseId?: string // ID of the BidResponse for accepting/rejecting counter offers
 }
 
 export type PlaceBidArgs = {
@@ -97,6 +98,24 @@ export type WithdrawBidResponse = {
   id: string
   status: $Enums.BidStatus
   updatedAt: string
+}
+
+export type AcceptCounterOfferArgs = {
+  sellerId: string
+  bidResponseId: string
+}
+
+export type AcceptCounterOfferResponse = {
+  success: true
+}
+
+export type RejectCounterOfferArgs = {
+  sellerId: string
+  bidResponseId: string
+}
+
+export type RejectCounterOfferResponse = {
+  success: true
 }
 
 // ============ Seller Dashboard Analytics ============

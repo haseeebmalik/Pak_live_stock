@@ -66,6 +66,7 @@ export type SellerBidData = {
   counterOfferCreatedAt?: string
   counterOfferExpiresAt?: string
   counterOfferAccepted?: boolean
+  bidResponseId?: string // ID of the BidResponse for accepting/rejecting counter offers
 }
 
 export type PlaceBidData = {

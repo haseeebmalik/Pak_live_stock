@@ -97,6 +97,7 @@ function useSellerNegotiationContext(): {
         counterOfferCreatedAt: orderData.myBid.counterOfferCreatedAt,
         counterOfferExpiresAt: orderData.myBid.counterOfferExpiresAt,
         counterOfferAccepted: orderData.myBid.counterOfferAccepted,
+        bidResponseId: orderData.myBid.bidResponseId,
       }
     : null
 
@@ -208,16 +209,85 @@ export function SellerNegotiationPanel() {
     }
   }
 
+  // Initialize mutations for counter offer actions
+  const acceptCounterOfferMutation = api.seller.acceptCounterOffer.useMutation({
+    onSuccess: async () => {
+      // Refetch order and bid data
+      if (order) {
+        await utils.seller.getOrderDetailForNegotiation.invalidate({
+          orderId: order.orderId,
+        })
+      }
+      toast({
+        variant: "success",
+        title: "Counter offer accepted",
+        description: "The order has been confirmed at the counter offer price.",
+      })
+      // Redirect to order details page
+      if (order) {
+        window.location.href = `/seller/orders/${order.orderId}`
+      }
+    },
+    onError: (error) => {
+      toast({
+        variant: "destructive",
+        title: "Failed to accept counter offer",
+        description: error.message || "An error occurred. Please try again.",
+      })
+    },
+  })
+
+  const rejectCounterOfferMutation = api.seller.rejectCounterOffer.useMutation({
+    onSuccess: async () => {
+      // Refetch order and bid data
+      if (order) {
+        await utils.seller.getOrderDetailForNegotiation.invalidate({
+          orderId: order.orderId,
+        })
+      }
+      toast({
+        variant: "success",
+        title: "Counter offer rejected",
+        description: "The counter offer has been rejected.",
+      })
+    },
+    onError: (error) => {
+      toast({
+        variant: "destructive",
+        title: "Failed to reject counter offer",
+        description: error.message || "An error occurred. Please try again.",
+      })
+    },
+  })
+
   // Handle counter offer response
-  const handleCounterResponse = async () => {
+  const handleCounterResponse = async (action: "ACCEPT" | "REJECT") => {
+    if (!bid || !bid.bidResponseId) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Counter offer information is missing.",
+      })
+      return
+    }
+
     setIsSubmitting(true)
 
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1500))
-
-    setIsSubmitting(false)
-
-    // TODO: Replace with toast notification and actual API calls
+    try {
+      if (action === "ACCEPT") {
+        await acceptCounterOfferMutation.mutateAsync({
+          bidResponseId: bid.bidResponseId,
+        })
+      } else {
+        await rejectCounterOfferMutation.mutateAsync({
+          bidResponseId: bid.bidResponseId,
+        })
+      }
+    } catch (error) {
+      // Error is handled by mutation onError
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   // Handle bid withdrawal

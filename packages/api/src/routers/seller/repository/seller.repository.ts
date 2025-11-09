@@ -22,6 +22,8 @@ import type {
   WithdrawBidResponse,
 } from "./seller.repository.types"
 
+import { orderRepository } from "../../order/repository/order.repository"
+
 export class SellerRepository {
   /**
    * Seller dashboard analytics helpers
@@ -467,6 +469,7 @@ export class SellerRepository {
       counterOfferAccepted: counterOffer
         ? counterOffer.counterOfferAccepted
         : false,
+      bidResponseId: counterOffer?.id, // Include bidResponseId for accepting/rejecting counter offers
     }
   }
 
@@ -1110,6 +1113,157 @@ export class SellerRepository {
         status: updated.status,
         updatedAt: updated.updatedAt,
       }
+    })
+  }
+
+  /**
+   * Accept a counter offer from buyer
+   * Validates seller owns the bid and calls safelyAcceptBid with counter offer details
+   */
+  public async acceptCounterOffer(data: {
+    sellerId: string
+    bidResponseId: string
+  }): Promise<{ success: true }> {
+    // Get the counter offer (BidResponse) with bid and order details
+    const bidResponse = await db.bidResponse.findUnique({
+      where: { id: data.bidResponseId },
+      include: {
+        bid: {
+          include: {
+            farm: { select: { ownerId: true } },
+            order: { select: { id: true, status: true, quantity: true } },
+          },
+        },
+      },
+    })
+
+    if (!bidResponse) {
+      throw new Error("Counter offer not found")
+    }
+
+    // Validate seller owns the bid
+    if (bidResponse.bid.farm.ownerId !== data.sellerId) {
+      throw new Error("This counter offer does not belong to your bid")
+    }
+
+    // Validate counter offer is still active
+    if (bidResponse.counterOfferAccepted || bidResponse.counterOfferRejected) {
+      throw new Error("Counter offer has already been accepted or rejected")
+    }
+
+    // Validate it's actually a counter offer
+    if (bidResponse.action !== "COUNTER") {
+      throw new Error("BidResponse is not a counter offer")
+    }
+
+    // Validate order is still pending
+    if (bidResponse.bid.order.status !== OrderStatus.ORDER_PENDING) {
+      throw new Error(
+        "Cannot accept counter offer. Order is no longer pending."
+      )
+    }
+
+    // Parse order quantity
+    const qtyMatch = bidResponse.bid.order.quantity.match(/\d+[\d,]*/)
+    const orderQuantity = qtyMatch
+      ? parseInt(qtyMatch[0].replace(/,/g, ""), 10)
+      : 0
+
+    if (orderQuantity === 0) {
+      throw new Error("Invalid order quantity")
+    }
+
+    // Get counter offer price
+    const counterPricePerUnit = bidResponse.counterPricePerUnit
+      ? Number(bidResponse.counterPricePerUnit)
+      : null
+
+    if (!counterPricePerUnit || counterPricePerUnit <= 0) {
+      throw new Error("Invalid counter offer price")
+    }
+
+    // Calculate counter total amount
+    const counterTotalAmount = counterPricePerUnit * orderQuantity
+
+    // Call safelyAcceptBid with counter offer details
+    await orderRepository.safelyAcceptBid({
+      orderId: bidResponse.bid.orderId,
+      bidId: bidResponse.bidId,
+      farmId: bidResponse.bid.farmId,
+      pricePerUnit: counterPricePerUnit,
+      totalAmount: counterTotalAmount,
+      performedById: data.sellerId,
+      isCounterOffer: true,
+      bidResponseId: data.bidResponseId,
+      orderQuantity,
+    })
+
+    return { success: true }
+  }
+
+  /**
+   * Reject a counter offer from buyer
+   * Marks the BidResponse as rejected
+   */
+  public async rejectCounterOffer(data: {
+    sellerId: string
+    bidResponseId: string
+  }): Promise<{ success: true }> {
+    return db.$transaction(async (tx) => {
+      // Get the counter offer with bid and farm details
+      const bidResponse = await tx.bidResponse.findUnique({
+        where: { id: data.bidResponseId },
+        include: {
+          bid: {
+            include: {
+              farm: { select: { ownerId: true } },
+            },
+          },
+        },
+      })
+
+      if (!bidResponse) {
+        throw new Error("Counter offer not found")
+      }
+
+      // Validate seller owns the bid
+      if (bidResponse.bid.farm.ownerId !== data.sellerId) {
+        throw new Error("This counter offer does not belong to your bid")
+      }
+
+      // Validate counter offer is still active
+      if (
+        bidResponse.counterOfferAccepted ||
+        bidResponse.counterOfferRejected
+      ) {
+        throw new Error("Counter offer has already been accepted or rejected")
+      }
+
+      // Validate it's actually a counter offer
+      if (bidResponse.action !== "COUNTER") {
+        throw new Error("BidResponse is not a counter offer")
+      }
+
+      // Atomically reject the counter offer
+      const updateResult = await tx.bidResponse.updateMany({
+        where: {
+          id: data.bidResponseId,
+          counterOfferAccepted: false,
+          counterOfferRejected: false,
+        },
+        data: {
+          counterOfferRejected: true,
+          counterOfferRejectedAt: new Date(),
+        },
+      })
+
+      if (updateResult.count === 0) {
+        throw new Error(
+          "Unable to reject counter offer. It may have already been accepted or rejected."
+        )
+      }
+
+      return { success: true }
     })
   }
 

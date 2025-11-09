@@ -1,8 +1,11 @@
+/* eslint-disable max-lines */
 import { db } from "@package/db"
 import { getUnitFor } from "@package/utils"
 import { TRPCError } from "@trpc/server"
 
 import type {
+  AcceptCounterOfferArgs,
+  AcceptCounterOfferResponse,
   GetActivitiesArgs,
   GetActivitiesResponse,
   GetMyBidForOrderArgs,
@@ -14,6 +17,8 @@ import type {
   GetSellerDashboardAnalyticsArgs,
   PlaceBidArgs,
   PlaceBidResponse,
+  RejectCounterOfferArgs,
+  RejectCounterOfferResponse,
   SellerDashboardAnalytics,
   SellerOrderDetail,
   SellerRecentOrder,
@@ -128,6 +133,7 @@ class SellerService {
       counterOfferCreatedAt: bidData.counterOfferCreatedAt,
       counterOfferExpiresAt: bidData.counterOfferExpiresAt,
       counterOfferAccepted: bidData.counterOfferAccepted,
+      bidResponseId: bidData.bidResponseId,
     }
   }
 
@@ -452,6 +458,77 @@ class SellerService {
       totalPages,
       hasNextPage,
       hasPreviousPage,
+    }
+  }
+
+  /**
+   * Accept a counter offer from buyer
+   */
+  public async acceptCounterOffer(
+    args: AcceptCounterOfferArgs
+  ): Promise<AcceptCounterOfferResponse> {
+    try {
+      return await sellerRepository.acceptCounterOffer({
+        sellerId: args.sellerId,
+        bidResponseId: args.bidResponseId,
+      })
+    } catch (error) {
+      if (error instanceof Error) {
+        if (
+          error.message.includes("not found") ||
+          error.message.includes("does not belong")
+        ) {
+          throw new TRPCError({ message: error.message, code: "NOT_FOUND" })
+        }
+        if (
+          error.message.includes("already been") ||
+          error.message.includes("no longer pending") ||
+          error.message.includes("Invalid")
+        ) {
+          throw new TRPCError({ message: error.message, code: "BAD_REQUEST" })
+        }
+      }
+      if (error instanceof TRPCError) throw error
+      throw new TRPCError({
+        message: "Failed to accept counter offer. Please try again.",
+        code: "INTERNAL_SERVER_ERROR",
+        cause: error,
+      })
+    }
+  }
+
+  /**
+   * Reject a counter offer from buyer
+   */
+  public async rejectCounterOffer(
+    args: RejectCounterOfferArgs
+  ): Promise<RejectCounterOfferResponse> {
+    try {
+      return await sellerRepository.rejectCounterOffer({
+        sellerId: args.sellerId,
+        bidResponseId: args.bidResponseId,
+      })
+    } catch (error) {
+      if (error instanceof Error) {
+        if (
+          error.message.includes("not found") ||
+          error.message.includes("does not belong")
+        ) {
+          throw new TRPCError({ message: error.message, code: "NOT_FOUND" })
+        }
+        if (
+          error.message.includes("already been") ||
+          error.message.includes("Unable to reject")
+        ) {
+          throw new TRPCError({ message: error.message, code: "BAD_REQUEST" })
+        }
+      }
+      if (error instanceof TRPCError) throw error
+      throw new TRPCError({
+        message: "Failed to reject counter offer. Please try again.",
+        code: "INTERNAL_SERVER_ERROR",
+        cause: error,
+      })
     }
   }
 
