@@ -7,6 +7,7 @@ import type {
   GetActivitiesResponse,
   GetMyBidForOrderArgs,
   GetMyBidForOrderResponse,
+  GetOrderDetailArgs,
   GetOrderDetailForNegotiationArgs,
   GetOrderDetailForNegotiationResponse,
   GetOrdersArgs,
@@ -14,6 +15,7 @@ import type {
   PlaceBidArgs,
   PlaceBidResponse,
   SellerDashboardAnalytics,
+  SellerOrderDetail,
   SellerRecentOrder,
   WithdrawBidArgs,
   WithdrawBidResponse,
@@ -450,6 +452,99 @@ class SellerService {
       totalPages,
       hasNextPage,
       hasPreviousPage,
+    }
+  }
+
+  /**
+   * Get order detail for seller
+   * Returns comprehensive order information with conditional fields based on status
+   */
+  public async getOrderDetail({
+    userId,
+    orderId,
+  }: GetOrderDetailArgs): Promise<SellerOrderDetail | null> {
+    // Get order detail data from repository
+    const orderData = await sellerRepository.getOrderDetail(userId, orderId)
+
+    if (!orderData) {
+      return null
+    }
+
+    // Transform the data for API response
+    return {
+      // Basic order information
+      id: orderData.id,
+      buyerId: orderData.buyerId,
+      farmId: orderData.farmId,
+      productType: orderData.productType,
+      productSubType: orderData.productSubType,
+      quantity: orderData.quantity,
+      totalAmount: orderData.totalAmount,
+      pricePerUnit: orderData.pricePerUnit,
+      status: orderData.status,
+      createdAt: orderData.createdAt.toISOString(),
+      updatedAt: orderData.updatedAt.toISOString(),
+      deliveryDate: orderData.deliveryDate.toISOString().split("T")[0], // Format as YYYY-MM-DD
+      deliveryTimeSlot: orderData.deliveryTimeSlot,
+      hasOwnVehicle: orderData.hasOwnVehicle,
+      expiresAt: orderData.expiresAt?.toISOString(),
+      isRecurringOrder: orderData.isRecurringOrder,
+      autoConfirm: orderData.autoConfirm,
+      autoConfirmAt: orderData.autoConfirmAt?.toISOString(),
+      adminNotes: orderData.adminNotes,
+
+      // Product-specific details
+      weightRangeInKgPerUnit: orderData.weightRangeInKgPerUnit,
+      eggSize: orderData.eggSize,
+      eggCategory: orderData.eggCategory,
+
+      // Delivery information
+      deliveryLocation: orderData.deliveryLocation,
+      deliveryProvince: orderData.deliveryProvince,
+      deliveryDistrict: orderData.deliveryDistrict,
+      deliveryTehsil: orderData.deliveryTehsil,
+      specialRequirements: orderData.specialRequirements,
+
+      // Transport information (conditional - only when dispatched/arrived/delivered)
+      driverName: orderData.driverName,
+      driverPhone: orderData.driverPhone,
+      vehicleNumber: orderData.vehicleNumber,
+
+      // Buyer information (conditional - only when confirmed or later)
+      buyerInfo: orderData.buyerInfo,
+
+      // Order lifecycle
+      deliveredAt: orderData.deliveredAt?.toISOString(),
+      hasReview: orderData.hasReview,
+
+      // Cancellation information
+      cancellationReason: orderData.cancellationReason,
+      cancelledBy: orderData.cancelledBy,
+      cancelledAtStage: orderData.cancelledAtStage,
+
+      // Bid information
+      activeBidsCount: orderData.activeBidsCount,
+      myBidStatus: orderData.myBidStatus,
+      bidExpiresAt: orderData.bidExpiresAt?.toISOString(),
+      hasMyBid: orderData.hasMyBid,
+      hasCounterOffer: orderData.hasCounterOffer,
+
+      // Contract information
+      contractId: orderData.contractId,
+      contractOrderSeq: orderData.contractOrderSeq,
+
+      // Timeline data
+      timeline: {
+        placedAt: orderData.timeline.placedAt.toISOString(),
+        confirmedAt: orderData.timeline.confirmedAt?.toISOString(),
+        dispatchedAt: orderData.timeline.dispatchedAt?.toISOString(),
+        arrivedAt: orderData.timeline.arrivedAt?.toISOString(),
+        deliveredAt: orderData.timeline.deliveredAt?.toISOString(),
+        cancelledAt: orderData.timeline.cancelledAt?.toISOString(),
+        scheduledFor: orderData.timeline.scheduledFor?.toISOString(),
+        scheduledWindow: orderData.timeline.scheduledWindow,
+        pendingAt: orderData.timeline.pendingAt?.toISOString(),
+      },
     }
   }
 }

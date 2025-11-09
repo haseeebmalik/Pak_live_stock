@@ -172,22 +172,9 @@ export default function AllSellerOrdersPage() {
   // Show loading state during hydration or initial API loading
   if (!isClient || (isLoading && !ordersData)) {
     return (
-      <div className="container mx-auto space-y-6 p-4">
-        <div className="space-y-4">
-          <Button disabled className="w-full" variant="outline">
-            <ArrowLeft className="mr-2 size-4" />
-            Back
-          </Button>
-          <div>
-            <h1 className="text-2xl font-bold">All Orders</h1>
-            <p className="text-muted-foreground">
-              Manage and track all your orders
-            </p>
-          </div>
-        </div>
-        <div className="space-y-4">
-          <div className="h-32 animate-pulse rounded-lg bg-gray-100" />
-          <div className="h-96 animate-pulse rounded-lg bg-gray-100" />
+      <div className="flex min-h-[400px] items-center justify-center">
+        <div className="text-center">
+          <div className="mx-auto mb-4 size-8 animate-spin rounded-full border-b-2 border-gray-900" />
         </div>
       </div>
     )

@@ -155,14 +155,14 @@ export function ProductDetailsCard({
             <DetailItem
               containerClassName="p-2"
               icon={<Weight className="size-4" />}
-              label="Weight Range (per chicken)"
+              label="Weight Range (per chick)"
               value={
                 <div className="flex items-center gap-2">
                   <Badge className="bg-orange-100 px-3 py-1 font-semibold text-orange-800 hover:bg-orange-200">
-                    {weightRangeInKgPerUnit} kg
+                    {weightRangeInKgPerUnit}
                   </Badge>
                   <span className="text-xs text-muted-foreground">
-                    per piece
+                    per chick
                   </span>
                 </div>
               }

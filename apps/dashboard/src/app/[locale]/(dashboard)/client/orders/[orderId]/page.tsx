@@ -54,18 +54,12 @@ export default function OrderDetailsPage({
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
 
-  // Fetch order details from API
+  // Fetch order details from API (includes timeline data)
   const {
     data: orderDetails,
     isLoading: isOrderLoading,
     error: orderError,
   } = api.buyer.getOrderDetail.useQuery({ orderId })
-
-  // Fetch order timeline from API
-  const {
-    data: timelineData,
-    // isLoading: isTimelineLoading
-  } = api.buyer.getOrderTimeline.useQuery({ orderId })
 
   // Check if review is allowed (within 7 days of delivery) - client-only
   const canReview = useMemo(() => {
@@ -124,7 +118,7 @@ export default function OrderDetailsPage({
 
   // Optional override not needed anymore; OrderCancellationSection handles Turnstile + API
 
-  // Build tracking info from API data
+  // Build tracking info from API data (timeline is now included in orderDetails)
   const trackingInfo = {
     orderId: orderDetails.id,
     status: getEffectiveOrderStatus(
@@ -140,26 +134,16 @@ export default function OrderDetailsPage({
     driverPhone: orderDetails.driverPhone,
     vehicleNumber: orderDetails.vehicleNumber,
     timeline: {
-      placedAt: orderDetails.createdAt,
-      // For scheduled orders, surface delivery date + time slot info
-      scheduledFor:
-        orderDetails.status === "ORDER_SCHEDULED"
-          ? orderDetails.deliveryDate
-          : undefined,
-      scheduledWindow:
-        orderDetails.status === "ORDER_SCHEDULED"
-          ? `${orderDetails.deliveryTimeSlot.startTime}–${orderDetails.deliveryTimeSlot.endTime} ${orderDetails.deliveryTimeSlot.timezone}`
-          : undefined,
-      // For independent orders, mark explicit pending time
-      pendingAt: !orderDetails.isRecurringOrder
-        ? orderDetails.createdAt
-        : undefined,
-      confirmedAt: timelineData?.timeline.confirmedAt,
-      dispatchedAt: timelineData?.timeline.dispatchedAt,
-      arrivedAt: timelineData?.timeline.arrivedAt,
+      placedAt: orderDetails.timeline.placedAt,
+      scheduledFor: orderDetails.timeline.scheduledFor,
+      scheduledWindow: orderDetails.timeline.scheduledWindow,
+      pendingAt: orderDetails.timeline.pendingAt,
+      confirmedAt: orderDetails.timeline.confirmedAt,
+      dispatchedAt: orderDetails.timeline.dispatchedAt,
+      arrivedAt: orderDetails.timeline.arrivedAt,
       deliveredAt:
-        timelineData?.timeline.deliveredAt || orderDetails.deliveredAt,
-      cancelledAt: timelineData?.timeline.cancelledAt,
+        orderDetails.timeline.deliveredAt || orderDetails.deliveredAt,
+      cancelledAt: orderDetails.timeline.cancelledAt,
     },
     cancellationReason: orderDetails.cancellationReason,
     cancelledBy: orderDetails.cancelledBy,

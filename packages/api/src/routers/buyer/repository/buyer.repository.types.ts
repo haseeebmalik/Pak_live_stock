@@ -11,6 +11,7 @@ export type BuyerAnalyticsData = {
   createdAt: Date
   totalOrdersCompleted: number
   completedContracts: number
+  buyerName?: string | null
 }
 
 export type RecentOrderData = {
@@ -147,15 +148,8 @@ export type OrderDetailData = {
   // Contract information
   contractId?: string
   contractOrderSeq?: number
-}
 
-export type OrderTimelineData = {
-  orderId: string
-  status: OrderStatus
-  isRecurringOrder?: boolean
-  driverName?: string
-  driverPhone?: string
-  vehicleNumber?: string
+  // Timeline data
   timeline: {
     placedAt: Date
     confirmedAt?: Date
@@ -163,15 +157,10 @@ export type OrderTimelineData = {
     arrivedAt?: Date
     deliveredAt?: Date
     cancelledAt?: Date
-    // For scheduled orders (contract)
     scheduledFor?: Date
     scheduledWindow?: string
-    // For independent orders explicit pending timestamp
     pendingAt?: Date
   }
-  cancellationReason?: string
-  cancelledBy?: "BUYER" | "SELLER" | "SYSTEM"
-  cancelledAtStage?: OrderStatus
 }
 
 export type GetAllOrdersData = {

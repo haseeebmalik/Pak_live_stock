@@ -80,15 +80,11 @@ function DeliveryAddressSection({
         {/* Address breakdown */}
         {(deliveryProvince || deliveryDistrict || deliveryTehsil) && (
           <div className="mb-3 text-sm text-gray-700">
-            <span className="font-medium">Location:</span>{" "}
             {[deliveryTehsil, deliveryDistrict, deliveryProvince]
               .filter(Boolean)
               .join(", ")}
           </div>
         )}
-        <p className="text-sm font-medium text-gray-900">
-          {deliveryLocation.fullAddress}
-        </p>
         <div className="mt-2 flex gap-2">
           <ViewOnMapButton googleMapsUrl={deliveryLocation.googleMapsUrl} />
         </div>

@@ -11,15 +11,12 @@ import { useRouter } from "next/navigation"
 import type { $Enums } from "@package/db"
 import type { ChickenWeightRange } from "@package/utils"
 
-import {
-  getBidsForSellerOrder,
-  getSellerOrderById,
-} from "@/lib/mock/sellerData"
 import { isBidExpired } from "@/lib/sellerStatusAndDateUtils/bidUtils"
 import {
   getSellerOrderDisplayStatus,
   isSellerBidActive,
 } from "@/lib/sellerStatusAndDateUtils/orderUtils"
+import { api } from "@/lib/trpc/react"
 
 import {
   CancellationDetails,
@@ -63,8 +60,13 @@ export default function SellerOrderDetailsPage({
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
 
-  // Fetch order details from centralized mock
-  const orderDetails = getSellerOrderById(orderId)
+  // Fetch order details from API
+  const {
+    data: orderDetails,
+    isLoading: isOrderLoading,
+    error: orderError,
+  } = api.seller.getOrderDetail.useQuery({ orderId })
+
   const showViewBid = useMemo(() => {
     if (!orderDetails) return false
     // Only allow viewing bid while order is pending and the bid is active and not expired
@@ -100,23 +102,8 @@ export default function SellerOrderDetailsPage({
     return daysDiff <= 7
   }, [mounted, orderDetails])
 
-  // Derive active bids count based on real-time created/expires and status
-  // Defer calculation to client-side to avoid hydration mismatch
-  const activeBidsCount = useMemo(() => {
-    if (!mounted || !orderDetails) return 0
-    const bids = getBidsForSellerOrder(orderId)
-    const now = new Date()
-    return bids.filter((bid) => {
-      const created = new Date(bid.createdAt)
-      const expires = new Date(bid.expiresAt)
-      return (
-        created <= now &&
-        expires > now &&
-        bid.status === "PENDING" &&
-        bid.orderId === orderId
-      )
-    }).length
-  }, [mounted, orderDetails, orderId])
+  // Use active bids count from API
+  const activeBidsCount = orderDetails?.activeBidsCount ?? 0
 
   // Create a mock order object for the display status function - only on client side
   const displayStatus = useMemo(() => {
@@ -137,12 +124,19 @@ export default function SellerOrderDetailsPage({
     return getSellerOrderDisplayStatus(orderForStatus)
   }, [orderDetails, activeBidsCount])
 
-  // Early returns after all hooks
-  if (!mounted) {
-    return null
+  // Show loading state
+  if (isOrderLoading) {
+    return (
+      <div className="flex min-h-[400px] items-center justify-center">
+        <div className="text-center">
+          <div className="mx-auto mb-4 size-8 animate-spin rounded-full border-b-2 border-gray-900" />
+        </div>
+      </div>
+    )
   }
 
-  if (!orderDetails) {
+  // Show error state
+  if (orderError || !orderDetails) {
     return (
       <div className="container mx-auto space-y-6 p-4">
         <div className="flex items-center gap-4">
@@ -167,16 +161,15 @@ export default function SellerOrderDetailsPage({
     status: orderDetails.status,
     createdAt: orderDetails.createdAt,
     updatedAt: orderDetails.updatedAt,
-    confirmedAt: orderDetails.confirmedAt,
-    dispatchedAt: orderDetails.dispatchedAt,
-    deliveredAt: orderDetails.deliveredAt,
-    arrivedAt: orderDetails.arrivedAt,
-    cancelledAt: orderDetails.cancelledAt,
+    confirmedAt: orderDetails.timeline.confirmedAt,
+    dispatchedAt: orderDetails.timeline.dispatchedAt,
+    deliveredAt: orderDetails.timeline.deliveredAt,
+    arrivedAt: orderDetails.timeline.arrivedAt,
+    cancelledAt: orderDetails.timeline.cancelledAt,
     cancelledAtStage: orderDetails.cancelledAtStage,
     driverName: orderDetails.driverName,
     driverPhone: orderDetails.driverPhone,
     vehicleNumber: orderDetails.vehicleNumber,
-    whatsappLocationLink: orderDetails.whatsappLocationLink,
     myBidStatus: orderDetails.myBidStatus,
   }
 
@@ -228,20 +221,15 @@ export default function SellerOrderDetailsPage({
         {/* Order Information */}
         <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
           <ProductDetailsCard
+            eggCategory={orderDetails.eggCategory}
             eggSize={orderDetails.eggSize}
             expiresAt={orderDetails.expiresAt}
             pricePerUnit={orderDetails.pricePerUnit}
             productType={orderDetails.productType}
-            quantity={orderDetails.quantityFormatted}
+            quantity={orderDetails.quantity}
             status={orderDetails.status}
-            subtype={orderDetails.productSubtype}
-            totalAmount={orderDetails.totalAmountFormatted}
-            eggCategory={
-              orderDetails.eggCategory as
-                | "TABLE_EGGS"
-                | "HATCHING_EGGS"
-                | undefined
-            }
+            subtype={orderDetails.productSubType || ""}
+            totalAmount={orderDetails.totalAmount}
             weightRangeInKgPerUnit={
               orderDetails.weightRangeInKgPerUnit as
                 | ChickenWeightRange
@@ -249,25 +237,64 @@ export default function SellerOrderDetailsPage({
             }
           />
           <DeliveryDetailsCard
-            buyerName={orderDetails.buyerName}
-            buyerPhone={orderDetails.buyerPhone}
+            buyerName={orderDetails.buyerInfo.name}
+            buyerPhone={orderDetails.buyerInfo.phone}
             deliveryDate={orderDetails.deliveryDate}
-            deliveryLocation={orderDetails.deliveryLocation}
+            deliveryDistrict={orderDetails.deliveryDistrict}
+            deliveryProvince={orderDetails.deliveryProvince}
+            deliveryTehsil={orderDetails.deliveryTehsil}
             deliveryTimeSlot={orderDetails.deliveryTimeSlot}
             orderStatus={orderDetails.status}
+            deliveryLocation={(() => {
+              try {
+                const parsed =
+                  typeof orderDetails.deliveryLocation === "string"
+                    ? JSON.parse(orderDetails.deliveryLocation)
+                    : orderDetails.deliveryLocation
+                if (
+                  parsed &&
+                  typeof parsed === "object" &&
+                  "fullAddress" in parsed &&
+                  "googleMapsUrl" in parsed
+                ) {
+                  return parsed as {
+                    coordinates: { lat: number; lng: number }
+                    googleMapsUrl: string
+                    fullAddress: string
+                  }
+                }
+                // Fallback: create a basic DeliveryAddress from string
+                return {
+                  coordinates: { lat: 0, lng: 0 },
+                  googleMapsUrl: orderDetails.deliveryLocation,
+                  fullAddress: orderDetails.deliveryLocation,
+                }
+              } catch {
+                // If parsing fails, create a basic DeliveryAddress from string
+                return {
+                  coordinates: { lat: 0, lng: 0 },
+                  googleMapsUrl: orderDetails.deliveryLocation,
+                  fullAddress: orderDetails.deliveryLocation,
+                }
+              }
+            })()}
           />
         </div>
       </div>
 
-      {/* Transport/Tracking details surfaced automatically when dispatched or arrived */}
+      {/* Transport/Tracking details surfaced automatically when dispatched, arrived, or delivered */}
       {(orderDetails.status === "ORDER_DISPATCHED" ||
-        orderDetails.status === "ORDER_ARRIVED") && (
-        <TransportDetailsCard
-          driverName={orderDetails.driverName}
-          driverPhone={orderDetails.driverPhone}
-          vehicleNumber={orderDetails.vehicleNumber}
-        />
-      )}
+        orderDetails.status === "ORDER_ARRIVED" ||
+        orderDetails.status === "ORDER_DELIVERED") &&
+        (orderDetails.driverName ||
+          orderDetails.driverPhone ||
+          orderDetails.vehicleNumber) && (
+          <TransportDetailsCard
+            driverName={orderDetails.driverName}
+            driverPhone={orderDetails.driverPhone}
+            vehicleNumber={orderDetails.vehicleNumber}
+          />
+        )}
 
       {/* Order Tracking History section remains on page without a separate button */}
       <div id="tracking">
@@ -278,14 +305,14 @@ export default function SellerOrderDetailsPage({
       {orderDetails.status === "ORDER_CANCELLED" && (
         <>
           <OrderCancellationSection
-            cancellationReason="Order was cancelled"
-            cancelledAt={orderDetails.cancelledAt}
+            cancellationReason={orderDetails.cancellationReason}
+            cancelledAt={orderDetails.timeline.cancelledAt}
             cancelledAtStage={orderDetails.cancelledAtStage}
           />
           <CancellationDetails
-            cancellationReason="Order was cancelled"
-            cancelledAt={orderDetails.cancelledAt}
-            cancelledBy="SELLER"
+            cancellationReason={orderDetails.cancellationReason}
+            cancelledAt={orderDetails.timeline.cancelledAt}
+            cancelledBy={orderDetails.cancelledBy || "SELLER"}
           />
         </>
       )}

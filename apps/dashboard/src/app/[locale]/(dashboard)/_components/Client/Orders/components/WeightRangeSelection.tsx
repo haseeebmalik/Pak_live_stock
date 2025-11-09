@@ -46,7 +46,7 @@ export function WeightRangeSelection({
       name="weightRangeInKgPerUnit"
       render={({ field }) => (
         <FormItem data-field="weightRangeInKgPerUnit">
-          <FormLabel>Weight Range (per chicken)</FormLabel>
+          <FormLabel>Weight Range (per chick)</FormLabel>
           <Select
             value={field.value}
             onValueChange={(value) => {

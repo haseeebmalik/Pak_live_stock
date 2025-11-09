@@ -15,6 +15,7 @@ import type {
   PlaceBidData,
   PlaceBidResponse,
   SellerBidData,
+  SellerOrderDetailData,
   SellerOrderDetailForNegotiationData,
   SellerRecentOrderData,
   WithdrawBidData,
@@ -466,6 +467,358 @@ export class SellerRepository {
       counterOfferAccepted: counterOffer
         ? counterOffer.counterOfferAccepted
         : false,
+    }
+  }
+
+  /**
+   * Get detailed order information for a specific order (seller side)
+   * This includes all the data needed for the order detail page
+   * Returns conditional data based on order status:
+   * - Buyer info: always included, but phone number only when order is confirmed or later
+   * - Driver info: only when order is dispatched, arrived, or delivered
+   */
+  public async getOrderDetail(
+    sellerId: string,
+    orderId: string
+  ): Promise<SellerOrderDetailData | null> {
+    const now = new Date()
+
+    const order = await db.order.findFirst({
+      where: {
+        id: orderId,
+        // Only return orders where seller has placed a bid
+        bids: {
+          some: {
+            farm: {
+              ownerId: sellerId,
+            },
+          },
+        },
+      },
+      include: {
+        // Include buyer information
+        buyer: {
+          select: {
+            id: true,
+            name: true,
+            phone: true,
+          },
+        },
+        // Include farm and seller information
+        farm: {
+          include: {
+            owner: {
+              select: {
+                id: true,
+                name: true,
+                sellerLevel: true,
+                createdAt: true,
+              },
+            },
+          },
+        },
+        // Include transport assignment
+        transportAssignment: {
+          select: {
+            driverName: true,
+            driverPhone: true,
+            vehicleNumber: true,
+          },
+        },
+        // Include cancellation information
+        cancellation: {
+          select: {
+            reasonCategory: true,
+            cancelledByID: true,
+            cancelledAt: true,
+          },
+        },
+        // Include activities to infer cancellation stage and build timeline
+        activities: {
+          orderBy: {
+            createdAt: "asc",
+          },
+          select: {
+            activityType: true,
+            createdAt: true,
+          },
+        },
+        // Include bids for counting and seller's bid status
+        bids: {
+          where: {
+            farm: {
+              ownerId: sellerId,
+            },
+          },
+          orderBy: {
+            createdAt: "desc",
+          },
+          select: {
+            id: true,
+            status: true,
+            expiresAt: true,
+            bidResponses: {
+              where: {
+                action: "COUNTER",
+              },
+              select: {
+                counterOfferRejected: true,
+                counterOfferAccepted: true,
+              },
+              take: 1,
+            },
+          },
+        },
+        // Include reviews to check if order has been reviewed
+        reviews: {
+          where: {
+            sellerId: sellerId,
+          },
+          select: {
+            id: true,
+          },
+        },
+        // Include contract information if it's a recurring order
+        contract: {
+          select: {
+            id: true,
+          },
+        },
+      },
+    })
+
+    if (!order) {
+      return null
+    }
+
+    // Get seller's bid information
+    const sellerBids = order.bids || []
+    const latestBid = sellerBids[0] || null
+    const hasMyBid = sellerBids.length > 0
+
+    // Determine bid status
+    let myBidStatus: SellerOrderDetailData["myBidStatus"] = "NO_BID"
+    let bidExpiresAt: Date | undefined = undefined
+    let hasCounterOffer = false
+
+    if (latestBid) {
+      bidExpiresAt = latestBid.expiresAt
+      const counterResponse = latestBid.bidResponses?.[0]
+      const hasRejectedCounter = counterResponse?.counterOfferRejected === true
+      const hasAcceptedCounter = counterResponse?.counterOfferAccepted === true
+
+      if (latestBid.status === BidStatus.BID_PENDING) {
+        if (counterResponse && !hasRejectedCounter && !hasAcceptedCounter) {
+          myBidStatus = "BID_COUNTERED"
+          hasCounterOffer = true
+        } else {
+          myBidStatus = "BID_PENDING"
+        }
+      } else if (latestBid.status === BidStatus.BID_ACCEPTED) {
+        myBidStatus = "BID_ACCEPTED"
+      } else if (latestBid.status === BidStatus.BID_REJECTED) {
+        myBidStatus = "BID_REJECTED"
+      } else if (latestBid.status === BidStatus.BID_WITHDRAWN) {
+        myBidStatus = "BID_WITHDRAWN"
+      } else if (latestBid.status === BidStatus.BID_EXPIRED) {
+        myBidStatus = "BID_EXPIRED"
+      } else if (latestBid.status === BidStatus.BID_COUNTERED) {
+        myBidStatus = "BID_COUNTERED"
+        hasCounterOffer = true
+      }
+    }
+
+    // Count active bids (not expired) - includes both pending and countered bids
+    // Need to fetch all bids on the order, not just seller's bids
+    const allBids = await db.bid.findMany({
+      where: {
+        orderId: order.id,
+        status: {
+          in: [BidStatus.BID_PENDING, BidStatus.BID_COUNTERED],
+        },
+        expiresAt: { gt: now },
+      },
+      select: {
+        id: true,
+      },
+    })
+    const activeBidsCount = allBids.length
+
+    // Determine buyer info - always include buyer info, but phone only when confirmed or later
+    // IMPORTANT: Buyer phone number is ONLY included when order is confirmed or later
+    // During bidding stage (ORDER_PENDING), buyerInfo.phone will be undefined
+    const buyerInfo: SellerOrderDetailData["buyerInfo"] = {
+      id: order.buyer?.id || order.buyerId,
+      name: order.buyer?.name || "Unknown",
+      // Phone number only included when order is confirmed or later
+      ...(order.status === OrderStatus.ORDER_CONFIRMED ||
+      order.status === OrderStatus.ORDER_DISPATCHED ||
+      order.status === OrderStatus.ORDER_ARRIVED ||
+      order.status === OrderStatus.ORDER_DELIVERED
+        ? {
+            phone: order.buyerPhone || order.buyer?.phone || "",
+          }
+        : {}),
+    }
+
+    // Determine transport info if order is dispatched, arrived, or delivered
+    let driverName: string | undefined = undefined
+    let driverPhone: string | undefined = undefined
+    let vehicleNumber: string | undefined = undefined
+    if (
+      order.transportAssignment &&
+      (order.status === OrderStatus.ORDER_DISPATCHED ||
+        order.status === OrderStatus.ORDER_ARRIVED ||
+        order.status === OrderStatus.ORDER_DELIVERED)
+    ) {
+      driverName = order.transportAssignment.driverName || undefined
+      driverPhone = order.transportAssignment.driverPhone || undefined
+      vehicleNumber = order.transportAssignment.vehicleNumber || undefined
+    }
+
+    // Determine cancellation details
+    let cancelledBy: "BUYER" | "SELLER" | "SYSTEM" | undefined
+    if (order.cancellation) {
+      if (order.cancellation.cancelledByID === order.buyerId) {
+        cancelledBy = "BUYER"
+      } else if (order.cancellation.cancelledByID === sellerId) {
+        cancelledBy = "SELLER"
+      } else {
+        cancelledBy = "SYSTEM"
+      }
+    }
+
+    // Infer the stage at which the order was cancelled
+    let lastStage: $Enums.OrderStatus = order.isRecurringOrder
+      ? OrderStatus.ORDER_SCHEDULED
+      : OrderStatus.ORDER_PENDING
+
+    let cancelledAtStage: $Enums.OrderStatus | undefined
+
+    // Build timeline from activities
+    const timeline = {
+      placedAt: order.createdAt,
+      confirmedAt: undefined as Date | undefined,
+      dispatchedAt: undefined as Date | undefined,
+      arrivedAt: undefined as Date | undefined,
+      deliveredAt: undefined as Date | undefined,
+      cancelledAt: undefined as Date | undefined,
+      scheduledFor: order.isRecurringOrder ? order.deliveryDate : undefined,
+      scheduledWindow: order.isRecurringOrder
+        ? `${order.deliveryTimeSlotStart}–${order.deliveryTimeSlotEnd} PKT`
+        : undefined,
+      pendingAt: order.isRecurringOrder ? undefined : order.createdAt,
+    }
+
+    for (const activity of order.activities) {
+      switch (activity.activityType) {
+        case ActivityType.BID_ACCEPTED:
+          // Treat bid accepted as the order being confirmed
+          if (!timeline.confirmedAt) {
+            timeline.confirmedAt = activity.createdAt
+          }
+          lastStage = OrderStatus.ORDER_CONFIRMED
+          break
+        case ActivityType.ORDER_CONFIRMED:
+          timeline.confirmedAt = activity.createdAt
+          lastStage = OrderStatus.ORDER_CONFIRMED
+          break
+        case ActivityType.ORDER_DISPATCHED:
+          timeline.dispatchedAt = activity.createdAt
+          lastStage = OrderStatus.ORDER_DISPATCHED
+          break
+        case ActivityType.ORDER_ARRIVED:
+          timeline.arrivedAt = activity.createdAt
+          lastStage = OrderStatus.ORDER_ARRIVED
+          break
+        case ActivityType.ORDER_DELIVERED:
+          timeline.deliveredAt = activity.createdAt
+          lastStage = OrderStatus.ORDER_DELIVERED
+          break
+        case ActivityType.ORDER_CANCELLED:
+          timeline.cancelledAt = activity.createdAt
+          // Record stage at the moment of cancellation
+          cancelledAtStage = lastStage
+          break
+      }
+    }
+
+    // Fallback: if order is cancelled but no explicit cancel activity exists
+    if (order.status === OrderStatus.ORDER_CANCELLED && !cancelledAtStage) {
+      cancelledAtStage = lastStage
+    }
+
+    return {
+      // Basic order information
+      id: order.id,
+      buyerId: order.buyerId,
+      farmId: order.farmId || null,
+      productType: order.productType,
+      productSubType: order.productSubType || null,
+      quantity: order.quantity,
+      totalAmount: order.totalAmount?.toString() || "0",
+      pricePerUnit: order.pricePerUnit ? Number(order.pricePerUnit) : undefined,
+      status: order.status,
+      createdAt: order.createdAt,
+      updatedAt: order.updatedAt,
+      deliveryDate: order.deliveryDate,
+      deliveryTimeSlot: {
+        startTime: order.deliveryTimeSlotStart,
+        endTime: order.deliveryTimeSlotEnd,
+        timezone: "PKT", // Default timezone
+      },
+      hasOwnVehicle: order.hasOwnVehicle,
+      expiresAt: order.expiresAt || undefined,
+      isRecurringOrder: order.isRecurringOrder,
+      autoConfirm: order.autoConfirm,
+      autoConfirmAt: order.autoConfirmAt || undefined,
+      adminNotes: order.adminNotes || undefined,
+
+      // Product-specific details
+      weightRangeInKgPerUnit: order.weightRangeInKgPerUnit || undefined,
+      eggSize: order.eggSize || undefined,
+      eggCategory: order.eggCategory || undefined,
+
+      // Delivery information
+      deliveryLocation: order.deliveryLocation || "",
+      deliveryProvince: order.deliveryProvince,
+      deliveryDistrict: order.deliveryDistrict,
+      deliveryTehsil: order.deliveryTehsil,
+      specialRequirements: order.adminNotes || undefined,
+
+      // Transport information (conditional)
+      driverName,
+      driverPhone,
+      vehicleNumber,
+
+      // Buyer information (conditional)
+      buyerInfo,
+
+      // Order lifecycle
+      deliveredAt:
+        order.status === OrderStatus.ORDER_DELIVERED
+          ? order.updatedAt
+          : undefined,
+      hasReview: order.reviews.length > 0,
+
+      // Cancellation information
+      cancellationReason: order.cancellation?.reasonCategory || undefined,
+      cancelledBy,
+      cancelledAtStage,
+
+      // Bid information
+      activeBidsCount,
+      myBidStatus,
+      bidExpiresAt,
+      hasMyBid,
+      hasCounterOffer,
+
+      // Contract information
+      contractId: order.contractId || undefined,
+      contractOrderSeq: order.contractOrderSeq || undefined,
+
+      // Timeline data
+      timeline,
     }
   }
 

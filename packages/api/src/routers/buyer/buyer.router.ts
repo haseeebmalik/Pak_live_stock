@@ -27,18 +27,6 @@ export const buyerRouter = createTRPCRouter({
         orderId: input.orderId,
       })
     }),
-  getOrderTimeline: protectedProcedure
-    .input(
-      z.object({
-        orderId: z.string(),
-      })
-    )
-    .query(async ({ ctx, input }) => {
-      return buyerService.getOrderTimeline({
-        userId: ctx.session.user.id,
-        orderId: input.orderId,
-      })
-    }),
   getAllOrders: protectedProcedure
     .input(
       z.object({

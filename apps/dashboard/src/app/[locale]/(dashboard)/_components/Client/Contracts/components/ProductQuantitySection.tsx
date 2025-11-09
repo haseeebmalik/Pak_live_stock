@@ -210,7 +210,7 @@ export function ProductQuantitySection({
               name="weightRangeInKgPerUnit"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Weight Range (per piece)</FormLabel>
+                  <FormLabel>Weight Range (per Chick)</FormLabel>
                   <Select value={field.value} onValueChange={field.onChange}>
                     <FormControl>
                       <SelectTrigger

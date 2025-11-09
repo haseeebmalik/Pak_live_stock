@@ -59,7 +59,6 @@ export function DeliveryDetailsCard({
               {/* Address breakdown */}
               {(deliveryProvince || deliveryDistrict || deliveryTehsil) && (
                 <div className="mb-3 text-sm text-gray-700">
-                  <span className="font-medium">Location:</span>{" "}
                   {[deliveryTehsil, deliveryDistrict, deliveryProvince]
                     .filter(Boolean)
                     .join(", ")}

@@ -9,10 +9,8 @@ import type {
   GetBuyerAnalyticsArgs,
   GetNegotiationDataArgs,
   GetOrderDetailArgs,
-  GetOrderTimelineArgs,
   NegotiationData,
   OrderDetail,
-  OrderTimeline,
   RecentOrder,
   SendCounterOfferArgs,
   SendCounterOfferResponse,
@@ -33,6 +31,7 @@ class BuyerService {
       createdAt: analyticsData.createdAt.toISOString(),
       totalOrdersCompleted: analyticsData.totalOrdersCompleted,
       completedContracts: analyticsData.completedContracts,
+      buyerName: analyticsData.buyerName ?? null,
     }
   }
 
@@ -192,42 +191,19 @@ class BuyerService {
       // Contract information
       contractId: orderData.contractId,
       contractOrderSeq: orderData.contractOrderSeq,
-    }
-  }
 
-  public async getOrderTimeline({
-    userId,
-    orderId,
-  }: GetOrderTimelineArgs): Promise<OrderTimeline | null> {
-    // Get order timeline data from repository
-    const timelineData = await buyerRepository.getOrderTimeline(userId, orderId)
-
-    if (!timelineData) {
-      return null
-    }
-
-    // Transform the data for API response
-    return {
-      orderId: timelineData.orderId,
-      status: timelineData.status,
-      isRecurringOrder: timelineData.isRecurringOrder,
-      driverName: timelineData.driverName,
-      driverPhone: timelineData.driverPhone,
-      vehicleNumber: timelineData.vehicleNumber,
+      // Timeline data
       timeline: {
-        placedAt: timelineData.timeline.placedAt.toISOString(),
-        confirmedAt: timelineData.timeline.confirmedAt?.toISOString(),
-        dispatchedAt: timelineData.timeline.dispatchedAt?.toISOString(),
-        arrivedAt: timelineData.timeline.arrivedAt?.toISOString(),
-        deliveredAt: timelineData.timeline.deliveredAt?.toISOString(),
-        cancelledAt: timelineData.timeline.cancelledAt?.toISOString(),
-        scheduledFor: timelineData.timeline.scheduledFor?.toISOString(),
-        scheduledWindow: timelineData.timeline.scheduledWindow,
-        pendingAt: timelineData.timeline.pendingAt?.toISOString(),
+        placedAt: orderData.timeline.placedAt.toISOString(),
+        confirmedAt: orderData.timeline.confirmedAt?.toISOString(),
+        dispatchedAt: orderData.timeline.dispatchedAt?.toISOString(),
+        arrivedAt: orderData.timeline.arrivedAt?.toISOString(),
+        deliveredAt: orderData.timeline.deliveredAt?.toISOString(),
+        cancelledAt: orderData.timeline.cancelledAt?.toISOString(),
+        scheduledFor: orderData.timeline.scheduledFor?.toISOString(),
+        scheduledWindow: orderData.timeline.scheduledWindow,
+        pendingAt: orderData.timeline.pendingAt?.toISOString(),
       },
-      cancellationReason: timelineData.cancellationReason,
-      cancelledBy: timelineData.cancelledBy,
-      cancelledAtStage: timelineData.cancelledAtStage,
     }
   }
 

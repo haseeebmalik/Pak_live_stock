@@ -243,7 +243,6 @@ export function OrderCancellationSection({
     onSuccess: async () => {
       await Promise.all([
         utils.buyer.getOrderDetail.invalidate({ orderId }),
-        utils.buyer.getOrderTimeline.invalidate({ orderId }),
         utils.buyer.getRecentOrders.invalidate(),
         utils.buyer.getAllOrders.invalidate(),
       ])

@@ -137,3 +137,95 @@ export type SellerRecentOrderData = {
     | "BID_WITHDRAWN"
   bidExpiresAt?: string
 }
+
+export type SellerOrderDetailData = {
+  // Basic order information
+  id: string
+  buyerId: string
+  farmId: string | null
+  productType: $Enums.FarmType
+  productSubType: string | null
+  quantity: string
+  totalAmount: string
+  pricePerUnit?: number
+  status: $Enums.OrderStatus
+  createdAt: Date
+  updatedAt: Date
+  deliveryDate: Date
+  deliveryTimeSlot: {
+    startTime: string
+    endTime: string
+    timezone: string
+  }
+  hasOwnVehicle: boolean
+  expiresAt?: Date
+  isRecurringOrder: boolean
+  autoConfirm: boolean
+  autoConfirmAt?: Date
+  adminNotes?: string
+
+  // Product-specific details
+  weightRangeInKgPerUnit?: string
+  eggSize?: $Enums.EggSize
+  eggCategory?: $Enums.EggCategory
+
+  // Delivery information
+  deliveryLocation: string
+  deliveryProvince: string
+  deliveryDistrict: string
+  deliveryTehsil: string
+  specialRequirements?: string
+
+  // Transport information (only when dispatched/arrived/delivered)
+  driverName?: string
+  driverPhone?: string
+  vehicleNumber?: string
+
+  // Buyer information (always included, but phone only when confirmed or later)
+  buyerInfo: {
+    id: string
+    name: string
+    phone?: string // Only included when order is confirmed or later
+  }
+
+  // Order lifecycle
+  deliveredAt?: Date
+  hasReview?: boolean
+
+  // Cancellation information
+  cancellationReason?: string
+  cancelledBy?: "BUYER" | "SELLER" | "SYSTEM"
+  cancelledAtStage?: $Enums.OrderStatus
+
+  // Bid information
+  activeBidsCount: number
+  myBidStatus:
+    | "NO_BID"
+    | "BID_SENT"
+    | "BID_PENDING"
+    | "BID_ACCEPTED"
+    | "BID_REJECTED"
+    | "BID_COUNTERED"
+    | "BID_EXPIRED"
+    | "BID_WITHDRAWN"
+  bidExpiresAt?: Date
+  hasMyBid: boolean
+  hasCounterOffer: boolean
+
+  // Contract information
+  contractId?: string
+  contractOrderSeq?: number
+
+  // Timeline data
+  timeline: {
+    placedAt: Date
+    confirmedAt?: Date
+    dispatchedAt?: Date
+    arrivedAt?: Date
+    deliveredAt?: Date
+    cancelledAt?: Date
+    scheduledFor?: Date
+    scheduledWindow?: string
+    pendingAt?: Date
+  }
+}

@@ -16,6 +16,7 @@ export type BuyerAnalytics = {
   createdAt: string
   totalOrdersCompleted: number
   completedContracts: number
+  buyerName?: string | null
 }
 
 export type GetRecentOrdersArgs = {
@@ -132,11 +133,19 @@ export type OrderDetail = {
   // Contract information
   contractId?: string
   contractOrderSeq?: number
-}
 
-export type GetOrderTimelineArgs = {
-  userId: string
-  orderId: string
+  // Timeline data
+  timeline: {
+    placedAt: string
+    confirmedAt?: string
+    dispatchedAt?: string
+    arrivedAt?: string
+    deliveredAt?: string
+    cancelledAt?: string
+    scheduledFor?: string
+    scheduledWindow?: string
+    pendingAt?: string
+  }
 }
 
 export type GetAllOrdersArgs = {
@@ -158,31 +167,6 @@ export type GetAllOrdersResponse = {
   totalPages?: number
   hasNextPage?: boolean
   hasPreviousPage?: boolean
-}
-
-export type OrderTimeline = {
-  orderId: string
-  status: OrderStatus
-  isRecurringOrder?: boolean
-  driverName?: string
-  driverPhone?: string
-  vehicleNumber?: string
-  timeline: {
-    placedAt: string
-    confirmedAt?: string
-    dispatchedAt?: string
-    arrivedAt?: string
-    deliveredAt?: string
-    cancelledAt?: string
-    // For scheduled orders (contract)
-    scheduledFor?: string
-    scheduledWindow?: string
-    // For independent orders explicit pending timestamp
-    pendingAt?: string
-  }
-  cancellationReason?: string
-  cancelledBy?: "BUYER" | "SELLER" | "SYSTEM"
-  cancelledAtStage?: OrderStatus
 }
 
 export type GetActivitiesArgs = {

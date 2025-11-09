@@ -15,7 +15,6 @@ import type {
   BuyerAnalyticsData,
   GetActivitiesData,
   OrderDetailData,
-  OrderTimelineData,
   RecentOrderData,
 } from "./buyer.repository.types"
 
@@ -116,11 +115,18 @@ export class BuyerRepository {
       return now > finalEndDate
     }).length
 
+    // Fetch user name
+    const user = await db.user.findUnique({
+      where: { id: buyerId },
+      select: { name: true },
+    })
+
     return {
       userId: buyerId,
       createdAt,
       totalOrdersCompleted,
       completedContracts,
+      buyerName: user?.name ?? null,
     }
   }
 
@@ -504,21 +510,48 @@ export class BuyerRepository {
 
     let cancelledAtStage: $Enums.OrderStatus | undefined
 
+    // Build timeline from activities
+    const timeline = {
+      placedAt: order.createdAt,
+      confirmedAt: undefined as Date | undefined,
+      dispatchedAt: undefined as Date | undefined,
+      arrivedAt: undefined as Date | undefined,
+      deliveredAt: undefined as Date | undefined,
+      cancelledAt: undefined as Date | undefined,
+      scheduledFor: order.isRecurringOrder ? order.deliveryDate : undefined,
+      scheduledWindow: order.isRecurringOrder
+        ? `${order.deliveryTimeSlotStart}–${order.deliveryTimeSlotEnd} PKT`
+        : undefined,
+      pendingAt: order.isRecurringOrder ? undefined : order.createdAt,
+    }
+
     for (const activity of order.activities) {
       switch (activity.activityType) {
+        case ActivityType.BID_ACCEPTED:
+          // Treat bid accepted as the order being confirmed
+          if (!timeline.confirmedAt) {
+            timeline.confirmedAt = activity.createdAt
+          }
+          lastStage = OrderStatus.ORDER_CONFIRMED
+          break
         case ActivityType.ORDER_CONFIRMED:
+          timeline.confirmedAt = activity.createdAt
           lastStage = OrderStatus.ORDER_CONFIRMED
           break
         case ActivityType.ORDER_DISPATCHED:
+          timeline.dispatchedAt = activity.createdAt
           lastStage = OrderStatus.ORDER_DISPATCHED
           break
         case ActivityType.ORDER_ARRIVED:
+          timeline.arrivedAt = activity.createdAt
           lastStage = OrderStatus.ORDER_ARRIVED
           break
         case ActivityType.ORDER_DELIVERED:
+          timeline.deliveredAt = activity.createdAt
           lastStage = OrderStatus.ORDER_DELIVERED
           break
         case ActivityType.ORDER_CANCELLED:
+          timeline.cancelledAt = activity.createdAt
           // Record stage at the moment of cancellation
           cancelledAtStage = lastStage
           break
@@ -594,6 +627,9 @@ export class BuyerRepository {
       // Contract information
       contractId: order.contractId || undefined,
       contractOrderSeq: order.contractOrderSeq || undefined,
+
+      // Timeline data
+      timeline,
     }
   }
 
@@ -1109,140 +1145,6 @@ export class BuyerRepository {
     ])
 
     return { success: true }
-  }
-
-  /**
-   * Get order timeline information for tracking
-   * This includes all activities and timeline data for the order
-   */
-  public async getOrderTimeline(
-    buyerId: string,
-    orderId: string
-  ): Promise<OrderTimelineData | null> {
-    const order = await db.order.findFirst({
-      where: {
-        id: orderId,
-        buyerId, // Ensure buyer can only access their own orders
-      },
-      include: {
-        // Include transport assignment
-        transportAssignment: {
-          select: {
-            driverName: true,
-            driverPhone: true,
-            vehicleNumber: true,
-          },
-        },
-        // Include cancellation information
-        cancellation: {
-          select: {
-            reasonCategory: true,
-            cancelledByID: true,
-            cancelledAt: true,
-          },
-        },
-        // Include activities for timeline
-        activities: {
-          orderBy: {
-            createdAt: "asc",
-          },
-          select: {
-            activityType: true,
-            createdAt: true,
-          },
-        },
-      },
-    })
-
-    if (!order) {
-      return null
-    }
-
-    // Build timeline from activities
-    const timeline = {
-      placedAt: order.createdAt,
-      confirmedAt: undefined as Date | undefined,
-      dispatchedAt: undefined as Date | undefined,
-      arrivedAt: undefined as Date | undefined,
-      deliveredAt: undefined as Date | undefined,
-      cancelledAt: undefined as Date | undefined,
-      scheduledFor: order.isRecurringOrder ? order.deliveryDate : undefined,
-      scheduledWindow: order.isRecurringOrder
-        ? `${order.deliveryTimeSlotStart}–${order.deliveryTimeSlotEnd} PKT`
-        : undefined,
-      pendingAt: order.isRecurringOrder ? undefined : order.createdAt,
-    }
-
-    // Track last known stage to compute cancellation stage correctly
-    let lastStage: $Enums.OrderStatus = order.isRecurringOrder
-      ? OrderStatus.ORDER_SCHEDULED
-      : OrderStatus.ORDER_PENDING
-
-    let cancelledAtStage: $Enums.OrderStatus | undefined
-
-    // Map activities to timeline
-    for (const activity of order.activities) {
-      switch (activity.activityType) {
-        case ActivityType.BID_ACCEPTED:
-          // Treat bid accepted as the order being confirmed
-          if (!timeline.confirmedAt) {
-            timeline.confirmedAt = activity.createdAt
-          }
-          lastStage = OrderStatus.ORDER_CONFIRMED
-          break
-        case ActivityType.ORDER_CONFIRMED:
-          timeline.confirmedAt = activity.createdAt
-          lastStage = OrderStatus.ORDER_CONFIRMED
-          break
-        case ActivityType.ORDER_DISPATCHED:
-          timeline.dispatchedAt = activity.createdAt
-          lastStage = OrderStatus.ORDER_DISPATCHED
-          break
-        case ActivityType.ORDER_ARRIVED:
-          timeline.arrivedAt = activity.createdAt
-          lastStage = OrderStatus.ORDER_ARRIVED
-          break
-        case ActivityType.ORDER_DELIVERED:
-          timeline.deliveredAt = activity.createdAt
-          lastStage = OrderStatus.ORDER_DELIVERED
-          break
-        case ActivityType.ORDER_CANCELLED:
-          timeline.cancelledAt = activity.createdAt
-          // Record stage at the moment of cancellation
-          cancelledAtStage = lastStage
-          break
-      }
-    }
-
-    // Fallback: if order is cancelled but no cancel activity came through, infer stage
-    if (order.status === OrderStatus.ORDER_CANCELLED && !cancelledAtStage) {
-      cancelledAtStage = lastStage
-    }
-
-    // Determine cancellation details
-    let cancelledBy: "BUYER" | "SELLER" | "SYSTEM" | undefined
-    if (order.cancellation) {
-      if (order.cancellation.cancelledByID === buyerId) {
-        cancelledBy = "BUYER"
-      } else if (order.cancellation.cancelledByID) {
-        cancelledBy = "SELLER"
-      } else {
-        cancelledBy = "SYSTEM"
-      }
-    }
-
-    return {
-      orderId: order.id,
-      status: order.status,
-      isRecurringOrder: order.isRecurringOrder,
-      driverName: order.transportAssignment?.driverName || undefined,
-      driverPhone: order.transportAssignment?.driverPhone || undefined,
-      vehicleNumber: order.transportAssignment?.vehicleNumber || undefined,
-      timeline,
-      cancellationReason: order.cancellation?.reasonCategory || undefined,
-      cancelledBy,
-      cancelledAtStage,
-    }
   }
 
   /**
