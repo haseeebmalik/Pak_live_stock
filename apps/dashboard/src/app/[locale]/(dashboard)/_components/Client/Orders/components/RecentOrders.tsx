@@ -53,7 +53,6 @@ export function RecentOrders() {
               activeBidsCount={order.activeBidsCount}
               deliveryDate={order.deliveryDate}
               deliveryDistrict={order.deliveryDistrict}
-              deliveryLocation={order.deliveryLocation}
               deliveryProvince={order.deliveryProvince}
               deliveryTehsil={order.deliveryTehsil}
               deliveryTimeSlot={order.deliveryTimeSlot}
