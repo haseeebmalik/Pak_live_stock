@@ -59,38 +59,39 @@ function CompletedOrdersCard({
   )
 }
 
-function CompletedContractsCard({
-  completedContracts,
-  isLoading,
-}: {
-  completedContracts?: number
-  isLoading?: boolean
-}) {
-  return (
-    <div className="group relative overflow-hidden rounded-2xl bg-white p-4 shadow-lg transition-all duration-300 hover:shadow-xl sm:p-5">
-      {/* Telenor-style background wash */}
-      <div className="absolute inset-0 bg-orange-50/80" />
-      <div className="absolute inset-0 bg-orange-100/20" />
+// Contract-related component commented out
+// function CompletedContractsCard({
+//   completedContracts,
+//   isLoading,
+// }: {
+//   completedContracts?: number
+//   isLoading?: boolean
+// }) {
+//   return (
+//     <div className="group relative overflow-hidden rounded-2xl bg-white p-4 shadow-lg transition-all duration-300 hover:shadow-xl sm:p-5">
+//       {/* Telenor-style background wash */}
+//       <div className="absolute inset-0 bg-orange-50/80" />
+//       <div className="absolute inset-0 bg-orange-100/20" />
 
-      <div className="relative z-10">
-        <div className="mb-3 flex items-center space-x-2">
-          <div className="rounded-xl bg-orange-500/10 p-2 backdrop-blur-sm">
-            <CheckCircle className="size-4 text-orange-600" />
-          </div>
-          <span className="text-xs font-semibold text-orange-700 sm:text-sm">
-            Contracts Completed
-          </span>
-        </div>
-        <div className="mb-1 flex items-center justify-center text-lg font-bold text-gray-900 sm:text-xl lg:text-2xl">
-          {isLoading ? <LoadingSpinner /> : completedContracts}
-        </div>
-        <div className="text-xs font-medium text-orange-800/90">
-          Successfully Fulfilled
-        </div>
-      </div>
-    </div>
-  )
-}
+//       <div className="relative z-10">
+//         <div className="mb-3 flex items-center space-x-2">
+//           <div className="rounded-xl bg-orange-500/10 p-2 backdrop-blur-sm">
+//             <CheckCircle className="size-4 text-orange-600" />
+//           </div>
+//           <span className="text-xs font-semibold text-orange-700 sm:text-sm">
+//             Contracts Completed
+//           </span>
+//         </div>
+//         <div className="mb-1 flex items-center justify-center text-lg font-bold text-gray-900 sm:text-xl lg:text-2xl">
+//           {isLoading ? <LoadingSpinner /> : completedContracts}
+//         </div>
+//         <div className="text-xs font-medium text-orange-800/90">
+//           Successfully Fulfilled
+//         </div>
+//       </div>
+//     </div>
+//   )
+// }
 
 export function BuyerAnalyticsCard({
   metrics,
@@ -135,18 +136,20 @@ export function BuyerAnalyticsCard({
 
         {/* Card body below header */}
         <CardContent className="bg-white p-6">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {/* Completed Orders - Modern Card */}
-            <CompletedOrdersCard
-              completedOrders={metrics?.totalOrdersCompleted}
-              isLoading={isLoading}
-            />
+          <div className="flex justify-center">
+            <div className="w-full max-w-md">
+              {/* Completed Orders - Modern Card */}
+              <CompletedOrdersCard
+                completedOrders={metrics?.totalOrdersCompleted}
+                isLoading={isLoading}
+              />
 
-            {/* Completed Contracts - Modern Card */}
-            <CompletedContractsCard
-              completedContracts={metrics?.completedContracts}
-              isLoading={isLoading}
-            />
+              {/* Completed Contracts - Modern Card - Contract-related logic commented out */}
+              {/* <CompletedContractsCard
+                completedContracts={metrics?.completedContracts}
+                isLoading={isLoading}
+              /> */}
+            </div>
           </div>
         </CardContent>
       </Card>

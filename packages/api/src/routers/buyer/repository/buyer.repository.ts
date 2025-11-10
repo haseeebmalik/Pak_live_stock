@@ -5,7 +5,7 @@ import {
   type $Enums,
   ActivityType,
   BidStatus,
-  ContractStatus,
+  // ContractStatus,
   db,
   OrderStatus,
   type Prisma,
@@ -54,30 +54,31 @@ export class BuyerRepository {
    * Get all contracts for a buyer that could potentially be completed
    * This includes contracts with status ENDED, CONFIRMED, or ACTIVE
    */
-  public async getContractsForCompletionCheck(buyerId: string) {
-    return db.contract.findMany({
-      where: {
-        buyerId,
-        OR: [
-          { status: ContractStatus.CONTRACT_ENDED },
-          {
-            status: {
-              in: [
-                ContractStatus.CONTRACT_CONFIRMED,
-                ContractStatus.CONTRACT_ACTIVE,
-              ],
-            },
-          },
-        ],
-      },
-      select: {
-        id: true,
-        status: true,
-        endDate: true,
-        extensionEndDate: true,
-      },
-    })
-  }
+  // Contract-related logic commented out
+  // public async getContractsForCompletionCheck(buyerId: string) {
+  //   return db.contract.findMany({
+  //     where: {
+  //       buyerId,
+  //       OR: [
+  //         { status: ContractStatus.CONTRACT_ENDED },
+  //         {
+  //           status: {
+  //             in: [
+  //               ContractStatus.CONTRACT_CONFIRMED,
+  //               ContractStatus.CONTRACT_ACTIVE,
+  //             ],
+  //           },
+  //         },
+  //       ],
+  //     },
+  //     select: {
+  //       id: true,
+  //       status: true,
+  //       endDate: true,
+  //       extensionEndDate: true,
+  //     },
+  //   })
+  // }
 
   /**
    * Get buyer analytics data
@@ -90,30 +91,31 @@ export class BuyerRepository {
     // Count completed orders
     const totalOrdersCompleted = await this.getCompletedOrdersCount(buyerId)
 
+    // Contract-related logic commented out
     // Get contracts and determine completed count
-    const contracts = await this.getContractsForCompletionCheck(buyerId)
+    // const contracts = await this.getContractsForCompletionCheck(buyerId)
 
     // Filter contracts that are actually completed
-    const now = new Date()
-    const completedContracts = contracts.filter((contract) => {
-      // If status is already ENDED, it's completed
-      if (contract.status === ContractStatus.CONTRACT_ENDED) {
-        return true
-      }
+    // const now = new Date()
+    // const completedContracts = contracts.filter((contract) => {
+    //   // If status is already ENDED, it's completed
+    //   if (contract.status === ContractStatus.CONTRACT_ENDED) {
+    //     return true
+    //   }
 
-      // For CONFIRMED or ACTIVE contracts, check if current date > max(endDate, extensionEndDate)
-      const endDate = contract.endDate
-      const extensionEndDate = contract.extensionEndDate
+    //   // For CONFIRMED or ACTIVE contracts, check if current date > max(endDate, extensionEndDate)
+    //   const endDate = contract.endDate
+    //   const extensionEndDate = contract.extensionEndDate
 
-      // Use the later of the two dates
-      const finalEndDate =
-        extensionEndDate && extensionEndDate > endDate
-          ? extensionEndDate
-          : endDate
+    //   // Use the later of the two dates
+    //   const finalEndDate =
+    //     extensionEndDate && extensionEndDate > endDate
+    //       ? extensionEndDate
+    //       : endDate
 
-      // Contract is completed if current date is past the final end date
-      return now > finalEndDate
-    }).length
+    //   // Contract is completed if current date is past the final end date
+    //   return now > finalEndDate
+    // }).length
 
     // Fetch user name
     const user = await db.user.findUnique({
@@ -125,7 +127,7 @@ export class BuyerRepository {
       userId: buyerId,
       createdAt,
       totalOrdersCompleted,
-      completedContracts,
+      completedContracts: 0, // Contract-related logic commented out
       buyerName: user?.name ?? null,
     }
   }

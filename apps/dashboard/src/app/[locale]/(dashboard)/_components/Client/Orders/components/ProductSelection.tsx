@@ -1,5 +1,7 @@
 "use client"
 
+import { useEffect } from "react"
+
 import {
   FormControl,
   FormField,
@@ -20,10 +22,11 @@ import {
   EGG_SIZES,
   type EggCategory,
   type EggSize,
-  FARM_PRODUCT_TYPES,
+  // FARM_PRODUCT_TYPES,
   getEggSubtypesFor,
   getSubtypesFor,
 } from "@package/utils"
+import { useFormContext, useWatch } from "react-hook-form"
 
 import type { $Enums } from "@package/db"
 import type { OrderInput } from "@package/validations"
@@ -50,6 +53,22 @@ export function ProductSelection({
   eggCategory,
   onEggCategoryChange,
 }: ProductSelectionProps) {
+  const { setValue } = useFormContext<OrderInput>()
+
+  // Watch the productType value from the form
+  const watchedProductType = useWatch({
+    control,
+    name: "productType",
+  })
+
+  // Ensure productType is always set to CHICKEN for MVP
+  useEffect(() => {
+    if (watchedProductType !== "CHICKEN") {
+      setValue("productType", "CHICKEN")
+      onProductTypeChange("CHICKEN")
+    }
+  }, [watchedProductType, setValue, onProductTypeChange])
+
   const availableSubtypes =
     productType === "EGG" && eggCategory
       ? (getEggSubtypesFor(eggCategory as EggCategory) as readonly string[])
@@ -57,7 +76,9 @@ export function ProductSelection({
 
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-      <FormField
+      {/* Product Type Select - Commented out for MVP (defaulting to CHICKEN) */}
+      {/* TODO: Uncomment this when ready to support multiple product types */}
+      {/* <FormField
         control={control}
         name="productType"
         render={({ field }) => (
@@ -86,7 +107,7 @@ export function ProductSelection({
             <FormMessage />
           </FormItem>
         )}
-      />
+      /> */}
 
       {productType === "EGG" && onEggCategoryChange && (
         <FormField

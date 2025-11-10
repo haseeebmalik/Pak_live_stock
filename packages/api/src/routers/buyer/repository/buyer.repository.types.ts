@@ -10,7 +10,8 @@ export type BuyerAnalyticsData = {
   userId: string
   createdAt: Date
   totalOrdersCompleted: number
-  completedContracts: number
+  // completedContracts: number // Contract-related logic commented out
+  completedContracts: number // Kept for type compatibility, but set to 0
   buyerName?: string | null
 }
 

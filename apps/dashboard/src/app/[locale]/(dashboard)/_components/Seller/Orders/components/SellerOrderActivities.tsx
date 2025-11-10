@@ -301,9 +301,12 @@ export function SellerOrderActivities() {
           </Button>
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          These activities include only independent orders and exclude
+          {/* These activities include only independent orders and exclude
           contract-generated orders to avoid duplicates. To view scheduled
-          orders for a contract, go to My Contracts.
+          orders for a contract, go to My Contracts. */}
+          All activities related to your orders and offers statuses are shown
+          here. Try hit above reload icon if you don&apos;t see the latest
+          activities.
         </p>
       </CardHeader>
       <CardContent>

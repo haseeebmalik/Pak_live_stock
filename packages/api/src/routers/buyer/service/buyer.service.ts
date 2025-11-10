@@ -30,7 +30,8 @@ class BuyerService {
       userId: analyticsData.userId,
       createdAt: analyticsData.createdAt.toISOString(),
       totalOrdersCompleted: analyticsData.totalOrdersCompleted,
-      completedContracts: analyticsData.completedContracts,
+      // completedContracts: analyticsData.completedContracts, // Contract-related logic commented out
+      completedContracts: 0, // Contract-related logic commented out
       buyerName: analyticsData.buyerName ?? null,
     }
   }

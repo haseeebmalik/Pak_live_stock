@@ -34,7 +34,7 @@ export default function AllSellerOrdersPage() {
   )
   const [productTypeFilter, setProductTypeFilter] = useState<
     "all" | "CHICKEN" | "EGG" | "MILK"
-  >("all")
+  >("CHICKEN") // Default to CHICKEN - product type selector is commented out for now
   const [orderIdFilter, setOrderIdFilter] = useState("")
   const [debouncedOrderId, setDebouncedOrderId] = useState("")
   const [, setIsDebouncingOrderId] = useState(false)
@@ -80,7 +80,7 @@ export default function AllSellerOrdersPage() {
       page: currentPage,
       limit: ordersPerPage,
       orderId: debouncedOrderId || undefined,
-      productType: productTypeFilter === "all" ? undefined : productTypeFilter,
+      productType: productTypeFilter === "all" ? undefined : productTypeFilter, // Defaults to CHICKEN
       dateFilter: dateFilter === "all" ? undefined : dateFilter,
       startDate: startDate || undefined,
       endDate: endDate || undefined,
@@ -115,13 +115,13 @@ export default function AllSellerOrdersPage() {
     []
   )
 
-  const handleProductTypeFilterChange = useCallback(
-    (value: "all" | "CHICKEN" | "EGG" | "MILK") => {
-      setProductTypeFilter(value)
-      setCurrentPage(1)
-    },
-    []
-  )
+  // const handleProductTypeFilterChange = useCallback(
+  //   (value: "all" | "CHICKEN" | "EGG" | "MILK") => {
+  //     setProductTypeFilter(value)
+  //     setCurrentPage(1)
+  //   },
+  //   []
+  // )
 
   const handleOrderIdFilterChange = useCallback((value: string) => {
     setOrderIdFilter(value)
@@ -148,7 +148,7 @@ export default function AllSellerOrdersPage() {
   // Clear all filters
   const handleClearFilters = useCallback(() => {
     setStatusFilter("all")
-    setProductTypeFilter("all")
+    setProductTypeFilter("CHICKEN") // Reset to CHICKEN (default) instead of "all"
     setOrderIdFilter("")
     setDateFilter("all")
     setStartDate("")
@@ -159,7 +159,7 @@ export default function AllSellerOrdersPage() {
   // Check if any filters are active
   const hasActiveFilters =
     statusFilter !== "all" ||
-    productTypeFilter !== "all" ||
+    // productTypeFilter !== "all" || // Commented out - product type is fixed to CHICKEN for now
     orderIdFilter !== "" ||
     dateFilter !== "all" ||
     startDate !== "" ||
@@ -167,7 +167,7 @@ export default function AllSellerOrdersPage() {
 
   // IDs for accessible labels
   const orderIdInputId = useId()
-  const productTypeSelectId = useId()
+  // const productTypeSelectId = useId()
 
   // Show loading state during hydration or initial API loading
   if (!isClient || (isLoading && !ordersData)) {
@@ -212,7 +212,7 @@ export default function AllSellerOrdersPage() {
                   {
                     [
                       statusFilter !== "all",
-                      productTypeFilter !== "all",
+                      // productTypeFilter !== "all", // Commented out - product type is fixed to CHICKEN for now
                       orderIdFilter !== "",
                       dateFilter !== "all",
                       startDate !== "",
@@ -238,7 +238,7 @@ export default function AllSellerOrdersPage() {
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Order ID and Product Type Filters */}
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4">
             <div className="space-y-2">
               <label
                 className="text-sm font-medium text-muted-foreground"
@@ -269,7 +269,8 @@ export default function AllSellerOrdersPage() {
               </div>
             </div>
 
-            <div className="space-y-2">
+            {/* Product Type Filter - Commented out for now, defaulting to CHICKEN */}
+            {/* <div className="space-y-2">
               <label
                 className="text-sm font-medium text-muted-foreground"
                 htmlFor={productTypeSelectId}
@@ -290,7 +291,7 @@ export default function AllSellerOrdersPage() {
                   <SelectItem value="MILK">Milk</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+            </div> */}
           </div>
 
           {/* Status Filter */}
