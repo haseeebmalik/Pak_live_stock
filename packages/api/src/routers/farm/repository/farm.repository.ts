@@ -129,16 +129,14 @@ class FarmRepository {
   }
 
   public async getFarmsByOwner(data: GetFarmsByOwnerData) {
-    const where: {
-      ownerId: string
-      type?: string
-    } = {
+    const where: Prisma.FarmWhereInput = {
       ownerId: data.ownerId,
     }
 
     // Filter by product type if provided
     if (data.productType) {
-      where.type = data.productType
+      // Ensure the type filter conforms to Prisma's enum filter type
+      where.type = { equals: data.productType as unknown as never }
     }
 
     const farms = await db.farm.findMany({
