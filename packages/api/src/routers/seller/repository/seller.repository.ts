@@ -703,7 +703,9 @@ export class SellerRepository {
       placedAt: order.createdAt,
       confirmedAt: undefined as Date | undefined,
       dispatchedAt: undefined as Date | undefined,
+      buyerOnWayAt: undefined as Date | undefined,
       arrivedAt: undefined as Date | undefined,
+      buyerArrivedAt: undefined as Date | undefined,
       deliveredAt: undefined as Date | undefined,
       cancelledAt: undefined as Date | undefined,
       scheduledFor: order.isRecurringOrder ? order.deliveryDate : undefined,
@@ -730,8 +732,24 @@ export class SellerRepository {
           timeline.dispatchedAt = activity.createdAt
           lastStage = OrderStatus.ORDER_DISPATCHED
           break
+        case ActivityType.BUYER_ON_WAY:
+          timeline.buyerOnWayAt = activity.createdAt
+          // Map to dispatched for unified UI when buyer provides transport
+          if (order.hasOwnVehicle && !timeline.dispatchedAt) {
+            timeline.dispatchedAt = activity.createdAt
+          }
+          lastStage = OrderStatus.ORDER_DISPATCHED
+          break
         case ActivityType.ORDER_ARRIVED:
           timeline.arrivedAt = activity.createdAt
+          lastStage = OrderStatus.ORDER_ARRIVED
+          break
+        case ActivityType.BUYER_ARRIVED:
+          timeline.buyerArrivedAt = activity.createdAt
+          // Map to arrived for unified UI when buyer provides transport
+          if (order.hasOwnVehicle && !timeline.arrivedAt) {
+            timeline.arrivedAt = activity.createdAt
+          }
           lastStage = OrderStatus.ORDER_ARRIVED
           break
         case ActivityType.ORDER_DELIVERED:

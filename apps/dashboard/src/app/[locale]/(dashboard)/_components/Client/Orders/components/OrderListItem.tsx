@@ -135,7 +135,17 @@ export function OrderListItem({
                 <Badge
                   className={`shrink-0 text-xs ${getOrderBadgeClass(effectiveStatus)}`}
                 >
-                  {getOrderStatusText(effectiveStatus)}
+                  {(() => {
+                    // When buyer provides transport, DB uses BUYER_ON_WAY instead of ORDER_DISPATCHED
+                    if (String(effectiveStatus) === "BUYER_ON_WAY") {
+                      return "Buyer on the way"
+                    }
+                    // When buyer provides transport, DB uses BUYER_ARRIVED instead of ORDER_ARRIVED
+                    if (String(effectiveStatus) === "BUYER_ARRIVED") {
+                      return "Buyer arrived"
+                    }
+                    return getOrderStatusText(effectiveStatus)
+                  })()}
                 </Badge>
               )}
             </div>

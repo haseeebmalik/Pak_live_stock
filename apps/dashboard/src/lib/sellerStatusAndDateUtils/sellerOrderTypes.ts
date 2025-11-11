@@ -16,7 +16,7 @@ export type SellerOrderListItem = {
   quantity: { unit: string; value: number } // JSON format as per schema
   pricePerUnit?: number
   totalAmount?: number
-  status: SellerOrderStatus
+  status: $Enums.OrderStatus
   deliveryLocation: {
     coordinates: { lat: number; lng: number }
     googleMapsUrl: string
@@ -112,6 +112,7 @@ export type SellerOrderDisplayInput = {
   bidExpiresAt?: string
   expiresAt?: string
   createdAt: string
+  hasOwnVehicle?: boolean
 }
 
 // Status filter options for seller orders

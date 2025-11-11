@@ -51,6 +51,7 @@ export function SellerOrderListItem({
   productType,
   quantity,
   status,
+  hasOwnVehicle,
   totalAmount,
   deliveryDate,
   deliveryTimeSlot,
@@ -120,6 +121,7 @@ export function SellerOrderListItem({
     const orderForStatus = {
       id,
       status,
+      hasOwnVehicle,
       myBidStatus: myBidStatus as
         | "NO_BID"
         | "BID_SENT"

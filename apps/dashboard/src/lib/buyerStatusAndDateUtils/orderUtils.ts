@@ -65,6 +65,15 @@ export const ORDER_STATUS_CONFIG: Record<
     icon: Truck,
     description: "Order dispatched for delivery",
   },
+  [OrderStatus.BUYER_ON_WAY]: {
+    badgeClass: "bg-indigo-100 text-indigo-800",
+    textColor: "text-indigo-600",
+    backgroundColor: "bg-indigo-50",
+    displayText: "Buyer on the way",
+    priority: 3,
+    icon: Truck,
+    description: "Buyer is on the way with own vehicle",
+  },
   [OrderStatus.ORDER_ARRIVED]: {
     badgeClass: "bg-purple-100 text-purple-800",
     textColor: "text-purple-600",
@@ -73,6 +82,15 @@ export const ORDER_STATUS_CONFIG: Record<
     priority: 4,
     icon: Package,
     description: "Order arrived at destination",
+  },
+  [OrderStatus.BUYER_ARRIVED]: {
+    badgeClass: "bg-purple-100 text-purple-800",
+    textColor: "text-purple-600",
+    backgroundColor: "bg-purple-50",
+    displayText: "Buyer arrived",
+    priority: 4,
+    icon: Package,
+    description: "Buyer arrived at pickup point",
   },
   [OrderStatus.ORDER_DELIVERED]: {
     badgeClass: "bg-green-100 text-green-800",
@@ -165,7 +183,9 @@ export const ORDER_STATUS_FILTER_OPTIONS = [
   { value: OrderStatus.ORDER_PENDING, label: "Pending" },
   { value: OrderStatus.ORDER_CONFIRMED, label: "Confirmed" },
   { value: OrderStatus.ORDER_DISPATCHED, label: "Dispatched" },
+  { value: OrderStatus.BUYER_ON_WAY, label: "Buyer on the way" },
   { value: OrderStatus.ORDER_ARRIVED, label: "Arrived" },
+  { value: OrderStatus.BUYER_ARRIVED, label: "Buyer arrived" },
   { value: OrderStatus.ORDER_DELIVERED, label: "Delivered" },
   { value: OrderStatus.ORDER_CANCELLED, label: "Cancelled" },
   { value: OrderStatus.ORDER_EXPIRED, label: "Expired" },
@@ -196,7 +216,9 @@ export function shouldShowPriceInfo(
   if (
     status === OrderStatus.ORDER_CONFIRMED ||
     status === OrderStatus.ORDER_DISPATCHED ||
+    status === OrderStatus.BUYER_ON_WAY ||
     status === OrderStatus.ORDER_ARRIVED ||
+    status === OrderStatus.BUYER_ARRIVED ||
     status === OrderStatus.ORDER_DELIVERED
   ) {
     return true

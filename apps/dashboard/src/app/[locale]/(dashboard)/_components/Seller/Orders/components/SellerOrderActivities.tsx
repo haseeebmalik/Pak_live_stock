@@ -92,6 +92,26 @@ function getActivityBadgeInfo(activityType: string): {
     }
   }
 
+  // Buyer transport specific activity: BUYER_ON_WAY
+  if (type.includes("BUYER_ON_WAY")) {
+    const badgeClass = getSellerOrderBadgeClass(SellerOrderStatus.BUYER_ON_WAY)
+    return {
+      badgeClass: `${badgeClass} text-xs`,
+      label: "Buyer On The Way",
+      iconBg: "bg-indigo-500",
+    }
+  }
+
+  // Buyer transport specific activity: BUYER_ARRIVED
+  if (type.includes("BUYER_ARRIVED")) {
+    const badgeClass = getSellerOrderBadgeClass(SellerOrderStatus.BUYER_ARRIVED)
+    return {
+      badgeClass: `${badgeClass} text-xs`,
+      label: "Buyer Arrived",
+      iconBg: "bg-purple-500",
+    }
+  }
+
   // Use global utils for ORDER_DELIVERED to match recent orders UI badge colors
   if (type.includes("ORDER_DELIVERED")) {
     const badgeClass = getSellerOrderBadgeClass(

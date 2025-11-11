@@ -211,6 +211,8 @@ export function OrderActivities() {
     "ORDER_CONFIRMED",
     "ORDER_DISPATCHED",
     "ORDER_ARRIVED",
+    "BUYER_ON_WAY",
+    "BUYER_ARRIVED",
     "ORDER_DELIVERED",
     "ORDER_CANCELLED",
     "ORDER_EXPIRED",
@@ -293,6 +295,25 @@ export function OrderActivities() {
                     </span>
                     {(() => {
                       const t = String(track.type || "")
+                      // Special handling for buyer-transport activities
+                      if (t.includes("BUYER_ON_WAY")) {
+                        return (
+                          <Badge
+                            className={`mt-1 text-xs ${getSafeOrderBadgeClass("BUYER_ON_WAY")}`}
+                          >
+                            Buyer on the way
+                          </Badge>
+                        )
+                      }
+                      if (t.includes("BUYER_ARRIVED")) {
+                        return (
+                          <Badge
+                            className={`mt-1 text-xs ${getSafeOrderBadgeClass("BUYER_ARRIVED")}`}
+                          >
+                            Buyer arrived
+                          </Badge>
+                        )
+                      }
                       if (
                         t.includes("BID_SUBMITTED") ||
                         t.includes("BID_SENT")

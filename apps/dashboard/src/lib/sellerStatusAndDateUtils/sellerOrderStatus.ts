@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Clock,
   type LucideIcon,
+  MapPin,
   Package,
   Timer,
   Truck,
@@ -24,6 +25,8 @@ export enum SellerOrderStatus {
   ORDER_DISPATCHED = "ORDER_DISPATCHED",
   ORDER_DELIVERED = "ORDER_DELIVERED",
   ORDER_ARRIVED = "ORDER_ARRIVED",
+  BUYER_ON_WAY = "BUYER_ON_WAY",
+  BUYER_ARRIVED = "BUYER_ARRIVED",
   ORDER_CANCELLED = "ORDER_CANCELLED",
   ORDER_PENDING = "ORDER_PENDING",
   ORDER_EXPIRED = "ORDER_EXPIRED",
@@ -87,6 +90,24 @@ export const SELLER_ORDER_STATUS_CONFIG: Record<
     priority: 4,
     icon: Package,
     description: "Order reached at destination",
+  },
+  [SellerOrderStatus.BUYER_ON_WAY]: {
+    badgeClass: "bg-indigo-100 text-indigo-800",
+    textColor: "text-indigo-600",
+    backgroundColor: "bg-indigo-50",
+    displayText: "Buyer On The Way",
+    priority: 3,
+    icon: Truck,
+    description: "Buyer is on the way to pick up the order",
+  },
+  [SellerOrderStatus.BUYER_ARRIVED]: {
+    badgeClass: "bg-purple-100 text-purple-800",
+    textColor: "text-purple-600",
+    backgroundColor: "bg-purple-50",
+    displayText: "Buyer Arrived",
+    priority: 4,
+    icon: MapPin,
+    description: "Buyer has arrived at the pickup location",
   },
   [SellerOrderStatus.ORDER_DELIVERED]: {
     badgeClass: "bg-green-100 text-green-800",
@@ -166,8 +187,10 @@ export function getSellerOrderActivitySolidBg(
     case SellerOrderStatus.ORDER_SCHEDULED:
       return "bg-blue-500"
     case SellerOrderStatus.ORDER_DISPATCHED:
+    case SellerOrderStatus.BUYER_ON_WAY:
       return "bg-indigo-500"
     case SellerOrderStatus.ORDER_ARRIVED:
+    case SellerOrderStatus.BUYER_ARRIVED:
       return "bg-purple-500"
     case SellerOrderStatus.ORDER_DELIVERED:
       return "bg-green-500"

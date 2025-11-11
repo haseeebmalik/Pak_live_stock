@@ -222,7 +222,9 @@ export type SellerOrderDetailData = {
     placedAt: Date
     confirmedAt?: Date
     dispatchedAt?: Date
+    buyerOnWayAt?: Date
     arrivedAt?: Date
+    buyerArrivedAt?: Date
     deliveredAt?: Date
     cancelledAt?: Date
     scheduledFor?: Date

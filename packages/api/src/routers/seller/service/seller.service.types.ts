@@ -306,7 +306,9 @@ export type SellerOrderDetail = {
     placedAt: string
     confirmedAt?: string
     dispatchedAt?: string
+    buyerOnWayAt?: string
     arrivedAt?: string
+    buyerArrivedAt?: string
     deliveredAt?: string
     cancelledAt?: string
     scheduledFor?: string

@@ -354,6 +354,10 @@ enum OrderStatus {
   ORDER_ARRIVED           // Order arrived at destination
   ORDER_DELIVERED         // Order delivered successfully
   ORDER_EXPIRED           // Order expired if not confirmed and expiresAt is reached or passed
+
+  // Buyer transport specific order statuses
+  BUYER_ON_WAY            // Buyer is on the way with own vehicle (replaces ORDER_DISPATCHED)
+  BUYER_ARRIVED           // Buyer has arrived at pickup point (replaces ORDER_ARRIVED)
   
   
   
@@ -769,6 +773,10 @@ enum ActivityType {
   ORDER_ARRIVED           // Order arrived at destination
   ORDER_DELIVERED         // Order delivered successfully
   // ORDER_EXPIRED           // Order expired if not confirmed and expiresAt is reached or passed
+
+  // Buyer transport specific activities (when buyer provides transport)
+  BUYER_ON_WAY            // Buyer is on the way with own vehicle
+  BUYER_ARRIVED           // Buyer has arrived at seller/farm or pickup point
   
   
   

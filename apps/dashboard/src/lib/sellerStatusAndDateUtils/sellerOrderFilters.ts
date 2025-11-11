@@ -24,11 +24,14 @@ export function shouldShowOrderInSellerList(
   const now = new Date()
 
   // Rule 1: Always show confirmed, dispatched, delivered, arrived orders where seller is involved
+  // Also include buyer transport statuses (BUYER_ON_WAY, BUYER_ARRIVED)
   if (
     order.status === "ORDER_CONFIRMED" ||
     order.status === "ORDER_DISPATCHED" ||
     order.status === "ORDER_DELIVERED" ||
-    order.status === "ORDER_ARRIVED"
+    order.status === "ORDER_ARRIVED" ||
+    String(order.status) === "BUYER_ON_WAY" ||
+    String(order.status) === "BUYER_ARRIVED"
   ) {
     // Only show if seller has a bid (is involved in the order)
     return order.hasMyBid && order.myBidStatus !== "NO_BID"
@@ -158,6 +161,23 @@ export function getSellerOrderDisplayStatus(order: SellerOrderDisplayInput): {
   }
 
   // Handle confirmed and other order statuses
+  // Check for buyer transport statuses directly
+  if (String(order.status) === "BUYER_ON_WAY") {
+    return {
+      label: "Buyer On The Way",
+      className: "bg-indigo-100 text-indigo-800", // Same as ORDER_DISPATCHED
+      priority: 3,
+    }
+  }
+
+  if (String(order.status) === "BUYER_ARRIVED") {
+    return {
+      label: "Buyer Arrived",
+      className: "bg-purple-100 text-purple-800", // Same as ORDER_ARRIVED
+      priority: 4,
+    }
+  }
+
   const statusConfig = getSellerOrderStatusConfig(
     order.status as SellerOrderStatus
   )
