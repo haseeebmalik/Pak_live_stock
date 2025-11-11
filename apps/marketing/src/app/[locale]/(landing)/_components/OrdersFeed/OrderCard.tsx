@@ -169,7 +169,7 @@ export function OrderCard({ order: o, onPostBid, onViewDetails }: Props) {
             onClick={() => onPostBid?.(o.id)}
           >
             <Send className="mr-2 size-4" />
-            Post a bid
+            Send Offer
           </Button>
           <Button
             className="flex-1 border-gray-300 text-gray-700 transition-all duration-200 hover:border-gray-400 hover:bg-gray-50"

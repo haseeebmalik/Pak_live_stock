@@ -1,6 +1,7 @@
 "use client"
 
 import { Button } from "@package/ui/button"
+import { usePathname } from "next/navigation"
 
 type MarketplaceHeroProps = {
   onBecomeSeller?: () => void
@@ -24,7 +25,7 @@ function AnimatedRoad() {
 
 export function MarketplaceHero({
   onBecomeBuyer,
-  onBecomeSeller,
+  // onBecomeSeller,
 }: MarketplaceHeroProps) {
   const getAppBaseUrl = () => {
     const url = new URL(process.env.NEXT_PUBLIC_APP_URL!)
@@ -34,9 +35,12 @@ export function MarketplaceHero({
     return url.toString()
   }
 
-  const defaultRedirectToSignin = () => {
+  const pathname = usePathname()
+  const locale = pathname.split("/")[1] || "en"
+
+  const defaultRedirectToSignup = () => {
     const base = getAppBaseUrl()
-    window.location.href = `${base}signin`
+    window.location.href = `${base}${locale}/signup`
   }
 
   return (
@@ -70,33 +74,39 @@ export function MarketplaceHero({
               </div>
             </h1>
 
-            <p className="mx-auto max-w-2xl text-sm text-orange-100/95 sm:text-base">
-              Get competitive bids from verified farms for bulk orders of
-              chicks, eggs, and milk.
+            <p className="mx-auto max-w-2xl text-sm text-white sm:text-base">
+              Connect directly with nearby farms and secure best pricing on
+              premium Chicken Hens.
               <span>
                 {" "}
-                Start trading in Pakistan&apos;s largest livestock marketplace.
+                Sellers enjoy unlimited orders while buyers get the best market
+                prices.
+              </span>
+            </p>
+
+            <p className="mx-auto max-w-2xl text-sm font-semibold text-white sm:text-base">
+              💰 Register now and{" "}
+              <span className="underline decoration-2 underline-offset-2">
+                save money
               </span>
             </p>
 
             <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-center sm:gap-3 sm:pt-4">
-              <Button
+              {/* <Button
                 className="group border-2 border-white bg-white text-base font-extrabold text-orange-600 transition-all hover:scale-105 hover:bg-orange-50 hover:text-orange-700 sm:text-lg"
                 size="lg"
                 onClick={onBecomeSeller ?? defaultRedirectToSignin}
               >
                 <span className="flex items-center gap-2 text-lg sm:text-lg">
-                  🏪 List Your Farm
+                  🏪 Start Selling
                 </span>
-              </Button>
+              </Button> */}
               <Button
-                className="group border-2 border-white bg-white text-base font-extrabold text-orange-600 transition-all hover:scale-105 hover:bg-orange-50 hover:text-orange-700 sm:text-lg"
+                className="group border-2 border-white bg-white text-base font-semibold text-orange-600 transition-all hover:scale-105 hover:bg-orange-50 hover:text-orange-700 sm:text-lg"
                 size="lg"
-                onClick={onBecomeBuyer ?? defaultRedirectToSignin}
+                onClick={onBecomeBuyer ?? defaultRedirectToSignup}
               >
-                <span className="flex items-center gap-2 text-lg sm:text-lg">
-                  🛒 Start Buying Now
-                </span>
+                ✨ Register Now
               </Button>
             </div>
           </div>

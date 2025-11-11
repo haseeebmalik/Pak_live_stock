@@ -21,10 +21,10 @@ export function FAQList() {
         </AccordionTrigger>
         <AccordionContent>
           <Typography className="text-slate-700" variant="body">
-            Buyers create an order specifying product type (chicken, eggs, or
-            milk), quantity, delivery address, date and time slot. Orders start
-            in ORDER_PENDING status and can receive seller bids. Once a bid is
-            accepted, the order moves to ORDER_CONFIRMED, then ORDER_DISPATCHED,
+            Buyers create an order specifying product type (chicken), quantity,
+            delivery address, date and time slot. Orders start in ORDER_PENDING
+            status and can receive seller bids. Once a bid is accepted, the
+            order moves to ORDER_CONFIRMED, then ORDER_DISPATCHED,
             ORDER_ARRIVED, and finally ORDER_DELIVERED. If not confirmed before
             its expiry window, it can become ORDER_EXPIRED. Cancellations are
             tracked separately with reasons and audit history.
@@ -47,6 +47,7 @@ export function FAQList() {
         </AccordionContent>
       </AccordionItem>
 
+      {/*
       <AccordionItem value="contracts">
         <AccordionTrigger>
           What are contracts and recurring orders?
@@ -63,7 +64,9 @@ export function FAQList() {
           </Typography>
         </AccordionContent>
       </AccordionItem>
+      */}
 
+      {/*
       <AccordionItem value="contract-extensions">
         <AccordionTrigger>Can I extend a contract?</AccordionTrigger>
         <AccordionContent>
@@ -76,6 +79,7 @@ export function FAQList() {
           </Typography>
         </AccordionContent>
       </AccordionItem>
+      */}
 
       <AccordionItem value="farm-types-capacity">
         <AccordionTrigger>
@@ -83,12 +87,8 @@ export function FAQList() {
         </AccordionTrigger>
         <AccordionContent>
           <Typography className="text-slate-700" variant="body">
-            We support CHICKEN, EGG, and MILK farms. Capacity can be ONE_TIME
-            for finite stock (e.g., chickens) or PER_DAY for daily production
-            (e.g., milk and eggs). Quantities use units like KG, DOZEN, or
-            LITER. For eggs, you can specify size (SMALL to EXTRA_LARGE),
-            category (TABLE_EGGS vs HATCHING_EGGS), and subtype (e.g., DESI,
-            POULTRY_LAYER).
+            We currently support CHICKEN only. Capacity is ONE_TIME (but
+            updateable) for finite stock.
           </Typography>
         </AccordionContent>
       </AccordionItem>
@@ -99,10 +99,10 @@ export function FAQList() {
         </AccordionTrigger>
         <AccordionContent>
           <Typography className="text-slate-700" variant="body">
-            Sellers can indicate if they offer transport when bidding or
-            contracting. When assigned, orders may include a Transport
-            Assignment with driver details and links for WhatsApp live location
-            and Google Maps drop-off, helping buyers track delivery.
+            Sellers can indicate if they offer transport when bidding. When
+            assigned, orders may include a Transport Assignment with driver
+            details and links for WhatsApp live location and Google Maps
+            drop-off, helping buyers track delivery.
           </Typography>
         </AccordionContent>
       </AccordionItem>
@@ -123,15 +123,13 @@ export function FAQList() {
 
       <AccordionItem value="cancellations">
         <AccordionTrigger>
-          What happens if an order or contract is cancelled?
+          What happens if an order is cancelled?
         </AccordionTrigger>
         <AccordionContent>
           <Typography className="text-slate-700" variant="body">
-            Cancellations store who cancelled, when, and why. Orders can have an
-            OrderCancellation with reason categories (e.g., buyer request or
-            farm unavailable). Contracts have a ContractCancellation with the
-            cancelling role tracked. This preserves a clear audit trail for
-            support.
+            Only pending or scheduled orders can be cancelled. Once an order is
+            confirmed it cannot be cancelled. Cancellations store who cancelled,
+            when, and why.
           </Typography>
         </AccordionContent>
       </AccordionItem>
@@ -147,6 +145,19 @@ export function FAQList() {
             reporter, the party being reported, category, status workflow (OPEN
             to RESOLVED/CLOSED), optional assignment to support agents, and a
             full status history.
+          </Typography>
+        </AccordionContent>
+      </AccordionItem>
+
+      <AccordionItem value="bids-limit">
+        <AccordionTrigger>
+          How many bids are allowed per order?
+        </AccordionTrigger>
+        <AccordionContent>
+          <Typography className="text-slate-700" variant="body">
+            5 bids are allowed per order. If you send a bid on an order, that
+            bid is consumed and not re-allotted even if you withdraw it later.
+            Please be calculated with your bids.
           </Typography>
         </AccordionContent>
       </AccordionItem>

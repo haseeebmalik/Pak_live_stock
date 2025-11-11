@@ -14,13 +14,13 @@ import {
 } from "@package/ui/card"
 import { Form } from "@package/ui/form"
 import { Input } from "@package/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@package/ui/select"
+// import {
+//   Select,
+//   SelectContent,
+//   SelectItem,
+//   SelectTrigger,
+//   SelectValue,
+// } from "@package/ui/select"
 
 import type { FarmFormData } from "@/hooks/useFarmForm"
 import type { TurnstileStatus } from "@/hooks/useTurnstile"
@@ -43,7 +43,7 @@ interface CreateFarmFormProps {
 export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
   const { user } = useAuth()
   const farmNameId = useId()
-  const farmTypeId = useId()
+  // const farmTypeId = useId()
   const {
     form,
     loading,
@@ -52,7 +52,7 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
     watchedDistrict,
     watchedTehsil,
     watchedAddress,
-    handleFarmTypeChange,
+    // handleFarmTypeChange,
     handleProvinceChange,
     handleDistrictChange,
     handleTehsilChange,
@@ -301,8 +301,33 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
                   )}
                 </div>
 
-                {/* Farm Type */}
-                <div className="space-y-2">
+                {/* Notice: Only Chicken Farms Supported */}
+                <div className="rounded-lg border border-orange-200 bg-orange-50 p-4">
+                  <div className="flex items-start gap-3">
+                    <svg
+                      className="mt-0.5 size-5 shrink-0 text-orange-600"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                      />
+                    </svg>
+                    <div className="flex-1">
+                      <h4 className="text-sm font-semibold text-orange-900">
+                        Currently Supporting Chicken Farms Only
+                      </h4>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Farm Type - Commented out for MVP (defaulting to CHICKEN) */}
+                {/* TODO: Uncomment when ready to support multiple product types */}
+                {/* <div className="space-y-2">
                   <label
                     className="flex items-center gap-2 text-sm font-semibold text-gray-700"
                     htmlFor={farmTypeId}
@@ -343,7 +368,7 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
                       {form.formState.errors.type.message}
                     </p>
                   )}
-                </div>
+                </div> */}
 
                 {/* Farm Location Details */}
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

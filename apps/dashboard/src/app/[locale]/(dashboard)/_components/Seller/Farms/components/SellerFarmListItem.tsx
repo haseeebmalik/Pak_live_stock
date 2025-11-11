@@ -31,6 +31,8 @@ interface SellerFarmListItemProps {
   currentCapacity: number // Decimal from schema
   totalCapacityDaily?: number | null // For PER_DAY farms only
   totalCompletedOrders: number
+  // totalCompletedContracts - Commented out for MVP (contracts not included in MVP)
+  // TODO: Uncomment when ready to support contracts
   totalCompletedContracts: number
   location: LocationJson | null
   createdAt: string
@@ -51,7 +53,7 @@ export function SellerFarmListItem({
   currentCapacity,
   totalCapacityDaily,
   totalCompletedOrders,
-  totalCompletedContracts,
+  // totalCompletedContracts,
   location,
   createdAt,
   status,
@@ -195,7 +197,7 @@ export function SellerFarmListItem({
 
       <CardContent className="relative z-10 pt-0">
         {/* Key metrics - always visible */}
-        <div className="mb-3 grid grid-cols-2 gap-3">
+        <div className="mb-3 grid grid-cols-1 gap-3">
           <div className="rounded-lg bg-muted/30 p-2 text-center">
             <div className="text-lg font-bold text-primary sm:text-xl">
               {totalCompletedOrders}
@@ -204,14 +206,16 @@ export function SellerFarmListItem({
               Completed Orders
             </div>
           </div>
-          <div className="rounded-lg bg-muted/30 p-2 text-center">
+          {/* Completed Contracts - Commented out for MVP (contracts not included in MVP) */}
+          {/* TODO: Uncomment when ready to support contracts */}
+          {/* <div className="rounded-lg bg-muted/30 p-2 text-center">
             <div className="text-lg font-bold text-blue-600 sm:text-xl">
               {totalCompletedContracts}
             </div>
             <div className="text-xs text-muted-foreground">
               Completed Contracts
             </div>
-          </div>
+          </div> */}
         </div>
 
         {/* Capacity display - simplified and clear */}

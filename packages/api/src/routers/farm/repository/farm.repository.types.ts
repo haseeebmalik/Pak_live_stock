@@ -11,6 +11,7 @@ export interface GetFarmByIdData {
 
 export interface GetFarmsByOwnerData {
   ownerId: string
+  productType?: string
 }
 
 export interface UpdateFarmData {

@@ -12,16 +12,16 @@ import {
 } from "@package/ui/select"
 import {
   CHICKEN_WEIGHT_RANGE_LABELS,
-  EGG_CATEGORIES,
-  EGG_SIZES,
-  type EggCategory,
-  FARM_PRODUCT_TYPES,
+  // EGG_CATEGORIES,
+  // EGG_SIZES,
+  // type EggCategory,
+  // FARM_PRODUCT_TYPES,
   type FarmProductType,
-  getEggSubtypesFor,
+  // getEggSubtypesFor,
   getSubtypesFor,
 } from "@package/utils"
 
-import type { ContractApiItem, OrderApiItem, OrderListItem } from "./types"
+import type { OrderApiItem, OrderListItem } from "./types"
 
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll"
 
@@ -70,21 +70,21 @@ export function OrdersFeed({
     return () => window.removeEventListener("resize", checkMobile)
   }, [])
 
-  const [typeFilter, setTypeFilter] = useState<
-    "ALL" | "CHICKEN" | "EGG" | "MILK"
-  >("ALL")
-  const [modeFilter, setModeFilter] = useState<"Order" | "Contract" | "ALL">(
-    "Order"
-  )
-  const [eggCategoryFilter, setEggCategoryFilter] = useState<
-    "ALL" | "TABLE_EGGS" | "HATCHING_EGGS"
-  >("ALL")
-  const [eggSubtypeFilter, setEggSubtypeFilter] = useState<"ALL" | string>(
-    "ALL"
-  )
-  const [eggSizeFilter, setEggSizeFilter] = useState<
-    "ALL" | "SMALL" | "MEDIUM" | "LARGE" | "EXTRA_LARGE"
-  >("ALL")
+  // MVP: Default to CHICKEN, type filter commented out
+  // const [typeFilter, setTypeFilter] = useState<
+  //   "ALL" | "CHICKEN" | "EGG" | "MILK"
+  // >("CHICKEN")
+  // MVP: Default to Order, mode filter commented out (contracts not supported)
+  const [modeFilter] = useState<"Order" | "Contract" | "ALL">("Order")
+  // const [eggCategoryFilter, setEggCategoryFilter] = useState<
+  //   "ALL" | "TABLE_EGGS" | "HATCHING_EGGS"
+  // >("ALL")
+  // const [eggSubtypeFilter, setEggSubtypeFilter] = useState<"ALL" | string>(
+  //   "ALL"
+  // )
+  // const [eggSizeFilter, setEggSizeFilter] = useState<
+  //   "ALL" | "SMALL" | "MEDIUM" | "LARGE" | "EXTRA_LARGE"
+  // >("ALL")
   const [productSubtypeFilter, setProductSubtypeFilter] = useState<
     "ALL" | string
   >("ALL")
@@ -114,32 +114,31 @@ export function OrdersFeed({
       if (debouncedId) {
         params.set("id", debouncedId)
       } else {
-        if (typeFilter !== "ALL") params.set("productType", typeFilter)
+        // MVP: Always send CHICKEN as productType
+        params.set("productType", "CHICKEN")
         if (province) params.set("province", province)
         if (district) params.set("district", district)
-        if (typeFilter === "EGG") {
-          if (eggCategoryFilter !== "ALL")
-            params.set("category", eggCategoryFilter)
-          if (eggSubtypeFilter !== "ALL")
-            params.set("productSubType", eggSubtypeFilter)
-          if (eggSizeFilter !== "ALL") params.set("eggSize", eggSizeFilter)
-        } else {
-          if (productSubtypeFilter !== "ALL")
-            params.set("productSubType", productSubtypeFilter)
-          if (typeFilter === "CHICKEN" && weightRangeFilter !== "ALL")
-            params.set("weightRange", weightRangeFilter)
-        }
+        // MVP: Only handle CHICKEN filters, EGG filters commented out
+        // if (typeFilter === "EGG") {
+        //   if (eggCategoryFilter !== "ALL")
+        //     params.set("category", eggCategoryFilter)
+        //   if (eggSubtypeFilter !== "ALL")
+        //     params.set("productSubType", eggSubtypeFilter)
+        //   if (eggSizeFilter !== "ALL") params.set("eggSize", eggSizeFilter)
+        // } else {
+        if (productSubtypeFilter !== "ALL")
+          params.set("productSubType", productSubtypeFilter)
+        if (weightRangeFilter !== "ALL")
+          params.set("weightRange", weightRangeFilter)
+        // }
       }
       return params.toString()
     },
     [
       debouncedId,
-      typeFilter,
+      // MVP: typeFilter always "CHICKEN", egg filters not used
       province,
       district,
-      eggCategoryFilter,
-      eggSubtypeFilter,
-      eggSizeFilter,
       productSubtypeFilter,
       weightRangeFilter,
     ]
@@ -158,88 +157,89 @@ export function OrdersFeed({
       try {
         const qs = createApiUrl(page)
 
-        if (modeFilter === "Contract") {
-          // Only contracts when Contract is selected
-          const res = await fetch(`/api/contracts?${qs}`)
-          if (!res.ok) throw new Error("Failed to load contracts")
-          const json = await res.json()
-          const mapped: OrderListItem[] = (json.contracts || []).map(
-            (c: ContractApiItem) => ({
-              id: c.id,
-              productType: c.productType,
-              productSubType: c.productSubType ?? undefined,
-              eggSize: c.eggSize ?? undefined,
-              eggCategory: c.eggCategory ?? undefined,
-              quantity: { unit: "KG", value: Number(c.quantity ?? 0) || 0 },
-              deliveryDate: c.period?.startDate ?? "",
-              deliveryTimeSlot: {
-                startTime: c.timeSlot?.startTime || "",
-                endTime: c.timeSlot?.endTime || "",
-              },
-              deliveryProvince: c.deliveryProvince ?? undefined,
-              deliveryDistrict: c.deliveryDistrict ?? undefined,
-              deliveryTehsil: c.deliveryTehsil ?? undefined,
-              mapUrl: c.deliveryLocation ?? undefined,
-              pricePerUnit: c.pricePerUnit ?? undefined,
-              isRecurringOrder: true,
-              contractId: c.id,
-              hasOwnVehicle: !!c.hasOwnVehicle,
-              weightRangeInKgPerUnit: c.weightRangeInKgPerUnit
-                ? {
-                    min: Number(c.weightRangeInKgPerUnit.split("-")[0]),
-                    max: Number(c.weightRangeInKgPerUnit.split("-")[1]),
-                  }
-                : undefined,
-            })
-          )
+        // MVP: Always use orders API, contracts not supported
+        // if (modeFilter === "Contract") {
+        //   // Only contracts when Contract is selected
+        //   const res = await fetch(`/api/contracts?${qs}`)
+        //   if (!res.ok) throw new Error("Failed to load contracts")
+        //   const json = await res.json()
+        //   const mapped: OrderListItem[] = (json.contracts || []).map(
+        //     (c: ContractApiItem) => ({
+        //       id: c.id,
+        //       productType: c.productType,
+        //       productSubType: c.productSubType ?? undefined,
+        //       eggSize: c.eggSize ?? undefined,
+        //       eggCategory: c.eggCategory ?? undefined,
+        //       quantity: { unit: "KG", value: Number(c.quantity ?? 0) || 0 },
+        //       deliveryDate: c.period?.startDate ?? "",
+        //       deliveryTimeSlot: {
+        //         startTime: c.timeSlot?.startTime || "",
+        //         endTime: c.timeSlot?.endTime || "",
+        //       },
+        //       deliveryProvince: c.deliveryProvince ?? undefined,
+        //       deliveryDistrict: c.deliveryDistrict ?? undefined,
+        //       deliveryTehsil: c.deliveryTehsil ?? undefined,
+        //       mapUrl: c.deliveryLocation ?? undefined,
+        //       pricePerUnit: c.pricePerUnit ?? undefined,
+        //       isRecurringOrder: true,
+        //       contractId: c.id,
+        //       hasOwnVehicle: !!c.hasOwnVehicle,
+        //       weightRangeInKgPerUnit: c.weightRangeInKgPerUnit
+        //         ? {
+        //             min: Number(c.weightRangeInKgPerUnit.split("-")[0]),
+        //             max: Number(c.weightRangeInKgPerUnit.split("-")[1]),
+        //           }
+        //         : undefined,
+        //     })
+        //   )
 
-          if (isLoadMore) {
-            setOrders((prev) => [...prev, ...mapped])
-          } else {
-            setOrders(mapped)
-          }
-          setHasNextPage(json.hasNextPage || false)
-          setTotalCount(json.totalCount || 0)
+        //   if (isLoadMore) {
+        //     setOrders((prev) => [...prev, ...mapped])
+        //   } else {
+        //     setOrders(mapped)
+        //   }
+        //   setHasNextPage(json.hasNextPage || false)
+        //   setTotalCount(json.totalCount || 0)
+        // } else {
+        // For 'Order' and 'ALL', only call orders API
+        const res = await fetch(`/api/orders?${qs}`)
+        if (!res.ok) throw new Error("Failed to load orders")
+        const json = await res.json()
+        const mapped: OrderListItem[] = (json.orders || []).map(
+          (o: OrderApiItem) => ({
+            id: o.id,
+            productType: o.productType,
+            productSubType: o.productSubType ?? undefined,
+            eggSize: o.eggSize ?? undefined,
+            eggCategory: o.eggCategory ?? undefined,
+            quantity: parseQuantity(o.quantity),
+            deliveryDate: o.deliveryDate,
+            deliveryTimeSlot: {
+              startTime: o.deliveryTimeSlot?.startTime || "",
+              endTime: o.deliveryTimeSlot?.endTime || "",
+              timezone: o.deliveryTimeSlot?.timezone || undefined,
+            },
+            deliveryProvince: o.deliveryProvince ?? undefined,
+            deliveryDistrict: o.deliveryDistrict ?? undefined,
+            deliveryTehsil: o.deliveryTehsil ?? undefined,
+            mapUrl: o.deliveryLocation ?? undefined,
+            pricePerUnit: o.pricePerUnit ?? undefined,
+            isRecurringOrder: !!o.isRecurringOrder,
+            contractId: o.contractId ?? null,
+            hasOwnVehicle: !!o.hasOwnVehicle,
+            weightRangeInKgPerUnit: o.weightRangeInKgPerUnit
+              ? parseWeightRange(o.weightRangeInKgPerUnit)
+              : undefined,
+          })
+        )
+        if (isLoadMore) {
+          setOrders((prev) => [...prev, ...mapped])
         } else {
-          // For 'Order' and 'ALL', only call orders API
-          const res = await fetch(`/api/orders?${qs}`)
-          if (!res.ok) throw new Error("Failed to load orders")
-          const json = await res.json()
-          const mapped: OrderListItem[] = (json.orders || []).map(
-            (o: OrderApiItem) => ({
-              id: o.id,
-              productType: o.productType,
-              productSubType: o.productSubType ?? undefined,
-              eggSize: o.eggSize ?? undefined,
-              eggCategory: o.eggCategory ?? undefined,
-              quantity: parseQuantity(o.quantity),
-              deliveryDate: o.deliveryDate,
-              deliveryTimeSlot: {
-                startTime: o.deliveryTimeSlot?.startTime || "",
-                endTime: o.deliveryTimeSlot?.endTime || "",
-                timezone: o.deliveryTimeSlot?.timezone || undefined,
-              },
-              deliveryProvince: o.deliveryProvince ?? undefined,
-              deliveryDistrict: o.deliveryDistrict ?? undefined,
-              deliveryTehsil: o.deliveryTehsil ?? undefined,
-              mapUrl: o.deliveryLocation ?? undefined,
-              pricePerUnit: o.pricePerUnit ?? undefined,
-              isRecurringOrder: !!o.isRecurringOrder,
-              contractId: o.contractId ?? null,
-              hasOwnVehicle: !!o.hasOwnVehicle,
-              weightRangeInKgPerUnit: o.weightRangeInKgPerUnit
-                ? parseWeightRange(o.weightRangeInKgPerUnit)
-                : undefined,
-            })
-          )
-          if (isLoadMore) {
-            setOrders((prev) => [...prev, ...mapped])
-          } else {
-            setOrders(mapped)
-          }
-          setHasNextPage(json.hasNextPage || false)
-          setTotalCount(json.totalCount || 0)
+          setOrders(mapped)
         }
+        setHasNextPage(json.hasNextPage || false)
+        setTotalCount(json.totalCount || 0)
+        // }
       } catch (error: unknown) {
         const message =
           typeof error === "object" &&
@@ -254,7 +254,8 @@ export function OrdersFeed({
         setIsLoadingMore(false)
       }
     },
-    [createApiUrl, modeFilter]
+    [createApiUrl]
+    // MVP: modeFilter always "Order", removed from dependencies
   )
 
   // Load more function for infinite scroll
@@ -273,11 +274,8 @@ export function OrdersFeed({
     setHasNextPage(true)
     setTotalCount(0)
   }, [
-    typeFilter,
+    // MVP: typeFilter always "CHICKEN", egg filters not used
     modeFilter,
-    eggCategoryFilter,
-    eggSubtypeFilter,
-    eggSizeFilter,
     province,
     district,
     productSubtypeFilter,
@@ -292,11 +290,8 @@ export function OrdersFeed({
     }, 200)
     return () => clearTimeout(timeout)
   }, [
-    typeFilter,
+    // MVP: typeFilter always "CHICKEN", egg filters not used
     modeFilter,
-    eggCategoryFilter,
-    eggSubtypeFilter,
-    eggSizeFilter,
     province,
     district,
     productSubtypeFilter,
@@ -317,16 +312,20 @@ export function OrdersFeed({
   })
 
   const filtered = orders.filter((o) => {
-    if (typeFilter !== "ALL" && o.productType !== typeFilter) return false
+    // MVP: Always filter by CHICKEN
+    if (o.productType !== "CHICKEN") return false
+    // MVP: Always filter by Order (contracts not supported)
     const mode = o.isRecurringOrder || !!o.contractId ? "Contract" : "Order"
-    if (modeFilter !== "ALL" && mode !== modeFilter) return false
-    if (typeFilter === "EGG") {
-      if (eggCategoryFilter !== "ALL" && o.eggCategory !== eggCategoryFilter)
-        return false
-      if (eggSubtypeFilter !== "ALL" && o.productSubType !== eggSubtypeFilter)
-        return false
-      if (eggSizeFilter !== "ALL" && o.eggSize !== eggSizeFilter) return false
-    } else if (productSubtypeFilter !== "ALL") {
+    if (mode !== "Order") return false
+    // MVP: Only handle CHICKEN filters, EGG filters commented out
+    // if (typeFilter === "EGG") {
+    //   if (eggCategoryFilter !== "ALL" && o.eggCategory !== eggCategoryFilter)
+    //     return false
+    //   if (eggSubtypeFilter !== "ALL" && o.productSubType !== eggSubtypeFilter)
+    //     return false
+    //   if (eggSizeFilter !== "ALL" && o.eggSize !== eggSizeFilter) return false
+    // } else
+    if (productSubtypeFilter !== "ALL") {
       if (o.productSubType !== productSubtypeFilter) return false
     }
     return true
@@ -342,14 +341,15 @@ export function OrdersFeed({
             Latest buyer orders
           </h2>
           <p className="text-muted-foreground">
-            Post competitive bids to win deals.
+            Post competitive offers to win deals.
           </p>
         </div>
       </div>
 
       {/* Filters */}
       <div className="grid grid-cols-1 gap-3 sm:[grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
-        <Select
+        {/* MVP: Type filter commented out, defaulting to CHICKEN */}
+        {/* <Select
           value={typeFilter}
           onValueChange={(v) => setTypeFilter(v as typeof typeFilter)}
         >
@@ -364,9 +364,10 @@ export function OrdersFeed({
               </SelectItem>
             ))}
           </SelectContent>
-        </Select>
+        </Select> */}
 
-        <Select
+        {/* MVP: Mode filter commented out, defaulting to Order (contracts not supported) */}
+        {/* <Select
           value={modeFilter}
           onValueChange={(v) => setModeFilter(v as typeof modeFilter)}
         >
@@ -376,11 +377,12 @@ export function OrdersFeed({
           <SelectContent>
             <SelectItem value="Order">Order</SelectItem>
             <SelectItem value="Contract">Contract</SelectItem>
-            {/* <SelectItem value="ALL">All modes</SelectItem>  Intentionally removed to match new logic */}
+            <SelectItem value="ALL">All modes</SelectItem>
           </SelectContent>
-        </Select>
+        </Select> */}
 
-        {typeFilter === "EGG" && (
+        {/* MVP: EGG filters commented out, only showing CHICKEN filters */}
+        {/* {typeFilter === "EGG" && (
           <Select
             value={eggCategoryFilter}
             onValueChange={(v) =>
@@ -450,63 +452,61 @@ export function OrdersFeed({
               ))}
             </SelectContent>
           </Select>
-        )}
+        )} */}
 
-        {/* Non-egg subtype selector */}
-        {typeFilter !== "ALL" && typeFilter !== "EGG" && (
-          <Select
-            value={productSubtypeFilter}
-            onValueChange={(v) =>
-              setProductSubtypeFilter(v as typeof productSubtypeFilter)
-            }
-          >
-            <SelectTrigger className="h-10">
-              <SelectValue placeholder="Subtype" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All subtypes</SelectItem>
-              {getSubtypesFor(typeFilter as FarmProductType).map((s) => (
-                <SelectItem key={s} value={s}>
-                  {s
-                    .replace("_", " ")
-                    .toLowerCase()
-                    .replace(/\b\w/g, (m) => m.toUpperCase())}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
+        {/* MVP: Non-egg subtype selector - only for CHICKEN now */}
+        {/* {typeFilter !== "ALL" && typeFilter !== "EGG" && ( */}
+        <Select
+          value={productSubtypeFilter}
+          onValueChange={(v) =>
+            setProductSubtypeFilter(v as typeof productSubtypeFilter)
+          }
+        >
+          <SelectTrigger className="h-10">
+            <SelectValue placeholder="Subtype" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">All subtypes</SelectItem>
+            {getSubtypesFor("CHICKEN" as FarmProductType).map((s) => (
+              <SelectItem key={s} value={s}>
+                {s
+                  .replace("_", " ")
+                  .toLowerCase()
+                  .replace(/\b\w/g, (m) => m.toUpperCase())}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {/* )} */}
 
-        {/* Chicken weight range */}
-        {typeFilter === "CHICKEN" && (
-          <Select
-            value={weightRangeFilter}
-            onValueChange={(v) =>
-              setWeightRangeFilter(v as typeof weightRangeFilter)
-            }
-          >
-            <SelectTrigger className="h-10">
-              <SelectValue placeholder="Weight range" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All weights</SelectItem>
-              {Object.keys(CHICKEN_WEIGHT_RANGE_LABELS).map((key) => (
-                <SelectItem key={key} value={key}>
-                  {
-                    CHICKEN_WEIGHT_RANGE_LABELS[
-                      key as keyof typeof CHICKEN_WEIGHT_RANGE_LABELS
-                    ]
-                  }
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
+        {/* MVP: Chicken weight range - always shown since type is CHICKEN */}
+        <Select
+          value={weightRangeFilter}
+          onValueChange={(v) =>
+            setWeightRangeFilter(v as typeof weightRangeFilter)
+          }
+        >
+          <SelectTrigger className="h-10">
+            <SelectValue placeholder="Weight range" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">All weights</SelectItem>
+            {Object.keys(CHICKEN_WEIGHT_RANGE_LABELS).map((key) => (
+              <SelectItem key={key} value={key}>
+                {
+                  CHICKEN_WEIGHT_RANGE_LABELS[
+                    key as keyof typeof CHICKEN_WEIGHT_RANGE_LABELS
+                  ]
+                }
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
         {/* Find by ID */}
         <input
           className="h-10 rounded-md border border-gray-200 bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-orange-200 sm:col-span-2"
-          placeholder="Find by ID (order or contract)"
+          placeholder="Order Id"
           value={idQuery}
           onChange={(e) => setIdQuery(e.target.value)}
         />

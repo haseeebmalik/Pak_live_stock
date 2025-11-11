@@ -15,7 +15,7 @@ import type { Metadata } from "next"
 export const metadata: Metadata = {
   title: "FAQ | Pak Livestock | Dairy & Poultry Marketplace",
   description:
-    "Answers to common questions about buying and selling poultry, eggs, and milk on Pak Livestock, including contracts, orders, bids, delivery, and payments.",
+    "Answers to common questions about buying and selling chicken on Pak Livestock, including orders, bids, delivery, and payments.",
 }
 
 export default function FAQPage() {
@@ -34,8 +34,8 @@ export default function FAQPage() {
               className="mx-auto max-w-2xl text-lg leading-relaxed text-slate-600"
               variant="body"
             >
-              Your comprehensive guide to orders, bids, contracts, delivery,
-              cancellations, and more on Pak Livestock marketplace.
+              Your comprehensive guide to orders, bids, delivery, cancellations,
+              and more on Pak Livestock marketplace.
             </Typography>
           </div>
 
@@ -53,13 +53,13 @@ export default function FAQPage() {
                   className="leading-relaxed text-slate-700"
                   variant="body"
                 >
-                  Buyers create an order specifying product type (chicken, eggs,
-                  or milk), quantity, delivery address, date and time slot.
-                  Orders start in PENDING status and can receive seller bids.
-                  Once a bid is accepted, the order moves to CONFIRMED, then
-                  DISPATCHED, ARRIVED, and finally DELIVERED. If not confirmed
-                  before its expiry window, it can become EXPIRED. Cancellations
-                  are tracked separately with reasons and audit history.
+                  Buyers create an order specifying product type (chicken),
+                  quantity, delivery address, date and time slot. Orders start
+                  in PENDING status and can receive seller bids. Once a bid is
+                  accepted, the order moves to CONFIRMED, then DISPATCHED,
+                  ARRIVED, and finally DELIVERED. If not confirmed before its
+                  expiry window, it can become EXPIRED. Cancellations are
+                  tracked separately with reasons and audit history.
                 </Typography>
               </AccordionContent>
             </AccordionItem>
@@ -77,17 +77,37 @@ export default function FAQPage() {
                   className="leading-relaxed text-slate-700"
                   variant="body"
                 >
-                  Sellers submit a Bid to an order or a contract with price per
-                  unit and total amount. Buyers can respond with actions like
-                  ACCEPT, REJECT, or COUNTER via Bid Responses, optionally
-                  suggesting a counter price, delivery date, or transport offer.
-                  Each bid has an expiry; if a bid isn't accepted in time it
-                  becomes EXPIRED.
+                  Sellers submit a Bid to an order with price per unit and total
+                  amount. Buyers can respond with actions like ACCEPT, REJECT,
+                  or COUNTER via Bid Responses, optionally suggesting a counter
+                  price, delivery date, or transport offer. Each bid has an
+                  expiry; if a bid isn't accepted in time it becomes EXPIRED.
                 </Typography>
               </AccordionContent>
             </AccordionItem>
 
-            {/* Contracts & recurring orders */}
+            {/* Bids limit */}
+            <AccordionItem
+              className="rounded-lg border border-slate-200 bg-white shadow-sm transition-shadow duration-200 hover:shadow-md"
+              value="bids-limit"
+            >
+              <AccordionTrigger className="px-6 py-5 text-left font-semibold text-slate-900 hover:text-slate-700 hover:no-underline">
+                How many bids are allowed per order?
+              </AccordionTrigger>
+              <AccordionContent className="px-6 pb-6">
+                <Typography
+                  className="leading-relaxed text-slate-700"
+                  variant="body"
+                >
+                  5. If you send a bid on the same order again, that bid is
+                  consumed and not re-allotted even if you withdraw it later.
+                  Please be calculated with your bids.
+                </Typography>
+              </AccordionContent>
+            </AccordionItem>
+
+            {/* Contracts & recurring orders (temporarily unsupported) */}
+            {/*
             <AccordionItem
               className="rounded-lg border border-slate-200 bg-white shadow-sm transition-shadow duration-200 hover:shadow-md"
               value="contracts"
@@ -110,8 +130,10 @@ export default function FAQPage() {
                 </Typography>
               </AccordionContent>
             </AccordionItem>
+            */}
 
-            {/* Contract extensions */}
+            {/* Contract extensions (temporarily unsupported) */}
+            {/*
             <AccordionItem
               className="rounded-lg border border-slate-200 bg-white shadow-sm transition-shadow duration-200 hover:shadow-md"
               value="contract-extensions"
@@ -132,6 +154,7 @@ export default function FAQPage() {
                 </Typography>
               </AccordionContent>
             </AccordionItem>
+            */}
 
             {/* Farm capacity and types */}
             <AccordionItem
@@ -146,15 +169,9 @@ export default function FAQPage() {
                   className="leading-relaxed text-slate-700"
                   variant="body"
                 >
-                  We support CHICKEN, EGG, and MILK farms. Capacity can be
-                  ONE_TIME(but updateable) for finite stock (e.g., chickens) or
-                  PER_DAY(but updateable) for daily production (e.g., milk and
-                  eggs). Quantities use units like KG, DOZEN, or LITER. For
-                  eggs, you can specify size (SMALL to EXTRA_LARGE), category
-                  (TABLE_EGGS vs HATCHING_EGGS), and subtype (e.g., DESI,
-                  POULTRY_LAYER). While Milk have two subtypes Cow and Buffalo,
-                  and chicken have poultry, golden and desi subtypes. Once order
-                  is confirmed, the capacity is updated automatically.
+                  We currently support CHICKEN only. Capacity is ONE_TIME (but
+                  updateable) for finite stock. Once an order is confirmed, the
+                  capacity is updated automatically.
                 </Typography>
               </AccordionContent>
             </AccordionItem>
@@ -173,10 +190,10 @@ export default function FAQPage() {
                   variant="body"
                 >
                   Sellers can indicate if they offer transport when bidding for
-                  order or contract. When assigned, orders may include a
-                  Transport Assignment with driver details and links for
-                  WhatsApp live location and Google Maps drop-off, helping
-                  buyers track delivery.
+                  an order. When assigned, orders may include a Transport
+                  Assignment with driver details and links for WhatsApp live
+                  location and Google Maps drop-off, helping buyers track
+                  delivery.
                 </Typography>
               </AccordionContent>
             </AccordionItem>
@@ -208,22 +225,17 @@ export default function FAQPage() {
               value="cancellations"
             >
               <AccordionTrigger className="px-6 py-5 text-left font-semibold text-slate-900 hover:text-slate-700 hover:no-underline">
-                What happens if an order or contract is cancelled?
+                What happens if an order is cancelled?
               </AccordionTrigger>
               <AccordionContent className="px-6 pb-6">
                 <Typography
                   className="leading-relaxed text-slate-700"
                   variant="body"
                 >
-                  For orders only the pending or scheduled orders can be
-                  cancelled, Once status is confirmed it cant be cancelled,
-                  while in case of contracts any side can cancel the contract
-                  but the orders within 24hrs of delivery time need to be
-                  delivered. Cancellations store who cancelled, when, and why.
-                  Orders can have an OrderCancellation with reason categories
-                  (e.g., buyer request or farm unavailable). Contracts have a
-                  ContractCancellation with the cancelling role tracked. This
-                  preserves a clear audit trail for support.
+                  Only pending or scheduled orders can be cancelled. Once an
+                  order status is confirmed it cannot be cancelled.
+                  Cancellations store who cancelled, when, and why, preserving a
+                  clear audit trail for support.
                 </Typography>
               </AccordionContent>
             </AccordionItem>

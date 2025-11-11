@@ -1,5 +1,7 @@
 "use client"
 
+import { usePathname } from "next/navigation"
+
 import { FooterFeatures } from "./FooterFeatures"
 import { FooterNav } from "./FooterNav"
 
@@ -12,9 +14,12 @@ export function FooterMenu() {
     return url.toString()
   }
 
-  const defaultRedirectToSignin = () => {
+  const pathname = usePathname()
+  const locale = pathname.split("/")[1] || "en"
+
+  const defaultRedirectToSignup = () => {
     const base = getAppBaseUrl()
-    window.location.href = `${base}signin`
+    window.location.href = `${base}${locale}/signup`
   }
 
   return (
@@ -26,12 +31,12 @@ export function FooterMenu() {
           {
             href: "/become-buyer",
             title: "Become a Buyer",
-            onClick: defaultRedirectToSignin,
+            onClick: defaultRedirectToSignup,
           },
           {
             href: "/become-seller",
             title: "Become a Seller",
-            onClick: defaultRedirectToSignin,
+            onClick: defaultRedirectToSignup,
           },
           { href: "/partnership", title: "Partnership" },
         ]}

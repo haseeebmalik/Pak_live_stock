@@ -2,22 +2,16 @@
 
 import { Button } from "@package/ui/button"
 
+import { useLocale } from "@/hooks/useLocale"
+
 type PartnerBannerProps = {
   onClick?: () => void
 }
 
 export function PartnerBanner({ onClick }: PartnerBannerProps) {
-  const getAppBaseUrl = () => {
-    const url = new URL(process.env.NEXT_PUBLIC_APP_URL!)
-    if (process.env.NEXT_PUBLIC_APP_ENV === "production") {
-      url.hostname = `app.${url.hostname}`
-    }
-    return url.toString()
-  }
-
+  const { locale } = useLocale()
   const defaultRedirect = () => {
-    const base = getAppBaseUrl()
-    window.location.href = `${base}signin`
+    window.location.href = `/${locale}/partnership`
   }
 
   return (

@@ -129,10 +129,20 @@ class FarmRepository {
   }
 
   public async getFarmsByOwner(data: GetFarmsByOwnerData) {
+    const where: {
+      ownerId: string
+      type?: string
+    } = {
+      ownerId: data.ownerId,
+    }
+
+    // Filter by product type if provided
+    if (data.productType) {
+      where.type = data.productType
+    }
+
     const farms = await db.farm.findMany({
-      where: {
-        ownerId: data.ownerId,
-      },
+      where,
       select: {
         // Basic farm info needed for UI
         id: true,
@@ -163,54 +173,56 @@ class FarmRepository {
                 status: "ORDER_DELIVERED",
               },
             },
-            contracts: {
-              where: {
-                OR: [
-                  {
-                    status: "CONTRACT_ENDED",
-                  },
-                  {
-                    AND: [
-                      {
-                        status: {
-                          in: ["CONTRACT_ACTIVE", "CONTRACT_CONFIRMED"],
-                        },
-                      },
-                      {
-                        OR: [
-                          {
-                            AND: [
-                              {
-                                endDate: {
-                                  lte: new Date(),
-                                },
-                              },
-                              {
-                                extensionEndDate: null,
-                              },
-                            ],
-                          },
-                          {
-                            AND: [
-                              {
-                                extensionEndDate: {
-                                  not: null,
-                                },
-                              },
-                              {
-                                extensionEndDate: {
-                                  lte: new Date(),
-                                },
-                              },
-                            ],
-                          },
-                        ],
-                      },
-                    ],
-                  },
-                ],
-              },
-            },
+            // Contracts count - Commented out for MVP (contracts not included in MVP)
+            // TODO: Uncomment when ready to support contracts
+            // contracts: {
+            //   where: {
+            //     OR: [
+            //       {
+            //         status: "CONTRACT_ENDED",
+            //       },
+            //       {
+            //         AND: [
+            //           {
+            //             status: {
+            //               in: ["CONTRACT_ACTIVE", "CONTRACT_CONFIRMED"],
+            //             },
+            //           },
+            //           {
+            //             OR: [
+            //               {
+            //                 AND: [
+            //                   {
+            //                     endDate: {
+            //                       lte: new Date(),
+            //                     },
+            //                   },
+            //                   {
+            //                     extensionEndDate: null,
+            //                   },
+            //                 ],
+            //               },
+            //               {
+            //                 AND: [
+            //                   {
+            //                     extensionEndDate: {
+            //                       not: null,
+            //                     },
+            //                   },
+            //                   {
+            //                     extensionEndDate: {
+            //                       lte: new Date(),
+            //                     },
+            //                   },
+            //                 ],
+            //               },
+            //             ],
+            //           },
+            //         ],
+            //       },
+            //     ],
+            //   },
+            // },
           },
         },
 

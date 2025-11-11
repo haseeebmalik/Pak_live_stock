@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect } from "react"
+import { useCallback, useEffect, useState } from "react"
 
 import {
   FormControl,
@@ -9,6 +9,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@package/ui/form"
+import { Input } from "@package/ui/input"
 import {
   Select,
   SelectContent,
@@ -26,11 +27,14 @@ import {
   getEggSubtypesFor,
   getSubtypesFor,
 } from "@package/utils"
+import { X } from "lucide-react"
 import { useFormContext, useWatch } from "react-hook-form"
 
 import type { $Enums } from "@package/db"
 import type { OrderInput } from "@package/validations"
 import type { Control } from "react-hook-form"
+
+import { api } from "@/lib/trpc/react"
 
 type ProductSelectionProps = {
   productType: $Enums.FarmType
@@ -55,6 +59,10 @@ export function ProductSelection({
 }: ProductSelectionProps) {
   const { setValue } = useFormContext<OrderInput>()
 
+  // Farm name filter state with debouncing
+  const [farmNameFilter, setFarmNameFilter] = useState("")
+  const [, setDebouncedFarmName] = useState("")
+
   // Watch the productType value from the form
   const watchedProductType = useWatch({
     control,
@@ -69,6 +77,50 @@ export function ProductSelection({
     }
   }, [watchedProductType, setValue, onProductTypeChange])
 
+  // Debounce farm name filter (3 seconds delay) - same pattern as view all order page
+  useEffect(() => {
+    // If empty, clear immediately
+    if (farmNameFilter === "") {
+      setDebouncedFarmName("")
+      return
+    }
+
+    // Set timeout - will be cleared if user types again (cleanup function handles it)
+    const t = setTimeout(() => {
+      setDebouncedFarmName(farmNameFilter.trim())
+    }, 3000) // 3 seconds debounce delay
+
+    // Cleanup: clear timeout if farmNameFilter changes before 3 seconds
+    return () => clearTimeout(t)
+  }, [farmNameFilter])
+
+  // Fetch seller's farms - only sellers can view their own farms
+  // Always filter by CHICKEN for MVP
+  const { isLoading: isLoadingFarms } = api.farm.getMyFarms.useQuery({
+    productType: "CHICKEN", // Always CHICKEN for MVP
+  })
+
+  // Filter farms on frontend by farm name only
+  // Product type is always CHICKEN for MVP (enforced by useEffect above)
+  // const farms = allFarms.filter((farm) => {
+  //   // Only show CHICKEN farms for MVP
+  //   if (farm.type !== "CHICKEN") {
+  //     return false
+  //   }
+  //
+  //   // Filter by farm name if provided
+  //   if (debouncedFarmName && debouncedFarmName.trim()) {
+  //     const searchTerm = debouncedFarmName.trim().toLowerCase()
+  //     return farm.name.toLowerCase().includes(searchTerm)
+  //   }
+  //
+  //   return true
+  // })
+
+  const handleFarmNameFilterChange = useCallback((value: string) => {
+    setFarmNameFilter(value)
+  }, [])
+
   const availableSubtypes =
     productType === "EGG" && eggCategory
       ? (getEggSubtypesFor(eggCategory as EggCategory) as readonly string[])
@@ -76,7 +128,32 @@ export function ProductSelection({
 
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-      {/* Product Type Select - Commented out for MVP (defaulting to CHICKEN) */}
+      {/* Farm Name Filter - First filter with debouncing */}
+      <FormItem>
+        <FormLabel>Farm Name</FormLabel>
+        <div className="relative">
+          <Input
+            placeholder="farm name..."
+            value={farmNameFilter}
+            onChange={(e) => handleFarmNameFilterChange(e.target.value)}
+          />
+          {farmNameFilter && (
+            <button
+              className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-1 hover:bg-gray-100"
+              type="button"
+              onClick={() => handleFarmNameFilterChange("")}
+            >
+              <X className="size-3" />
+            </button>
+          )}
+        </div>
+        {isLoadingFarms && farmNameFilter && (
+          <p className="text-xs text-muted-foreground">Searching farms...</p>
+        )}
+      </FormItem>
+
+      {/* Product Type Filter - Commented out for MVP */}
+      {/* Product type is always CHICKEN for MVP (enforced by useEffect above) */}
       {/* TODO: Uncomment this when ready to support multiple product types */}
       {/* <FormField
         control={control}

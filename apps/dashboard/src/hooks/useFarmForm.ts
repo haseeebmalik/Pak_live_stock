@@ -38,7 +38,7 @@ export function useFarmForm() {
     resolver: zodResolver(farmFormSchema),
     defaultValues: {
       name: "",
-      type: "CHICKEN",
+      type: "CHICKEN", // Always CHICKEN for MVP
       subType: "",
       location: "",
       province: "",
@@ -50,6 +50,15 @@ export function useFarmForm() {
       ownerPhone: user?.phone || "",
     },
   })
+
+  // Ensure type is always CHICKEN for MVP
+  useEffect(() => {
+    if (form.watch("type") !== "CHICKEN") {
+      form.setValue("type", "CHICKEN")
+      setFarmType("CHICKEN")
+      form.setValue("capacityUnit", "KG")
+    }
+  }, [form])
 
   // Function to scroll to first error field
   const scrollToFirstError = useCallback(() => {
@@ -198,24 +207,20 @@ export function useFarmForm() {
   ) => {
     try {
       // Transform form data to match API schema
+      // Always use CHICKEN for MVP (type selector is commented out)
       const createFarmData = {
         name: data.name,
-        type: data.type,
+        type: "CHICKEN" as const, // Always CHICKEN for MVP
         subType: data.subType,
         location: data.location,
         province: data.province,
         district: data.district,
         tehsil: data.tehsil,
-        capacityMode:
-          data.type === "CHICKEN"
-            ? ("ONE_TIME" as const)
-            : ("PER_DAY" as const),
+        capacityMode: "ONE_TIME" as const, // Always ONE_TIME for CHICKEN (MVP)
         capacityUnit: data.capacityUnit,
         availableSellingCapacity: data.availableSellingCapacity,
-        availableDailyCapacity:
-          data.type === "CHICKEN" ? 0 : data.totalDailyCapacity || 0,
-        totalDailyCapacity:
-          data.type === "CHICKEN" ? undefined : data.totalDailyCapacity,
+        availableDailyCapacity: 0, // Always 0 for CHICKEN (ONE_TIME mode)
+        totalDailyCapacity: undefined, // Always undefined for CHICKEN (ONE_TIME mode)
         ownerPhone: data.ownerPhone,
         // Include Turnstile token if present
         "cf-turnstile-response": data["cf-turnstile-response"],

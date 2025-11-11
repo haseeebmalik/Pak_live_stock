@@ -219,7 +219,10 @@ export function FarmDetailView({
 
   // Use filtered data from APIs, fallback to farm data if not available
   const completedOrders = performanceMetrics?.totalCompletedOrders ?? 0
-  const completedContracts = performanceMetrics?.totalCompletedContracts ?? 0
+  // completedContracts - Commented out for MVP (contracts not included in MVP)
+  // TODO: Uncomment when ready to support contracts
+  // const completedContracts = performanceMetrics?.totalCompletedContracts ?? 0
+  // const completedContracts = 0 // Placeholder for MVP - contracts not included
   const totalRevenue = performanceMetrics?.totalRevenue ?? farm.totalRevenue
 
   const formatCompactPKR = (amount: number) => {
@@ -337,11 +340,11 @@ export function FarmDetailView({
                 Grow your sales
               </div>
               <h2 className="text-xl font-bold text-slate-800 sm:text-2xl">
-                Start Placing Bids
+                Start Selling
               </h2>
               <p className="mt-1 text-sm text-slate-600">
                 Your farm is set. The next step is exciting—head to the
-                marketplace to place bids and get discovered by buyers.
+                marketplace and discover unlimited orders and start selling.
               </p>
             </div>
             <div className="flex items-center gap-3">
@@ -352,7 +355,7 @@ export function FarmDetailView({
                   if (marketingUrl) window.open(marketingUrl, "_blank")
                 }}
               >
-                Start Placing Bids
+                Start Selling
               </Button>
             </div>
           </div>
@@ -377,7 +380,7 @@ export function FarmDetailView({
                 </div>
               </CardHeader>
               <CardContent className="relative z-10 pt-0">
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div className="rounded-xl border border-green-200/50 bg-gradient-to-br from-green-100 to-green-200 p-4 text-center shadow-sm">
                     <div className="text-2xl font-bold text-green-700">
                       {performanceLoading ? (
@@ -400,14 +403,16 @@ export function FarmDetailView({
                       Completed Orders
                     </div>
                   </div>
-                  <div className="rounded-xl border border-purple-200/50 bg-gradient-to-br from-purple-100 to-purple-200 p-4 text-center shadow-sm">
+                  {/* Completed Contracts - Commented out for MVP (contracts not included in MVP) */}
+                  {/* TODO: Uncomment when ready to support contracts */}
+                  {/* <div className="rounded-xl border border-purple-200/50 bg-gradient-to-br from-purple-100 to-purple-200 p-4 text-center shadow-sm">
                     <div className="text-2xl font-bold text-purple-700">
                       {completedContracts}
                     </div>
                     <div className="text-sm font-medium text-purple-600">
                       Completed Contracts
                     </div>
-                  </div>
+                  </div> */}
                 </div>
               </CardContent>
             </Card>
@@ -491,15 +496,15 @@ export function FarmDetailView({
 
                 {/* Capacity Information */}
                 <div>
-                  <div className="mb-3 flex items-center justify-between gap-2">
+                  <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <h3 className="flex items-center gap-2 text-lg font-semibold">
                       <BarChart3 className="size-5" />
                       Production Capacity
                     </h3>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                       {onEdit && (
                         <Button
-                          className="bg-orange-600 text-white hover:bg-orange-700"
+                          className="w-full bg-orange-600 text-white hover:bg-orange-700 sm:w-auto"
                           size="sm"
                           onClick={() => onEdit(farmId)}
                         >
@@ -509,14 +514,25 @@ export function FarmDetailView({
                       <Popover>
                         <PopoverTrigger asChild>
                           <Button
-                            className="justify-start"
+                            className="w-full justify-start sm:w-auto"
                             size="sm"
                             variant="outline"
                           >
                             <Calendar className="mr-2 size-4" />
-                            {capacityDate
-                              ? formatDateConsistent(capacityDate.toISOString())
-                              : "Pick a date"}
+                            <span className="hidden sm:inline">
+                              {capacityDate
+                                ? formatDateConsistent(
+                                    capacityDate.toISOString()
+                                  )
+                                : "Pick a date"}
+                            </span>
+                            <span className="sm:hidden">
+                              {capacityDate
+                                ? formatDateConsistent(
+                                    capacityDate.toISOString()
+                                  )
+                                : "Date"}
+                            </span>
                           </Button>
                         </PopoverTrigger>
                         <PopoverContent className="w-auto p-0">

@@ -41,11 +41,18 @@ export const farmRouter = createTRPCRouter({
     }),
 
   // Get all farms owned by the current user
-  getMyFarms: protectedProcedure.query(({ ctx }) => {
-    return farmService.getFarmsByOwner({
-      session: ctx.session.user,
-    })
-  }),
+  getMyFarms: protectedProcedure
+    .input(
+      z.object({
+        productType: z.string().optional(),
+      })
+    )
+    .query(({ input, ctx }) => {
+      return farmService.getFarmsByOwner({
+        session: ctx.session.user,
+        productType: input.productType,
+      })
+    }),
 
   // Update farm
   update: protectedProcedure

@@ -13,6 +13,7 @@ export interface GetFarmByIdArgs {
 
 export interface GetFarmsByOwnerArgs {
   session: UserSession
+  productType?: string
 }
 
 export interface UpdateFarmArgs {

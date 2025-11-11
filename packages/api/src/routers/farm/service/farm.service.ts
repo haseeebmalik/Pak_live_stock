@@ -99,6 +99,7 @@ class FarmService {
 
     const farms = await farmRepository.getFarmsByOwner({
       ownerId: args.session.id,
+      productType: args.productType,
     })
 
     return farms
