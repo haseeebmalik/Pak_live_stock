@@ -1,4 +1,5 @@
 /* eslint-disable react/jsx-sort-props */
+/* eslint-disable @typescript-eslint/no-unnecessary-condition */
 "use client"
 
 import { useState } from "react"
