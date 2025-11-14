@@ -974,7 +974,15 @@ export class SellerRepository {
         const orderQuantityValue = parseOrderQuantity(order.quantity)
 
         // OPTIMIZATION: Use utility function for capacity validation
-        validateCapacity(farm, orderQuantityValue)
+        validateCapacity(
+          {
+            capacityMode: farm.capacityMode,
+            availableSellingCapacity: Number(farm.availableSellingCapacity),
+            availableDailyCapacity: Number(farm.availableDailyCapacity),
+            capacityUnit: farm.capacityUnit,
+          },
+          orderQuantityValue
+        )
 
         // OPTIMIZATION: Process existing bids efficiently
         const acceptedBid = existingBids.find(
