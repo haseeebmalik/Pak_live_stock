@@ -1,4 +1,5 @@
 /* eslint-disable no-nested-ternary, react/jsx-max-depth, react/no-unescaped-entities, max-lines*/
+/* eslint-disable @typescript-eslint/no-unnecessary-condition */
 "use client"
 
 import { useEffect, useRef, useState } from "react"
@@ -101,7 +102,14 @@ export default function TransportVerifyPage({
         return
       }
 
-      setOrderData(data)
+      // TypeScript doesn't narrow the union type, so we need to assert
+      // that this is the full order data type (not ORDER_DELIVERED)
+      if ("productType" in data) {
+        setOrderData({
+          ...data,
+          productType: data.productType as FarmProductType,
+        })
+      }
       // Check if buyer has already arrived based on order status
       if (data.status === "BUYER_ARRIVED") {
         setBuyerArrived(true)
