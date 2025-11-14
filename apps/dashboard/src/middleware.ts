@@ -67,6 +67,7 @@ export default async function middleware(request: NextRequest) {
     /^\/[^/]+\/reset-password\/[^/]+$/, // Password reset with token: /en/reset-password/[token]
     /^\/[^/]+\/verify-email$/, // Email verification: /en/verify-email
     /^\/[^/]+\/error$/, // Error routes: /en/error
+    /^\/[^/]+\/transport\/verify\/[^/]+$/, // Transport verification: /en/transport/verify/[code]
   ]
 
   const protectedRoutePatterns = [

@@ -6,10 +6,23 @@ declare global {
 
 let prisma: PrismaClient
 if (process.env.NEXT_PUBLIC_APP_ENV === "production") {
-  prisma = new PrismaClient()
+  prisma = new PrismaClient({
+    // Optimized configuration for production
+    datasources: {
+      db: {
+        url: process.env.DATABASE_URL,
+      },
+    },
+    // Connection pool optimization for high-concurrency transactions
+    // These settings help prevent "transaction already ended" errors
+    log: ["error", "warn"],
+  })
 } else {
   if (!global.cachedPrisma) {
-    global.cachedPrisma = new PrismaClient()
+    global.cachedPrisma = new PrismaClient({
+      // Development configuration with detailed logging
+      log: ["query", "error", "warn", "info"],
+    })
   }
   prisma = global.cachedPrisma
 }

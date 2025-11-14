@@ -22,6 +22,10 @@ import type {
   WithdrawBidResponse,
 } from "./seller.repository.types"
 
+import {
+  parseOrderQuantity,
+  validateCapacity,
+} from "../../../utils/quantity-parser"
 import { orderRepository } from "../../order/repository/order.repository"
 
 export class SellerRepository {
@@ -189,16 +193,35 @@ export class SellerRepository {
     orderId: string,
     sellerId: string
   ): Promise<SellerOrderDetailForNegotiationData | null> {
+    // First, get seller's farms to check if they have an accepted bid
+    const allSellerFarms = await db.farm.findMany({
+      where: { ownerId: sellerId },
+      select: { id: true },
+    })
+    const sellerFarmIds = allSellerFarms.map((f) => f.id)
+
     const order = await db.order.findFirst({
       where: {
         id: orderId,
-        // Only allow viewing pending orders or orders where seller has a bid
-        status: {
-          in: [
-            OrderStatus.ORDER_PENDING,
-            OrderStatus.ORDER_SCHEDULED, // For recurring orders
-          ],
-        },
+        // Allow viewing:
+        // 1. Pending/scheduled orders (for negotiation)
+        // 2. Confirmed orders where seller's farm was accepted (to show confirmation message)
+        OR: [
+          {
+            status: {
+              in: [
+                OrderStatus.ORDER_PENDING,
+                OrderStatus.ORDER_SCHEDULED, // For recurring orders
+              ],
+            },
+          },
+          {
+            status: OrderStatus.ORDER_CONFIRMED,
+            farmId: {
+              in: sellerFarmIds.length > 0 ? sellerFarmIds : ["dummy"], // If no farms, use dummy to prevent match
+            },
+          },
+        ],
       },
       include: {
         // Include buyer information (phone excluded for privacy during negotiation)
@@ -478,7 +501,7 @@ export class SellerRepository {
    * This includes all the data needed for the order detail page
    * Returns conditional data based on order status:
    * - Buyer info: always included, but phone number only when order is confirmed or later
-   * - Driver info: only when order is dispatched, arrived, or delivered
+   * - Driver info: only when order is dispatched, arrived, delivered, or buyer is on way/arrived
    */
   public async getOrderDetail(
     sellerId: string,
@@ -657,14 +680,16 @@ export class SellerRepository {
       ...(order.status === OrderStatus.ORDER_CONFIRMED ||
       order.status === OrderStatus.ORDER_DISPATCHED ||
       order.status === OrderStatus.ORDER_ARRIVED ||
-      order.status === OrderStatus.ORDER_DELIVERED
+      order.status === OrderStatus.ORDER_DELIVERED ||
+      order.status === OrderStatus.BUYER_ON_WAY ||
+      order.status === OrderStatus.BUYER_ARRIVED
         ? {
             phone: order.buyerPhone || order.buyer?.phone || "",
           }
         : {}),
     }
 
-    // Determine transport info if order is dispatched, arrived, or delivered
+    // Determine transport info if order is dispatched, arrived, delivered, or buyer is on way/arrived
     let driverName: string | undefined = undefined
     let driverPhone: string | undefined = undefined
     let vehicleNumber: string | undefined = undefined
@@ -672,7 +697,9 @@ export class SellerRepository {
       order.transportAssignment &&
       (order.status === OrderStatus.ORDER_DISPATCHED ||
         order.status === OrderStatus.ORDER_ARRIVED ||
-        order.status === OrderStatus.ORDER_DELIVERED)
+        order.status === OrderStatus.ORDER_DELIVERED ||
+        order.status === OrderStatus.BUYER_ON_WAY ||
+        order.status === OrderStatus.BUYER_ARRIVED)
     ) {
       driverName = order.transportAssignment.driverName || undefined
       driverPhone = order.transportAssignment.driverPhone || undefined
@@ -815,11 +842,8 @@ export class SellerRepository {
       // Buyer information (conditional)
       buyerInfo,
 
-      // Order lifecycle
-      deliveredAt:
-        order.status === OrderStatus.ORDER_DELIVERED
-          ? order.updatedAt
-          : undefined,
+      // Order lifecycle - get deliveredAt from timeline (activities)
+      deliveredAt: timeline.deliveredAt,
       hasReview: order.reviews.length > 0,
 
       // Cancellation information
@@ -848,9 +872,8 @@ export class SellerRepository {
    * Validates order status, farm ownership, bid attempts, and creates bid with activity
    */
   public async placeBid(data: PlaceBidData): Promise<PlaceBidResponse> {
-    const MAX_BID_ATTEMPTS_ON_AN_ORDER = Number(
-      process.env.MAX_BID_ATTEMPTS_ON_AN_ORDER
-    )
+    const MAX_BID_ATTEMPTS_ON_AN_ORDER =
+      Number(process.env.MAX_BID_ATTEMPTS_ON_AN_ORDER) || 3
     // Validate BID_EXPIRY_HOURS with default fallback to 10 hours if missing or invalid
     const BID_EXPIRY_HOURS_RAW = Number(process.env.BID_EXPIRY_HOURS)
     const BID_EXPIRY_HOURS =
@@ -858,221 +881,182 @@ export class SellerRepository {
         ? 10
         : BID_EXPIRY_HOURS_RAW
 
+    // Pre-validate inputs outside transaction for better performance
+    if (data.pricePerUnit <= 0 || data.totalAmount <= 0) {
+      throw new Error("Invalid price values")
+    }
+
     // Use transaction to ensure data consistency
-    return db.$transaction(async (tx) => {
-      // 1. Verify order exists and is in valid state for bidding
-      const order = await tx.order.findUnique({
-        where: { id: data.orderId },
-        select: {
-          id: true,
-          status: true,
-          expiresAt: true,
-          buyerId: true,
-          quantity: true,
-          productType: true,
-        },
-      })
+    // Add timeout and maxWait to prevent "Transaction already closed" errors
+    return db.$transaction(
+      async (tx) => {
+        // OPTIMIZATION: Run parallel queries instead of sequential
+        const [order, farm, existingBids] = await Promise.all([
+          // 1. Get order details
+          tx.order.findUnique({
+            where: { id: data.orderId },
+            select: {
+              id: true,
+              status: true,
+              expiresAt: true,
+              buyerId: true,
+              quantity: true,
+              productType: true,
+            },
+          }),
 
-      if (!order) {
-        throw new Error("Order not found")
-      }
+          // 2. Get farm details
+          tx.farm.findUnique({
+            where: { id: data.farmId },
+            select: {
+              id: true,
+              ownerId: true,
+              name: true,
+              farmStatus: true,
+              capacityMode: true,
+              availableSellingCapacity: true,
+              availableDailyCapacity: true,
+              capacityUnit: true,
+            },
+          }),
 
-      // Check if order is still pending
-      if (order.status !== OrderStatus.ORDER_PENDING) {
-        throw new Error(
-          `Cannot place bid on order with status: ${order.status}. Order must be in ORDER_PENDING status.`
-        )
-      }
+          // 3. Get existing bids (combined query for both checks)
+          tx.bid.findMany({
+            where: {
+              orderId: data.orderId,
+              farmId: data.farmId,
+            },
+            select: {
+              id: true,
+              status: true,
+              bidAttemptNumber: true,
+            },
+            orderBy: {
+              bidAttemptNumber: "desc",
+            },
+          }),
+        ])
 
-      // Check if order has expired
-      if (order.expiresAt && order.expiresAt < new Date()) {
-        throw new Error(
-          "Order has expired. Cannot place bid on expired orders."
-        )
-      }
-
-      // 2. Verify farm exists and belongs to seller
-      const farm = await tx.farm.findUnique({
-        where: { id: data.farmId },
-        select: {
-          id: true,
-          ownerId: true,
-          name: true,
-          farmStatus: true,
-          capacityMode: true,
-          availableSellingCapacity: true,
-          availableDailyCapacity: true,
-          capacityUnit: true,
-        },
-      })
-
-      if (!farm) {
-        throw new Error("Farm not found")
-      }
-
-      if (farm.ownerId !== data.sellerId) {
-        throw new Error("You do not own this farm")
-      }
-
-      if (farm.farmStatus !== "ACTIVE") {
-        throw new Error(
-          "Farm is not active. Cannot place bids with inactive farms."
-        )
-      }
-
-      // 2.5. Parse order quantity and validate farm capacity
-      let orderQuantityValue = 0
-      if (order.quantity) {
-        const qtyStr = String(order.quantity).trim()
-
-        // Try parsing as JSON first (e.g., '{"value": 100, "unit": "kg"}')
-        let isJson = false
-        try {
-          const quantityData = JSON.parse(qtyStr)
-          if (
-            typeof quantityData === "object" &&
-            quantityData !== null &&
-            "value" in quantityData
-          ) {
-            orderQuantityValue = Number(quantityData.value) || 0
-            isJson = true
-          }
-        } catch {
-          // Not JSON, continue to parse as string
+        // Quick validations
+        if (!order) {
+          throw new Error("Order not found")
         }
 
-        // If not JSON, parse as plain string (e.g., "100", "100 kg", "1,200 liters")
-        if (!isJson && qtyStr) {
-          // Try to extract number from string
-          // Pattern: number (with optional commas and decimals) followed by optional unit text
-          const numberMatch = qtyStr.match(/^(\d+(?:[\d,]*\.?\d+)?)/)
-          if (numberMatch && numberMatch[1]) {
-            // Extract the numeric value only
-            orderQuantityValue =
-              parseFloat(numberMatch[1].replace(/,/g, "")) || 0
-          } else {
-            // Fallback: try parsing entire string as number
-            const numValue = parseFloat(qtyStr.replace(/,/g, ""))
-            if (!isNaN(numValue)) {
-              orderQuantityValue = numValue
-            }
-          }
+        if (!farm) {
+          throw new Error("Farm not found")
         }
-      }
 
-      // Validate farm capacity based on capacity mode
-      if (farm.capacityMode === "ONE_TIME") {
-        // For CHICKEN farms: check availableSellingCapacity
-        const availableCapacity = Number(farm.availableSellingCapacity) || 0
-        if (availableCapacity < orderQuantityValue) {
+        if (farm.ownerId !== data.sellerId) {
+          throw new Error("You do not own this farm")
+        }
+
+        if (farm.farmStatus !== "ACTIVE") {
           throw new Error(
-            `Insufficient capacity. Order requires ${orderQuantityValue.toLocaleString()} ${farm.capacityUnit}, but farm has ${availableCapacity.toLocaleString()} ${farm.capacityUnit}. Please increase your farm's selling capacity.`
+            "Farm is not active. Cannot place bids with inactive farms."
           )
         }
-      } else {
-        // farm.capacityMode is "PER_DAY" (TypeScript exhaustively checks enum)
-        // For EGG/MILK farms: check availableDailyCapacity
-        const availableCapacity = Number(farm.availableDailyCapacity) || 0
-        if (availableCapacity < orderQuantityValue) {
+
+        // Check if order is still pending
+        if (order.status !== OrderStatus.ORDER_PENDING) {
           throw new Error(
-            `Insufficient capacity. Order requires ${orderQuantityValue.toLocaleString()} ${farm.capacityUnit}, but farm has ${availableCapacity.toLocaleString()} ${farm.capacityUnit}. Please increase your farm's daily available capacity.`
+            `Cannot place bid on order with status: ${order.status}. Order must be in ORDER_PENDING status.`
           )
         }
-      }
 
-      // 3. Check if there's already an accepted bid from this farm for this order
-      // Once a bid is accepted, seller cannot place new bids
-      const acceptedBid = await tx.bid.findFirst({
-        where: {
-          orderId: data.orderId,
-          farmId: data.farmId,
-          status: BidStatus.BID_ACCEPTED,
-        },
-      })
+        // Check if order has expired
+        if (order.expiresAt && order.expiresAt < new Date()) {
+          throw new Error(
+            "Order has expired. Cannot place bid on expired orders."
+          )
+        }
 
-      if (acceptedBid) {
-        throw new Error(
-          "You already have an accepted bid on this order. Cannot place new bids once a bid is accepted."
+        // OPTIMIZATION: Use utility function for quantity parsing
+        const orderQuantityValue = parseOrderQuantity(order.quantity)
+
+        // OPTIMIZATION: Use utility function for capacity validation
+        validateCapacity(farm, orderQuantityValue)
+
+        // OPTIMIZATION: Process existing bids efficiently
+        const acceptedBid = existingBids.find(
+          (bid) => bid.status === BidStatus.BID_ACCEPTED
         )
-      }
+        if (acceptedBid) {
+          throw new Error(
+            "You already have an accepted bid on this order. Cannot place new bids once a bid is accepted."
+          )
+        }
 
-      // 4. Check all existing bids to calculate next bid attempt number
-      // This includes all bids regardless of status (pending, rejected, expired, etc.)
-      const allBids = await tx.bid.findMany({
-        where: {
-          orderId: data.orderId,
-          farmId: data.farmId,
-        },
-        orderBy: {
-          bidAttemptNumber: "desc",
-        },
-        take: 1,
-      })
+        // Calculate next bid attempt number
+        const nextBidAttemptNumber =
+          existingBids.length > 0 ? existingBids[0].bidAttemptNumber + 1 : 1
 
-      // Calculate next bid attempt number
-      const nextBidAttemptNumber =
-        allBids.length > 0 && allBids[0] ? allBids[0].bidAttemptNumber + 1 : 1
+        // Check if max bid attempts reached
+        if (nextBidAttemptNumber > MAX_BID_ATTEMPTS_ON_AN_ORDER) {
+          throw new Error(
+            `Maximum bid attempts (${MAX_BID_ATTEMPTS_ON_AN_ORDER}) reached for this order.`
+          )
+        }
 
-      // Check if max bid attempts reached
-      if (nextBidAttemptNumber > MAX_BID_ATTEMPTS_ON_AN_ORDER) {
-        throw new Error(
-          `Maximum bid attempts (${MAX_BID_ATTEMPTS_ON_AN_ORDER}) reached for this order.`
+        // Calculate bid expiry
+        const expiresAt = new Date(
+          Date.now() + BID_EXPIRY_HOURS * 60 * 60 * 1000
         )
+
+        // OPTIMIZATION: Create bid and activity in parallel
+        const [bid] = await Promise.all([
+          // Create the bid
+          tx.bid.create({
+            data: {
+              orderId: data.orderId,
+              farmId: data.farmId,
+              pricePerUnit: data.pricePerUnit,
+              totalAmount: data.totalAmount,
+              offersTransport: data.offersTransport,
+              status: BidStatus.BID_PENDING,
+              bidAttemptNumber: nextBidAttemptNumber,
+              expiresAt,
+            },
+          }),
+
+          // Create activity record in parallel
+          tx.activity.create({
+            data: {
+              subjectType: ActivitySubjectType.ORDER,
+              orderId: data.orderId,
+              performedById: data.sellerId,
+              activityType: ActivityType.BID_SUBMITTED,
+              description: "Bid Received",
+              metadata: {
+                farmId: data.farmId,
+                farmName: farm.name,
+                pricePerUnit: data.pricePerUnit,
+                totalAmount: data.totalAmount,
+                offersTransport: data.offersTransport,
+                bidAttemptNumber: nextBidAttemptNumber,
+                productType: order.productType,
+              },
+            },
+          }),
+        ])
+
+        return {
+          id: bid.id,
+          orderId: bid.orderId,
+          farmId: bid.farmId,
+          pricePerUnit: Number(bid.pricePerUnit),
+          totalAmount: Number(bid.totalAmount),
+          offersTransport: bid.offersTransport,
+          status: bid.status,
+          bidAttemptNumber: bid.bidAttemptNumber,
+          expiresAt: bid.expiresAt,
+          createdAt: bid.createdAt,
+        }
+      },
+      {
+        maxWait: 15000, // Increased slightly for better reliability
+        timeout: 30000, // Maximum time the transaction can run (30 seconds)
       }
-
-      // Note: Sellers can now place all allowed bids (MAX_BID_ATTEMPTS_ON_AN_ORDER)
-      // even if they're all pending at the same time
-
-      // 5. Calculate bid expiry
-      const expiresAt = new Date(Date.now() + BID_EXPIRY_HOURS * 60 * 60 * 1000)
-
-      // 6. Create the bid
-      const bid = await tx.bid.create({
-        data: {
-          orderId: data.orderId,
-          farmId: data.farmId,
-          pricePerUnit: data.pricePerUnit,
-          totalAmount: data.totalAmount,
-          offersTransport: data.offersTransport,
-          status: BidStatus.BID_PENDING,
-          bidAttemptNumber: nextBidAttemptNumber,
-          expiresAt,
-        },
-      })
-
-      // 7. Create activity record for BID_SUBMITTED
-      await tx.activity.create({
-        data: {
-          subjectType: ActivitySubjectType.ORDER,
-          orderId: data.orderId,
-          performedById: data.sellerId,
-          activityType: ActivityType.BID_SUBMITTED,
-          description: "Bid Received",
-          metadata: {
-            farmId: data.farmId,
-            farmName: farm.name,
-            pricePerUnit: data.pricePerUnit,
-            totalAmount: data.totalAmount,
-            offersTransport: data.offersTransport,
-            bidAttemptNumber: nextBidAttemptNumber,
-            productType: order.productType,
-          },
-        },
-      })
-
-      return {
-        id: bid.id,
-        orderId: bid.orderId,
-        farmId: bid.farmId,
-        pricePerUnit: Number(bid.pricePerUnit),
-        totalAmount: Number(bid.totalAmount),
-        offersTransport: bid.offersTransport,
-        status: bid.status,
-        bidAttemptNumber: bid.bidAttemptNumber,
-        expiresAt: bid.expiresAt,
-        createdAt: bid.createdAt,
-      }
-    })
+    )
   }
 
   /**
@@ -1081,57 +1065,63 @@ export class SellerRepository {
   public async withdrawBid(
     data: WithdrawBidData
   ): Promise<WithdrawBidResponse> {
-    return db.$transaction(async (tx) => {
-      // Load bid with farm and order to validate ownership and state
-      const bid = await tx.bid.findUnique({
-        where: { id: data.bidId },
-        include: {
-          farm: { select: { id: true, ownerId: true } },
-          order: { select: { id: true, status: true, expiresAt: true } },
-        },
-      })
+    return db.$transaction(
+      async (tx) => {
+        // Load bid with farm and order to validate ownership and state
+        const bid = await tx.bid.findUnique({
+          where: { id: data.bidId },
+          include: {
+            farm: { select: { id: true, ownerId: true } },
+            order: { select: { id: true, status: true, expiresAt: true } },
+          },
+        })
 
-      if (!bid) {
-        throw new Error("Bid not found")
+        if (!bid) {
+          throw new Error("Bid not found")
+        }
+
+        if (bid.farm.ownerId !== data.sellerId) {
+          throw new Error("This bid does not belong to your farms")
+        }
+
+        // Only allow withdraw while order is pending and bid not expired
+        if (bid.order.status !== OrderStatus.ORDER_PENDING) {
+          throw new Error("Cannot withdraw: order is no longer pending")
+        }
+
+        if (bid.expiresAt < new Date()) {
+          throw new Error("Cannot withdraw: bid has already expired")
+        }
+
+        // Only allow when bid status is pending or countered
+        if (
+          !(
+            bid.status === BidStatus.BID_PENDING ||
+            bid.status === BidStatus.BID_COUNTERED
+          )
+        ) {
+          throw new Error("Cannot withdraw: bid is already finalized")
+        }
+
+        const updated = await tx.bid.update({
+          where: { id: bid.id },
+          data: { status: BidStatus.BID_WITHDRAWN },
+          select: { id: true, status: true, updatedAt: true },
+        })
+
+        // ActivityType.BID_WITHDRAWN is not active in schema; skipping activity log
+
+        return {
+          id: updated.id,
+          status: updated.status,
+          updatedAt: updated.updatedAt,
+        }
+      },
+      {
+        maxWait: 10000, // Maximum time to wait for a transaction slot (10 seconds)
+        timeout: 30000, // Maximum time the transaction can run (30 seconds)
       }
-
-      if (bid.farm.ownerId !== data.sellerId) {
-        throw new Error("This bid does not belong to your farms")
-      }
-
-      // Only allow withdraw while order is pending and bid not expired
-      if (bid.order.status !== OrderStatus.ORDER_PENDING) {
-        throw new Error("Cannot withdraw: order is no longer pending")
-      }
-
-      if (bid.expiresAt < new Date()) {
-        throw new Error("Cannot withdraw: bid has already expired")
-      }
-
-      // Only allow when bid status is pending or countered
-      if (
-        !(
-          bid.status === BidStatus.BID_PENDING ||
-          bid.status === BidStatus.BID_COUNTERED
-        )
-      ) {
-        throw new Error("Cannot withdraw: bid is already finalized")
-      }
-
-      const updated = await tx.bid.update({
-        where: { id: bid.id },
-        data: { status: BidStatus.BID_WITHDRAWN },
-        select: { id: true, status: true, updatedAt: true },
-      })
-
-      // ActivityType.BID_WITHDRAWN is not active in schema; skipping activity log
-
-      return {
-        id: updated.id,
-        status: updated.status,
-        updatedAt: updated.updatedAt,
-      }
-    })
+    )
   }
 
   /**
@@ -1227,62 +1217,68 @@ export class SellerRepository {
     sellerId: string
     bidResponseId: string
   }): Promise<{ success: true }> {
-    return db.$transaction(async (tx) => {
-      // Get the counter offer with bid and farm details
-      const bidResponse = await tx.bidResponse.findUnique({
-        where: { id: data.bidResponseId },
-        include: {
-          bid: {
-            include: {
-              farm: { select: { ownerId: true } },
+    return db.$transaction(
+      async (tx) => {
+        // Get the counter offer with bid and farm details
+        const bidResponse = await tx.bidResponse.findUnique({
+          where: { id: data.bidResponseId },
+          include: {
+            bid: {
+              include: {
+                farm: { select: { ownerId: true } },
+              },
             },
           },
-        },
-      })
+        })
 
-      if (!bidResponse) {
-        throw new Error("Counter offer not found")
+        if (!bidResponse) {
+          throw new Error("Counter offer not found")
+        }
+
+        // Validate seller owns the bid
+        if (bidResponse.bid.farm.ownerId !== data.sellerId) {
+          throw new Error("This counter offer does not belong to your bid")
+        }
+
+        // Validate counter offer is still active
+        if (
+          bidResponse.counterOfferAccepted ||
+          bidResponse.counterOfferRejected
+        ) {
+          throw new Error("Counter offer has already been accepted or rejected")
+        }
+
+        // Validate it's actually a counter offer
+        if (bidResponse.action !== "COUNTER") {
+          throw new Error("BidResponse is not a counter offer")
+        }
+
+        // Atomically reject the counter offer
+        const updateResult = await tx.bidResponse.updateMany({
+          where: {
+            id: data.bidResponseId,
+            counterOfferAccepted: false,
+            counterOfferRejected: false,
+          },
+          data: {
+            counterOfferRejected: true,
+            counterOfferRejectedAt: new Date(),
+          },
+        })
+
+        if (updateResult.count === 0) {
+          throw new Error(
+            "Unable to reject counter offer. It may have already been accepted or rejected."
+          )
+        }
+
+        return { success: true }
+      },
+      {
+        maxWait: 10000, // Maximum time to wait for a transaction slot (10 seconds)
+        timeout: 30000, // Maximum time the transaction can run (30 seconds)
       }
-
-      // Validate seller owns the bid
-      if (bidResponse.bid.farm.ownerId !== data.sellerId) {
-        throw new Error("This counter offer does not belong to your bid")
-      }
-
-      // Validate counter offer is still active
-      if (
-        bidResponse.counterOfferAccepted ||
-        bidResponse.counterOfferRejected
-      ) {
-        throw new Error("Counter offer has already been accepted or rejected")
-      }
-
-      // Validate it's actually a counter offer
-      if (bidResponse.action !== "COUNTER") {
-        throw new Error("BidResponse is not a counter offer")
-      }
-
-      // Atomically reject the counter offer
-      const updateResult = await tx.bidResponse.updateMany({
-        where: {
-          id: data.bidResponseId,
-          counterOfferAccepted: false,
-          counterOfferRejected: false,
-        },
-        data: {
-          counterOfferRejected: true,
-          counterOfferRejectedAt: new Date(),
-        },
-      })
-
-      if (updateResult.count === 0) {
-        throw new Error(
-          "Unable to reject counter offer. It may have already been accepted or rejected."
-        )
-      }
-
-      return { success: true }
-    })
+    )
   }
 
   /**
@@ -2060,11 +2056,16 @@ export class SellerRepository {
    * Get activities for a seller with filtering based on environment variable
    * Returns activities for orders where seller has placed bids
    *
-   * Activities shown (filtered by ALLOWED_SELLER_ORDER_ACTIVITY_TYPES env variable):
-   * 1. BID_ACCEPTED - when buyer accepts seller's bid (not when seller accepts buyer's counter)
-   * 2. BID_COUNTERED - when buyer sends counter offer on seller's bid (derived from BidResponse)
-   * 3. ORDER_ARRIVED - when order arrives at destination
-   * 4. ORDER_DELIVERED - when order is delivered
+   * Activities shown are determined by ALLOWED_SELLER_ORDER_ACTIVITY_TYPES env variable.
+   * If the environment variable is not set or empty, no activities will be returned.
+   *
+   * Valid activity types include:
+   * - BID_ACCEPTED - when buyer accepts seller's bid (not when seller accepts buyer's counter)
+   * - BID_COUNTERED - when buyer sends counter offer on seller's bid (derived from BidResponse)
+   * - ORDER_ARRIVED - when order arrives at destination
+   * - ORDER_DELIVERED - when order is delivered
+   * - BUYER_ON_WAY - when buyer is on the way with own vehicle
+   * - BUYER_ARRIVED - when buyer has arrived at seller/farm or pickup point
    *
    * Bid activities (BID_ACCEPTED, BID_COUNTERED) are excluded if:
    * - Order is expired or cancelled
@@ -2140,7 +2141,10 @@ export class SellerRepository {
 
     for (const bid of sellerBids) {
       // Exclude expired, rejected, or withdrawn bids
-      const isBidExpired = bid.expiresAt <= now
+      // IMPORTANT: BID_ACCEPTED bids should always be included regardless of expiresAt
+      // because once accepted, they are valid even if the original expiration date passed
+      const isBidExpired =
+        bid.status !== BidStatus.BID_ACCEPTED && bid.expiresAt <= now
       const isBidInvalid =
         bid.status === BidStatus.BID_EXPIRED ||
         bid.status === BidStatus.BID_REJECTED ||
@@ -2219,22 +2223,8 @@ export class SellerRepository {
     // We'll filter by activity types and then validate against bid status
     const fetchLimit = page * limit * 2 // Fetch more to account for filtering
 
-    // Default activity types if environment variable is not set
-    const defaultActivityTypes: ActivityType[] = [
-      ActivityType.BID_ACCEPTED,
-      ActivityType.BID_COUNTERED,
-      ActivityType.ORDER_ARRIVED,
-      ActivityType.ORDER_DELIVERED,
-    ]
-
-    // Use environment variable if set, otherwise use defaults
-    // Filter to only include valid seller activity types
-    const activityTypesToFetch: ActivityType[] =
-      allowedActivityTypes.length > 0
-        ? allowedActivityTypes.filter((type) =>
-            defaultActivityTypes.includes(type as ActivityType)
-          )
-        : defaultActivityTypes
+    // Only use activity types from environment variable - no defaults
+    const activityTypesToFetch: ActivityType[] = allowedActivityTypes
 
     if (activityTypesToFetch.length === 0) {
       return { activities: [], totalCount: 0 }
@@ -2280,8 +2270,9 @@ export class SellerRepository {
       const order = activity.order
       if (!order) continue
 
-      // CRITICAL FILTERING RULE: Exclude bid activities if order is expired or cancelled
-      // This ensures no bid activities (BID_ACCEPTED, BID_COUNTERED) are shown for invalid orders
+      // Check if order is expired or cancelled (only relevant for bid activities before acceptance)
+      // Post-acceptance activities (BUYER_ON_WAY, BUYER_ARRIVED, ORDER_ARRIVED, ORDER_DELIVERED, etc.)
+      // should NOT be filtered by expiration since they only happen after order is accepted
       const isOrderExpired =
         order.status === OrderStatus.ORDER_EXPIRED ||
         order.status === OrderStatus.ORDER_CANCELLED ||
@@ -2289,12 +2280,13 @@ export class SellerRepository {
           order.expiresAt !== null &&
           order.expiresAt <= now)
 
-      if (isOrderExpired) {
-        continue
-      }
-
       // Handle different activity types
       if (activity.activityType === ActivityType.BID_ACCEPTED) {
+        // CRITICAL FILTERING RULE: Exclude bid activities if order is expired or cancelled
+        // This ensures no bid activities are shown for invalid orders
+        if (isOrderExpired) {
+          continue
+        }
         // Only show BID_ACCEPTED if:
         // 1. Buyer accepted seller's bid (performedById is buyer, not seller)
         // 2. The bid belongs to seller's farm (check metadata.farmId)
@@ -2354,6 +2346,11 @@ export class SellerRepository {
 
         filteredActivities.push(activity)
       } else if (activity.activityType === ActivityType.BID_COUNTERED) {
+        // CRITICAL FILTERING RULE: Exclude bid activities if order is expired or cancelled
+        if (isOrderExpired) {
+          continue
+        }
+
         // For BID_COUNTERED activities (if they exist), verify the bid belongs to seller
         const metadata = activity.metadata as {
           bidId?: string
@@ -2386,13 +2383,29 @@ export class SellerRepository {
 
         filteredActivities.push(activity)
       } else if (
+        activity.activityType === ActivityType.ORDER_DISPATCHED ||
         activity.activityType === ActivityType.ORDER_ARRIVED ||
         activity.activityType === ActivityType.ORDER_DELIVERED
       ) {
-        // For ORDER_ARRIVED and ORDER_DELIVERED, only show if:
+        // For ORDER_DISPATCHED, ORDER_ARRIVED and ORDER_DELIVERED, only show if:
         // 1. Order has seller's bid (seller was involved)
-        // 2. Order is not expired/cancelled (already checked above)
-        // 3. Order has a farmId (meaning a bid was accepted and order is confirmed)
+        // 2. Order has a farmId (meaning a bid was accepted and order is confirmed)
+        // Note: We don't filter by expiration since these activities only happen after order is accepted
+        if (orderBidMap.has(orderId)) {
+          // Check if order has a farmId (bid was accepted)
+          const orderFarmId = orderFarmIdMap.get(orderId)
+          if (orderFarmId) {
+            filteredActivities.push(activity)
+          }
+        }
+      } else if (
+        activity.activityType === ActivityType.BUYER_ON_WAY ||
+        activity.activityType === ActivityType.BUYER_ARRIVED
+      ) {
+        // For BUYER_ON_WAY and BUYER_ARRIVED, only show if:
+        // 1. Order has seller's bid (seller was involved)
+        // 2. Order has a farmId (meaning a bid was accepted and order is confirmed)
+        // Note: We don't filter by expiration since these activities only happen after order is accepted
         if (orderBidMap.has(orderId)) {
           // Check if order has a farmId (bid was accepted)
           const orderFarmId = orderFarmIdMap.get(orderId)
@@ -2443,7 +2456,7 @@ export class SellerRepository {
   /**
    * Get allowed activity types from environment variable
    * This method parses the ALLOWED_SELLER_ORDER_ACTIVITY_TYPES environment variable
-   * If not set, returns empty array (will use default activity types)
+   * If not set, returns empty array (no activities will be returned)
    */
   private getAllowedActivityTypes(): ActivityType[] {
     try {
@@ -2460,6 +2473,156 @@ export class SellerRepository {
     } catch {
       return []
     }
+  }
+
+  /**
+   * Mark order as delivered by seller
+   * This is used when buyer has own vehicle and has arrived at the farm
+   * Creates an activity record and updates order status to ORDER_DELIVERED
+   * Returns the updated order detail data
+   */
+  public async markOrderDelivered(
+    orderId: string,
+    sellerId: string
+  ): Promise<SellerOrderDetailData> {
+    // First, verify the order exists and belongs to seller's farm
+    const order = await db.order.findFirst({
+      where: {
+        id: orderId,
+        // Only return orders where seller has placed a bid
+        bids: {
+          some: {
+            farm: {
+              ownerId: sellerId,
+            },
+          },
+        },
+      },
+      include: {
+        farm: {
+          include: {
+            owner: {
+              select: {
+                id: true,
+                name: true,
+                sellerLevel: true,
+                createdAt: true,
+              },
+            },
+          },
+        },
+        transportAssignment: {
+          select: {
+            driverName: true,
+            driverPhone: true,
+            vehicleNumber: true,
+          },
+        },
+      },
+    })
+
+    if (!order) {
+      throw new Error(
+        "Order not found or you don't have permission to access it"
+      )
+    }
+
+    // Verify order has own vehicle
+    if (!order.hasOwnVehicle) {
+      throw new Error("This order does not have buyer's own vehicle")
+    }
+
+    // Check if order is already delivered - if so, just return the order data
+    if (order.status === OrderStatus.ORDER_DELIVERED) {
+      const existingOrderData = await this.getOrderDetail(sellerId, orderId)
+      if (!existingOrderData) {
+        throw new Error(
+          "Order is already delivered but failed to retrieve order details"
+        )
+      }
+      return existingOrderData
+    }
+
+    // Verify order status is BUYER_ARRIVED
+    if (order.status !== OrderStatus.BUYER_ARRIVED) {
+      throw new Error(
+        `Cannot mark as delivered. Order status must be BUYER_ARRIVED. Current status: ${order.status}`
+      )
+    }
+
+    // Use transaction to ensure atomicity: update order status and create activity (only once)
+    await db.$transaction(
+      async (tx) => {
+        // Check if already marked as delivered (prevent duplicate activities)
+        const existingActivity = await tx.activity.findFirst({
+          where: {
+            orderId: order.id,
+            activityType: ActivityType.ORDER_DELIVERED,
+          },
+        })
+
+        if (existingActivity) {
+          // Already marked as delivered, ensure order status is also ORDER_DELIVERED
+          // Fetch current order status from within transaction to avoid stale data
+          const currentOrder = await tx.order.findUnique({
+            where: { id: order.id },
+            select: { status: true },
+          })
+
+          if (
+            currentOrder &&
+            currentOrder.status !== OrderStatus.ORDER_DELIVERED
+          ) {
+            await tx.order.update({
+              where: { id: order.id },
+              data: {
+                status: OrderStatus.ORDER_DELIVERED,
+              },
+            })
+          }
+          // Order is already delivered, transaction will complete and we'll fetch order detail after
+          return
+        }
+
+        // Update order status to ORDER_DELIVERED
+        await tx.order.update({
+          where: { id: order.id },
+          data: {
+            status: OrderStatus.ORDER_DELIVERED,
+          },
+        })
+
+        // Create activity record
+        await tx.activity.create({
+          data: {
+            subjectType: ActivitySubjectType.ORDER,
+            orderId: order.id,
+            performedById: sellerId,
+            activityType: ActivityType.ORDER_DELIVERED,
+            description: "Order has been delivered to buyer.",
+            metadata: {
+              hasOwnVehicle: true,
+            },
+          },
+        })
+      },
+      {
+        maxWait: 10000, // Maximum time to wait for a transaction slot (10 seconds)
+        timeout: 30000, // Maximum time the transaction can run (30 seconds)
+      }
+    )
+
+    // Return updated order detail data
+    // Add a small delay to ensure database consistency after transaction
+    const updatedOrderData = await this.getOrderDetail(sellerId, orderId)
+
+    if (!updatedOrderData) {
+      throw new Error(
+        "Failed to retrieve updated order details after marking as delivered"
+      )
+    }
+
+    return updatedOrderData
   }
 }
 

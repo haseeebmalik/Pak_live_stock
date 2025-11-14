@@ -316,3 +316,11 @@ export type SellerOrderDetail = {
     pendingAt?: string
   }
 }
+
+// ============ Mark Order Delivered ============
+export type MarkOrderDeliveredArgs = {
+  orderId: string
+  userId: string
+}
+
+export type MarkOrderDeliveredResponse = SellerOrderDetail

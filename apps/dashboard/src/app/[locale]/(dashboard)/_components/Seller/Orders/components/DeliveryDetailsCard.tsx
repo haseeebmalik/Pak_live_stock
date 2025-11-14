@@ -176,7 +176,14 @@ function BuyerInfoSection({
     "ORDER_DISPATCHED",
     "ORDER_ARRIVED",
     "ORDER_DELIVERED",
+    "BUYER_ON_WAY",
+    "BUYER_ARRIVED",
   ].includes(orderStatus)
+
+  // Generate a blurred placeholder phone number (format: +92 XXX XXX XXXX)
+  const generateBlurredPhone = () => {
+    return "+92 XXX XXX XXXX"
+  }
 
   if (!buyerName && !buyerPhone) {
     return null
@@ -204,11 +211,17 @@ function BuyerInfoSection({
             <CopyPhoneButton phoneNumber={buyerPhone} />
           </div>
         )}
-        {buyerPhone && !shouldShowBuyerPhone && (
+        {!shouldShowBuyerPhone && (
           <div className="flex items-center gap-2">
             <Phone className="size-4 text-gray-400" />
-            <p className="text-sm italic text-gray-500">
-              Phone number will be available after order confirmation
+            <p
+              className="select-none text-sm font-medium text-gray-400 blur-[2px]"
+              style={{
+                textShadow: "0 0 8px rgba(0,0,0,0.5)",
+                letterSpacing: "0.05em",
+              }}
+            >
+              {generateBlurredPhone()}
             </p>
           </div>
         )}

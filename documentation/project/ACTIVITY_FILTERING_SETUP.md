@@ -22,7 +22,7 @@ ALLOWED_SELLER_ORDER_ACTIVITY_TYPES
 - Must be a valid JSON array of strings
 - Each string must be a valid `ActivityType` enum value from the database schema
 - **Buyer**: If not set or invalid, all activities will be returned (no filtering)
-- **Seller**: If not set or invalid, defaults to `["BID_ACCEPTED","BID_COUNTERED","ORDER_ARRIVED","ORDER_DELIVERED"]`
+- **Seller**: If not set or invalid, returns empty array (no activities will be shown)
 
 ### Valid Activity Types
 Based on the current database schema, the valid activity types are:
@@ -33,6 +33,10 @@ Based on the current database schema, the valid activity types are:
 - `ORDER_DISPATCHED`
 - `ORDER_ARRIVED`
 - `ORDER_DELIVERED`
+
+**Buyer Transport Activities:**
+- `BUYER_ON_WAY` - Buyer is on the way with own vehicle
+- `BUYER_ARRIVED` - Buyer has arrived at seller/farm or pickup point
 
 **Bid Activities:**
 - `BID_SUBMITTED` (buyer side only)
@@ -54,7 +58,7 @@ Based on the current database schema, the valid activity types are:
 1. **API Endpoint**: `api.seller.getActivities` - Fetches activities with server-side filtering
 2. **Repository Method**: `sellerRepository.getActivities()` - Filters activities based on `ALLOWED_SELLER_ORDER_ACTIVITY_TYPES`
 3. **Environment Parsing**: `getAllowedActivityTypes()` - Safely parses and validates the environment variable
-4. **Default Behavior**: If environment variable is not set, defaults to `["BID_ACCEPTED","BID_COUNTERED","ORDER_ARRIVED","ORDER_DELIVERED"]`
+4. **Default Behavior**: If environment variable is not set or empty, returns empty array (no activities will be shown). All activity types must be explicitly configured via the environment variable.
 
 ### Frontend Changes
 1. **Buyer Component**: `OrderActivities.tsx` uses `api.buyer.getActivities`

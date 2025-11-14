@@ -3,7 +3,9 @@
 
 import { useState } from "react"
 
-import { Card, CardHeader, CardTitle } from "@package/ui/card"
+import { $Enums } from "@package/db"
+import { Button } from "@package/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { useToast } from "@package/ui/toast"
 import { useParams } from "next/navigation"
 
@@ -39,6 +41,14 @@ function useSellerNegotiationContext(): {
     {
       enabled: !!orderId,
       retry: false,
+      // Cache for 30 minutes to ensure fresh negotiation data
+      staleTime: 30 * 60 * 1000, // 30 minutes
+      // Refetch when window regains focus to keep data fresh
+      refetchOnWindowFocus: true,
+      // Refetch when network reconnects
+      refetchOnReconnect: true,
+      // Refetch on mount to ensure latest data when component loads
+      refetchOnMount: true,
     }
   )
 
@@ -109,6 +119,9 @@ export function SellerNegotiationPanel() {
   const { order, bid, isLoading } = useSellerNegotiationContext()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const utils = api.useUtils()
+  const params = useParams<{ orderId: string; locale?: string }>()
+  const orderId = params.orderId as string
+  const locale = params.locale
 
   // Initialize mutation hook - must be called unconditionally (Rules of Hooks)
   const placeBidMutation = api.seller.placeBid.useMutation({
@@ -159,57 +172,7 @@ export function SellerNegotiationPanel() {
     },
   })
 
-  // Show loading state
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center p-8">
-        <div className="text-center">
-          <div className="mx-auto size-8 animate-spin rounded-full border-b-2 border-blue-600" />
-        </div>
-      </div>
-    )
-  }
-
-  // Show error state (order not found)
-  if (!order) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Order Not Found</CardTitle>
-        </CardHeader>
-      </Card>
-    )
-  }
-
-  // Handle bid submission
-  const handleBidSubmit = async (bidData: {
-    farmId: string
-    pricePerUnit: number
-    offersTransport: boolean
-  }) => {
-    if (!order) return
-
-    setIsSubmitting(true)
-
-    try {
-      const totalAmount = bidData.pricePerUnit * order.quantity
-
-      await placeBidMutation.mutateAsync({
-        orderId: order.orderId,
-        farmId: bidData.farmId,
-        pricePerUnit: bidData.pricePerUnit,
-        totalAmount,
-        offersTransport: bidData.offersTransport,
-      })
-    } catch (error) {
-      // Error is handled by mutation onError
-      // console.error("Bid submission error:", error)
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
-  // Initialize mutations for counter offer actions
+  // Initialize mutations for counter offer actions - must be called before any early returns
   const acceptCounterOfferMutation = api.seller.acceptCounterOffer.useMutation({
     onSuccess: async () => {
       // Refetch order and bid data
@@ -260,6 +223,74 @@ export function SellerNegotiationPanel() {
     },
   })
 
+  // Show loading state
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <div className="text-center">
+          <div className="mx-auto size-8 animate-spin rounded-full border-b-2 border-blue-600" />
+        </div>
+      </div>
+    )
+  }
+
+  // Show error state (order not found)
+  if (!order) {
+    const orderDetailPath = locale
+      ? `/${locale}/seller/orders/${orderId}`
+      : `/seller/orders/${orderId}`
+
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Order Not Found</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            The order you&apos;re looking for could not be found. It may have
+            been moved to next stages.
+          </p>
+          <Button
+            className="bg-orange-600 hover:bg-orange-700"
+            onClick={() => {
+              window.location.href = orderDetailPath
+            }}
+          >
+            View Detail Page
+          </Button>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  // Handle bid submission
+  const handleBidSubmit = async (bidData: {
+    farmId: string
+    pricePerUnit: number
+    offersTransport: boolean
+  }) => {
+    if (!order) return
+
+    setIsSubmitting(true)
+
+    try {
+      const totalAmount = bidData.pricePerUnit * order.quantity
+
+      await placeBidMutation.mutateAsync({
+        orderId: order.orderId,
+        farmId: bidData.farmId,
+        pricePerUnit: bidData.pricePerUnit,
+        totalAmount,
+        offersTransport: bidData.offersTransport,
+      })
+    } catch (error) {
+      // Error is handled by mutation onError
+      // console.error("Bid submission error:", error)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
   // Handle counter offer response
   const handleCounterResponse = async (action: "ACCEPT" | "REJECT") => {
     if (!bid || !bid.bidResponseId) {
@@ -301,12 +332,60 @@ export function SellerNegotiationPanel() {
     }
   }
 
+  // Check if order is confirmed
+  const isOrderConfirmed =
+    order.orderStatus === $Enums.OrderStatus.ORDER_CONFIRMED
+
   return (
     <div className="space-y-6">
       {/* Government Portals - Always visible at the top */}
       <GovernmentPortals />
 
       {/* <SimpleNegotiationHeader order={order} bid={bid} /> */}
+
+      {isOrderConfirmed && (
+        <Card className="border-green-200 bg-green-50">
+          <CardContent className="p-6">
+            <div className="flex items-start gap-4">
+              <div className="flex size-10 items-center justify-center rounded-full bg-green-100">
+                <svg
+                  className="size-6 text-green-600"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    d="M5 13l4 4L19 7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                  />
+                </svg>
+              </div>
+              <div className="flex-1">
+                <h3 className="text-lg font-semibold text-green-900">
+                  Bid Confirmed
+                </h3>
+                <p className="mt-1 text-sm text-green-800">
+                  Your bid has been accepted and the order is now confirmed. You
+                  can view the order details to track its progress and manage
+                  delivery.
+                </p>
+                <div className="mt-4">
+                  <Button
+                    className="bg-green-600 text-white hover:bg-green-700"
+                    onClick={() =>
+                      (window.location.href = `/seller/orders/${order.orderId}`)
+                    }
+                  >
+                    View Detail
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {(() => {
         if (!bid) {

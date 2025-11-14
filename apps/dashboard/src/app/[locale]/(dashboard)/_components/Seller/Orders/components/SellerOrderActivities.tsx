@@ -97,7 +97,7 @@ function getActivityBadgeInfo(activityType: string): {
     const badgeClass = getSellerOrderBadgeClass(SellerOrderStatus.BUYER_ON_WAY)
     return {
       badgeClass: `${badgeClass} text-xs`,
-      label: "Buyer On The Way",
+      label: "Buyer On Way",
       iconBg: "bg-indigo-500",
     }
   }
@@ -107,7 +107,7 @@ function getActivityBadgeInfo(activityType: string): {
     const badgeClass = getSellerOrderBadgeClass(SellerOrderStatus.BUYER_ARRIVED)
     return {
       badgeClass: `${badgeClass} text-xs`,
-      label: "Buyer Arrived",
+      label: "Buyer Reached",
       iconBg: "bg-purple-500",
     }
   }
@@ -171,20 +171,24 @@ export function SellerOrderActivities() {
 
   // Update activities when new data arrives
   useEffect(() => {
-    if (activitiesData?.activities) {
+    // Handle both cases: when data exists and when it's explicitly empty
+    if (activitiesData !== undefined) {
       // Transform API activities to component format
-      const newActivities = (
-        activitiesData.activities as unknown as ApiActivity[]
-      ).map((activity) => ({
-        id: activity.id,
-        orderId: activity.orderId,
-        activityType: activity.activityType,
-        description: activity.description,
-        createdAt: activity.createdAt,
-        performedById: activity.performedById,
-        metadata: activity.metadata,
-        orderProductType: activity.orderProductType,
-      }))
+      // tRPC automatically unwraps the response, so activitiesData should have activities directly
+      const activitiesArray = activitiesData.activities
+
+      const newActivities = (activitiesArray as unknown as ApiActivity[]).map(
+        (activity) => ({
+          id: activity.id,
+          orderId: activity.orderId,
+          activityType: activity.activityType,
+          description: activity.description,
+          createdAt: activity.createdAt,
+          performedById: activity.performedById,
+          metadata: activity.metadata,
+          orderProductType: activity.orderProductType,
+        })
+      )
 
       if (currentPage === 1) {
         // First page - replace all activities
@@ -205,8 +209,10 @@ export function SellerOrderActivities() {
         })
       }
 
-      // Use hasNextPage from API response for accurate pagination state
-      setHasMoreActivities(activitiesData.hasNextPage)
+      // Always update hasMoreActivities from API response
+      // This ensures it's correct even after refresh
+      const hasNext = activitiesData.hasNextPage
+      setHasMoreActivities(hasNext)
     }
   }, [activitiesData, currentPage])
 
@@ -216,8 +222,9 @@ export function SellerOrderActivities() {
 
   const handleRefresh = () => {
     setCurrentPage(1)
-    setAllActivities([])
-    setHasMoreActivities(true)
+    // Don't clear activities here - let the useEffect handle it when new data arrives
+    // This prevents the UI from showing "No activities" while loading
+    // Don't set hasMoreActivities here - let the useEffect update it from API response
     void refetch()
   }
 

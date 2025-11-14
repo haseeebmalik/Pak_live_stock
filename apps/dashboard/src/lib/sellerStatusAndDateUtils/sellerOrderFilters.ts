@@ -164,7 +164,7 @@ export function getSellerOrderDisplayStatus(order: SellerOrderDisplayInput): {
   // Check for buyer transport statuses directly
   if (String(order.status) === "BUYER_ON_WAY") {
     return {
-      label: "Buyer On The Way",
+      label: "Buyer On Way",
       className: "bg-indigo-100 text-indigo-800", // Same as ORDER_DISPATCHED
       priority: 3,
     }

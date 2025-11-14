@@ -1,10 +1,18 @@
+import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import { Phone, Truck, User } from "lucide-react"
+import { MessageCircle, Phone, Truck, User } from "lucide-react"
+
+import type { $Enums } from "@package/db"
 
 type TransportDetailsCardProps = {
   driverName?: string
   driverPhone?: string
   vehicleNumber?: string
+  orderId?: string
+  sellerPhone?: string
+  sellerCountryCode?: string
+  showShareLocation?: boolean
+  orderStatus?: $Enums.OrderStatus
 }
 
 type DetailItemProps = {
@@ -47,7 +55,27 @@ export function TransportDetailsCard({
   driverName,
   driverPhone,
   vehicleNumber,
+  orderId,
+  sellerPhone,
+  sellerCountryCode = "+92",
+  showShareLocation = false,
+  orderStatus,
 }: TransportDetailsCardProps) {
+  const isOrderDelivered = orderStatus === "ORDER_DELIVERED"
+
+  const handleShareLiveLocation = () => {
+    if (!sellerPhone || !orderId || isOrderDelivered) return
+    const fullPhone = sellerPhone.startsWith("+")
+      ? sellerPhone
+      : `${sellerCountryCode}${sellerPhone}`
+    const phoneDigits = fullPhone.replace(/[^0-9]/g, "")
+    // WhatsApp message asking seller to share live location
+    const message = encodeURIComponent(
+      `Hello, please share your WhatsApp live location for order ${orderId}. This will help track the delivery in real time.`
+    )
+    const whatsappUrl = `https://wa.me/${phoneDigits}?text=${message}`
+    window.open(whatsappUrl, "_blank")
+  }
   return (
     <Card className="border-l-4 border-l-purple-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
       <CardHeader className="border-b bg-gradient-to-r from-purple-50 to-violet-50">
@@ -98,7 +126,7 @@ export function TransportDetailsCard({
           {vehicleNumber && (
             <DetailItem
               containerClassName="p-4 bg-violet-50/50 rounded-lg border border-violet-100"
-              label="Vehicle"
+              label="Vehicle Number"
               value={
                 <div className="flex items-center gap-3">
                   <div className="rounded-full bg-violet-100 p-2">
@@ -112,6 +140,24 @@ export function TransportDetailsCard({
             />
           )}
         </div>
+        {/* Share Live Location Button */}
+        {showShareLocation && sellerPhone && orderId && (
+          <div className="mt-6 border-t border-purple-200 pt-6">
+            <Button
+              className="w-full bg-green-600 text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={isOrderDelivered}
+              onClick={handleShareLiveLocation}
+            >
+              <MessageCircle className="mr-2 size-4" />
+              Share Live Location with Seller
+            </Button>
+            <p className="mt-2 text-center text-xs text-purple-700">
+              {isOrderDelivered
+                ? "Order has been delivered. Live location sharing is no longer needed."
+                : "Click to open WhatsApp and ask the seller to share their live location"}
+            </p>
+          </div>
+        )}
       </CardContent>
     </Card>
   )

@@ -10,10 +10,18 @@ import {
 } from "@package/ui/form"
 import { Label } from "@package/ui/label"
 import { RadioGroup, RadioGroupItem } from "@package/ui/radio-group"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@package/ui/select"
 import { Separator } from "@package/ui/separator"
 import {
   EGG_SIZE_WEIGHTS,
   formatProductDisplay,
+  getSubtypesFor,
   getUnitFor,
 } from "@package/utils"
 
@@ -135,23 +143,74 @@ export function OrderForm({
           onSubtypeChange={onSubtypeChange}
         />
 
-        {/* Quantity Selection */}
-        <QuantitySelection
-          control={control}
-          minQuantity={minQuantity}
-          productType={watchedProductType as $Enums.FarmType}
-          quantity={watchedQuantity}
-          size={control._formValues.eggSize}
-          subtype={control._formValues.productSubType}
-        />
+        {/* Subtype, Quantity, and Weight Range - Same line on large screens (for CHICKEN) */}
+        {watchedProductType === "CHICKEN" ? (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            {/* Subtype Field - Extracted from ProductSelection for layout */}
+            <FormField
+              control={control}
+              name="productSubType"
+              render={({ field }) => (
+                <FormItem data-field="productSubType">
+                  <FormLabel>Subtype</FormLabel>
+                  <FormControl>
+                    <Select
+                      value={field.value}
+                      onValueChange={(value) => {
+                        field.onChange(value)
+                        onSubtypeChange(value)
+                      }}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select subtype" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {getSubtypesFor(
+                          watchedProductType as $Enums.FarmType
+                        ).map((subtypeOption: string) => (
+                          <SelectItem key={subtypeOption} value={subtypeOption}>
+                            {subtypeOption}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-        {/* Weight Range Selection (for chicken only) */}
-        <WeightRangeSelection
-          control={control}
-          productType={watchedProductType as "CHICKEN" | "EGG" | "MILK"}
-          weightRange={control._formValues.weightRangeInKgPerUnit}
-          onWeightRangeChange={onWeightRangeChange}
-        />
+            {/* Quantity Selection */}
+            <QuantitySelection
+              control={control}
+              minQuantity={minQuantity}
+              productType={watchedProductType as $Enums.FarmType}
+              quantity={watchedQuantity}
+              size={control._formValues.eggSize}
+              subtype={control._formValues.productSubType}
+            />
+
+            {/* Weight Range Selection (for chicken only) */}
+            <WeightRangeSelection
+              control={control}
+              productType={watchedProductType as "CHICKEN" | "EGG" | "MILK"}
+              weightRange={control._formValues.weightRangeInKgPerUnit}
+              onWeightRangeChange={onWeightRangeChange}
+            />
+          </div>
+        ) : (
+          <>
+            {/* Quantity Selection - For non-CHICKEN products */}
+            <QuantitySelection
+              control={control}
+              minQuantity={minQuantity}
+              productType={watchedProductType as $Enums.FarmType}
+              quantity={watchedQuantity}
+              size={control._formValues.eggSize}
+              subtype={control._formValues.productSubType}
+            />
+          </>
+        )}
 
         {/* Delivery Details */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[2fr_1fr] lg:items-start">

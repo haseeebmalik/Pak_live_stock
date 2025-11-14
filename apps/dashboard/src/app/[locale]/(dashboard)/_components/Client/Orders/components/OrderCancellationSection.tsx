@@ -250,7 +250,7 @@ export function OrderCancellationSection({
   })
 
   const disabledHelp = !isCancellable
-    ? "Only PENDING (independent) or SCHEDULED (contract) orders can be cancelled."
+    ? "Only pending orders can be cancelled."
     : undefined
 
   const submitCancel = async (token?: string) => {

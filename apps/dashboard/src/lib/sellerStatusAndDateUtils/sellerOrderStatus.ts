@@ -95,7 +95,7 @@ export const SELLER_ORDER_STATUS_CONFIG: Record<
     badgeClass: "bg-indigo-100 text-indigo-800",
     textColor: "text-indigo-600",
     backgroundColor: "bg-indigo-50",
-    displayText: "Buyer On The Way",
+    displayText: "Buyer On Way",
     priority: 3,
     icon: Truck,
     description: "Buyer is on the way to pick up the order",

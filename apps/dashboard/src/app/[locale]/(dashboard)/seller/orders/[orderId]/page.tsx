@@ -1,11 +1,23 @@
 /* eslint-disable @typescript-eslint/no-unnecessary-condition*/
+/* eslint-disable no-nested-ternary, react/jsx-max-depth, react/no-unescaped-entities */
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
 import type { ComponentProps } from "react"
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@package/ui/alert-dialog"
 import { Button } from "@package/ui/button"
-import { AlertCircle, ArrowLeft, Bell } from "lucide-react"
+import { AlertCircle, ArrowLeft, Bell, CheckCircle, Clock } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 import type { $Enums } from "@package/db"
@@ -55,10 +67,16 @@ export default function SellerOrderDetailsPage({
   const [showReviewModal, setShowReviewModal] = useState(false)
   const [openSimpleReport, setOpenSimpleReport] = useState(false)
   const [reports, setReports] = useState<ReportData[]>([])
+  const [isMarkingDelivered, setIsMarkingDelivered] = useState(false)
+  const [showDeliveredConfirmation, setShowDeliveredConfirmation] =
+    useState(false)
 
   // Avoid hydration mismatch by deferring time-based checks to client
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
+
+  // Get TRPC utils for query invalidation
+  const utils = api.useUtils()
 
   // Fetch order details from API
   const {
@@ -124,6 +142,51 @@ export default function SellerOrderDetailsPage({
     return getSellerOrderDisplayStatus(orderForStatus)
   }, [orderDetails, activeBidsCount])
 
+  // Mark order as delivered mutation - must be called before any early returns
+  const markOrderDelivered = api.seller.markOrderDelivered.useMutation({
+    onSuccess: (updatedOrder) => {
+      // Update the query cache with latest order data for immediate UI updates
+      utils.seller.getOrderDetail.setData({ orderId }, (oldData) => {
+        if (!oldData) return oldData
+
+        return {
+          ...oldData,
+          status: updatedOrder.status,
+          updatedAt: updatedOrder.updatedAt,
+          timeline: updatedOrder.timeline,
+          cancelledAtStage: updatedOrder.cancelledAtStage,
+          driverName: updatedOrder.driverName,
+          driverPhone: updatedOrder.driverPhone,
+          vehicleNumber: updatedOrder.vehicleNumber,
+          buyerInfo: oldData.buyerInfo
+            ? {
+                ...oldData.buyerInfo,
+                phone: updatedOrder.buyerInfo?.phone ?? oldData.buyerInfo.phone,
+              }
+            : (updatedOrder.buyerInfo ?? oldData.buyerInfo),
+          myBidStatus: updatedOrder.myBidStatus ?? oldData.myBidStatus,
+          hasOwnVehicle: updatedOrder.hasOwnVehicle ?? oldData.hasOwnVehicle,
+          deliveredAt: updatedOrder.timeline.deliveredAt,
+        }
+      })
+
+      setIsMarkingDelivered(false)
+    },
+    onError: () => {
+      setIsMarkingDelivered(false)
+    },
+  })
+
+  const handleMarkDelivered = async () => {
+    setIsMarkingDelivered(true)
+    setShowDeliveredConfirmation(false)
+    try {
+      await markOrderDelivered.mutateAsync({ orderId })
+    } catch (error) {
+      setIsMarkingDelivered(false)
+    }
+  }
+
   // Show loading state
   if (isOrderLoading) {
     return (
@@ -165,13 +228,22 @@ export default function SellerOrderDetailsPage({
     dispatchedAt: orderDetails.timeline.dispatchedAt,
     deliveredAt: orderDetails.timeline.deliveredAt,
     arrivedAt: orderDetails.timeline.arrivedAt,
+    buyerOnWayAt: orderDetails.timeline.buyerOnWayAt,
+    buyerArrivedAt: orderDetails.timeline.buyerArrivedAt,
     cancelledAt: orderDetails.timeline.cancelledAt,
     cancelledAtStage: orderDetails.cancelledAtStage,
     driverName: orderDetails.driverName,
     driverPhone: orderDetails.driverPhone,
     vehicleNumber: orderDetails.vehicleNumber,
+    buyerPhone: orderDetails.buyerInfo?.phone,
     myBidStatus: orderDetails.myBidStatus,
+    hasOwnVehicle: orderDetails.hasOwnVehicle,
   }
+
+  const showDeliveryCard =
+    orderDetails.hasOwnVehicle &&
+    orderDetails.status === "BUYER_ARRIVED" &&
+    !orderDetails.timeline.deliveredAt
 
   return (
     <div className="container mx-auto max-w-full space-y-6 overflow-x-hidden p-4">
@@ -212,6 +284,76 @@ export default function SellerOrderDetailsPage({
                 <AlertCircle className="mr-2 size-4" />
                 Review Counter Offer
               </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delivery Card - Show when buyer has own vehicle and has arrived - Above Product Details */}
+      {showDeliveryCard && (
+        <div className="rounded-lg border-2 border-orange-200 bg-gradient-to-br from-orange-50 to-amber-50 p-4 shadow-md">
+          <div className="flex items-start gap-3">
+            <div className="shrink-0 rounded-full bg-orange-100 p-2">
+              <CheckCircle className="size-5 text-orange-600" />
+            </div>
+            <div className="flex-1">
+              <h4 className="mb-1 text-sm font-semibold text-orange-900">
+                Buyer Has Arrived
+              </h4>
+              <p className="mb-3 text-sm text-orange-700">
+                The buyer has arrived at your farm. Once you've handed over the
+                order, mark it as delivered.
+              </p>
+              <div className="flex justify-center md:justify-start">
+                <AlertDialog
+                  open={showDeliveredConfirmation}
+                  onOpenChange={setShowDeliveredConfirmation}
+                >
+                  <AlertDialogTrigger asChild>
+                    <Button
+                      className="w-full bg-orange-600 text-white shadow-md hover:bg-orange-700 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50 md:w-auto md:px-8"
+                      disabled={isMarkingDelivered}
+                      size="sm"
+                    >
+                      {isMarkingDelivered ? (
+                        <>
+                          <Clock className="mr-2 size-4 animate-spin" />
+                          Marking as Delivered...
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle className="mr-2 size-4" />
+                          Order Delivered
+                        </>
+                      )}
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent className="w-[calc(100%-2rem)] max-w-md rounded-xl border-0 shadow-xl">
+                    <AlertDialogHeader>
+                      <AlertDialogTitle className="flex items-center gap-2">
+                        <CheckCircle className="size-5 text-orange-600" />
+                        Confirm Order Delivery
+                      </AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Are you sure you have handed over the order to the
+                        buyer? This action will mark the order as delivered and
+                        cannot be undone.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel className="rounded-lg">
+                        Cancel
+                      </AlertDialogCancel>
+                      <AlertDialogAction
+                        className="rounded-lg bg-orange-600 hover:bg-orange-700"
+                        onClick={handleMarkDelivered}
+                      >
+                        Yes, Order is Delivered
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
             </div>
           </div>
         </div>
@@ -282,17 +424,27 @@ export default function SellerOrderDetailsPage({
         </div>
       </div>
 
-      {/* Transport/Tracking details surfaced automatically when dispatched, arrived, or delivered */}
-      {(orderDetails.status === "ORDER_DISPATCHED" ||
+      {/* Transport/Tracking details - Show when order is in transport-related statuses */}
+      {(orderDetails.status === "BUYER_ARRIVED" ||
+        orderDetails.status === "BUYER_ON_WAY" ||
+        orderDetails.status === "ORDER_DISPATCHED" ||
         orderDetails.status === "ORDER_ARRIVED" ||
         orderDetails.status === "ORDER_DELIVERED") &&
         (orderDetails.driverName ||
           orderDetails.driverPhone ||
           orderDetails.vehicleNumber) && (
           <TransportDetailsCard
+            driverCountryCode="+92"
             driverName={orderDetails.driverName}
             driverPhone={orderDetails.driverPhone}
+            orderId={orderDetails.id}
+            orderStatus={orderDetails.status}
             vehicleNumber={orderDetails.vehicleNumber}
+            showShareLocation={
+              (orderDetails.status === "BUYER_ON_WAY" ||
+                orderDetails.status === "BUYER_ARRIVED") &&
+              Boolean(orderDetails.driverPhone)
+            }
           />
         )}
 

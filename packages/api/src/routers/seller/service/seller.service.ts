@@ -15,6 +15,8 @@ import type {
   GetOrderDetailForNegotiationResponse,
   GetOrdersArgs,
   GetSellerDashboardAnalyticsArgs,
+  MarkOrderDeliveredArgs,
+  MarkOrderDeliveredResponse,
   PlaceBidArgs,
   PlaceBidResponse,
   RejectCounterOfferArgs,
@@ -195,8 +197,11 @@ class SellerService {
           error.message.includes("not active") ||
           error.message.includes("Maximum bid attempts") ||
           error.message.includes("already have an active bid") ||
+          error.message.includes("You already have an accepted bid") ||
           error.message.includes("Cannot place bid") ||
-          error.message.includes("expired")
+          error.message.includes("expired") ||
+          error.message.includes("Insufficient capacity") ||
+          error.message.includes("Order must be in ORDER_PENDING")
         ) {
           throw new TRPCError({
             message: error.message,
@@ -210,9 +215,55 @@ class SellerService {
         throw error
       }
 
-      // Unknown errors
+      // Handle Prisma errors
+      if (error && typeof error === "object" && "code" in error) {
+        // Prisma error codes: P2002 (unique constraint), P2003 (foreign key), etc.
+        const prismaError = error as { code?: string; message?: string }
+        if (prismaError.code === "P2002") {
+          throw new TRPCError({
+            message: "A bid with these details already exists.",
+            code: "BAD_REQUEST",
+          })
+        }
+        if (prismaError.code === "P2003") {
+          throw new TRPCError({
+            message:
+              "Invalid reference. Please check your order or farm details.",
+            code: "BAD_REQUEST",
+          })
+        }
+        // For other Prisma errors, try to use the message if available
+        if (prismaError.message) {
+          throw new TRPCError({
+            message: prismaError.message,
+            code: "BAD_REQUEST",
+          })
+        }
+      }
+
+      // Handle transaction-related errors
+      if (error instanceof Error) {
+        if (
+          error.message.includes("Transaction already closed") ||
+          error.message.includes("Transaction API error") ||
+          error.message.includes("Could not perform operation")
+        ) {
+          throw new TRPCError({
+            message: "Transaction failed. Please try again in a moment.",
+            code: "INTERNAL_SERVER_ERROR",
+            cause: error,
+          })
+        }
+      }
+
+      // Unknown errors - include error message if it's an Error instance
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Failed to place bid. Please try again."
+
       throw new TRPCError({
-        message: "Failed to place bid. Please try again.",
+        message: errorMessage,
         code: "INTERNAL_SERVER_ERROR",
         cause: error,
       })
@@ -624,6 +675,140 @@ class SellerService {
         scheduledWindow: orderData.timeline.scheduledWindow,
         pendingAt: orderData.timeline.pendingAt?.toISOString(),
       },
+    }
+  }
+
+  /**
+   * Mark order as delivered by seller
+   * Used when buyer has own vehicle and has arrived at the farm
+   * Returns updated order detail data
+   */
+  public async markOrderDelivered({
+    orderId,
+    userId,
+  }: MarkOrderDeliveredArgs): Promise<MarkOrderDeliveredResponse> {
+    try {
+      // Call repository method to mark order as delivered
+      const orderData = await sellerRepository.markOrderDelivered(
+        orderId,
+        userId
+      )
+
+      // Transform the data for API response (same as getOrderDetail)
+      return {
+        // Basic order information
+        id: orderData.id,
+        buyerId: orderData.buyerId,
+        farmId: orderData.farmId,
+        productType: orderData.productType,
+        productSubType: orderData.productSubType,
+        quantity: orderData.quantity,
+        totalAmount: orderData.totalAmount,
+        pricePerUnit: orderData.pricePerUnit,
+        status: orderData.status,
+        createdAt: orderData.createdAt.toISOString(),
+        updatedAt: orderData.updatedAt.toISOString(),
+        deliveryDate: orderData.deliveryDate.toISOString().split("T")[0], // Format as YYYY-MM-DD
+        deliveryTimeSlot: orderData.deliveryTimeSlot,
+        hasOwnVehicle: orderData.hasOwnVehicle,
+        expiresAt: orderData.expiresAt?.toISOString(),
+        isRecurringOrder: orderData.isRecurringOrder,
+        autoConfirm: orderData.autoConfirm,
+        autoConfirmAt: orderData.autoConfirmAt?.toISOString(),
+        adminNotes: orderData.adminNotes,
+
+        // Product-specific details
+        weightRangeInKgPerUnit: orderData.weightRangeInKgPerUnit,
+        eggSize: orderData.eggSize,
+        eggCategory: orderData.eggCategory,
+
+        // Delivery information
+        deliveryLocation: orderData.deliveryLocation,
+        deliveryProvince: orderData.deliveryProvince,
+        deliveryDistrict: orderData.deliveryDistrict,
+        deliveryTehsil: orderData.deliveryTehsil,
+        specialRequirements: orderData.specialRequirements,
+
+        // Transport information (conditional - only when dispatched/arrived/delivered)
+        driverName: orderData.driverName,
+        driverPhone: orderData.driverPhone,
+        vehicleNumber: orderData.vehicleNumber,
+
+        // Buyer information (conditional - only when confirmed or later)
+        buyerInfo: orderData.buyerInfo,
+
+        // Order lifecycle
+        deliveredAt: orderData.deliveredAt?.toISOString(),
+        hasReview: orderData.hasReview,
+
+        // Cancellation information
+        cancellationReason: orderData.cancellationReason,
+        cancelledBy: orderData.cancelledBy,
+        cancelledAtStage: orderData.cancelledAtStage,
+
+        // Bid information
+        activeBidsCount: orderData.activeBidsCount,
+        myBidStatus: orderData.myBidStatus,
+        bidExpiresAt: orderData.bidExpiresAt?.toISOString(),
+        hasMyBid: orderData.hasMyBid,
+        hasCounterOffer: orderData.hasCounterOffer,
+
+        // Contract information
+        contractId: orderData.contractId,
+        contractOrderSeq: orderData.contractOrderSeq,
+
+        // Timeline data
+        timeline: {
+          placedAt: orderData.timeline.placedAt.toISOString(),
+          confirmedAt: orderData.timeline.confirmedAt?.toISOString(),
+          dispatchedAt: orderData.timeline.dispatchedAt?.toISOString(),
+          buyerOnWayAt: orderData.timeline.buyerOnWayAt?.toISOString(),
+          arrivedAt: orderData.timeline.arrivedAt?.toISOString(),
+          buyerArrivedAt: orderData.timeline.buyerArrivedAt?.toISOString(),
+          deliveredAt: orderData.timeline.deliveredAt?.toISOString(),
+          cancelledAt: orderData.timeline.cancelledAt?.toISOString(),
+          scheduledFor: orderData.timeline.scheduledFor?.toISOString(),
+          scheduledWindow: orderData.timeline.scheduledWindow,
+          pendingAt: orderData.timeline.pendingAt?.toISOString(),
+        },
+      }
+    } catch (error) {
+      // Convert repository errors to TRPC errors
+      if (error instanceof Error) {
+        if (
+          error.message.includes("not found") ||
+          error.message.includes("permission")
+        ) {
+          throw new TRPCError({
+            message: error.message,
+            code: "NOT_FOUND",
+          })
+        }
+        if (
+          error.message.includes("does not have buyer's own vehicle") ||
+          error.message.includes("Cannot mark as delivered")
+        ) {
+          throw new TRPCError({
+            message: error.message,
+            code: "BAD_REQUEST",
+          })
+        }
+      }
+      // Re-throw TRPC errors as-is
+      if (error instanceof TRPCError) {
+        throw error
+      }
+      // Unknown errors - include error message if it's an Error instance
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Failed to mark order as delivered. Please try again."
+
+      throw new TRPCError({
+        message: errorMessage,
+        code: "INTERNAL_SERVER_ERROR",
+        cause: error,
+      })
     }
   }
 }

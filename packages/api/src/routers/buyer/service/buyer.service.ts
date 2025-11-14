@@ -2,6 +2,8 @@ import type {
   AcceptRejectBidArgs,
   AcceptRejectBidResponse,
   BuyerAnalytics,
+  CreateReviewArgs,
+  CreateReviewResponse,
   GetActivitiesArgs,
   GetActivitiesResponse,
   GetAllOrdersArgs,
@@ -9,12 +11,14 @@ import type {
   GetBuyerAnalyticsArgs,
   GetNegotiationDataArgs,
   GetOrderDetailArgs,
+  NegotiationBid,
   NegotiationData,
   OrderDetail,
   RecentOrder,
   SendCounterOfferArgs,
   SendCounterOfferResponse,
 } from "./buyer.service.types"
+import type { EggCategory, EggSize, FarmType, OrderStatus } from "@package/db"
 
 import { buyerRepository } from "../repository/buyer.repository"
 
@@ -168,6 +172,11 @@ class BuyerService {
       driverName: orderData.driverName,
       driverPhone: orderData.driverPhone,
       vehicleNumber: orderData.vehicleNumber,
+      driverCode: orderData.driverCode,
+      codeGeneratedAt: orderData.codeGeneratedAt?.toISOString(),
+      codeExpiresAt: orderData.codeExpiresAt?.toISOString(),
+      isCodeVerified: orderData.isCodeVerified,
+      codeVerifiedAt: orderData.codeVerifiedAt?.toISOString(),
 
       // Seller information
       sellerInfo: orderData.sellerInfo
@@ -261,18 +270,19 @@ class BuyerService {
       order: data.order
         ? {
             id: data.order.id,
-            productType: data.order.productType,
+            productType: data.order.productType as FarmType,
             productSubType: data.order.productSubType,
             quantity: data.order.quantity,
             deliveryDate: data.order.deliveryDate,
             deliveryTimeSlot: data.order.deliveryTimeSlot,
             hasOwnVehicle: data.order.hasOwnVehicle,
+            status: data.order.status as OrderStatus,
             weightRangeInKgPerUnit: data.order.weightRangeInKgPerUnit,
-            eggSize: data.order.eggSize,
-            eggCategory: data.order.eggCategory,
+            eggSize: data.order.eggSize as EggSize | undefined,
+            eggCategory: data.order.eggCategory as EggCategory | undefined,
           }
         : null,
-      bids: data.bids,
+      bids: data.bids as NegotiationBid[],
     }
   }
 
@@ -286,9 +296,11 @@ class BuyerService {
       buyerId: userId,
       bidId,
       counterPricePerUnit,
-      counterTransportOffer,
+      counterTransportOffer: counterTransportOffer ?? false,
     })
-    return result
+    return {
+      bidResponseId: result.bidResponseId,
+    }
   }
 
   public async acceptBid({
@@ -305,6 +317,99 @@ class BuyerService {
   }: AcceptRejectBidArgs): Promise<AcceptRejectBidResponse> {
     await buyerRepository.rejectBid({ buyerId: userId, bidId })
     return { success: true }
+  }
+
+  public async createTransportAssignment({
+    userId,
+    orderId,
+    driverName,
+    driverPhone,
+    vehicleNumber,
+  }: {
+    userId: string
+    orderId: string
+    driverName: string
+    driverPhone: string
+    vehicleNumber: string
+  }) {
+    const result = await buyerRepository.createTransportAssignment({
+      orderId,
+      buyerId: userId,
+      driverName,
+      driverPhone,
+      vehicleNumber,
+    })
+
+    return {
+      driverCode: result.driverCode,
+      codeGeneratedAt: result.codeGeneratedAt.toISOString(),
+      codeExpiresAt: result.codeExpiresAt.toISOString(),
+    }
+  }
+
+  public async regenerateTransportCode({
+    userId,
+    orderId,
+  }: {
+    userId: string
+    orderId: string
+  }) {
+    const result = await buyerRepository.regenerateTransportCode({
+      orderId,
+      buyerId: userId,
+    })
+
+    return {
+      driverCode: result.driverCode,
+      codeGeneratedAt: result.codeGeneratedAt.toISOString(),
+      codeExpiresAt: result.codeExpiresAt.toISOString(),
+    }
+  }
+
+  public async startRide({
+    userId,
+    orderId,
+  }: {
+    userId: string
+    orderId: string
+  }) {
+    return await buyerRepository.startRide({
+      orderId,
+      buyerId: userId,
+    })
+  }
+
+  public async markBuyerArrivedAtFarm({
+    userId,
+    orderId,
+  }: {
+    userId: string
+    orderId: string
+  }) {
+    return await buyerRepository.markBuyerArrivedAtFarmForBuyer(orderId, userId)
+  }
+
+  public async createReview({
+    userId,
+    orderId,
+    rating,
+    comment,
+  }: CreateReviewArgs): Promise<CreateReviewResponse> {
+    const review = await buyerRepository.createReview({
+      buyerId: userId,
+      orderId,
+      rating,
+      comment: comment ?? null,
+    })
+
+    return {
+      id: review.id,
+      orderId: review.orderId,
+      sellerId: review.sellerId,
+      rating: review.rating,
+      comment: review.comment ?? null,
+      createdAt: review.createdAt.toISOString(),
+    }
   }
 }
 

@@ -104,4 +104,14 @@ export const sellerRouter = createTRPCRouter({
         bidResponseId: input.bidResponseId,
       })
     }),
+
+  // Mark order as delivered (for orders with buyer's own vehicle)
+  markOrderDelivered: protectedProcedure
+    .input(orderIdSchema)
+    .mutation(async ({ ctx, input }) => {
+      return sellerService.markOrderDelivered({
+        orderId: input.orderId,
+        userId: ctx.session.user.id,
+      })
+    }),
 })

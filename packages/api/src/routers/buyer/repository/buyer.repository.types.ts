@@ -122,6 +122,11 @@ export type OrderDetailData = {
   driverName?: string
   driverPhone?: string
   vehicleNumber?: string
+  driverCode?: string
+  codeGeneratedAt?: Date
+  codeExpiresAt?: Date
+  isCodeVerified?: boolean
+  codeVerifiedAt?: Date
 
   // Seller information (when order is confirmed and beyond)
   sellerInfo?: {

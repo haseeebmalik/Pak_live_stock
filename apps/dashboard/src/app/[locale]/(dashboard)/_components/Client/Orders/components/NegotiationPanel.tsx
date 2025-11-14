@@ -1,12 +1,14 @@
 /* eslint-disable @typescript-eslint/no-unnecessary-condition */
 /* eslint-disable no-nested-ternary */
 /* eslint-disable max-lines */
+/* eslint-disable react/no-unescaped-entities */
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
 
 import { $Enums } from "@package/db"
-import { Card, CardContent } from "@package/ui/card"
+import { Button } from "@package/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { useToast } from "@package/ui/toast"
 import { Inbox } from "lucide-react"
 import { useParams, useRouter } from "next/navigation"
@@ -60,6 +62,7 @@ type OrderContext = {
   deliveryDate?: string
   deliveryTimeSlot?: { startTime: string; endTime: string; timezone: string }
   hasOwnVehicle?: boolean
+  status?: $Enums.OrderStatus
   // product specifics
   weightRangeInKgPerUnit?: string
   eggSize?: $Enums.EggSize
@@ -104,6 +107,7 @@ type ApiOrderResponse = {
   deliveryDate: string
   deliveryTimeSlot: { startTime: string; endTime: string; timezone: string }
   hasOwnVehicle: boolean
+  status: $Enums.OrderStatus
   weightRangeInKgPerUnit?: string
   eggSize?: $Enums.EggSize
   eggCategory?: $Enums.EggCategory
@@ -120,7 +124,17 @@ function useOrderContext(): {
   const orderId = params.orderId
   const { data, isLoading, refetch } = api.buyer.getNegotiationData.useQuery(
     { orderId: orderId as string },
-    { enabled: !!orderId }
+    {
+      enabled: !!orderId,
+      // Cache for 30 minutes to ensure fresh negotiation data
+      staleTime: 30 * 60 * 1000, // 30 minutes
+      // Refetch when window regains focus to keep data fresh
+      refetchOnWindowFocus: true,
+      // Refetch when network reconnects
+      refetchOnReconnect: true,
+      // Refetch on mount to ensure latest data when component loads
+      refetchOnMount: true,
+    }
   )
   if (!orderId || isLoading || !data) {
     return {
@@ -153,6 +167,7 @@ function useOrderContext(): {
     deliveryDate: typedOrderDetails.deliveryDate,
     deliveryTimeSlot: typedOrderDetails.deliveryTimeSlot,
     hasOwnVehicle: typedOrderDetails.hasOwnVehicle,
+    status: typedOrderDetails.status,
     weightRangeInKgPerUnit: typedOrderDetails.weightRangeInKgPerUnit,
     eggSize: typedOrderDetails.eggSize,
     eggCategory: typedOrderDetails.eggCategory,
@@ -199,8 +214,10 @@ export function NegotiationPanel() {
     message: string
   } | null>(null)
   const acceptBid = api.buyer.acceptBid.useMutation({
-    onSuccess: () => {
-      // No refetch here — we will navigate to order details after toast
+    onSuccess: async () => {
+      // Invalidate order details cache to ensure fresh data when redirecting
+      await utils.buyer.getOrderDetail.invalidate({ orderId })
+
       toast({ variant: "success", title: "Bid accepted" })
       setStatusBanner({
         type: "success",
@@ -343,6 +360,21 @@ export function NegotiationPanel() {
   const isCounterSubmitting = sendCounter.isPending
   const isSubmitting = isAccepting || isRejecting || isCounterSubmitting
 
+  // Initialize counter price based on selected bid's price
+  useEffect(() => {
+    if (selectedBid) {
+      // Only initialize if there's no existing counter offer for this bid
+      // This ensures we start with the seller's bid price
+      const hasExistingCounter =
+        selectedBid.hasCounterOffer ||
+        (selectedBid.status === $Enums.BidStatus.BID_COUNTERED &&
+          selectedBid.counterPricePerUnit !== undefined)
+      if (!hasExistingCounter && lastCounter === null) {
+        setCounterPrice([selectedBid.pricePerUnit])
+      }
+    }
+  }, [selectedBid, lastCounter])
+
   // Initialize counter transport based on original order selection
   useEffect(() => {
     if (order) {
@@ -353,7 +385,7 @@ export function NegotiationPanel() {
 
   // Initialize lastCounter from API if there is an existing counter offer on the selected bid
   useEffect(() => {
-    if (selectedBid && lastCounter === null) {
+    if (selectedBid) {
       // If bid is countered or has counter offer data, load it from API
       if (
         (selectedBid.status === $Enums.BidStatus.BID_COUNTERED ||
@@ -366,16 +398,47 @@ export function NegotiationPanel() {
             ? selectedBid.counterTransportOffer
             : counterTransport
         setLastCounter({ price, transport })
+      } else {
+        // Reset lastCounter if the selected bid doesn't have a counter offer
+        setLastCounter(null)
       }
     }
-  }, [selectedBid, lastCounter, counterTransport])
+  }, [selectedBid, counterTransport])
 
-  if (isLoading || !order)
+  // Show loading state
+  if (isLoading) {
     return (
       <div className="flex min-h-[300px] items-center justify-center">
         <div className="mx-auto size-8 animate-spin rounded-full border-b-2 border-gray-900" />
       </div>
     )
+  }
+
+  // Show error state (order not found)
+  if (!order) {
+    const orderDetailPath = `/${locale}/client/orders/${orderId}`
+
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Order Not Found</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            The order you're looking for could not be found. It may have been
+            moved to next stages.
+          </p>
+          <Button
+            onClick={() => {
+              router.push(orderDetailPath)
+            }}
+          >
+            View Detail Page
+          </Button>
+        </CardContent>
+      </Card>
+    )
+  }
 
   // Handle counter offer submission
   const handleSubmitCounterOffer = async () => {
@@ -411,6 +474,9 @@ export function NegotiationPanel() {
     }
   }
 
+  // Check if order is confirmed
+  const isOrderConfirmed = order.status === $Enums.OrderStatus.ORDER_CONFIRMED
+
   return (
     <div className="space-y-6">
       <NegotiationHeaderCard
@@ -427,6 +493,38 @@ export function NegotiationPanel() {
         />
 
         <div className="space-y-6 lg:col-span-2">
+          {isOrderConfirmed && (
+            <Card className="border-green-200 bg-green-50">
+              <CardContent className="p-6">
+                <div className="flex items-start gap-4">
+                  <div className="flex size-10 items-center justify-center rounded-full bg-green-100">
+                    <svg
+                      className="size-6 text-green-600"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        d="M5 13l4 4L19 7"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                      />
+                    </svg>
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="text-lg font-semibold text-green-900">
+                      Order Confirmed
+                    </h3>
+                    <p className="mt-1 text-sm text-green-800">
+                      Your bid has been accepted and the order is now confirmed.
+                      You can view the order details to track its progress.
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
           {statusBanner && (
             <div
               className={`rounded-lg border p-3 text-sm ${

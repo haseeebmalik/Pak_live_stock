@@ -314,6 +314,10 @@ model Farm {
   @@index([district])
   @@index([province, district])
   @@index([name])
+  // Optimized indexes for safeAcceptBid transaction performance
+  @@index([id, capacityMode]) // For farm lookup with capacity mode check
+  @@index([id, availableSellingCapacity]) // For ONE_TIME capacity updates
+  @@index([id, availableDailyCapacity]) // For PER_DAY capacity updates
 }
 
 // Farm capacity update tracking for historical data
@@ -448,6 +452,8 @@ model Order {
   @@index([deliveryProvince])
   @@index([deliveryDistrict])
   @@index([deliveryProvince, deliveryDistrict])
+  // Critical index for safeAcceptBid atomic operation
+  @@index([id, status, farmId]) // For the atomic WHERE clause: id + status=PENDING + farmId=null
   
 
  
@@ -650,6 +656,10 @@ model Bid {
   bidResponses            BidResponse[]
 
   @@index([orderId, farmId])
+  @@index([orderId, farmId, status]) // For checking accepted bids
+  @@index([orderId, farmId, bidAttemptNumber]) // For bid attempt queries
+  @@index([status, expiresAt]) // For expired bid cleanup
+  @@index([farmId, status]) // For seller's bid queries
 }
 
 model BidResponse {
@@ -669,6 +679,9 @@ model BidResponse {
   
   bid                     Bid       @relation(fields: [bidId], references: [id], onDelete: Cascade)
   buyer                   User      @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  
+  // Index for safeAcceptBid counter-offer atomic operation
+  @@index([id, counterOfferAccepted, counterOfferRejected]) // For atomic counter-offer acceptance
 }
 
 
@@ -719,12 +732,25 @@ model TransportAssignment {
   driverName           String?
   driverPhone          String?
   vehicleNumber        String?
-  whatsappLocationLink String?  // Pre-generated WhatsApp link for live location sharing
-  dropOffMapLink       String?  // Google Maps link to buyer's location
+  driverCode                 String? @unique // generates on buyer or seller side and used to verify deiver and then we load order detail on deivers page
+  codeGeneratedAt            DateTime?
+  codeExpiresAt              DateTime?  // 10mins after code generated
+  isCodeVerified             Boolean  @default(false)
+  codeVerifiedAt             DateTime?
+  deviceFingerprint          String?  // Unique device fingerprint - ensures code can only be used on the device where it was verified
+  
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 
   order                Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  
+  // Optimized indexes for transport verification performance
+  @@index([driverCode]) // Primary lookup index - most frequent query
+  @@index([driverCode, isCodeVerified]) // Composite for verification status checks
+  @@index([codeExpiresAt, isCodeVerified]) // For expiration and verification queries
+  @@index([deviceFingerprint, isCodeVerified]) // Device fingerprint with verification status
+  @@index([orderId, driverCode]) // Existing composite index
+  @@index([deviceFingerprint]) // Existing device fingerprint index
 }
 
 model OrderCancellation {

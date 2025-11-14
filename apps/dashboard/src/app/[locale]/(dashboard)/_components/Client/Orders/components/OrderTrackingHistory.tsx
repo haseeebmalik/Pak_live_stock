@@ -22,6 +22,8 @@ type OrderTimeline = {
   confirmedAt?: string
   dispatchedAt?: string
   arrivedAt?: string
+  buyerOnWayAt?: string
+  buyerArrivedAt?: string
   deliveredAt?: string
   cancelledAt?: string
   // For scheduled orders (contract)
@@ -35,6 +37,7 @@ type OrderTrackingInfo = {
   orderId: string
   status: OrderStatus
   isRecurringOrder?: boolean
+  hasOwnVehicle?: boolean
   driverName?: string
   driverPhone?: string
   vehicleNumber?: string
@@ -91,6 +94,7 @@ export function OrderTrackingHistory({
               </p>
             </div>
 
+            {/* WhatsApp prompt for Seller Transport Orders (only when seller arranges transport) */}
             {(currentStatus === "ORDER_DISPATCHED" ||
               currentStatus === "ORDER_ARRIVED") &&
               showWhatsAppButton && (
@@ -131,56 +135,78 @@ export function OrderTrackingHistory({
           </div>
 
           {/* Timeline */}
-          {[
-            {
-              key: "ORDER_CREATED",
-              label: "Created",
-              time: tracking.timeline.placedAt,
-              extra: null as string | null,
-            },
-            // Show either Pending (independent) or Scheduled (recurring)
-            ...(tracking.isRecurringOrder
-              ? ([
-                  {
-                    key: "ORDER_SCHEDULED",
-                    label: "Scheduled",
-                    time: tracking.timeline.scheduledFor,
-                    extra: tracking.timeline.scheduledWindow ?? null,
-                  },
-                ] as const)
-              : ([
-                  {
-                    key: "ORDER_PENDING",
-                    label: "Pending",
-                    time: tracking.timeline.pendingAt,
-                    extra: null as string | null,
-                  },
-                ] as const)),
-            {
-              key: "ORDER_CONFIRMED",
-              label: "Confirmed",
-              time: tracking.timeline.confirmedAt,
-              extra: null as string | null,
-            },
-            {
-              key: "ORDER_DISPATCHED",
-              label: "Dispatched",
-              time: tracking.timeline.dispatchedAt,
-              extra: null as string | null,
-            },
-            {
-              key: "ORDER_ARRIVED",
-              label: "Arrived",
-              time: tracking.timeline.arrivedAt,
-              extra: null as string | null,
-            },
-            {
-              key: "ORDER_DELIVERED",
-              label: "Delivered",
-              time: tracking.timeline.deliveredAt,
-              extra: null as string | null,
-            },
-          ].map((stage) => {
+          {(() => {
+            // Check if this is buyer transport - use hasOwnVehicle flag
+            const isBuyerTransport = tracking.hasOwnVehicle === true
+
+            return [
+              {
+                key: "ORDER_CREATED",
+                label: "Created",
+                time: tracking.timeline.placedAt,
+                extra: null as string | null,
+              },
+              // Show either Pending (independent) or Scheduled (recurring)
+              ...(tracking.isRecurringOrder
+                ? ([
+                    {
+                      key: "ORDER_SCHEDULED",
+                      label: "Scheduled",
+                      time: tracking.timeline.scheduledFor,
+                      extra: tracking.timeline.scheduledWindow ?? null,
+                    },
+                  ] as const)
+                : ([
+                    {
+                      key: "ORDER_PENDING",
+                      label: "Pending",
+                      time: tracking.timeline.pendingAt,
+                      extra: null as string | null,
+                    },
+                  ] as const)),
+              {
+                key: "ORDER_CONFIRMED",
+                label: "Confirmed",
+                time: tracking.timeline.confirmedAt,
+                extra: null as string | null,
+              },
+              ...(isBuyerTransport
+                ? [
+                    {
+                      key: "BUYER_ON_WAY",
+                      label: "Buyer On Way",
+                      time: tracking.timeline.buyerOnWayAt,
+                      extra: null as string | null,
+                    },
+                    {
+                      key: "BUYER_ARRIVED",
+                      label: "Buyer reached",
+                      time: tracking.timeline.buyerArrivedAt,
+                      extra: null as string | null,
+                    },
+                  ]
+                : [
+                    {
+                      key: "ORDER_DISPATCHED",
+                      label: "Dispatched",
+                      time: tracking.timeline.dispatchedAt,
+                      extra: null as string | null,
+                    },
+                    {
+                      key: "ORDER_ARRIVED",
+                      label: "Arrived",
+                      time: tracking.timeline.arrivedAt,
+                      extra: null as string | null,
+                    },
+                  ]),
+              {
+                key: "ORDER_DELIVERED",
+                label: "Delivered",
+                time: tracking.timeline.deliveredAt,
+                extra: null as string | null,
+              },
+            ]
+          })().map((stage) => {
             // Map stage key to OrderStatus for styling
             const statusKey =
               stage.key === "ORDER_CREATED"
@@ -191,6 +217,9 @@ export function OrderTrackingHistory({
             const isDone = Boolean(stage.time)
             // Show cancelled only on the latest stage that was reached
             // Find the latest stage that has a timestamp (was actually reached)
+            // Use hasOwnVehicle flag to determine transport type
+            const isBuyerTransport = tracking.hasOwnVehicle === true
+
             const stages = [
               { key: "ORDER_CREATED", time: tracking.timeline.placedAt },
               ...(tracking.isRecurringOrder
@@ -204,8 +233,24 @@ export function OrderTrackingHistory({
                     { key: "ORDER_PENDING", time: tracking.timeline.pendingAt },
                   ]),
               { key: "ORDER_CONFIRMED", time: tracking.timeline.confirmedAt },
-              { key: "ORDER_DISPATCHED", time: tracking.timeline.dispatchedAt },
-              { key: "ORDER_ARRIVED", time: tracking.timeline.arrivedAt },
+              ...(isBuyerTransport
+                ? [
+                    {
+                      key: "BUYER_ON_WAY",
+                      time: tracking.timeline.buyerOnWayAt,
+                    },
+                    {
+                      key: "BUYER_ARRIVED",
+                      time: tracking.timeline.buyerArrivedAt,
+                    },
+                  ]
+                : [
+                    {
+                      key: "ORDER_DISPATCHED",
+                      time: tracking.timeline.dispatchedAt,
+                    },
+                    { key: "ORDER_ARRIVED", time: tracking.timeline.arrivedAt },
+                  ]),
               { key: "ORDER_DELIVERED", time: tracking.timeline.deliveredAt },
             ]
 
@@ -352,6 +397,17 @@ export function OrderTrackingHistory({
                           </p>
                         )}
                     </>
+                  )}
+                  {stage.key === "BUYER_ON_WAY" && (
+                    <p className="text-sm">
+                      Vehicle is on the way to pick up the order from the
+                      seller.
+                    </p>
+                  )}
+                  {stage.key === "BUYER_ARRIVED" && (
+                    <p className="text-sm">
+                      Vehicle reached at the pickup location.
+                    </p>
                   )}
                   {stage.key === "ORDER_ARRIVED" && (
                     <p className="text-sm">

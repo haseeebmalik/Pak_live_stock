@@ -55,38 +55,44 @@ class OrderRepository {
   }
 
   public async cancelOrder(data: CancelOrderData) {
-    const result = await db.$transaction(async (tx) => {
-      const order = await tx.order.update({
-        where: { id: data.orderId },
-        data: { status: OrderStatus.ORDER_CANCELLED },
-      })
+    const result = await db.$transaction(
+      async (tx) => {
+        const order = await tx.order.update({
+          where: { id: data.orderId },
+          data: { status: OrderStatus.ORDER_CANCELLED },
+        })
 
-      await tx.orderCancellation.create({
-        data: {
-          orderId: data.orderId,
-          cancelledByID: data.cancelledById,
-          reasonCategory: data.reasonCategory,
-          additionalContext: data.additionalContext,
-          isAutomatic: Boolean(data.isAutomatic),
-        },
-      })
-
-      await tx.activity.create({
-        data: {
-          subjectType: ActivitySubjectType.ORDER,
-          orderId: data.orderId,
-          performedById: data.cancelledById,
-          activityType: ActivityType.ORDER_CANCELLED,
-          description: data.reasonCategory,
-          metadata: {
+        await tx.orderCancellation.create({
+          data: {
+            orderId: data.orderId,
+            cancelledByID: data.cancelledById,
             reasonCategory: data.reasonCategory,
             additionalContext: data.additionalContext,
+            isAutomatic: Boolean(data.isAutomatic),
           },
-        },
-      })
+        })
 
-      return order
-    })
+        await tx.activity.create({
+          data: {
+            subjectType: ActivitySubjectType.ORDER,
+            orderId: data.orderId,
+            performedById: data.cancelledById,
+            activityType: ActivityType.ORDER_CANCELLED,
+            description: data.reasonCategory,
+            metadata: {
+              reasonCategory: data.reasonCategory,
+              additionalContext: data.additionalContext,
+            },
+          },
+        })
+
+        return order
+      },
+      {
+        maxWait: 10000, // Maximum time to wait for a transaction slot (10 seconds)
+        timeout: 30000, // Maximum time the transaction can run (30 seconds)
+      }
+    )
 
     return result
   }
@@ -298,34 +304,34 @@ class OrderRepository {
           }
         }
 
-        // Step 3: Decrease farm capacity atomically (no pre-read)
+        // Step 3: Decrease farm capacity atomically (optimized with better error messages)
+        let capacityUpdateResult: { count: number }
         if (farm.capacityMode === "ONE_TIME") {
-          const capacityUpdateResult = await tx.farm.updateMany({
+          capacityUpdateResult = await tx.farm.updateMany({
             where: {
               id: data.farmId,
               availableSellingCapacity: { gte: requiredQuantity },
             },
             data: { availableSellingCapacity: { decrement: requiredQuantity } },
           })
-          if (capacityUpdateResult.count === 0) {
-            throw new Error(
-              `Insufficient farm capacity. The available capacity may have been consumed by another order. Required: ${requiredQuantity}, but capacity was insufficient.`
-            )
-          }
         } else {
           // farm.capacityMode is "PER_DAY" (TypeScript exhaustively checks enum)
-          const capacityUpdateResult = await tx.farm.updateMany({
+          capacityUpdateResult = await tx.farm.updateMany({
             where: {
               id: data.farmId,
               availableDailyCapacity: { gte: requiredQuantity },
             },
             data: { availableDailyCapacity: { decrement: requiredQuantity } },
           })
-          if (capacityUpdateResult.count === 0) {
-            throw new Error(
-              `Insufficient farm capacity. The available capacity may have been consumed by another order. Required: ${requiredQuantity}, but capacity was insufficient.`
-            )
-          }
+        }
+
+        // Check capacity update result once (DRY principle)
+        if (capacityUpdateResult.count === 0) {
+          const capacityType =
+            farm.capacityMode === "ONE_TIME" ? "selling" : "daily"
+          throw new Error(
+            `Insufficient farm ${capacityType} capacity. Required: ${requiredQuantity}. The capacity may have been consumed by another concurrent order acceptance.`
+          )
         }
 
         // Step 4: Compute final pricing and order flags
@@ -372,22 +378,19 @@ class OrderRepository {
 
         // If no rows were updated, it means the order was already accepted by another transaction
         if (updateResult.count === 0) {
-          // Compensate farm capacity back
-          if (farm.capacityMode === "ONE_TIME") {
-            await tx.farm.update({
-              where: { id: data.farmId },
-              data: {
-                availableSellingCapacity: { increment: requiredQuantity },
-              },
-            })
-          } else {
-            await tx.farm.update({
-              where: { id: data.farmId },
-              data: { availableDailyCapacity: { increment: requiredQuantity } },
-            })
-          }
+          // Compensate farm capacity back (optimized)
+          const compensationData =
+            farm.capacityMode === "ONE_TIME"
+              ? { availableSellingCapacity: { increment: requiredQuantity } }
+              : { availableDailyCapacity: { increment: requiredQuantity } }
+
+          await tx.farm.update({
+            where: { id: data.farmId },
+            data: compensationData,
+          })
+
           throw new Error(
-            "Unable to accept bid. Order may have already been confirmed by another bid acceptance."
+            "Unable to accept bid. Order may have already been confirmed by another concurrent bid acceptance."
           )
         }
 
@@ -497,7 +500,12 @@ class OrderRepository {
           }),
         }
       },
-      { timeout: 20000, maxWait: 10000 }
+      {
+        // Optimized timeout configuration to prevent "transaction already ended" errors
+        timeout: 15000, // Reduced from 20s to 15s - transaction should complete faster with optimized indexes
+        maxWait: 8000, // Reduced from 10s to 8s - faster queue processing
+        isolationLevel: "ReadCommitted", // Explicit isolation level for better performance
+      }
     )
   }
 }

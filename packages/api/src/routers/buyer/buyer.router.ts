@@ -1,3 +1,4 @@
+import { createReviewSchema } from "@package/validations"
 import { z } from "zod"
 
 import { createTRPCRouter, protectedProcedure } from "../../trpc"
@@ -119,6 +120,68 @@ export const buyerRouter = createTRPCRouter({
       return buyerService.rejectBid({
         userId: ctx.session.user.id,
         bidId: input.bidId,
+      })
+    }),
+
+  // Create transport assignment with driver details and generate code
+  createTransportAssignment: protectedProcedure
+    .input(
+      z.object({
+        orderId: z.string(),
+        driverName: z.string().min(1, "Driver name is required"),
+        driverPhone: z.string().min(1, "Driver phone is required"),
+        vehicleNumber: z.string().min(1, "Vehicle number is required"),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      return buyerService.createTransportAssignment({
+        userId: ctx.session.user.id,
+        orderId: input.orderId,
+        driverName: input.driverName,
+        driverPhone: input.driverPhone,
+        vehicleNumber: input.vehicleNumber,
+      })
+    }),
+
+  // Regenerate transport code if expired and not verified
+  regenerateTransportCode: protectedProcedure
+    .input(z.object({ orderId: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      return buyerService.regenerateTransportCode({
+        userId: ctx.session.user.id,
+        orderId: input.orderId,
+      })
+    }),
+
+  // Start ride - Update order status to BUYER_ON_WAY when buyer is transporting themselves
+  startRide: protectedProcedure
+    .input(z.object({ orderId: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      return buyerService.startRide({
+        userId: ctx.session.user.id,
+        orderId: input.orderId,
+      })
+    }),
+
+  // Mark buyer as arrived at farm (for buyer transporting themselves)
+  markBuyerArrivedAtFarm: protectedProcedure
+    .input(z.object({ orderId: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      return buyerService.markBuyerArrivedAtFarm({
+        userId: ctx.session.user.id,
+        orderId: input.orderId,
+      })
+    }),
+
+  // Create a review for a delivered order
+  createReview: protectedProcedure
+    .input(createReviewSchema)
+    .mutation(async ({ ctx, input }) => {
+      return buyerService.createReview({
+        userId: ctx.session.user.id,
+        orderId: input.orderId,
+        rating: input.rating,
+        comment: input.comment,
       })
     }),
 })

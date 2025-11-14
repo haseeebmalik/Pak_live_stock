@@ -1,10 +1,19 @@
+import { useState } from "react"
+
+import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import { Phone, Truck, User } from "lucide-react"
+import { Copy, MessageCircle, Phone, Truck, User } from "lucide-react"
+
+import type { $Enums } from "@package/db"
 
 type TransportDetailsCardProps = {
   driverName?: string
   driverPhone?: string
   vehicleNumber?: string
+  orderId?: string
+  driverCountryCode?: string
+  showShareLocation?: boolean
+  orderStatus?: $Enums.OrderStatus
 }
 
 type DetailItemProps = {
@@ -47,7 +56,42 @@ export function TransportDetailsCard({
   driverName,
   driverPhone,
   vehicleNumber,
+  orderId,
+  driverCountryCode = "+92",
+  showShareLocation = false,
+  orderStatus,
 }: TransportDetailsCardProps) {
+  const isOrderDelivered = orderStatus === "ORDER_DELIVERED"
+  const [copied, setCopied] = useState(false)
+
+  const handleShareLiveLocation = () => {
+    if (!driverPhone || !orderId || isOrderDelivered) return
+    const fullPhone = driverPhone.startsWith("+")
+      ? driverPhone
+      : `${driverCountryCode}${driverPhone}`
+    const phoneDigits = fullPhone.replace(/[^0-9]/g, "")
+    // WhatsApp message asking driver to share live location
+    const message = encodeURIComponent(
+      `Hello, please share your WhatsApp live location for order ${orderId}. This will help track the delivery in real time.`
+    )
+    const whatsappUrl = `https://wa.me/${phoneDigits}?text=${message}`
+    window.open(whatsappUrl, "_blank")
+  }
+
+  const handleCopyPhone = async () => {
+    if (!driverPhone) return
+    const fullPhone = driverPhone.startsWith("+")
+      ? driverPhone
+      : `${driverCountryCode}${driverPhone}`
+    try {
+      await navigator.clipboard.writeText(fullPhone)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch (err) {
+      // Failed to copy
+    }
+  }
+
   return (
     <Card className="border-l-4 border-l-orange-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
       <CardHeader className="border-b bg-gradient-to-r from-orange-50 to-amber-50">
@@ -91,6 +135,17 @@ export function TransportDetailsCard({
                   <span className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1 text-base font-semibold text-amber-800">
                     {driverPhone}
                   </span>
+                  <Button
+                    className="size-7 p-0 hover:bg-amber-100"
+                    size="sm"
+                    title={copied ? "Copied!" : "Copy phone number"}
+                    variant="ghost"
+                    onClick={handleCopyPhone}
+                  >
+                    <Copy
+                      className={`size-3.5 ${copied ? "text-green-600" : "text-amber-600"}`}
+                    />
+                  </Button>
                 </div>
               }
             />
@@ -98,7 +153,7 @@ export function TransportDetailsCard({
           {vehicleNumber && (
             <DetailItem
               containerClassName="p-4 bg-yellow-50/50 rounded-lg border border-yellow-100"
-              label="Vehicle"
+              label="Vehicle Number"
               value={
                 <div className="flex items-center gap-3">
                   <div className="rounded-full bg-yellow-100 p-2">
@@ -112,6 +167,24 @@ export function TransportDetailsCard({
             />
           )}
         </div>
+        {/* Share Live Location Button */}
+        {showShareLocation && driverPhone && orderId && (
+          <div className="mt-6 border-t border-orange-200 pt-6">
+            <Button
+              className="w-full bg-green-600 text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50 md:w-auto md:px-8"
+              disabled={isOrderDelivered}
+              onClick={handleShareLiveLocation}
+            >
+              <MessageCircle className="mr-2 size-4" />
+              Ask Driver to Share Live Location
+            </Button>
+            <p className="mt-2 text-xs text-orange-700">
+              {isOrderDelivered
+                ? "Order has been delivered. Live location sharing is no longer needed."
+                : "Click to open WhatsApp and ask the driver to share their live location"}
+            </p>
+          </div>
+        )}
       </CardContent>
     </Card>
   )

@@ -185,9 +185,7 @@ export function OrdersLaunchTimer({
           >
             <span className="relative z-10 flex items-center gap-2">
               <Zap className="size-5" />
-              {isExpired
-                ? "Start Ordering Now"
-                : "Register Now - It&#39;s Free!"}
+              {isExpired ? "Start Ordering Now" : "Register Now - It's Free!"}
             </span>
             <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-white/0 via-white/20 to-white/0 transition-transform duration-1000 group-hover:translate-x-full" />
           </Button>

@@ -100,6 +100,11 @@ export type OrderDetail = {
   driverName?: string
   driverPhone?: string
   vehicleNumber?: string
+  driverCode?: string
+  codeGeneratedAt?: string
+  codeExpiresAt?: string
+  isCodeVerified?: boolean
+  codeVerifiedAt?: string
 
   // Seller information (when order is confirmed and beyond)
   sellerInfo?: {
@@ -230,6 +235,7 @@ export type NegotiationOrder = {
   deliveryDate: string
   deliveryTimeSlot: { startTime: string; endTime: string; timezone: string }
   hasOwnVehicle: boolean
+  status: OrderStatus
   // Optional product-specific fields for UI detail
   weightRangeInKgPerUnit?: string
   eggSize?: EggSize
@@ -258,3 +264,19 @@ export type AcceptRejectBidArgs = {
 }
 
 export type AcceptRejectBidResponse = { success: true }
+
+export type CreateReviewArgs = {
+  userId: string
+  orderId: string
+  rating: number
+  comment?: string
+}
+
+export type CreateReviewResponse = {
+  id: string
+  orderId: string
+  sellerId: string
+  rating: number
+  comment: string | null
+  createdAt: string
+}

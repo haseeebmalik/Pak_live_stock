@@ -148,10 +148,14 @@ export function OrderActivities() {
 
   // Update activities when new data arrives
   useEffect(() => {
-    if (activitiesData?.activities) {
+    // Handle both cases: when data exists and when it's explicitly empty
+    if (activitiesData !== undefined) {
       // Transform API activities to component format
+      // tRPC automatically unwraps the response, so activitiesData should have activities directly
+      const activitiesArray = activitiesData.activities
+
       const newActivities = (
-        activitiesData.activities as unknown as ApiActivityMinimal[]
+        activitiesArray as unknown as ApiActivityMinimal[]
       ).map((activity) => ({
         id: activity.id,
         orderId: activity.orderId,
@@ -183,8 +187,16 @@ export function OrderActivities() {
         })
       }
 
-      // Use hasNextPage from API response for accurate pagination state
-      setHasMoreActivities(activitiesData.hasNextPage)
+      // Always update hasMoreActivities from API response
+      // This ensures it's correct even after refresh
+      const hasNext = activitiesData.hasNextPage
+      setHasMoreActivities(hasNext)
+    } else {
+      // Handle undefined case (error or no data)
+      if (currentPage === 1) {
+        setAllActivities([])
+      }
+      setHasMoreActivities(false)
     }
   }, [activitiesData, currentPage])
 
@@ -194,8 +206,9 @@ export function OrderActivities() {
 
   const handleRefresh = () => {
     setCurrentPage(1)
-    setAllActivities([])
-    setHasMoreActivities(true)
+    // Don't clear activities here - let the useEffect handle it when new data arrives
+    // This prevents the UI from showing "No activities" while loading
+    // Don't set hasMoreActivities here - let the useEffect update it from API response
     void refetch()
   }
 
@@ -268,6 +281,78 @@ export function OrderActivities() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1">
                     <p className="text-sm font-medium">{track.orderId}</p>
+                    <div className="mt-1">
+                      {(() => {
+                        const t = String(track.type || "")
+                        // Special handling for buyer-transport activities
+                        if (t.includes("BUYER_ON_WAY")) {
+                          return (
+                            <Badge
+                              className={`text-xs ${getSafeOrderBadgeClass("BUYER_ON_WAY")}`}
+                            >
+                              Buyer On Way
+                            </Badge>
+                          )
+                        }
+                        if (t.includes("BUYER_ARRIVED")) {
+                          return (
+                            <Badge
+                              className={`text-xs ${getSafeOrderBadgeClass("BUYER_ARRIVED")}`}
+                            >
+                              Buyer arrived
+                            </Badge>
+                          )
+                        }
+                        if (
+                          t.includes("BID_SUBMITTED") ||
+                          t.includes("BID_SENT")
+                        ) {
+                          // Show bid count UI with green background (consistent with ContractActivityCard)
+                          // Note: OrderActivities doesn't have metadata.bidsCount, so default to 1
+                          return (
+                            <span className="inline-flex items-center gap-1.5 rounded bg-green-200 px-2.5 py-0.5 text-[12px] font-semibold text-green-900 ring-1 ring-green-300">
+                              <Bell className="size-3" />1 Bid
+                            </span>
+                          )
+                        }
+                        // BID_ACCEPTED: Backend only returns BID_ACCEPTED where seller accepted buyer's counter
+                        // (isCounterOffer === true), so performedById will always be seller, not buyer
+                        if (t.includes("BID_ACCEPTED")) {
+                          return (
+                            <Badge
+                              className={`bg-green-100 text-xs text-green-800`}
+                            >
+                              Bid Accepted
+                            </Badge>
+                          )
+                        }
+                        // Seller-notified only events should not render special buyer-side tags
+                        if (t.includes("BID_COUNTERED")) {
+                          return (
+                            <Badge
+                              className={`text-xs ${getSafeOrderBadgeClass(String(track.status))}`}
+                            >
+                              {getOrderStatusText(
+                                ORDER_STATUS_KEYS.includes(String(track.status))
+                                  ? (track.status as OrderStatus)
+                                  : ("ORDER_PENDING" as OrderStatus)
+                              )}
+                            </Badge>
+                          )
+                        }
+                        return (
+                          <Badge
+                            className={`text-xs ${getSafeOrderBadgeClass(String(track.status))}`}
+                          >
+                            {getOrderStatusText(
+                              ORDER_STATUS_KEYS.includes(String(track.status))
+                                ? (track.status as OrderStatus)
+                                : ("ORDER_PENDING" as OrderStatus)
+                            )}
+                          </Badge>
+                        )
+                      })()}
+                    </div>
                     <div className="mt-1 space-y-0.5">
                       {formatActivityDetails(track).map((detail, idx) => (
                         <div
@@ -293,76 +378,6 @@ export function OrderActivities() {
                     <span className="block">
                       {formatRelativeTime(track.createdAt)}
                     </span>
-                    {(() => {
-                      const t = String(track.type || "")
-                      // Special handling for buyer-transport activities
-                      if (t.includes("BUYER_ON_WAY")) {
-                        return (
-                          <Badge
-                            className={`mt-1 text-xs ${getSafeOrderBadgeClass("BUYER_ON_WAY")}`}
-                          >
-                            Buyer on the way
-                          </Badge>
-                        )
-                      }
-                      if (t.includes("BUYER_ARRIVED")) {
-                        return (
-                          <Badge
-                            className={`mt-1 text-xs ${getSafeOrderBadgeClass("BUYER_ARRIVED")}`}
-                          >
-                            Buyer arrived
-                          </Badge>
-                        )
-                      }
-                      if (
-                        t.includes("BID_SUBMITTED") ||
-                        t.includes("BID_SENT")
-                      ) {
-                        // Show bid count UI with green background (consistent with ContractActivityCard)
-                        // Note: OrderActivities doesn't have metadata.bidsCount, so default to 1
-                        return (
-                          <span className="mt-1 inline-flex items-center gap-1.5 rounded bg-green-200 px-2.5 py-0.5 text-[12px] font-semibold text-green-900 ring-1 ring-green-300">
-                            <Bell className="size-3" />1 Bid
-                          </span>
-                        )
-                      }
-                      // BID_ACCEPTED: Backend only returns BID_ACCEPTED where seller accepted buyer's counter
-                      // (isCounterOffer === true), so performedById will always be seller, not buyer
-                      if (t.includes("BID_ACCEPTED")) {
-                        return (
-                          <Badge
-                            className={`mt-1 bg-green-100 text-xs text-green-800`}
-                          >
-                            Bid Accepted
-                          </Badge>
-                        )
-                      }
-                      // Seller-notified only events should not render special buyer-side tags
-                      if (t.includes("BID_COUNTERED")) {
-                        return (
-                          <Badge
-                            className={`mt-1 text-xs ${getSafeOrderBadgeClass(String(track.status))}`}
-                          >
-                            {getOrderStatusText(
-                              ORDER_STATUS_KEYS.includes(String(track.status))
-                                ? (track.status as OrderStatus)
-                                : ("ORDER_PENDING" as OrderStatus)
-                            )}
-                          </Badge>
-                        )
-                      }
-                      return (
-                        <Badge
-                          className={`mt-1 text-xs ${getSafeOrderBadgeClass(String(track.status))}`}
-                        >
-                          {getOrderStatusText(
-                            ORDER_STATUS_KEYS.includes(String(track.status))
-                              ? (track.status as OrderStatus)
-                              : ("ORDER_PENDING" as OrderStatus)
-                          )}
-                        </Badge>
-                      )
-                    })()}
                   </div>
                 </div>
               </div>

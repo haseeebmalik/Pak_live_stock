@@ -138,7 +138,7 @@ export function OrderListItem({
                   {(() => {
                     // When buyer provides transport, DB uses BUYER_ON_WAY instead of ORDER_DISPATCHED
                     if (String(effectiveStatus) === "BUYER_ON_WAY") {
-                      return "Buyer on the way"
+                      return "Buyer On Way"
                     }
                     // When buyer provides transport, DB uses BUYER_ARRIVED instead of ORDER_ARRIVED
                     if (String(effectiveStatus) === "BUYER_ARRIVED") {
