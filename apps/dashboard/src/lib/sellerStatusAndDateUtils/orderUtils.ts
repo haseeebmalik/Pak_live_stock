@@ -82,7 +82,7 @@ export function getSellerListTagForOrder(
   >
 ): { label: string; className: string } {
   const effective = getEffectiveSellerOrderStatus(
-    order.status,
+    order.status as SellerOrderStatus,
     order.expiresAt,
     {
       isRecurringOrder: order.isRecurringOrder,
