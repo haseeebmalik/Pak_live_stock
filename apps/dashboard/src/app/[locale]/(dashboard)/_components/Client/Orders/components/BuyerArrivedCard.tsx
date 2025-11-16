@@ -1,7 +1,7 @@
 /* eslint-disable no-nested-ternary, react/jsx-max-depth, react/no-unescaped-entities */
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import {
   AlertDialog,
@@ -44,10 +44,12 @@ export function BuyerArrivedCard({
 }: BuyerArrivedCardProps) {
   const { toast } = useToast()
   const [showArrivedConfirmation, setShowArrivedConfirmation] = useState(false)
+  const [markArrivedSuccess, setMarkArrivedSuccess] = useState(false)
   const utils = api.useUtils()
 
   const markBuyerArrived = api.buyer.markBuyerArrivedAtFarm.useMutation({
     onSuccess: () => {
+      setMarkArrivedSuccess(true) // Mark as successfully completed
       toast({
         title: "Success",
         description: "You have been marked as arrived at the farm.",
@@ -57,6 +59,7 @@ export function BuyerArrivedCard({
       setShowArrivedConfirmation(false)
     },
     onError: (error) => {
+      setMarkArrivedSuccess(false) // Reset on error so user can retry
       toast({
         title: "Failed to mark as arrived",
         description:
@@ -65,6 +68,13 @@ export function BuyerArrivedCard({
       })
     },
   })
+
+  // Sync markArrivedSuccess state when isBuyerArrived prop changes (from API refetch)
+  useEffect(() => {
+    if (isBuyerArrived) {
+      setMarkArrivedSuccess(true)
+    }
+  }, [isBuyerArrived])
 
   const handleMarkArrived = () => {
     markBuyerArrived.mutate({ orderId })
@@ -171,7 +181,11 @@ export function BuyerArrivedCard({
               <AlertDialogTrigger asChild>
                 <Button
                   className="w-full bg-gradient-to-r from-orange-600 to-orange-500 text-white shadow-md hover:from-orange-700 hover:to-orange-600 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
-                  disabled={isBuyerArrived || markBuyerArrived.isPending}
+                  disabled={
+                    isBuyerArrived ||
+                    markBuyerArrived.isPending ||
+                    markArrivedSuccess
+                  }
                 >
                   <Truck className="mr-2 size-4" />
                   {markBuyerArrived.isPending

@@ -21,6 +21,7 @@ export function useOrderForm() {
   const router = useRouter()
   const { toast } = useToast()
   const { user } = useAuth()
+  const utils = api.useUtils()
   const timeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   // Turnstile state management
@@ -52,7 +53,13 @@ export function useOrderForm() {
 
   // tRPC mutation for creating order
   const createOrderMutation = api.order.createOrder.useMutation({
-    onSuccess: (order) => {
+    onSuccess: async (order) => {
+      // Invalidate cache to ensure new order appears in recent orders and activities
+      await utils.buyer.getRecentOrders.invalidate()
+      await utils.buyer.getAllOrders.invalidate()
+      await utils.buyer.getAnalytics.invalidate()
+      await utils.buyer.getActivities.invalidate()
+
       toast({
         variant: "success",
         title: "🎉 Congratulations! Order Placed Successfully!",

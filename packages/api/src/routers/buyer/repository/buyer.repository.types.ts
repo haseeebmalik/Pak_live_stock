@@ -136,6 +136,12 @@ export type OrderDetailData = {
     farmName: string
     farmLocation: string
     phone: string
+    sellerProvince?: string
+    sellerDistrict?: string
+    sellerTehsil?: string
+    sellerLocation?: string
+    sellerRating?: number | null
+    sellerReviewCount?: number
     joinedDate?: Date
   }
 

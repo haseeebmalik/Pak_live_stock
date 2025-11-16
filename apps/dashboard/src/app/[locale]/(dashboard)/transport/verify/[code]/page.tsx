@@ -84,6 +84,7 @@ export default function TransportVerifyPage({
   const [orderDelivered, setOrderDelivered] = useState(false)
   const [hasOwnVehicle, setHasOwnVehicle] = useState<boolean | null>(null)
   const [showArrivedConfirmation, setShowArrivedConfirmation] = useState(false)
+  const [markArrivedSuccess, setMarkArrivedSuccess] = useState(false)
   const hasInitialized = useRef(false)
 
   // Verify new code (when URL code is different from localStorage)
@@ -113,6 +114,7 @@ export default function TransportVerifyPage({
       // Check if buyer has already arrived based on order status
       if (data.status === "BUYER_ARRIVED") {
         setBuyerArrived(true)
+        setMarkArrivedSuccess(true) // Ensure success state is set when status is BUYER_ARRIVED
       }
       // Update localStorage with new verified code
       if (typeof window !== "undefined") {
@@ -186,6 +188,7 @@ export default function TransportVerifyPage({
   const markBuyerArrived = api.transport.markBuyerArrivedAtFarm.useMutation({
     onSuccess: () => {
       setBuyerArrived(true)
+      setMarkArrivedSuccess(true) // Mark as successfully completed
       // Re-verify code to get updated order status
       if (deviceFingerprint && urlCode) {
         verifyCode.mutate({
@@ -199,6 +202,7 @@ export default function TransportVerifyPage({
       })
     },
     onError: (error) => {
+      setMarkArrivedSuccess(false) // Reset on error so user can retry
       toast({
         title: "Failed to mark as arrived",
         description:
@@ -346,7 +350,9 @@ export default function TransportVerifyPage({
     const farmInfo = orderData.farmInfo
     const hasOwnVehicle = orderData.hasOwnVehicle || false
     // Check if buyer has already arrived based on order status from API
-    const isBuyerArrived = orderData.status === "BUYER_ARRIVED" || buyerArrived
+    // Button should be disabled if: order status is BUYER_ARRIVED, local state says arrived, OR mutation succeeded
+    const isBuyerArrived =
+      orderData.status === "BUYER_ARRIVED" || buyerArrived || markArrivedSuccess
 
     return (
       <div className="container mx-auto max-w-4xl space-y-6 p-4">
@@ -414,7 +420,11 @@ export default function TransportVerifyPage({
                   <AlertDialogTrigger asChild>
                     <Button
                       className="w-full bg-gradient-to-r from-orange-600 to-orange-500 text-white shadow-md hover:from-orange-700 hover:to-orange-600 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
-                      disabled={isBuyerArrived || markBuyerArrived.isPending}
+                      disabled={
+                        isBuyerArrived ||
+                        markBuyerArrived.isPending ||
+                        markArrivedSuccess
+                      }
                     >
                       <Truck className="mr-2 size-4" />
                       {markBuyerArrived.isPending
