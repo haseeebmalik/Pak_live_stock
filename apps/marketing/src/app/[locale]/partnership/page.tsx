@@ -129,15 +129,15 @@ function HowItWorks({ locale }: { locale: string }) {
         </div>
         <div className="grid gap-6 sm:grid-cols-2">
           <CommissionCard
-            amount="Rs 200"
-            description="Earn Rs 200 for every completed order from sellers you refer."
+            amount="Rs 100"
+            description="Earn Rs 100 for every completed order from sellers you refer."
             gradient="from-blue-500 to-blue-600"
             icon={Users}
             title="Refer a Seller"
           />
           <CommissionCard
-            amount="Rs 100"
-            description="Earn Rs 100 for every completed order from buyers you refer."
+            amount="Rs 200"
+            description="Earn Rs 200 for every completed order from buyers you refer."
             gradient="from-green-500 to-green-600"
             icon={TrendingUp}
             title="Refer a Buyer"
