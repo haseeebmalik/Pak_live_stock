@@ -28,7 +28,7 @@ type OrderInformationFields = {
   deliveryDistrict: string
   deliveryProvince: string
   deliveryTehsil: string
-  deliveryTimeSlot: DeliveryTimeSlot
+  deliveryTimeSlot: DeliveryTimeSlot | string
   hasOwnVehicle: boolean
   deliveryLocation: string | Record<string, unknown>
 }
@@ -42,6 +42,16 @@ type OrderInformationSectionProps = {
   }
 }
 
+function normalizeStringDeliveryTimeSlot(slotText: string): DeliveryTimeSlot {
+  const [startRaw, endRaw] = slotText.split("-").map((part) => part.trim())
+  const fallback = slotText.trim()
+  return {
+    startTime: startRaw || fallback,
+    endTime: endRaw || startRaw || fallback,
+    timezone: "PKT",
+  }
+}
+
 export function OrderInformationSection({
   orderDetails,
   parseDeliveryLocation,
@@ -49,15 +59,24 @@ export function OrderInformationSection({
   const normalizedWeightRange = orderDetails.weightRangeInKgPerUnit as
     | ChickenWeightRange
     | undefined
+  const normalizedEggCategory = orderDetails.eggCategory ?? undefined
+  const normalizedEggSize = orderDetails.eggSize ?? undefined
+  const normalizedExpiresAt = orderDetails.expiresAt ?? undefined
+  const normalizedPricePerUnit = orderDetails.pricePerUnit ?? undefined
+  const normalizedBuyerPhone = orderDetails.buyerInfo.phone ?? undefined
+  const normalizedDeliveryTimeSlot =
+    typeof orderDetails.deliveryTimeSlot === "string"
+      ? normalizeStringDeliveryTimeSlot(orderDetails.deliveryTimeSlot)
+      : orderDetails.deliveryTimeSlot
 
   return (
     <div className="grid grid-cols-1 gap-6">
       <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
         <ProductDetailsCard
-          eggCategory={orderDetails.eggCategory}
-          eggSize={orderDetails.eggSize}
-          expiresAt={orderDetails.expiresAt}
-          pricePerUnit={orderDetails.pricePerUnit}
+          eggCategory={normalizedEggCategory}
+          eggSize={normalizedEggSize}
+          expiresAt={normalizedExpiresAt}
+          pricePerUnit={normalizedPricePerUnit}
           productType={orderDetails.productType}
           quantity={orderDetails.quantity}
           status={orderDetails.status}
@@ -67,21 +86,17 @@ export function OrderInformationSection({
         />
         <DeliveryDetailsCard
           buyerName={orderDetails.buyerInfo.name}
-          buyerPhone={orderDetails.buyerInfo.phone}
+          buyerPhone={normalizedBuyerPhone}
           deliveryDate={orderDetails.deliveryDate}
           deliveryDistrict={orderDetails.deliveryDistrict}
           deliveryProvince={orderDetails.deliveryProvince}
           deliveryTehsil={orderDetails.deliveryTehsil}
+          deliveryTimeSlot={normalizedDeliveryTimeSlot}
           hasOwnVehicle={orderDetails.hasOwnVehicle}
           orderStatus={orderDetails.status}
           deliveryLocation={parseDeliveryLocation(
             orderDetails.deliveryLocation
           )}
-          deliveryTimeSlot={
-            typeof orderDetails.deliveryTimeSlot === "string"
-              ? orderDetails.deliveryTimeSlot
-              : `${orderDetails.deliveryTimeSlot.startTime} - ${orderDetails.deliveryTimeSlot.endTime}`
-          }
         />
       </div>
     </div>
