@@ -1,3 +1,4 @@
+/* eslint-disable max-params */
 // ======================================================
 // CENTRALIZED TIME & DATE UTILITIES
 // ======================================================
@@ -131,14 +132,33 @@ export function formatRelativeTime(dateInput?: string | Date | null): string {
 }
 
 /**
- * Format time string (e.g., "08:00" -> "08:00 AM")
+ * Format time string (e.g., "08:00" -> "8:00 AM" or "08:00AM" -> "8:00 AM")
  * Handles both full datetime strings and time-only strings
+ * Also handles times that already have AM/PM
  */
 export function formatTimeString(timeStr?: string): string {
   if (!timeStr) return "N/A"
 
   try {
-    // If it's just a time string like "08:00" or "14:30"
+    // Check if already in 12-hour format (contains AM/PM)
+    if (
+      timeStr.toUpperCase().includes("AM") ||
+      timeStr.toUpperCase().includes("PM")
+    ) {
+      // Normalize format: ensure space before AM/PM and proper formatting
+      const normalized = timeStr.replace(
+        /(\d{1,2}):(\d{2})\s*(AM|PM)/i,
+        (_, h, m, period) => {
+          const hours = parseInt(h, 10)
+          const minutes = m.padStart(2, "0")
+          const paddedHours = String(hours).padStart(2, "0")
+          return `${paddedHours}:${minutes} ${period.toUpperCase()}`
+        }
+      )
+      return normalized
+    }
+
+    // If it's just a time string like "08:00" or "14:30" (24-hour format)
     if (timeStr.match(/^\d{1,2}:\d{2}$/)) {
       const [hours, minutes] = timeStr.split(":").map(Number)
       const ampm = hours >= 12 ? "PM" : "AM"
@@ -377,14 +397,19 @@ export function getExpirationBannerText(
   const timeText = formatDateTime(expiresAt)
 
   if (isExpired) {
+    const expiredActionText =
+      entityType === "order"
+        ? "Order was not confirmed by"
+        : "Offer was not accepted by"
+
     return {
-      label: `Expired: ${entityType === "order" ? "Order was not confirmed by" : "Bid was not accepted by"} ${timeText}`,
+      label: `Expired: ${expiredActionText} ${timeText}`,
       timeText: "",
     }
   }
 
   return {
-    label: `Urgent: ${entityType === "order" ? "Order will expire if not confirmed by" : "Bid will expire if not accepted by"}`,
+    label: `Urgent: ${entityType === "order" ? "Order will expire if not confirmed by" : "Offer will expire if not accepted by"}`,
     timeText,
   }
 }

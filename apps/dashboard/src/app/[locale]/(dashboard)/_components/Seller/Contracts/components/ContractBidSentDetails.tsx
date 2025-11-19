@@ -65,7 +65,7 @@ export function ContractBidSentDetails({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <DollarSign className="size-5" />
-            Your Bid
+            Your Offer
             <Badge className="bg-blue-100 text-blue-800">Sent</Badge>
           </CardTitle>
           <p className="text-sm text-muted-foreground">
@@ -134,7 +134,7 @@ export function ContractBidSentDetails({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Clock className="size-4 text-muted-foreground" />
-                  <span className="text-sm font-medium">Bid Created:</span>
+                  <span className="text-sm font-medium">Offer Created:</span>
                 </div>
                 <span className="text-sm font-medium">
                   {formatDateTimeConsistent(bid.createdAt)}
@@ -153,8 +153,8 @@ export function ContractBidSentDetails({
                 <div className="text-sm font-medium">{banner.label}</div>
                 {!banner.isExpired && (
                   <div className="mt-2 text-xs text-muted-foreground">
-                    This order will be removed if the bid expires, is rejected,
-                    or becomes unavailable.
+                    This order will be removed if the offer expires, is
+                    rejected, or becomes unavailable.
                   </div>
                 )}
               </div>
@@ -168,7 +168,7 @@ export function ContractBidSentDetails({
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
               You&apos;ll be notified when the buyer accepts or counters your
-              bid
+              offer
             </p>
           </div>
 
@@ -181,10 +181,11 @@ export function ContractBidSentDetails({
                 onClick={onWithdraw}
               >
                 <X className="mr-2 size-4" />
-                {isWithdrawing ? "Withdrawing..." : "Withdraw Bid"}
+                {isWithdrawing ? "Withdrawing..." : "Withdraw Offer"}
               </Button>
               <p className="mt-2 text-center text-xs text-muted-foreground">
-                You can withdraw your bid at any time before the bid is accepted
+                You can withdraw your offer at any time before the offer is
+                accepted
               </p>
             </div>
           )}

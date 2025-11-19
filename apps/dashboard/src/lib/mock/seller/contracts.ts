@@ -245,7 +245,7 @@ export function getSellerContractStatusDisplay(
   switch (status) {
     case "BID_SENT":
       return {
-        label: "Bid Sent",
+        label: "Offer Sent",
         className: "bg-blue-100 text-blue-800",
         priority: 2,
       }
@@ -258,13 +258,13 @@ export function getSellerContractStatusDisplay(
       }
     case "BID_ACCEPTED":
       return {
-        label: "Bid Accepted",
+        label: "Offer Accepted",
         className: "bg-green-100 text-green-800",
         priority: 1,
       }
     case "BID_REJECTED":
       return {
-        label: "Bid Rejected",
+        label: "Offer Rejected",
         className: "bg-red-100 text-red-800",
         priority: 10,
       }

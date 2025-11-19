@@ -153,7 +153,7 @@ export function SellerContractNegotiationPanel({
 
   return (
     <div className="space-y-6">
-      <GovernmentPortals />
+      <GovernmentPortals closable />
 
       {(() => {
         if (state === "NO_BID") {

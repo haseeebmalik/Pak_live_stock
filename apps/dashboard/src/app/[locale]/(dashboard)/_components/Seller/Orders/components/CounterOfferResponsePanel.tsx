@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unnecessary-condition */
 "use client"
 
 import { Button } from "@package/ui/button"
@@ -41,6 +42,35 @@ function TransportOptionSection({
   counterTransport: boolean
   onTransportChange: (value: boolean) => void
 }) {
+  // If buyer provides transport, seller cannot offer transport
+  if (orderContext.hasOwnVehicle) {
+    return (
+      <div className="space-y-3">
+        <Label className="text-base font-semibold">Transport Arrangement</Label>
+
+        <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 opacity-60">
+          <div className="flex items-center justify-between">
+            <div className="space-y-1">
+              <Label className="text-sm font-medium">
+                Offer Transport Service
+              </Label>
+              <p className="text-xs text-muted-foreground">
+                Buyer will provide their own vehicle
+              </p>
+            </div>
+            <Switch disabled checked={false} id="counter-transport" />
+          </div>
+        </div>
+        <div className="rounded border border-amber-200 bg-amber-50 p-3">
+          <p className="text-xs text-amber-700">
+            ℹ️ This order requires the buyer to provide their own vehicle.
+            Transport service cannot be offered.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-3">
       <Label className="text-base font-semibold">Transport Arrangement</Label>

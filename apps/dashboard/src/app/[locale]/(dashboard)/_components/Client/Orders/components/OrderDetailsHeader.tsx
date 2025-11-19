@@ -80,7 +80,7 @@ export function OrderDetailsHeader({
                   {activeBidsCount}
                 </span>
               </span>
-              View all bids
+              View all offers
             </Button>
           )}
 

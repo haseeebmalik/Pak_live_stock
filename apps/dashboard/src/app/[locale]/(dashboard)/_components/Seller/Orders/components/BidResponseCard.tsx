@@ -95,7 +95,7 @@ export function BidResponseCard({
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center justify-between">
-          <span>Your Bid Status</span>
+          <span>Your Offer Status</span>
           <Badge className={`${getBidStatusColor()} text-xs`}>
             {getSellerBidStatusText(derivedStatus)}
           </Badge>
@@ -106,7 +106,7 @@ export function BidResponseCard({
         {/* Original Bid Section */}
         <div className="rounded-lg bg-gray-50 p-4">
           <Label className="text-xs uppercase tracking-wide text-muted-foreground">
-            Your Original Bid
+            Your Original Offer
           </Label>
           <div className="mt-2 grid grid-cols-2 gap-4">
             <div>
@@ -281,7 +281,7 @@ export function BidResponseCard({
               variant="outline"
               onClick={() => onBidAction("WITHDRAW_BID")}
             >
-              Withdraw Bid
+              Withdraw Offer
             </Button>
           )}
         </div>

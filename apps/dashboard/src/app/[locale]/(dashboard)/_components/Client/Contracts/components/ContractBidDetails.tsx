@@ -165,7 +165,7 @@ export function ContractBidDetails({
               onClick={() => onBidAction("ACCEPT")}
             >
               <CheckCircle className="mr-2 size-4" />
-              Accept Bid
+              Accept Offer
             </Button>
             <Button
               className="flex-1"
@@ -174,7 +174,7 @@ export function ContractBidDetails({
               onClick={() => onBidAction("REJECT")}
             >
               <XCircle className="mr-2 size-4" />
-              Reject Bid
+              Reject Offer
             </Button>
           </div>
         )}

@@ -176,7 +176,7 @@ export function OrderCard({ order: o, onPostBid, onViewDetails }: Props) {
             variant="outline"
             onClick={() => onViewDetails?.(o.id)}
           >
-            View details
+            View Details
           </Button>
         </div>
       </div>

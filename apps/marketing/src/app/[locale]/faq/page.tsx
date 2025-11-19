@@ -15,7 +15,7 @@ import type { Metadata } from "next"
 export const metadata: Metadata = {
   title: "FAQ | Pak Livestock | Dairy & Poultry Marketplace",
   description:
-    "Answers to common questions about buying and selling chicken on Pak Livestock, including orders, bids, delivery, and payments.",
+    "Answers to common questions about buying and selling chicken on Pak Livestock, including orders, offers, delivery, and payments.",
 }
 
 export default function FAQPage() {
@@ -34,8 +34,8 @@ export default function FAQPage() {
               className="mx-auto max-w-2xl text-lg leading-relaxed text-slate-600"
               variant="body"
             >
-              Your comprehensive guide to orders, bids, delivery, cancellations,
-              and more on Pak Livestock marketplace.
+              Your comprehensive guide to orders, offers, delivery,
+              cancellations, and more on Pak Livestock marketplace.
             </Typography>
           </div>
 
@@ -55,8 +55,8 @@ export default function FAQPage() {
                 >
                   Buyers create an order specifying product type (chicken),
                   quantity, delivery address, date and time slot. Orders start
-                  in PENDING status and can receive seller bids. Once a bid is
-                  accepted, the order moves to CONFIRMED, then DISPATCHED,
+                  in PENDING status and can receive seller offers. Once a offers
+                  is accepted, the order moves to CONFIRMED, then DISPATCHED,
                   ARRIVED, and finally DELIVERED. If not confirmed before its
                   expiry window, it can become EXPIRED. Cancellations are
                   tracked separately with reasons and audit history.
@@ -70,18 +70,19 @@ export default function FAQPage() {
               value="bidding"
             >
               <AccordionTrigger className="px-6 py-5 text-left font-semibold text-slate-900 hover:text-slate-700 hover:no-underline">
-                How do bids and counter-offers work?
+                How do offers and counter-offers work?
               </AccordionTrigger>
               <AccordionContent className="px-6 pb-6">
                 <Typography
                   className="leading-relaxed text-slate-700"
                   variant="body"
                 >
-                  Sellers submit a Bid to an order with price per unit and total
-                  amount. Buyers can respond with actions like ACCEPT, REJECT,
-                  or COUNTER via Bid Responses, optionally suggesting a counter
-                  price, delivery date, or transport offer. Each bid has an
-                  expiry; if a bid isn't accepted in time it becomes EXPIRED.
+                  Sellers submit an Offer to an order with price per unit and
+                  total amount. Buyers can respond with actions like ACCEPT,
+                  REJECT, or COUNTER via Offer Responses, optionally suggesting
+                  a counter price, delivery date, or transport offer. Each offer
+                  has an expiry; if an offer isn't accepted in time it becomes
+                  EXPIRED.
                 </Typography>
               </AccordionContent>
             </AccordionItem>
@@ -92,16 +93,16 @@ export default function FAQPage() {
               value="bids-limit"
             >
               <AccordionTrigger className="px-6 py-5 text-left font-semibold text-slate-900 hover:text-slate-700 hover:no-underline">
-                How many bids are allowed per order?
+                How many offers are allowed per order?
               </AccordionTrigger>
               <AccordionContent className="px-6 pb-6">
                 <Typography
                   className="leading-relaxed text-slate-700"
                   variant="body"
                 >
-                  5. If you send a bid on the same order again, that bid is
-                  consumed and not re-allotted even if you withdraw it later.
-                  Please be calculated with your bids.
+                  5. If you send an offer, that offer is consumed and not
+                  re-allotted even if you withdraw it later. Please be
+                  calculated with your offers.
                 </Typography>
               </AccordionContent>
             </AccordionItem>
@@ -189,11 +190,11 @@ export default function FAQPage() {
                   className="leading-relaxed text-slate-700"
                   variant="body"
                 >
-                  Sellers can indicate if they offer transport when bidding for
-                  an order. When assigned, orders may include a Transport
-                  Assignment with driver details and links for WhatsApp live
-                  location and Google Maps drop-off, helping buyers track
-                  delivery.
+                  Sellers can indicate if they offer transport when sending an
+                  offer for an order. When assigned, orders may include a
+                  Transport Assignment with driver details and links for
+                  WhatsApp live location and Google Maps drop-off, helping
+                  buyers track delivery.
                 </Typography>
               </AccordionContent>
             </AccordionItem>
@@ -353,9 +354,9 @@ export default function FAQPage() {
                         Seller Verification:
                       </strong>{" "}
                       Always check the seller's level and ratings in the
-                      negotiation screen before accepting any bid. Higher-rated
-                      sellers with good track records are generally more
-                      reliable.
+                      negotiation screen before accepting any offer.
+                      Higher-rated sellers with good track records are generally
+                      more reliable.
                     </Typography>
                   </div>
                 </div>

@@ -62,6 +62,25 @@ function getPriceUnit(productType: string | undefined): string {
   }
 }
 
+// Helper function to transform buyer-facing descriptions to use "you" instead of "buyer"
+function transformBuyerDescription(description: string): string {
+  if (!description) return description
+
+  // Replace "buyer" with "you" in various contexts
+  return description
+    .replace(
+      /Order has been delivered to buyer\.?/gi,
+      "Order has been delivered to you."
+    )
+    .replace(/has arrived at buyer location/gi, "has arrived at your location")
+    .replace(
+      /has delivered the order to buyer/gi,
+      "has delivered the order to you"
+    )
+    .replace(/arrived at buyer location/gi, "arrived at your location")
+    .replace(/delivered to buyer/gi, "delivered to you")
+}
+
 // Helper function to format activity details as key-value pairs
 function formatActivityDetails(
   activity: ActivityItem
@@ -81,9 +100,13 @@ function formatActivityDetails(
   ) {
     details.push({ key: "", value: "Bid Received" })
   } else if (activityType.includes("BID_ACCEPTED")) {
-    details.push({ key: "", value: activity.lastUpdate || "Bid Accepted" })
+    const description = activity.lastUpdate || "Bid Accepted"
+    details.push({ key: "", value: transformBuyerDescription(description) })
   } else if (activity.lastUpdate) {
-    details.push({ key: "", value: activity.lastUpdate })
+    details.push({
+      key: "",
+      value: transformBuyerDescription(activity.lastUpdate),
+    })
   }
 
   // Add price information for bid activities (submitted or accepted)
@@ -322,7 +345,7 @@ export function OrderActivities() {
                             <Badge
                               className={`bg-green-100 text-xs text-green-800`}
                             >
-                              Bid Accepted
+                              OfferAccepted
                             </Badge>
                           )
                         }

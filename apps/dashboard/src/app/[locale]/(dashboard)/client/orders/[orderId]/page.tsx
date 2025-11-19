@@ -329,6 +329,7 @@ export default function OrderDetailsPage({
             deliveryTehsil={orderDetails.deliveryTehsil}
             deliveryTimeSlot={orderDetails.deliveryTimeSlot}
             hasOwnVehicle={orderDetails.hasOwnVehicle}
+            orderStatus={orderDetails.status}
           />
         </div>
 

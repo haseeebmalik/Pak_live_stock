@@ -15,9 +15,8 @@ import {
   AlertDialogTrigger,
 } from "@package/ui/alert-dialog"
 import { Button } from "@package/ui/button"
-import { Card, CardContent } from "@package/ui/card"
 import { useToast } from "@package/ui/toast"
-import { MessageCircle, Truck } from "lucide-react"
+import { CheckCircle, Clock, MessageCircle } from "lucide-react"
 
 import { api } from "@/lib/trpc/react"
 
@@ -109,42 +108,41 @@ export function BuyerArrivedCard({
   }
 
   return (
-    <Card className="border-l-4 border-l-orange-500 shadow-md">
-      <CardContent className="p-6">
-        <div className="space-y-4">
-          {/* Instructions */}
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-gray-900">Instructions:</p>
-            <ol className="ml-2 list-inside list-decimal space-y-2 text-sm text-muted-foreground">
-              <li>
-                Share your live location with the seller through WhatsApp so he
-                become ready to receive you
-              </li>
-              <li>
-                When you arrive at the farm location, click the "Arrived at
-                Farm" button below and then call the seller to inform them
-              </li>
-            </ol>
-          </div>
+    <div className="rounded-lg border-2 border-orange-200 p-4 shadow-md">
+      <div className="flex flex-col items-center gap-3 text-center md:flex-row md:items-start md:text-left">
+        <div className="shrink-0 rounded-full bg-orange-100 p-2">
+          <CheckCircle className="size-5 text-orange-600" />
+        </div>
+        <div className="flex-1">
+          <h4 className="mb-1 text-sm font-semibold text-orange-600">
+            Mark Order as Arrived
+          </h4>
+          <p className="mb-3 text-sm text-orange-700">
+            Once you have arrived at the farm location, click the button below
+            to mark the order as arrived.
+          </p>
 
           {/* Share Live Location Button */}
           {sellerPhone && (
-            <Button
-              className="w-full border border-green-200 bg-green-100 text-green-700 shadow-sm transition-all hover:border-green-300 hover:bg-green-200 hover:shadow-md"
-              onClick={handleShareLiveLocation}
-            >
-              <MessageCircle className="mr-2 size-4" />
-              Open WhatsApp Chat with Seller
-            </Button>
+            <div className="mb-4">
+              <Button
+                className="w-full border border-green-200 bg-green-100 text-green-700 shadow-sm transition-all hover:border-green-300 hover:bg-green-200 hover:shadow-md md:w-auto"
+                size="sm"
+                onClick={handleShareLiveLocation}
+              >
+                <MessageCircle className="mr-2 size-4" />
+                Open WhatsApp Chat with Seller
+              </Button>
+            </div>
           )}
 
           {/* Instructions for sharing location */}
           {sellerPhone && (
-            <div className="space-y-2 rounded-lg border border-green-200 bg-green-50/50 p-4">
-              <p className="text-xs font-semibold text-green-900">
+            <div className="mb-4 space-y-2 rounded-lg border border-green-200 bg-green-50/50 p-3 text-xs text-green-800">
+              <p className="font-semibold text-green-900">
                 How to share your live location:
               </p>
-              <ol className="list-inside list-decimal space-y-1.5 text-xs text-green-800">
+              <ol className="list-inside list-decimal space-y-1.5">
                 <li>
                   Click the button above to open WhatsApp chat with the seller
                 </li>
@@ -165,7 +163,7 @@ export function BuyerArrivedCard({
                   Tap <strong>"Send"</strong> to share your live location
                 </li>
               </ol>
-              <p className="mt-2 text-xs text-green-700">
+              <p className="mt-2 text-green-700">
                 This allows the seller to track your delivery progress in
                 real-time.
               </p>
@@ -173,32 +171,38 @@ export function BuyerArrivedCard({
           )}
 
           {/* Arrived at Farm Button */}
-          <div>
+          <div className="mb-4 flex justify-center md:justify-start">
             <AlertDialog
               open={showArrivedConfirmation}
               onOpenChange={setShowArrivedConfirmation}
             >
               <AlertDialogTrigger asChild>
                 <Button
-                  className="w-full bg-gradient-to-r from-orange-600 to-orange-500 text-white shadow-md hover:from-orange-700 hover:to-orange-600 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
+                  className="w-full bg-orange-600 text-white shadow-md hover:bg-orange-700 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50 md:w-auto md:px-8"
+                  size="sm"
                   disabled={
                     isBuyerArrived ||
                     markBuyerArrived.isPending ||
                     markArrivedSuccess
                   }
                 >
-                  <Truck className="mr-2 size-4" />
-                  {markBuyerArrived.isPending
-                    ? "Marking as arrived..."
-                    : isBuyerArrived
-                      ? "Arrived at Farm ✓"
-                      : "Arrived at Farm"}
+                  {markBuyerArrived.isPending ? (
+                    <>
+                      <Clock className="mr-2 size-4 animate-spin text-white" />
+                      Marking as Arrived...
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle className="mr-2 size-4" />
+                      Mark as Arrived
+                    </>
+                  )}
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent className="w-[calc(100%-2rem)] max-w-md rounded-xl border-0 shadow-xl">
                 <AlertDialogHeader>
                   <AlertDialogTitle className="flex items-center gap-2">
-                    <Truck className="size-5 text-orange-600" />
+                    <CheckCircle className="size-5 text-orange-600" />
                     Confirm Arrival at Farm
                   </AlertDialogTitle>
                   <AlertDialogDescription>
@@ -222,7 +226,7 @@ export function BuyerArrivedCard({
             </AlertDialog>
           </div>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   )
 }

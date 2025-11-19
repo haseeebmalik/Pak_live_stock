@@ -36,7 +36,7 @@ export const ORDER_STATUS_CONFIG: Record<
     displayText: "Pending",
     priority: 1,
     icon: Clock,
-    description: "Order placed, awaiting bids or confirmation",
+    description: "Order placed, awaiting offers or confirmation",
   },
   [OrderStatus.ORDER_EXPIRED]: {
     badgeClass: "bg-gray-100 text-gray-800",
@@ -45,7 +45,7 @@ export const ORDER_STATUS_CONFIG: Record<
     displayText: "Expired",
     priority: 6,
     icon: Timer,
-    description: "Order expired - No bid accepted in time",
+    description: "Order expired - No offer accepted in time",
   },
   [OrderStatus.ORDER_CONFIRMED]: {
     badgeClass: "bg-blue-100 text-blue-800",

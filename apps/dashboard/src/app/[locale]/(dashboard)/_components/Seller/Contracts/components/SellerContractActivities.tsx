@@ -36,6 +36,46 @@ type ActivityItem = {
   status?: ContractStatus
 }
 
+// Helper function to transform seller-facing descriptions to use "you" instead of "seller" where appropriate
+function transformSellerDescription(description: string): string {
+  if (!description) return description
+
+  // Replace "seller" with "you" in various contexts (from seller's perspective)
+  return description
+    .replace(
+      /Order has been delivered to buyer\.?/gi,
+      "You have delivered the order."
+    )
+    .replace(
+      /Seller has arrived at buyer location/gi,
+      "You have arrived at buyer location"
+    )
+    .replace(
+      /Seller \(([^)]+)\) has arrived at buyer location/gi,
+      "You ($1) have arrived at buyer location"
+    )
+    .replace(
+      /Seller has started dispatch of the order/gi,
+      "You have started dispatch of the order"
+    )
+    .replace(
+      /Driver \(([^)]+)\) has arrived at buyer location/gi,
+      "Your driver ($1) has arrived at buyer location"
+    )
+    .replace(
+      /Driver has arrived at buyer location/gi,
+      "Your driver has arrived at buyer location"
+    )
+    .replace(
+      /Driver \(([^)]+)\) has delivered the order to buyer/gi,
+      "Your driver ($1) has delivered the order"
+    )
+    .replace(
+      /Driver has delivered the order to buyer/gi,
+      "Your driver has delivered the order"
+    )
+}
+
 const recentContractActivities: ActivityItem[] = (() => {
   const recent = SellerMockContracts.getRecentContracts()
   const items: ActivityItem[] = []
@@ -192,7 +232,7 @@ export function SellerContractActivities({
                         activity.description.trim().toLowerCase() !==
                           activity.title.trim().toLowerCase() && (
                           <p className="mt-1 text-xs text-muted-foreground">
-                            {activity.description}
+                            {transformSellerDescription(activity.description)}
                           </p>
                         )}
 
@@ -221,14 +261,14 @@ export function SellerContractActivities({
                           ) {
                             return (
                               <Badge className="bg-blue-100 text-xs text-blue-800">
-                                Bid Sent
+                                Offer Sent
                               </Badge>
                             )
                           }
                           if (t.includes("BID_ACCEPTED")) {
                             return (
                               <Badge className="bg-green-100 text-xs text-green-800">
-                                Bid Accepted
+                                Offer Accepted
                               </Badge>
                             )
                           }
@@ -238,7 +278,7 @@ export function SellerContractActivities({
                           ) {
                             return (
                               <Badge className="bg-emerald-100 text-xs text-emerald-800">
-                                Bid Countered
+                                Offer Countered
                               </Badge>
                             )
                           }

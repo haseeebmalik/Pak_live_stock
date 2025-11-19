@@ -10,7 +10,7 @@ import {
   normalizeQuantityToProperUnits,
   parseQuantity,
 } from "@package/utils"
-import { Bell, Calendar, Package } from "lucide-react"
+import { Bell, CalendarDays, Package } from "lucide-react"
 
 import type { $Enums } from "@package/db"
 
@@ -151,14 +151,14 @@ export function OrderListItem({
             </div>
             <div className="flex flex-col gap-1 text-xs text-muted-foreground sm:flex-row sm:items-center sm:gap-4 sm:text-sm">
               <div className="flex items-center gap-1">
-                <Package className="size-3 sm:size-4" />
+                <Package className="size-4 shrink-0" />
                 <span className="truncate">
                   {productType} • {displayQuantity}
                 </span>
               </div>
               {deliveryDate && (
                 <div className="flex items-center gap-1">
-                  <Calendar className="size-3 sm:size-4" />
+                  <CalendarDays className="size-4 shrink-0" />
                   <span className="truncate">
                     <span className="font-medium">Delivery:</span>{" "}
                     {formatDate(deliveryDate)}
@@ -185,7 +185,7 @@ export function OrderListItem({
               ) && (
                 <span className="inline-flex items-center gap-1.5 rounded bg-green-200 px-2.5 py-0.5 text-[12px] font-semibold text-green-900 ring-1 ring-green-300">
                   <Bell className="size-3" />
-                  {effectiveActiveBidsCount} Bid
+                  {effectiveActiveBidsCount} Offer
                   {effectiveActiveBidsCount > 1 ? "s" : ""}
                 </span>
               )}

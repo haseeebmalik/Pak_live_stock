@@ -17,6 +17,9 @@ import type {
   RecentOrderData,
 } from "./buyer.repository.types"
 
+import { parseOrderQuantity } from "../../../utils/quantity-parser"
+import { orderRepository } from "../../order/repository/order.repository"
+
 class BuyerRepository {
   public async getBuyerAnalytics(userId: string): Promise<BuyerAnalyticsData> {
     // Get user information
@@ -1066,7 +1069,7 @@ class BuyerRepository {
     }
   }
 
-  public getNegotiationData(_options: {
+  public async getNegotiationData(options: {
     buyerId: string
     orderId: string
   }): Promise<{
@@ -1082,37 +1085,459 @@ class BuyerRepository {
       weightRangeInKgPerUnit?: string
       eggSize?: string
       eggCategory?: string
+      pricePerUnit?: number
     } | null
     bids: unknown[]
   }> {
-    return Promise.reject(
-      new Error("Method not implemented: getNegotiationData")
+    const { buyerId, orderId } = options
+    const now = new Date()
+
+    // Fetch the order
+    const order = await db.order.findFirst({
+      where: {
+        id: orderId,
+        buyerId, // Only return orders owned by this buyer
+      },
+      select: {
+        id: true,
+        productType: true,
+        productSubType: true,
+        quantity: true,
+        deliveryDate: true,
+        deliveryTimeSlotStart: true,
+        deliveryTimeSlotEnd: true,
+        hasOwnVehicle: true,
+        status: true,
+        weightRangeInKgPerUnit: true,
+        eggSize: true,
+        eggCategory: true,
+        pricePerUnit: true,
+      },
+    })
+
+    if (!order) {
+      return { order: null, bids: [] }
+    }
+
+    // Fetch all bids for this order with farm and seller information
+    const bids = await db.bid.findMany({
+      where: {
+        orderId,
+        // Only show pending or countered bids that haven't expired
+        status: {
+          in: [BidStatus.BID_PENDING, BidStatus.BID_COUNTERED],
+        },
+        expiresAt: { gt: now },
+      },
+      include: {
+        farm: {
+          select: {
+            id: true,
+            name: true,
+            location: true,
+            province: true,
+            district: true,
+            tehsil: true,
+            owner: {
+              select: {
+                id: true,
+                name: true,
+                sellerLevel: true,
+              },
+            },
+          },
+        },
+        bidResponses: {
+          where: {
+            buyerId,
+            action: "COUNTER",
+          },
+          orderBy: {
+            createdAt: "desc",
+          },
+          take: 1,
+          select: {
+            counterPricePerUnit: true,
+            counterTransportOffer: true,
+            counterOfferAccepted: true,
+            counterOfferRejected: true,
+            createdAt: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    })
+
+    // Process bids with seller ratings and counter offer info
+    const processedBids = await Promise.all(
+      bids.map(async (bid) => {
+        const sellerId = bid.farm.owner.id
+
+        // Get seller rating and review count
+        const [ratingResult, reviewCount] = await Promise.all([
+          db.review.aggregate({
+            _avg: { rating: true },
+            where: { sellerId },
+          }),
+          db.review.count({
+            where: { sellerId },
+          }),
+        ])
+
+        const latestCounterOffer = bid.bidResponses[0]
+
+        return {
+          id: bid.id,
+          orderId: bid.orderId,
+          farmId: bid.farmId,
+          farmName: bid.farm.name,
+          farmLocation: bid.farm.location,
+          farmProvince: bid.farm.province,
+          farmDistrict: bid.farm.district,
+          farmTehsil: bid.farm.tehsil,
+          farmRating: 0, // Farm rating not available in schema
+          pricePerUnit: Number(bid.pricePerUnit),
+          totalAmount: Number(bid.totalAmount),
+          offersTransport: bid.offersTransport,
+          status: bid.status,
+          bidAttemptNumber: bid.bidAttemptNumber,
+          createdAt: bid.createdAt.toISOString(),
+          expiresAt: bid.expiresAt.toISOString(),
+          sellerName: bid.farm.owner.name || "Unknown",
+          sellerLevel: bid.farm.owner.sellerLevel || "BASIC",
+          sellerRating: ratingResult._avg.rating
+            ? Number(ratingResult._avg.rating)
+            : null,
+          sellerReviewCount: reviewCount,
+          hasCounterOffer: !!latestCounterOffer,
+          counterPricePerUnit: latestCounterOffer.counterPricePerUnit
+            ? Number(latestCounterOffer.counterPricePerUnit)
+            : undefined,
+          counterTransportOffer: latestCounterOffer.counterTransportOffer,
+          counterOfferCreatedAt: latestCounterOffer.createdAt.toISOString(),
+          counterOfferAccepted: latestCounterOffer.counterOfferAccepted,
+        }
+      })
     )
+
+    return {
+      order: {
+        id: order.id,
+        productType: order.productType,
+        productSubType: order.productSubType,
+        quantity: order.quantity,
+        deliveryDate: order.deliveryDate.toISOString().split("T")[0],
+        deliveryTimeSlot: {
+          startTime: order.deliveryTimeSlotStart,
+          endTime: order.deliveryTimeSlotEnd,
+          timezone: "PKT",
+        },
+        hasOwnVehicle: order.hasOwnVehicle,
+        status: order.status,
+        weightRangeInKgPerUnit: order.weightRangeInKgPerUnit ?? undefined,
+        eggSize: order.eggSize ?? undefined,
+        eggCategory: order.eggCategory ?? undefined,
+        pricePerUnit: order.pricePerUnit
+          ? Number(order.pricePerUnit)
+          : undefined,
+      },
+      bids: processedBids,
+    }
   }
 
-  public createCounterOffer(_options: {
+  public async createCounterOffer(options: {
     buyerId: string
     bidId: string
     counterPricePerUnit: number
     counterTransportOffer: boolean
   }): Promise<{ bidResponseId: string }> {
-    return Promise.reject(
-      new Error("Method not implemented: createCounterOffer")
+    const { buyerId, bidId, counterPricePerUnit, counterTransportOffer } =
+      options
+
+    // Pre-validation outside transaction for better performance and early error detection
+    const bid = await db.bid.findUnique({
+      where: { id: bidId },
+      include: {
+        order: {
+          select: {
+            id: true,
+            buyerId: true,
+            status: true,
+          },
+        },
+      },
+    })
+
+    if (!bid) {
+      throw new Error("Bid not found")
+    }
+
+    // Verify the order belongs to this buyer
+    if (bid.order.buyerId !== buyerId) {
+      throw new Error("You can only send counter offers for your own orders")
+    }
+
+    // Verify the order is still pending
+    if (bid.order.status !== OrderStatus.ORDER_PENDING) {
+      throw new Error("Cannot send counter offer. Order is no longer pending.")
+    }
+
+    // Verify the bid is still pending or countered (not expired, accepted, or rejected)
+    const now = new Date()
+    if (
+      bid.status !== BidStatus.BID_PENDING &&
+      bid.status !== BidStatus.BID_COUNTERED
+    ) {
+      throw new Error("Bid is not in a valid state for counter offer")
+    }
+
+    if (bid.expiresAt <= now) {
+      throw new Error("Bid has expired")
+    }
+
+    // Use transaction to ensure atomicity of duplicate check, BidResponse creation, bid status update, and activity creation
+    return await db.$transaction(
+      async (tx) => {
+        // Re-check bid status and fetch related data inside transaction to handle race conditions
+        const currentBid = await tx.bid.findUnique({
+          where: { id: bidId },
+          include: {
+            farm: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+            order: {
+              select: {
+                id: true,
+                productType: true,
+              },
+            },
+          },
+        })
+
+        if (!currentBid) {
+          throw new Error("Bid not found")
+        }
+
+        // Re-validate bid status inside transaction (may have changed since initial check)
+        if (
+          currentBid.status !== BidStatus.BID_PENDING &&
+          currentBid.status !== BidStatus.BID_COUNTERED
+        ) {
+          throw new Error("Bid is not in a valid state for counter offer")
+        }
+
+        if (currentBid.expiresAt <= now) {
+          throw new Error("Bid has expired")
+        }
+
+        // Check if there's already an active counter offer from this buyer for this bid
+        // This check inside transaction prevents race conditions
+        const existingCounterOffer = await tx.bidResponse.findFirst({
+          where: {
+            bidId,
+            buyerId,
+            action: "COUNTER",
+            counterOfferAccepted: false,
+            counterOfferRejected: false,
+          },
+          orderBy: {
+            createdAt: "desc",
+          },
+        })
+
+        if (existingCounterOffer) {
+          throw new Error(
+            "You already have an active counter offer for this bid. Please wait for the seller's response."
+          )
+        }
+
+        // Create the counter offer (BidResponse) and activity in parallel
+        const [bidResponse] = await Promise.all([
+          // Create the counter offer (BidResponse)
+          tx.bidResponse.create({
+            data: {
+              bidId,
+              buyerId,
+              action: "COUNTER",
+              counterPricePerUnit,
+              counterTransportOffer,
+              counterOfferAccepted: false,
+              counterOfferRejected: false,
+            },
+          }),
+
+          // Create activity record for counter offer
+          tx.activity.create({
+            data: {
+              subjectType: ActivitySubjectType.ORDER,
+              orderId: currentBid.orderId,
+              performedById: buyerId,
+              activityType: ActivityType.BID_COUNTERED,
+              description: "Counter Offer Sent by Buyer",
+              metadata: {
+                bidId: currentBid.id,
+                farmId: currentBid.farmId,
+                farmName: currentBid.farm.name,
+                counterPricePerUnit,
+                counterTransportOffer,
+                originalPricePerUnit: Number(currentBid.pricePerUnit),
+                productType: currentBid.order.productType,
+              },
+            },
+          }),
+        ])
+
+        // Update the bid status to BID_COUNTERED if it's currently BID_PENDING
+        // This is atomic with the BidResponse creation above
+        if (currentBid.status === BidStatus.BID_PENDING) {
+          await tx.bid.update({
+            where: { id: bidId },
+            data: { status: BidStatus.BID_COUNTERED },
+          })
+        }
+
+        return { bidResponseId: bidResponse.id }
+      },
+      {
+        maxWait: 10000, // Maximum time to wait for a transaction slot (10 seconds)
+        timeout: 30000, // Maximum time the transaction can run (30 seconds)
+      }
     )
   }
 
-  public acceptBid(_options: {
+  public async acceptBid(options: {
     buyerId: string
     bidId: string
   }): Promise<void> {
-    return Promise.reject(new Error("Method not implemented: acceptBid"))
+    const { buyerId, bidId } = options
+
+    // Get the bid with order and farm details
+    const bid = await db.bid.findUnique({
+      where: { id: bidId },
+      include: {
+        order: {
+          select: {
+            id: true,
+            buyerId: true,
+            status: true,
+            quantity: true,
+          },
+        },
+        farm: {
+          select: {
+            id: true,
+          },
+        },
+      },
+    })
+
+    if (!bid) {
+      throw new Error("Bid not found")
+    }
+
+    // Validate buyer owns the order
+    if (bid.order.buyerId !== buyerId) {
+      throw new Error("This bid does not belong to your order")
+    }
+
+    // Validate order is still pending
+    if (bid.order.status !== OrderStatus.ORDER_PENDING) {
+      throw new Error("Cannot accept offer. Order is no longer pending.")
+    }
+
+    // Validate bid is in a valid state for acceptance
+    if (
+      bid.status !== BidStatus.BID_PENDING &&
+      bid.status !== BidStatus.BID_COUNTERED
+    ) {
+      throw new Error("Bid is not in a valid state for acceptance")
+    }
+
+    // Check if bid has expired
+    if (bid.expiresAt <= new Date()) {
+      throw new Error("Bid has expired")
+    }
+
+    // Parse order quantity
+    const orderQuantity = parseOrderQuantity(bid.order.quantity)
+
+    if (orderQuantity === 0) {
+      throw new Error("Invalid order quantity")
+    }
+
+    // Get bid price
+    const pricePerUnit = Number(bid.pricePerUnit)
+    const totalAmount = Number(bid.totalAmount)
+
+    if (!pricePerUnit || pricePerUnit <= 0) {
+      throw new Error("Invalid bid price")
+    }
+
+    // Call safelyAcceptBid to handle the acceptance atomically
+    await orderRepository.safelyAcceptBid({
+      orderId: bid.orderId,
+      bidId: bid.id,
+      farmId: bid.farmId,
+      pricePerUnit,
+      totalAmount,
+      performedById: buyerId,
+      isCounterOffer: false, // Buyer accepting regular bid, not a counter offer
+      orderQuantity,
+    })
   }
 
-  public rejectBid(_options: {
+  public async rejectBid(options: {
     buyerId: string
     bidId: string
   }): Promise<void> {
-    return Promise.reject(new Error("Method not implemented: rejectBid"))
+    const { buyerId, bidId } = options
+
+    // Get the bid with order details
+    const bid = await db.bid.findUnique({
+      where: { id: bidId },
+      include: {
+        order: {
+          select: {
+            id: true,
+            buyerId: true,
+            status: true,
+          },
+        },
+      },
+    })
+
+    if (!bid) {
+      throw new Error("Bid not found")
+    }
+
+    // Validate buyer owns the order
+    if (bid.order.buyerId !== buyerId) {
+      throw new Error("This bid does not belong to your order")
+    }
+
+    // Validate order is still pending
+    if (bid.order.status !== OrderStatus.ORDER_PENDING) {
+      throw new Error("Cannot reject offer. Order is no longer pending.")
+    }
+
+    // Validate bid is in a valid state for rejection
+    if (
+      bid.status !== BidStatus.BID_PENDING &&
+      bid.status !== BidStatus.BID_COUNTERED
+    ) {
+      throw new Error("Bid is not in a valid state for rejection")
+    }
+
+    // Update bid status to rejected
+    await db.bid.update({
+      where: { id: bidId },
+      data: { status: BidStatus.BID_REJECTED },
+    })
   }
 
   public createTransportAssignment(_options: {
@@ -1253,296 +1678,7 @@ class BuyerRepository {
     return Promise.reject(new Error("Method not implemented: createReview"))
   }
 
-  public async verifyTransportCode(
-    code: string,
-    deviceFingerprint: string
-  ): Promise<
-    | {
-        orderId: string
-        status: string
-        hasOwnVehicle: boolean
-        farmInfo: {
-          name: string
-          location: string
-          province: string
-          district: string
-          tehsil: string
-          ownerName: string
-          ownerPhone: string
-          ownerCountryCode: string
-        } | null
-        buyerPhone: string
-        buyerCountryCode: string
-        productType: string
-        productSubType: string | null
-        weightRangeInKgPerUnit: string | null
-        quantity: string
-        deliveryLocation: string | null
-        deliveryProvince: string
-        deliveryDistrict: string
-        deliveryTehsil: string
-      }
-    | {
-        status: "ORDER_DELIVERED"
-        hasOwnVehicle: boolean
-      }
-  > {
-    if (!deviceFingerprint) {
-      throw new Error("Device fingerprint is required")
-    }
-
-    // Find transport assignment by code
-    const transportAssignment = await db.transportAssignment.findUnique({
-      where: { driverCode: code },
-      include: {
-        order: {
-          include: {
-            farm: {
-              include: {
-                owner: {
-                  select: {
-                    id: true,
-                    name: true,
-                    phone: true,
-                    countryCode: true,
-                  },
-                },
-              },
-            },
-            buyer: {
-              select: {
-                phone: true,
-                countryCode: true,
-              },
-            },
-          },
-        },
-      },
-    })
-
-    if (!transportAssignment) {
-      throw new Error("Invalid code")
-    }
-
-    const order = transportAssignment.order
-
-    // If order is delivered, return minimal response
-    if (order.status === OrderStatus.ORDER_DELIVERED) {
-      return {
-        status: "ORDER_DELIVERED",
-        hasOwnVehicle: order.hasOwnVehicle,
-      }
-    }
-
-    // Check if code is already verified
-    if (transportAssignment.isCodeVerified) {
-      // Verify device fingerprint matches
-      if (transportAssignment.deviceFingerprint !== deviceFingerprint) {
-        throw new Error(
-          "Code has already been verified on a different device. Please use the same device where the code was originally verified."
-        )
-      }
-      // Return order details without re-verification
-    } else {
-      // Initial verification - use transaction to ensure atomicity
-      // Check if code is expired
-      if (
-        transportAssignment.codeExpiresAt &&
-        transportAssignment.codeExpiresAt < new Date()
-      ) {
-        throw new Error("Code has expired")
-      }
-
-      // Use transaction to ensure atomicity of verification and status updates
-      await db.$transaction(
-        async (tx) => {
-          // Update transport assignment with verification
-          await tx.transportAssignment.update({
-            where: { id: transportAssignment.id },
-            data: {
-              isCodeVerified: true,
-              codeVerifiedAt: new Date(),
-              deviceFingerprint,
-            },
-          })
-
-          // If order is ORDER_CONFIRMED and hasOwnVehicle, update to BUYER_ON_WAY
-          if (
-            order.status === OrderStatus.ORDER_CONFIRMED &&
-            order.hasOwnVehicle
-          ) {
-            // Check if BUYER_ON_WAY activity already exists to prevent duplicates
-            const existingActivity = await tx.activity.findFirst({
-              where: {
-                orderId: order.id,
-                activityType: ActivityType.BUYER_ON_WAY,
-              },
-            })
-
-            if (!existingActivity) {
-              // Update order status
-              await tx.order.update({
-                where: { id: order.id },
-                data: { status: OrderStatus.BUYER_ON_WAY },
-              })
-
-              // Create activity
-              await tx.activity.create({
-                data: {
-                  orderId: order.id,
-                  activityType: ActivityType.BUYER_ON_WAY,
-                  subjectType: ActivitySubjectType.ORDER,
-                  description: "Buyer is on the way to pick up the order",
-                  performedById: order.buyerId,
-                },
-              })
-            }
-          }
-        },
-        {
-          maxWait: 10000, // Maximum time to wait for a transaction slot (10 seconds)
-          timeout: 30000, // Maximum time the transaction can run (30 seconds)
-        }
-      )
-
-      // Refresh order data after transaction to get updated status
-      const updatedOrder = await db.order.findUnique({
-        where: { id: order.id },
-        select: { status: true },
-      })
-      if (updatedOrder) {
-        order.status = updatedOrder.status
-      }
-    }
-
-    // Return order details
-    return {
-      orderId: order.id,
-      status: order.status as string,
-      hasOwnVehicle: order.hasOwnVehicle,
-      farmInfo: order.farm
-        ? {
-            name: order.farm.name,
-            location: order.farm.location || "",
-            province: order.farm.province,
-            district: order.farm.district,
-            tehsil: order.farm.tehsil,
-            ownerName: order.farm.owner.name || "",
-            ownerPhone: order.farm.owner.phone || "",
-            ownerCountryCode: order.farm.owner.countryCode || "+92",
-          }
-        : null,
-      buyerPhone: order.buyer.phone || "",
-      buyerCountryCode: order.buyer.countryCode || "+92",
-      productType: order.productType,
-      productSubType: order.productSubType,
-      weightRangeInKgPerUnit: order.weightRangeInKgPerUnit,
-      quantity: order.quantity,
-      deliveryLocation: order.deliveryLocation,
-      deliveryProvince: order.deliveryProvince,
-      deliveryDistrict: order.deliveryDistrict,
-      deliveryTehsil: order.deliveryTehsil,
-    }
-  }
-
-  public async markBuyerArrivedAtFarm(
-    code: string,
-    deviceFingerprint: string
-  ): Promise<{ success: true; orderId: string }> {
-    if (!deviceFingerprint) {
-      throw new Error("Device fingerprint is required")
-    }
-
-    // Find transport assignment by code
-    const transportAssignment = await db.transportAssignment.findUnique({
-      where: { driverCode: code },
-      include: {
-        order: true,
-      },
-    })
-
-    if (!transportAssignment) {
-      throw new Error("Invalid code")
-    }
-
-    // Verify code has been verified
-    if (!transportAssignment.isCodeVerified) {
-      throw new Error("Code has not been verified yet")
-    }
-
-    // Verify device fingerprint matches
-    if (transportAssignment.deviceFingerprint !== deviceFingerprint) {
-      throw new Error(
-        "Code was verified on a different device. Please use the same device where the code was originally verified."
-      )
-    }
-
-    const order = transportAssignment.order
-
-    // Only allow marking as arrived for orders with own vehicle
-    // This method is ONLY for third party drivers (uses code verification)
-    // For buyer transporting themselves, use markBuyerArrivedAtFarmForBuyer (no code)
-    if (!order.hasOwnVehicle) {
-      throw new Error(
-        "Cannot mark as arrived. This feature is only available for orders where buyer provides their own vehicle."
-      )
-    }
-
-    // Validate order status - must be BUYER_ON_WAY
-    // Third party driver: status becomes BUYER_ON_WAY after code verification (if order was ORDER_CONFIRMED)
-    if (order.status !== OrderStatus.BUYER_ON_WAY) {
-      throw new Error(
-        "Cannot mark as arrived. Order status must be BUYER_ON_WAY. The code must be verified first."
-      )
-    }
-
-    // Use transaction to ensure atomicity
-    return await db.$transaction(
-      async (tx) => {
-        // Check if BUYER_ARRIVED activity already exists to prevent duplicates
-        const existingActivity = await tx.activity.findFirst({
-          where: {
-            orderId: order.id,
-            activityType: ActivityType.BUYER_ARRIVED,
-          },
-        })
-
-        if (existingActivity) {
-          // Already marked as arrived, return success
-          return { success: true, orderId: order.id }
-        }
-
-        // Update order status to BUYER_ARRIVED
-        await tx.order.update({
-          where: { id: order.id },
-          data: { status: OrderStatus.BUYER_ARRIVED },
-        })
-
-        // This is a third party driver (code-based verification means it's not the buyer themselves)
-        // Create activity with driver name if available
-        const driverName = transportAssignment.driverName
-        const activityDescription = driverName
-          ? `Driver (${driverName}) has arrived at the farm`
-          : "Driver has arrived at the farm"
-
-        await tx.activity.create({
-          data: {
-            orderId: order.id,
-            activityType: ActivityType.BUYER_ARRIVED,
-            subjectType: ActivitySubjectType.ORDER,
-            description: activityDescription,
-            performedById: order.buyerId,
-          },
-        })
-
-        return { success: true, orderId: order.id }
-      },
-      {
-        maxWait: 10000, // Maximum time to wait for a transaction slot (10 seconds)
-        timeout: 30000, // Maximum time the transaction can run (30 seconds)
-      }
-    )
-  }
+  // Transport-specific functionality moved to transport repository
 }
 
 export const buyerRepository = new BuyerRepository()

@@ -60,7 +60,7 @@ function ContractActionButtons({
               <span className="sr-only">Counter offer received</span>
             </span>
           )}
-          View bid
+          View offer
         </Button>
       )}
       <Button size="sm" variant="outline" onClick={onToggleSchedule}>

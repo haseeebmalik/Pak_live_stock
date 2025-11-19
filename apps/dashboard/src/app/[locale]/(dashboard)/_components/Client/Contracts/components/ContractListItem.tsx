@@ -155,7 +155,7 @@ export function ContractListItem({
             {effectiveStatus === "CONTRACT_PENDING" && activeBidsCount > 0 && (
               <span className="inline-flex items-center gap-1.5 rounded bg-green-200 px-2.5 py-0.5 text-[12px] font-semibold text-green-900 ring-1 ring-green-300">
                 <Bell className="size-3" />
-                {activeBidsCount} Bid{activeBidsCount > 1 ? "s" : ""}
+                {activeBidsCount} Offer{activeBidsCount > 1 ? "s" : ""}
               </span>
             )}
           </div>

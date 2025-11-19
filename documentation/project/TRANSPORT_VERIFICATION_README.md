@@ -298,10 +298,10 @@ Errors:
 
 **Security**: Device fingerprint is stored in database during initial verification. Code can only be used on the same device where it was verified.
 
-#### Mark Buyer Arrived at Farm
+#### Mark Buyer Driver Arrived at Farm
 
 ```typescript
-POST /api/trpc/transport.markBuyerArrivedAtFarm
+POST /api/trpc/transport.markBuyerDriverArrivedAtFarm
 
 Input:
 {
@@ -687,13 +687,19 @@ verify.mutate({
 - **Repository**: `packages/api/src/routers/buyer/repository/buyer.repository.ts`
   - `createTransportAssignment()` - Creates transport assignment and generates code
   - `regenerateTransportCode()` - Regenerates code if expired and not verified
+  - `markBuyerArrivedAtFarmForBuyer()` - Marks buyer arrival when transporting themselves (no code)
+- **Transport Repository**: `packages/api/src/routers/transport/repository/transport.repository.ts`
   - `verifyTransportCode()` - Verifies code and returns order details (handles both initial and subsequent access)
-  - `markBuyerArrivedAtFarm()` - Marks buyer as arrived at farm
+  - `markBuyerDriverArrivedAtFarm()` - Marks buyer's driver as arrived after verification
+  - `markSellerDriverArrivedAtBuyer()` - Marks seller's driver as arrived at buyer location
+  - `markOrderDeliveredBySellerDriver()` - Marks order as delivered by seller's driver
+- **Transport Service**: `packages/api/src/routers/transport/service/transport.service.ts`
+  - Thin service layer to keep router consistent with other modules and to add cross-cutting logic later
 - **Service**: `packages/api/src/routers/buyer/service/buyer.service.ts`
 - **Router**: `packages/api/src/routers/buyer/buyer.router.ts`
 - **Transport Router**: `packages/api/src/routers/transport/transport.router.ts`
   - `verifyCode` - Public endpoint for code verification (handles both initial and subsequent access)
-  - `markBuyerArrivedAtFarm` - Public endpoint to mark buyer as arrived
+  - `markBuyerDriverArrivedAtFarm` - Public endpoint to mark buyer's driver as arrived
 - **Schema**: `packages/db/prisma/schema.prisma` (TransportAssignment model)
 - **Frontend Page**: `apps/dashboard/src/app/[locale]/(dashboard)/transport/verify/[code]/page.tsx`
 

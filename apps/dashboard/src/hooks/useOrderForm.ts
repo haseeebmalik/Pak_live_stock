@@ -28,6 +28,7 @@ export function useOrderForm() {
   const [turnstileStatus, setTurnstileStatus] =
     useState<TurnstileStatus>("idle")
   const [isVerifying, setIsVerifying] = useState(false)
+  const [isRedirecting, setIsRedirecting] = useState(false)
   const executeTurnstile = useRef<() => void>()
   const enabled = isTurnstileEnabled()
 
@@ -54,6 +55,9 @@ export function useOrderForm() {
   // tRPC mutation for creating order
   const createOrderMutation = api.order.createOrder.useMutation({
     onSuccess: async (order) => {
+      // Set redirecting state to keep button disabled
+      setIsRedirecting(true)
+
       // Invalidate cache to ensure new order appears in recent orders and activities
       await utils.buyer.getRecentOrders.invalidate()
       await utils.buyer.getAllOrders.invalidate()
@@ -75,9 +79,13 @@ export function useOrderForm() {
       // Navigate to order detail page after toast disappears (default is 5 seconds)
       timeoutRef.current = setTimeout(() => {
         router.push(`/client/orders/${order.id}`)
+        // Keep isRedirecting true until navigation completes
+        // It will be reset when component unmounts or on error
       }, 5000)
     },
     onError: (error) => {
+      // Reset redirecting state on error
+      setIsRedirecting(false)
       toast({
         variant: "destructive",
         title: "Failed to Place Order",
@@ -187,6 +195,10 @@ export function useOrderForm() {
 
   // Handle form submission with Turnstile token
   const onSubmit = async (data: OrderInput, turnstileToken?: string) => {
+    // Prevent submission if already redirecting
+    if (isRedirecting) {
+      return
+    }
     try {
       // If we have a turnstile token, verification is complete
       if (turnstileToken) {
@@ -205,6 +217,10 @@ export function useOrderForm() {
 
   // Handle form submission with error scrolling
   const handleFormSubmit = async (data: OrderInput) => {
+    // Prevent submission if already redirecting
+    if (isRedirecting) {
+      return
+    }
     try {
       if (enabled) {
         setIsVerifying(true) // Start Turnstile verification
@@ -222,6 +238,7 @@ export function useOrderForm() {
     turnstileStatus,
     setTurnstileStatus,
     isVerifying,
+    isRedirecting,
     executeTurnstile,
     enabled,
     createOrderMutation,

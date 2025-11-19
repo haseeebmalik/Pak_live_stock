@@ -549,6 +549,10 @@ export class SellerRepository {
             driverName: true,
             driverPhone: true,
             vehicleNumber: true,
+            driverCode: true,
+            codeGeneratedAt: true,
+            codeExpiresAt: true,
+            isCodeVerified: true,
           },
         },
         // Include cancellation information
@@ -689,21 +693,44 @@ export class SellerRepository {
         : {}),
     }
 
-    // Determine transport info if order is dispatched, arrived, delivered, or buyer is on way/arrived
+    // Determine transport info - include code fields when order is confirmed and seller is offering transport
     let driverName: string | undefined = undefined
     let driverPhone: string | undefined = undefined
     let vehicleNumber: string | undefined = undefined
-    if (
-      order.transportAssignment &&
-      (order.status === OrderStatus.ORDER_DISPATCHED ||
-        order.status === OrderStatus.ORDER_ARRIVED ||
-        order.status === OrderStatus.ORDER_DELIVERED ||
-        order.status === OrderStatus.BUYER_ON_WAY ||
-        order.status === OrderStatus.BUYER_ARRIVED)
-    ) {
+    let driverCode: string | undefined = undefined
+    let codeGeneratedAt: Date | undefined = undefined
+    let codeExpiresAt: Date | undefined = undefined
+    let isCodeVerified: boolean = false
+    let isSellerSelfDispatching = false
+    if (order.transportAssignment) {
+      // Always include driver details if transport assignment exists
       driverName = order.transportAssignment.driverName || undefined
       driverPhone = order.transportAssignment.driverPhone || undefined
       vehicleNumber = order.transportAssignment.vehicleNumber || undefined
+
+      // Include code fields when order is confirmed and seller is offering transport (hasOwnVehicle is false)
+      if (
+        order.status === OrderStatus.ORDER_CONFIRMED &&
+        !order.hasOwnVehicle
+      ) {
+        driverCode = order.transportAssignment.driverCode || undefined
+        codeGeneratedAt = order.transportAssignment.codeGeneratedAt || undefined
+        codeExpiresAt = order.transportAssignment.codeExpiresAt || undefined
+        isCodeVerified = order.transportAssignment.isCodeVerified || false
+      }
+
+      const sellerSelfDispatchStatuses = new Set<$Enums.OrderStatus>([
+        OrderStatus.ORDER_DISPATCHED,
+        OrderStatus.ORDER_ARRIVED,
+        OrderStatus.ORDER_DELIVERED,
+      ])
+      if (
+        !order.hasOwnVehicle &&
+        sellerSelfDispatchStatuses.has(order.status) &&
+        order.transportAssignment.isCodeVerified !== true
+      ) {
+        isSellerSelfDispatching = true
+      }
     }
 
     // Determine cancellation details
@@ -838,6 +865,12 @@ export class SellerRepository {
       driverName,
       driverPhone,
       vehicleNumber,
+      // Transport code fields (only when order is confirmed and seller is offering transport)
+      driverCode,
+      codeGeneratedAt,
+      codeExpiresAt,
+      isCodeVerified,
+      isSellerSelfDispatching,
 
       // Buyer information (conditional)
       buyerInfo,
@@ -902,6 +935,7 @@ export class SellerRepository {
               buyerId: true,
               quantity: true,
               productType: true,
+              hasOwnVehicle: true,
             },
           }),
 
@@ -967,6 +1001,14 @@ export class SellerRepository {
         if (order.expiresAt && order.expiresAt < new Date()) {
           throw new Error(
             "Order has expired. Cannot place bid on expired orders."
+          )
+        }
+
+        // Validate transport offer: if buyer provides transport (hasOwnVehicle = true),
+        // seller cannot offer transport
+        if (order.hasOwnVehicle && data.offersTransport) {
+          throw new Error(
+            "Cannot offer transport. This order requires the buyer to provide their own vehicle."
           )
         }
 
@@ -2535,11 +2577,6 @@ export class SellerRepository {
       )
     }
 
-    // Verify order has own vehicle
-    if (!order.hasOwnVehicle) {
-      throw new Error("This order does not have buyer's own vehicle")
-    }
-
     // Check if order is already delivered - if so, just return the order data
     if (order.status === OrderStatus.ORDER_DELIVERED) {
       const existingOrderData = await this.getOrderDetail(sellerId, orderId)
@@ -2551,11 +2588,21 @@ export class SellerRepository {
       return existingOrderData
     }
 
-    // Verify order status is BUYER_ARRIVED
-    if (order.status !== OrderStatus.BUYER_ARRIVED) {
-      throw new Error(
-        `Cannot mark as delivered. Order status must be BUYER_ARRIVED. Current status: ${order.status}`
-      )
+    // Verify order status based on transport type
+    if (order.hasOwnVehicle) {
+      // For buyer's own vehicle: status must be BUYER_ARRIVED
+      if (order.status !== OrderStatus.BUYER_ARRIVED) {
+        throw new Error(
+          `Cannot mark as delivered. Order status must be BUYER_ARRIVED. Current status: ${order.status}`
+        )
+      }
+    } else {
+      // For seller's transport: status must be ORDER_ARRIVED
+      if (order.status !== OrderStatus.ORDER_ARRIVED) {
+        throw new Error(
+          `Cannot mark as delivered. Order status must be ORDER_ARRIVED. Current status: ${order.status}`
+        )
+      }
     }
 
     // Use transaction to ensure atomicity: update order status and create activity (only once)
@@ -2609,7 +2656,7 @@ export class SellerRepository {
             activityType: ActivityType.ORDER_DELIVERED,
             description: "Order has been delivered to buyer.",
             metadata: {
-              hasOwnVehicle: true,
+              hasOwnVehicle: order.hasOwnVehicle,
             },
           },
         })
@@ -2632,6 +2679,502 @@ export class SellerRepository {
 
     return updatedOrderData
   }
+
+  /**
+   * Create transport assignment for seller-offered transport
+   * Generates a 6-digit code for third-party drivers
+   */
+  public async createTransportAssignment({
+    orderId,
+    sellerId,
+    driverName,
+    driverPhone,
+    vehicleNumber,
+    isSellerDriver = false,
+  }: {
+    orderId: string
+    sellerId: string
+    driverName: string
+    driverPhone: string
+    vehicleNumber: string
+    isSellerDriver?: boolean
+  }): Promise<{
+    driverCode?: string
+    codeGeneratedAt?: Date
+    codeExpiresAt?: Date
+  }> {
+    // Find order and verify seller owns it
+    const order = await db.order.findUnique({
+      where: { id: orderId },
+      include: {
+        farm: {
+          select: {
+            ownerId: true,
+          },
+        },
+        transportAssignment: true,
+      },
+    })
+
+    if (!order) {
+      throw new Error("Order not found")
+    }
+
+    if (!order.farm) {
+      throw new Error("Farm not found for this order")
+    }
+
+    // Verify seller owns the farm
+    if (order.farm.ownerId !== sellerId) {
+      throw new Error(
+        "You do not have permission to create transport assignment for this order"
+      )
+    }
+
+    // Only allow for orders where seller is offering transport
+    if (order.hasOwnVehicle) {
+      throw new Error(
+        "Cannot create transport assignment. This order requires buyer to provide their own vehicle."
+      )
+    }
+
+    // Validate order status - must be ORDER_CONFIRMED
+    if (order.status !== OrderStatus.ORDER_CONFIRMED) {
+      throw new Error(
+        "Cannot create transport assignment. Order must be confirmed."
+      )
+    }
+
+    const shouldGenerateDriverCode = !isSellerDriver
+
+    // Generate 6-digit code (100000-999999)
+    const generateCode = (): string => {
+      return Math.floor(100000 + Math.random() * 900000).toString()
+    }
+
+    // Use transaction to ensure atomicity
+    return await db.$transaction(
+      async (tx) => {
+        // Check if transport assignment already exists
+        let transportAssignment = await tx.transportAssignment.findUnique({
+          where: { orderId },
+        })
+
+        const now = new Date()
+        const codeExpiresAt = shouldGenerateDriverCode
+          ? new Date(now.getTime() + 10 * 60 * 1000) // 10 minutes
+          : null
+        let driverCode: string | null = null
+
+        if (shouldGenerateDriverCode) {
+          driverCode = generateCode()
+
+          // Ensure code is unique (very unlikely but check anyway)
+          let existingCode = await tx.transportAssignment.findUnique({
+            where: { driverCode },
+          })
+          while (existingCode) {
+            driverCode = generateCode()
+            existingCode = await tx.transportAssignment.findUnique({
+              where: { driverCode },
+            })
+          }
+        }
+
+        if (transportAssignment) {
+          // Update existing transport assignment
+          transportAssignment = await tx.transportAssignment.update({
+            where: { id: transportAssignment.id },
+            data: {
+              driverName,
+              driverPhone,
+              vehicleNumber,
+              driverCode,
+              codeGeneratedAt: shouldGenerateDriverCode ? now : null,
+              codeExpiresAt,
+              isCodeVerified: false,
+              codeVerifiedAt: null,
+              deviceFingerprint: null,
+            },
+          })
+        } else {
+          // Create new transport assignment
+          transportAssignment = await tx.transportAssignment.create({
+            data: {
+              orderId,
+              driverName,
+              driverPhone,
+              vehicleNumber,
+              driverCode,
+              codeGeneratedAt: shouldGenerateDriverCode ? now : null,
+              codeExpiresAt,
+              isCodeVerified: false,
+              codeVerifiedAt: null,
+              deviceFingerprint: null,
+            },
+          })
+        }
+
+        return {
+          driverCode: transportAssignment.driverCode ?? undefined,
+          codeGeneratedAt: transportAssignment.codeGeneratedAt ?? undefined,
+          codeExpiresAt: transportAssignment.codeExpiresAt ?? undefined,
+        }
+      },
+      {
+        maxWait: 10000,
+        timeout: 30000,
+      }
+    )
+  }
+
+  /**
+   * Regenerate transport code if expired and not verified
+   */
+  public async regenerateTransportCode({
+    orderId,
+    sellerId,
+  }: {
+    orderId: string
+    sellerId: string
+  }): Promise<{
+    driverCode: string
+    codeGeneratedAt: Date
+    codeExpiresAt: Date
+  }> {
+    // Find order and verify seller owns it
+    const order = await db.order.findUnique({
+      where: { id: orderId },
+      include: {
+        farm: {
+          select: {
+            ownerId: true,
+          },
+        },
+        transportAssignment: true,
+      },
+    })
+
+    if (!order) {
+      throw new Error("Order not found")
+    }
+
+    if (!order.farm) {
+      throw new Error("Farm not found for this order")
+    }
+
+    // Verify seller owns the farm
+    if (order.farm.ownerId !== sellerId) {
+      throw new Error(
+        "You do not have permission to regenerate transport code for this order"
+      )
+    }
+
+    if (!order.transportAssignment) {
+      throw new Error("Transport assignment not found")
+    }
+
+    const transportAssignment = order.transportAssignment
+
+    // Check if code is expired
+    if (
+      !transportAssignment.codeExpiresAt ||
+      transportAssignment.codeExpiresAt >= new Date()
+    ) {
+      throw new Error("Code cannot be regenerated. It must be expired.")
+    }
+
+    // Check if code is already verified
+    if (transportAssignment.isCodeVerified) {
+      throw new Error(
+        "Code cannot be regenerated. It has already been verified."
+      )
+    }
+
+    // Generate new code
+    const generateCode = (): string => {
+      return Math.floor(100000 + Math.random() * 900000).toString()
+    }
+
+    return await db.$transaction(
+      async (tx) => {
+        let driverCode = generateCode()
+
+        // Ensure code is unique
+        let existingCode = await tx.transportAssignment.findUnique({
+          where: { driverCode },
+        })
+        while (existingCode) {
+          driverCode = generateCode()
+          existingCode = await tx.transportAssignment.findUnique({
+            where: { driverCode },
+          })
+        }
+
+        const now = new Date()
+        const codeExpiresAt = new Date(now.getTime() + 10 * 60 * 1000) // 10 minutes
+
+        const updated = await tx.transportAssignment.update({
+          where: { id: transportAssignment.id },
+          data: {
+            driverCode,
+            codeGeneratedAt: now,
+            codeExpiresAt,
+            isCodeVerified: false,
+            codeVerifiedAt: null,
+            deviceFingerprint: null,
+          },
+        })
+
+        return {
+          driverCode: updated.driverCode!,
+          codeGeneratedAt: updated.codeGeneratedAt!,
+          codeExpiresAt: updated.codeExpiresAt!,
+        }
+      },
+      {
+        maxWait: 10000,
+        timeout: 30000,
+      }
+    )
+  }
+
+  /**
+   * Start dispatch - Update order status to ORDER_DISPATCHED when seller is transporting themselves
+   */
+  public async startDispatch({
+    orderId,
+    sellerId,
+  }: {
+    orderId: string
+    sellerId: string
+  }): Promise<{ success: true; orderId: string }> {
+    // Find order and verify seller owns it
+    const order = await db.order.findUnique({
+      where: { id: orderId },
+      include: {
+        farm: {
+          select: {
+            ownerId: true,
+          },
+        },
+        transportAssignment: true,
+      },
+    })
+
+    if (!order) {
+      throw new Error("Order not found")
+    }
+
+    if (!order.farm) {
+      throw new Error("Farm not found for this order")
+    }
+
+    // Verify seller owns the farm
+    if (order.farm.ownerId !== sellerId) {
+      throw new Error(
+        "You do not have permission to start dispatch for this order"
+      )
+    }
+
+    // Only allow for orders where seller is offering transport
+    if (order.hasOwnVehicle) {
+      throw new Error(
+        "Cannot start dispatch. This order requires buyer to provide their own vehicle."
+      )
+    }
+
+    // Validate order status - must be ORDER_CONFIRMED
+    if (order.status !== OrderStatus.ORDER_CONFIRMED) {
+      throw new Error(
+        "Cannot start dispatch. Order must be confirmed and not already dispatched."
+      )
+    }
+
+    // Verify transport assignment exists with driver details
+    if (!order.transportAssignment) {
+      throw new Error(
+        "Transport assignment not found. Please create transport assignment first."
+      )
+    }
+
+    if (
+      !order.transportAssignment.driverName ||
+      !order.transportAssignment.driverPhone ||
+      !order.transportAssignment.vehicleNumber
+    ) {
+      throw new Error(
+        "Transport assignment is incomplete. Please provide all driver details."
+      )
+    }
+
+    // Use transaction to ensure atomicity
+    return await db.$transaction(
+      async (tx) => {
+        // Check if ORDER_DISPATCHED activity already exists to prevent duplicates
+        const existingActivity = await tx.activity.findFirst({
+          where: {
+            orderId: order.id,
+            activityType: ActivityType.ORDER_DISPATCHED,
+          },
+        })
+
+        if (existingActivity) {
+          // Already dispatched, return success
+          return { success: true, orderId: order.id }
+        }
+
+        // Update order status to ORDER_DISPATCHED
+        await tx.order.update({
+          where: { id: order.id },
+          data: { status: OrderStatus.ORDER_DISPATCHED },
+        })
+
+        // Create activity
+        await tx.activity.create({
+          data: {
+            orderId: order.id,
+            activityType: ActivityType.ORDER_DISPATCHED,
+            subjectType: ActivitySubjectType.ORDER,
+            description: "Seller has started dispatch of the order",
+            performedById: sellerId,
+          },
+        })
+
+        return { success: true, orderId: order.id }
+      },
+      {
+        maxWait: 10000,
+        timeout: 30000,
+      }
+    )
+  }
+
+  /**
+   * Mark seller as arrived at buyer location (when seller is transporting themselves)
+   * For seller-offered transport (hasOwnVehicle = false) when seller is the driver
+   */
+  public async markSellerArrivedAtBuyer({
+    orderId,
+    sellerId,
+  }: {
+    orderId: string
+    sellerId: string
+  }): Promise<{ success: true; orderId: string }> {
+    // Find order and verify seller owns it
+    const order = await db.order.findUnique({
+      where: { id: orderId },
+      include: {
+        farm: {
+          select: {
+            ownerId: true,
+          },
+        },
+        transportAssignment: true,
+      },
+    })
+
+    if (!order) {
+      throw new Error("Order not found")
+    }
+
+    if (!order.farm) {
+      throw new Error("Farm not found for this order")
+    }
+
+    // Verify seller owns the farm
+    if (order.farm.ownerId !== sellerId) {
+      throw new Error(
+        "You do not have permission to mark this order as arrived"
+      )
+    }
+
+    // Only allow for orders where seller is offering transport
+    if (order.hasOwnVehicle) {
+      throw new Error(
+        "Cannot mark as arrived. This feature is only available for orders where seller provides transport."
+      )
+    }
+
+    // Verify transport assignment exists and has no driver code (seller is transporting themselves)
+    if (!order.transportAssignment) {
+      throw new Error(
+        "Transport assignment not found. Please create transport assignment first."
+      )
+    }
+
+    const sellerSelfDispatchStatuses = new Set<$Enums.OrderStatus>([
+      OrderStatus.ORDER_DISPATCHED,
+      OrderStatus.ORDER_ARRIVED,
+      OrderStatus.ORDER_DELIVERED,
+    ])
+    const isSellerSelfDispatching =
+      !order.hasOwnVehicle &&
+      sellerSelfDispatchStatuses.has(order.status) &&
+      order.transportAssignment.isCodeVerified !== true
+
+    // If driverCode exists and dispatch is handled by third-party (code verified), block manual arrival
+    if (order.transportAssignment.driverCode && !isSellerSelfDispatching) {
+      throw new Error(
+        "Cannot mark as arrived. This order uses a third-party driver. Please use the transport verification code."
+      )
+    }
+
+    // Validate order status - must be ORDER_DISPATCHED
+    if (order.status !== OrderStatus.ORDER_DISPATCHED) {
+      throw new Error(
+        `Cannot mark as arrived. Order status must be ORDER_DISPATCHED. Current status: ${order.status}`
+      )
+    }
+
+    // Use transaction to ensure atomicity
+    return await db.$transaction(
+      async (tx) => {
+        // Check if ORDER_ARRIVED activity already exists to prevent duplicates
+        const existingActivity = await tx.activity.findFirst({
+          where: {
+            orderId: order.id,
+            activityType: ActivityType.ORDER_ARRIVED,
+          },
+        })
+
+        if (existingActivity) {
+          // Already marked as arrived, return success
+          return { success: true, orderId: order.id }
+        }
+
+        // Update order status to ORDER_ARRIVED
+        await tx.order.update({
+          where: { id: order.id },
+          data: { status: OrderStatus.ORDER_ARRIVED },
+        })
+
+        // Create activity - seller is transporting themselves
+        const driverName = order.transportAssignment?.driverName
+        const activityDescription = driverName
+          ? `Seller (${driverName}) has arrived at buyer location`
+          : "Seller has arrived at buyer location"
+
+        await tx.activity.create({
+          data: {
+            orderId: order.id,
+            activityType: ActivityType.ORDER_ARRIVED,
+            subjectType: ActivitySubjectType.ORDER,
+            description: activityDescription,
+            performedById: sellerId,
+          },
+        })
+
+        return { success: true, orderId: order.id }
+      },
+      {
+        maxWait: 10000, // Maximum time to wait for a transaction slot (10 seconds)
+        timeout: 30000, // Maximum time the transaction can run (30 seconds)
+      }
+    )
+  }
+
+  // Transport-specific logic moved to transport repository
 }
 
 export const sellerRepository = new SellerRepository()

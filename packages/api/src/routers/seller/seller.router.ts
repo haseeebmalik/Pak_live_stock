@@ -7,6 +7,7 @@ import {
   sellerOrdersPaginationSchema,
   withdrawBidSchema,
 } from "@package/validations"
+import { z } from "zod"
 
 import { createTRPCRouter, protectedProcedure } from "../../trpc"
 import { sellerService } from "./service/seller.service"
@@ -112,6 +113,58 @@ export const sellerRouter = createTRPCRouter({
       return sellerService.markOrderDelivered({
         orderId: input.orderId,
         userId: ctx.session.user.id,
+      })
+    }),
+
+  // Create transport assignment with driver details and generate code
+  createTransportAssignment: protectedProcedure
+    .input(
+      z.object({
+        orderId: z.string(),
+        driverName: z.string().min(1, "Driver name is required"),
+        driverPhone: z.string().min(1, "Driver phone is required"),
+        vehicleNumber: z.string().min(1, "Vehicle number is required"),
+        isSellerDriver: z.boolean().optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      return sellerService.createTransportAssignment({
+        userId: ctx.session.user.id,
+        orderId: input.orderId,
+        driverName: input.driverName,
+        driverPhone: input.driverPhone,
+        vehicleNumber: input.vehicleNumber,
+        isSellerDriver: input.isSellerDriver ?? false,
+      })
+    }),
+
+  // Regenerate transport code if expired and not verified
+  regenerateTransportCode: protectedProcedure
+    .input(z.object({ orderId: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      return sellerService.regenerateTransportCode({
+        userId: ctx.session.user.id,
+        orderId: input.orderId,
+      })
+    }),
+
+  // Start dispatch - Update order status to ORDER_DISPATCHED when seller is transporting themselves
+  startDispatch: protectedProcedure
+    .input(z.object({ orderId: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      return sellerService.startDispatch({
+        userId: ctx.session.user.id,
+        orderId: input.orderId,
+      })
+    }),
+
+  // Mark seller as arrived at buyer location (when seller is transporting themselves)
+  markSellerArrivedAtBuyer: protectedProcedure
+    .input(z.object({ orderId: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      return sellerService.markSellerArrivedAtBuyer({
+        userId: ctx.session.user.id,
+        orderId: input.orderId,
       })
     }),
 })

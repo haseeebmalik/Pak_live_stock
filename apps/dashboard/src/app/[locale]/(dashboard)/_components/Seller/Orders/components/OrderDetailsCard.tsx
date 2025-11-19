@@ -279,16 +279,30 @@ export function OrderDetailsCard({
           </div>
 
           {/* Transport */}
-          <div className="flex items-center justify-between rounded-xl border border-amber-200/60 bg-gradient-to-r from-amber-50 to-orange-50 p-4 transition-colors hover:border-amber-300/60">
+          <div
+            className={`flex items-center justify-between rounded-xl border p-4 transition-colors ${
+              order.hasOwnVehicle
+                ? "border-gray-200/60 bg-gradient-to-r from-gray-50 to-gray-100 opacity-75"
+                : "border-amber-200/60 bg-gradient-to-r from-amber-50 to-orange-50 hover:border-amber-300/60"
+            }`}
+          >
             <div className="flex items-center gap-3">
               <div className="rounded-lg bg-white p-2 shadow-sm">
-                <Truck className="size-4 text-amber-600" />
+                <Truck
+                  className={`size-4 ${order.hasOwnVehicle ? "text-gray-600" : "text-amber-600"}`}
+                />
               </div>
-              <span className="font-medium text-amber-700">Transport</span>
+              <span
+                className={`font-medium ${order.hasOwnVehicle ? "text-gray-700" : "text-amber-700"}`}
+              >
+                Transport
+              </span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="font-semibold text-amber-800">
-                {order.hasOwnVehicle ? "Buyer arranges" : "Needed"}
+              <span
+                className={`font-semibold ${order.hasOwnVehicle ? "text-gray-800" : "text-amber-800"}`}
+              >
+                {order.hasOwnVehicle ? "Buyer arranges (fixed)" : "Needed"}
               </span>
               {!order.hasOwnVehicle && (
                 <div className="size-2 animate-pulse rounded-full bg-red-400" />

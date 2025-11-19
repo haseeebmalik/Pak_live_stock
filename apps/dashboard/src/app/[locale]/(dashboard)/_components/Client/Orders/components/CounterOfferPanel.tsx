@@ -32,6 +32,7 @@ type OrderContext = {
   unit: string
   // Buyer's original offer price if available
   pricePerUnit?: number
+  hasOwnVehicle?: boolean // Original transport choice from order creation
 }
 
 type CounterOfferPanelProps = {
@@ -210,16 +211,32 @@ export function CounterOfferPanel({
         {/* Counter Transport Option */}
         <div className="space-y-2">
           <Label>Counter Transport Arrangement</Label>
-          <div className="flex items-center space-x-2">
-            <Switch
-              checked={counterTransport}
-              id="counter-transport"
-              onCheckedChange={onTransportChange}
-            />
-            <Label className="text-sm" htmlFor="counter-transport">
-              Request seller to provide transport
-            </Label>
-          </div>
+          {orderContext.hasOwnVehicle ? (
+            // Buyer originally said they provide transport - show as read-only
+            <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 opacity-60">
+              <div className="flex items-center space-x-2">
+                <Switch disabled checked={false} id="counter-transport" />
+                <Label className="text-sm" htmlFor="counter-transport">
+                  Buyer provides transport (cannot be changed)
+                </Label>
+              </div>
+              <p className="mt-2 text-xs text-gray-600">
+                You originally selected that you will provide transport. This
+                cannot be changed during negotiation.
+              </p>
+            </div>
+          ) : (
+            <div className="flex items-center space-x-2">
+              <Switch
+                checked={counterTransport}
+                id="counter-transport"
+                onCheckedChange={onTransportChange}
+              />
+              <Label className="text-sm" htmlFor="counter-transport">
+                Request seller to provide transport
+              </Label>
+            </div>
+          )}
         </div>
 
         {/* Submit Counter Offer */}

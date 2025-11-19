@@ -103,7 +103,7 @@ export function BidAnalyticsCard({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Target className="size-5" />
-          Bid Analytics
+          Offer Analytics
         </CardTitle>
       </CardHeader>
 

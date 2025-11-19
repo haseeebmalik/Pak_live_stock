@@ -23,8 +23,11 @@ import { useToast } from "@package/ui/toast"
 import { type FarmProductType, getUnitFor } from "@package/utils"
 import {
   Building2,
+  Calendar,
   CheckCircle,
+  Clock,
   Copy,
+  DollarSign,
   Droplets,
   Hash,
   MapPin,
@@ -65,6 +68,11 @@ type OrderVerificationData = {
   deliveryProvince: string
   deliveryDistrict: string
   deliveryTehsil: string
+  totalAmount: string | null
+  pricePerUnit: number | null
+  deliveryDate: string
+  deliveryTimeSlotStart: string
+  deliveryTimeSlotEnd: string
 }
 
 export default function TransportVerifyPage({
@@ -84,6 +92,8 @@ export default function TransportVerifyPage({
   const [orderDelivered, setOrderDelivered] = useState(false)
   const [hasOwnVehicle, setHasOwnVehicle] = useState<boolean | null>(null)
   const [showArrivedConfirmation, setShowArrivedConfirmation] = useState(false)
+  const [showDeliveredConfirmation, setShowDeliveredConfirmation] =
+    useState(false)
   const [markArrivedSuccess, setMarkArrivedSuccess] = useState(false)
   const hasInitialized = useRef(false)
 
@@ -94,6 +104,8 @@ export default function TransportVerifyPage({
       if (data.status === "ORDER_DELIVERED") {
         setOrderDelivered(true)
         setHasOwnVehicle(data.hasOwnVehicle ?? null)
+        // Clear orderData to prevent showing order details
+        setOrderData(null)
         // Clear localStorage when order is delivered
         if (typeof window !== "undefined") {
           localStorage.removeItem(STORAGE_KEY)
@@ -110,11 +122,13 @@ export default function TransportVerifyPage({
           ...data,
           productType: data.productType as FarmProductType,
         })
+        // Set hasOwnVehicle state from order data
+        setHasOwnVehicle(data.hasOwnVehicle ?? false)
       }
-      // Check if buyer has already arrived based on order status
-      if (data.status === "BUYER_ARRIVED") {
+      // Check if driver has already arrived based on order status
+      if (data.status === "BUYER_ARRIVED" || data.status === "ORDER_ARRIVED") {
         setBuyerArrived(true)
-        setMarkArrivedSuccess(true) // Ensure success state is set when status is BUYER_ARRIVED
+        setMarkArrivedSuccess(true) // Ensure success state is set when status indicates arrival
       }
       // Update localStorage with new verified code
       if (typeof window !== "undefined") {
@@ -184,35 +198,90 @@ export default function TransportVerifyPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [urlCode])
 
-  // Mark buyer as arrived at farm
-  const markBuyerArrived = api.transport.markBuyerArrivedAtFarm.useMutation({
-    onSuccess: () => {
-      setBuyerArrived(true)
-      setMarkArrivedSuccess(true) // Mark as successfully completed
-      // Re-verify code to get updated order status
-      if (deviceFingerprint && urlCode) {
-        verifyCode.mutate({
-          code: urlCode,
-          deviceFingerprint,
+  // Mark buyer as arrived at farm (for buyer-offered transport)
+  const markBuyerArrived =
+    api.transport.markBuyerDriverArrivedAtFarm.useMutation({
+      onSuccess: () => {
+        setBuyerArrived(true)
+        setMarkArrivedSuccess(true) // Mark as successfully completed
+        // Re-verify code to get updated order status
+        if (deviceFingerprint && urlCode) {
+          verifyCode.mutate({
+            code: urlCode,
+            deviceFingerprint,
+          })
+        }
+        toast({
+          title: "Success",
+          description: "You have been marked as arrived at the farm.",
         })
-      }
-      toast({
-        title: "Success",
-        description: "You have been marked as arrived at the farm.",
-      })
-    },
-    onError: (error) => {
-      setMarkArrivedSuccess(false) // Reset on error so user can retry
-      toast({
-        title: "Failed to mark as arrived",
-        description:
-          error.message || "Unable to mark as arrived. Please try again.",
-        variant: "destructive",
-      })
-    },
-  })
+      },
+      onError: (error) => {
+        setMarkArrivedSuccess(false) // Reset on error so user can retry
+        toast({
+          title: "Failed to mark as arrived",
+          description:
+            error.message || "Unable to mark as arrived. Please try again.",
+          variant: "destructive",
+        })
+      },
+    })
 
-  // Handle marking buyer as arrived
+  // Mark seller's driver as arrived at buyer location (for seller-offered transport)
+  const markSellerDriverArrived =
+    api.transport.markSellerDriverArrivedAtBuyer.useMutation({
+      onSuccess: () => {
+        setBuyerArrived(true)
+        setMarkArrivedSuccess(true) // Mark as successfully completed
+        // Re-verify code to get updated order status
+        if (deviceFingerprint && urlCode) {
+          verifyCode.mutate({
+            code: urlCode,
+            deviceFingerprint,
+          })
+        }
+        toast({
+          title: "Success",
+          description: "You have been marked as arrived at buyer location.",
+        })
+      },
+      onError: (error) => {
+        setMarkArrivedSuccess(false) // Reset on error so user can retry
+        toast({
+          title: "Failed to mark as arrived",
+          description:
+            error.message || "Unable to mark as arrived. Please try again.",
+          variant: "destructive",
+        })
+      },
+    })
+
+  // Mark order as delivered by seller's driver (for seller-offered transport)
+  const markOrderDelivered =
+    api.transport.markOrderDeliveredBySellerDriver.useMutation({
+      onSuccess: () => {
+        // For seller transport (hasOwnVehicle = false), after marking as delivered,
+        // verifyCode will return only minimal data (status and hasOwnVehicle)
+        // and show congratulations card instead of order details
+        if (deviceFingerprint && urlCode) {
+          verifyCode.mutate({
+            code: urlCode,
+            deviceFingerprint,
+          })
+        }
+        // Don't show toast here - the congratulations card will be shown instead
+      },
+      onError: (error) => {
+        toast({
+          title: "Failed to mark as delivered",
+          description:
+            error.message || "Unable to mark as delivered. Please try again.",
+          variant: "destructive",
+        })
+      },
+    })
+
+  // Handle marking as arrived (works for both buyer and seller drivers)
   const handleMarkArrived = () => {
     if (!deviceFingerprint || !urlCode) {
       toast({
@@ -223,10 +292,20 @@ export default function TransportVerifyPage({
       return
     }
 
-    markBuyerArrived.mutate({
-      code: urlCode,
-      deviceFingerprint,
-    })
+    // Use appropriate mutation based on transport type
+    // hasOwnVehicle is set from orderData in verifyCode success handler
+    const transportType = hasOwnVehicle ?? orderData?.hasOwnVehicle ?? false
+    if (transportType) {
+      markBuyerArrived.mutate({
+        code: urlCode,
+        deviceFingerprint,
+      })
+    } else {
+      markSellerDriverArrived.mutate({
+        code: urlCode,
+        deviceFingerprint,
+      })
+    }
   }
 
   const handleShareLiveLocation = (
@@ -349,10 +428,14 @@ export default function TransportVerifyPage({
   if (orderData) {
     const farmInfo = orderData.farmInfo
     const hasOwnVehicle = orderData.hasOwnVehicle || false
-    // Check if buyer has already arrived based on order status from API
-    // Button should be disabled if: order status is BUYER_ARRIVED, local state says arrived, OR mutation succeeded
-    const isBuyerArrived =
-      orderData.status === "BUYER_ARRIVED" || buyerArrived || markArrivedSuccess
+    // Check if driver has already arrived based on order status from API
+    // For buyer's driver: status is BUYER_ARRIVED
+    // For seller's driver: status is ORDER_ARRIVED
+    const isDriverArrived =
+      orderData.status === "BUYER_ARRIVED" ||
+      orderData.status === "ORDER_ARRIVED" ||
+      buyerArrived ||
+      markArrivedSuccess
 
     return (
       <div className="container mx-auto max-w-4xl space-y-6 p-4">
@@ -404,68 +487,228 @@ export default function TransportVerifyPage({
           </div>
         </div>
 
-        {/* Arrived at Farm Button - Only show when buyer has own vehicle */}
-        {hasOwnVehicle && (
-          <Card className="border-l-4 border-l-orange-500 shadow-md">
-            <CardContent className="p-6">
-              <div className="space-y-4">
-                <p className="text-sm text-muted-foreground">
-                  Once arrived at farm location, press this button and call
-                  seller to inform.
-                </p>
-                <AlertDialog
-                  open={showArrivedConfirmation}
-                  onOpenChange={setShowArrivedConfirmation}
-                >
-                  <AlertDialogTrigger asChild>
-                    <Button
-                      className="w-full bg-gradient-to-r from-orange-600 to-orange-500 text-white shadow-md hover:from-orange-700 hover:to-orange-600 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
-                      disabled={
-                        isBuyerArrived ||
-                        markBuyerArrived.isPending ||
-                        markArrivedSuccess
-                      }
+        {/* Order Arrived Card - Show when order status is ORDER_ARRIVED */}
+        {orderData.status === "ORDER_ARRIVED" ? (
+          <>
+            <Card className="border-l-4 border-l-green-500 shadow-md">
+              <CardContent className="p-6">
+                <div className="space-y-4">
+                  <div className="flex items-start gap-3">
+                    <div className="shrink-0 rounded-full bg-green-100 p-2">
+                      <CheckCircle className="size-5 text-green-600" />
+                    </div>
+                    <div className="flex-1">
+                      <h4 className="mb-1 text-sm font-semibold text-green-900">
+                        Order Arrived
+                      </h4>
+                      <p className="mb-3 text-sm text-green-700">
+                        {hasOwnVehicle
+                          ? "You have successfully arrived at the farm. The seller will mark the order as delivered once the handover is complete."
+                          : "You have successfully arrived at the buyer location. Once the handover is complete, mark the order as delivered."}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Mark as Delivered Button - Only show for seller's driver when hasOwnVehicle is false */}
+            {!hasOwnVehicle && (
+              <Card className="border-l-4 border-l-orange-500 shadow-md">
+                <CardContent className="p-6">
+                  <div className="space-y-4">
+                    <p className="text-sm text-muted-foreground">
+                      Once you have completed the handover with the buyer, mark
+                      the order as delivered.
+                    </p>
+                    <AlertDialog
+                      open={showDeliveredConfirmation}
+                      onOpenChange={setShowDeliveredConfirmation}
                     >
-                      <Truck className="mr-2 size-4" />
-                      {markBuyerArrived.isPending
-                        ? "Marking as arrived..."
-                        : isBuyerArrived
-                          ? "Arrived at Farm ✓"
-                          : "Arrived at Farm"}
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent className="w-[calc(100%-2rem)] max-w-md rounded-xl border-0 shadow-xl">
-                    <AlertDialogHeader>
-                      <AlertDialogTitle className="flex items-center gap-2">
-                        <Truck className="size-5 text-orange-600" />
-                        Confirm Arrival at Farm
-                      </AlertDialogTitle>
-                      <AlertDialogDescription>
-                        Are you sure you have reached the seller's farm
-                        location? This action will notify the seller that you
-                        have arrived and cannot be undone.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel className="rounded-lg">
-                        Cancel
-                      </AlertDialogCancel>
-                      <AlertDialogAction
-                        className="rounded-lg bg-orange-600 hover:bg-orange-700"
-                        onClick={handleMarkArrived}
-                      >
-                        Yes, I've Arrived
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </div>
-            </CardContent>
-          </Card>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          className="w-full bg-gradient-to-r from-orange-600 to-orange-500 text-white shadow-md hover:from-orange-700 hover:to-orange-600 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
+                          disabled={
+                            markOrderDelivered.isPending || orderDelivered
+                          }
+                        >
+                          <CheckCircle className="mr-2 size-4" />
+                          {markOrderDelivered.isPending
+                            ? "Marking as delivered..."
+                            : "Mark as Delivered"}
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent className="w-[calc(100%-2rem)] max-w-md rounded-xl border-0 shadow-xl">
+                        <AlertDialogHeader>
+                          <AlertDialogTitle className="flex items-center gap-2">
+                            <CheckCircle className="size-5 text-orange-600" />
+                            Confirm Order Delivered
+                          </AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Are you sure you have completed the handover with
+                            the buyer? This action will mark the order as
+                            delivered and cannot be undone.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel className="rounded-lg">
+                            Cancel
+                          </AlertDialogCancel>
+                          <AlertDialogAction
+                            className="rounded-lg bg-orange-600 hover:bg-orange-700"
+                            onClick={() => {
+                              if (!deviceFingerprint || !urlCode) {
+                                toast({
+                                  title: "Error",
+                                  description:
+                                    "Device information is missing. Please refresh the page.",
+                                  variant: "destructive",
+                                })
+                                return
+                              }
+                              markOrderDelivered.mutate({
+                                code: urlCode,
+                                deviceFingerprint,
+                              })
+                              setShowDeliveredConfirmation(false)
+                            }}
+                          >
+                            Yes, Mark as Delivered
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </>
+        ) : (
+          <>
+            {/* Arrived at Farm Button - Only show when buyer has own vehicle and not yet arrived */}
+            {hasOwnVehicle && (
+              <Card className="border-l-4 border-l-orange-500 shadow-md">
+                <CardContent className="p-6">
+                  <div className="space-y-4">
+                    <p className="text-sm text-muted-foreground">
+                      Once arrived at farm location, press this button and call
+                      seller to inform.
+                    </p>
+                    <AlertDialog
+                      open={showArrivedConfirmation}
+                      onOpenChange={setShowArrivedConfirmation}
+                    >
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          className="w-full bg-gradient-to-r from-orange-600 to-orange-500 text-white shadow-md hover:from-orange-700 hover:to-orange-600 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
+                          disabled={
+                            isDriverArrived ||
+                            markBuyerArrived.isPending ||
+                            markArrivedSuccess
+                          }
+                        >
+                          <Truck className="mr-2 size-4" />
+                          {markBuyerArrived.isPending
+                            ? "Marking as arrived..."
+                            : isDriverArrived
+                              ? "Arrived at Farm ✓"
+                              : "Arrived at Farm"}
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent className="w-[calc(100%-2rem)] max-w-md rounded-xl border-0 shadow-xl">
+                        <AlertDialogHeader>
+                          <AlertDialogTitle className="flex items-center gap-2">
+                            <Truck className="size-5 text-orange-600" />
+                            Confirm Arrival at Farm
+                          </AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Are you sure you have reached the seller's farm
+                            location? This action will notify the seller that
+                            you have arrived and cannot be undone.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel className="rounded-lg">
+                            Cancel
+                          </AlertDialogCancel>
+                          <AlertDialogAction
+                            className="rounded-lg bg-orange-600 hover:bg-orange-700"
+                            onClick={handleMarkArrived}
+                          >
+                            Yes, I've Arrived
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Arrived at Buyer Location Button - Only show when seller is offering transport and not yet arrived */}
+            {!hasOwnVehicle && (
+              <Card className="border-l-4 border-l-orange-500 shadow-md">
+                <CardContent className="p-6">
+                  <div className="space-y-4">
+                    <p className="text-sm text-muted-foreground">
+                      Once arrived at buyer location, press this button and call
+                      buyer to inform.
+                    </p>
+                    <AlertDialog
+                      open={showArrivedConfirmation}
+                      onOpenChange={setShowArrivedConfirmation}
+                    >
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          className="w-full bg-gradient-to-r from-orange-600 to-orange-500 text-white shadow-md hover:from-orange-700 hover:to-orange-600 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
+                          disabled={
+                            isDriverArrived ||
+                            markSellerDriverArrived.isPending ||
+                            markArrivedSuccess
+                          }
+                        >
+                          <Truck className="mr-2 size-4" />
+                          {markSellerDriverArrived.isPending
+                            ? "Marking as arrived..."
+                            : isDriverArrived
+                              ? "Arrived at Buyer Location ✓"
+                              : "Arrived at Buyer Location"}
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent className="w-[calc(100%-2rem)] max-w-md rounded-xl border-0 shadow-xl">
+                        <AlertDialogHeader>
+                          <AlertDialogTitle className="flex items-center gap-2">
+                            <Truck className="size-5 text-orange-600" />
+                            Confirm Arrival at Buyer Location
+                          </AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Are you sure you have reached the buyer's delivery
+                            location? This action will notify the buyer that you
+                            have arrived and cannot be undone.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel className="rounded-lg">
+                            Cancel
+                          </AlertDialogCancel>
+                          <AlertDialogAction
+                            className="rounded-lg bg-orange-600 hover:bg-orange-700"
+                            onClick={handleMarkArrived}
+                          >
+                            Yes, I've Arrived
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </>
         )}
 
-        {/* Farm Information */}
-        {farmInfo && (
+        {/* Farm Information - Only show when buyer has own vehicle */}
+        {hasOwnVehicle && farmInfo && (
           <Card className="border-l-4 border-l-blue-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
             <CardHeader className="border-b bg-gradient-to-r from-blue-50 to-cyan-50 py-4">
               <CardTitle className="flex items-center gap-3 text-xl font-bold tracking-tight text-blue-900">
@@ -616,14 +859,142 @@ export default function TransportVerifyPage({
           </Card>
         )}
 
-        {/* Product Information */}
+        {/* Delivery Location Information - Only show when seller is offering transport */}
+        {!hasOwnVehicle && (
+          <Card className="border-l-4 border-l-blue-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
+            <CardHeader className="border-b bg-gradient-to-r from-blue-50 to-cyan-50 py-4">
+              <CardTitle className="flex items-center gap-3 text-xl font-bold tracking-tight text-blue-900">
+                <div className="rounded-full bg-blue-100 p-2">
+                  <MapPin className="size-6 text-blue-600" />
+                </div>
+                Delivery Location
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-6">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {/* Buyer Phone */}
+                <div className="space-y-2 rounded-lg border border-green-100 bg-green-50/50 p-4">
+                  <div className="flex items-center gap-2">
+                    <Phone className="size-4 text-green-600" />
+                    <Label className="text-xs font-semibold text-green-700">
+                      Buyer Phone
+                    </Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <p className="font-semibold text-green-900">
+                      {formatPhoneNumber(
+                        orderData.buyerPhone,
+                        orderData.buyerCountryCode || "+92"
+                      )}
+                    </p>
+                    <Button
+                      className="size-6 p-0 hover:bg-green-100"
+                      size="sm"
+                      title={phoneCopied ? "Copied!" : "Copy phone number"}
+                      variant="ghost"
+                      onClick={() =>
+                        handleCopyPhone(
+                          orderData.buyerPhone,
+                          orderData.buyerCountryCode || "+92"
+                        )
+                      }
+                    >
+                      <Copy
+                        className={`size-3 ${phoneCopied ? "text-green-600" : "text-green-700"}`}
+                      />
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Location */}
+                <div className="space-y-2 rounded-lg border border-indigo-100 bg-indigo-50/50 p-4">
+                  <div className="flex items-center gap-2">
+                    <MapPin className="size-4 text-indigo-600" />
+                    <Label className="text-xs font-semibold text-indigo-700">
+                      Location
+                    </Label>
+                  </div>
+                  <p className="font-semibold text-indigo-900">
+                    {formatAddress(
+                      orderData.deliveryTehsil,
+                      orderData.deliveryDistrict,
+                      orderData.deliveryProvince
+                    )}
+                  </p>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="mt-6 space-y-3">
+                {orderData.deliveryLocation && (
+                  <Button
+                    className="w-full border border-blue-200 bg-blue-100 text-blue-700 shadow-sm transition-all hover:border-blue-300 hover:bg-blue-200 hover:shadow-md"
+                    onClick={() => handleOpenMaps(orderData.deliveryLocation!)}
+                  >
+                    <MapPin className="mr-2 size-4" />
+                    📍 Open Delivery Location in Maps
+                  </Button>
+                )}
+
+                {/* Share Live Location Button */}
+                <Button
+                  className="w-full border border-green-200 bg-green-100 text-green-700 shadow-sm transition-all hover:border-green-300 hover:bg-green-200 hover:shadow-md"
+                  onClick={() =>
+                    handleShareLiveLocation(
+                      orderData.buyerPhone,
+                      orderData.buyerCountryCode || "+92"
+                    )
+                  }
+                >
+                  <MessageCircle className="mr-2 size-4" />
+                  Open WhatsApp Chat with Buyer
+                </Button>
+
+                {/* Instructions */}
+                <div className="mt-4 space-y-2 rounded-lg border border-green-200 bg-green-50/50 p-4">
+                  <p className="text-xs font-semibold text-green-900">
+                    How to share your live location:
+                  </p>
+                  <ol className="list-inside list-decimal space-y-1.5 text-xs text-green-800">
+                    <li>
+                      Click the button above to open WhatsApp chat with the
+                      buyer
+                    </li>
+                    <li>
+                      Tap the <strong>attachment icon</strong> (📎) in the chat
+                    </li>
+                    <li>
+                      Select <strong>"Location"</strong> from the menu
+                    </li>
+                    <li>
+                      Choose <strong>"Share Live Location"</strong>
+                    </li>
+                    <li>
+                      Select the duration (recommended: 8 hours based on the
+                      distance.)
+                    </li>
+                    <li>
+                      Tap <strong>"Send"</strong> to share your live location
+                    </li>
+                  </ol>
+                  <p className="mt-2 text-xs text-green-700">
+                    This allows the buyer to track your delivery progress in
+                    real-time.
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Product & Order Information */}
         <Card className="border-l-4 border-l-purple-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
           <CardHeader className="border-b bg-gradient-to-r from-purple-50 to-pink-50 py-4">
             <CardTitle className="flex items-center gap-3 text-xl font-bold tracking-tight text-purple-900">
               <div className="rounded-full bg-purple-100 p-2">
                 <Package className="size-6 text-purple-600" />
               </div>
-              Product Information
+              Product & Order Information
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6">
@@ -687,43 +1058,93 @@ export default function TransportVerifyPage({
                   {orderData.quantity} {getUnitFor(orderData.productType)}
                 </p>
               </div>
+
+              {/* Price Per Unit */}
+              {orderData.pricePerUnit && (
+                <div className="space-y-2 rounded-lg border border-green-100 bg-green-50/50 p-4">
+                  <div className="flex items-center gap-2">
+                    <DollarSign className="size-4 text-green-600" />
+                    <Label className="text-xs font-semibold text-green-700">
+                      Price Per Unit
+                    </Label>
+                  </div>
+                  <p className="font-semibold text-green-900">
+                    PKR {orderData.pricePerUnit.toLocaleString()}
+                  </p>
+                </div>
+              )}
+
+              {/* Total Amount */}
+              {orderData.totalAmount && (
+                <div className="space-y-2 rounded-lg border border-emerald-100 bg-emerald-50/50 p-4">
+                  <div className="flex items-center gap-2">
+                    <DollarSign className="size-4 text-emerald-600" />
+                    <Label className="text-xs font-semibold text-emerald-700">
+                      Total Amount
+                    </Label>
+                  </div>
+                  <p className="font-semibold text-emerald-900">
+                    PKR {parseFloat(orderData.totalAmount).toLocaleString()}
+                  </p>
+                </div>
+              )}
+
+              {/* Delivery Date */}
+              <div className="space-y-2 rounded-lg border border-pink-100 bg-pink-50/50 p-4">
+                <div className="flex items-center gap-2">
+                  <Calendar className="size-4 text-pink-600" />
+                  <Label className="text-xs font-semibold text-pink-700">
+                    Delivery Date
+                  </Label>
+                </div>
+                <p className="font-semibold text-pink-900">
+                  {new Date(orderData.deliveryDate).toLocaleDateString(
+                    "en-US",
+                    {
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric",
+                    }
+                  )}
+                </p>
+              </div>
+
+              {/* Delivery Time Slot */}
+              <div className="space-y-2 rounded-lg border border-cyan-100 bg-cyan-50/50 p-4">
+                <div className="flex items-center gap-2">
+                  <Clock className="size-4 text-cyan-600" />
+                  <Label className="text-xs font-semibold text-cyan-700">
+                    Delivery Time
+                  </Label>
+                </div>
+                <p className="font-semibold text-cyan-900">
+                  {(() => {
+                    // Format time to 12-hour with AM/PM if not already formatted
+                    const formatTime = (time: string) => {
+                      // Check if already has AM/PM
+                      if (
+                        time.toUpperCase().includes("AM") ||
+                        time.toUpperCase().includes("PM")
+                      ) {
+                        return time
+                      }
+                      // Convert 24-hour to 12-hour format
+                      const match = time.match(/^(\d{1,2}):(\d{2})$/)
+                      if (!match) return time
+                      const hours = parseInt(match[1] || "0", 10)
+                      const minutes = match[2] || "00"
+                      const ampm = hours >= 12 ? "PM" : "AM"
+                      const displayHours = hours % 12 || 12
+                      const paddedHours = String(displayHours).padStart(2, "0")
+                      return `${paddedHours}:${minutes} ${ampm}`
+                    }
+                    return `${formatTime(orderData.deliveryTimeSlotStart)} - ${formatTime(orderData.deliveryTimeSlotEnd)}`
+                  })()}
+                </p>
+              </div>
             </div>
           </CardContent>
         </Card>
-
-        {/* Delivery Information - Only show when buyer is NOT arranging transport */}
-        {!hasOwnVehicle && (
-          <div className="space-y-2">
-            <Label className="text-sm font-semibold text-muted-foreground">
-              Delivery Address
-            </Label>
-            <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
-              <p>
-                {formatAddress(
-                  orderData.deliveryTehsil,
-                  orderData.deliveryDistrict,
-                  orderData.deliveryProvince
-                )}
-              </p>
-              {orderData.deliveryLocation && (
-                <Button
-                  className="mt-2"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    const location = orderData.deliveryLocation
-                    if (location) {
-                      handleOpenMaps(location)
-                    }
-                  }}
-                >
-                  <MapPin className="mr-2 size-4" />
-                  Open Delivery Location in Maps
-                </Button>
-              )}
-            </div>
-          </div>
-        )}
       </div>
     )
   }
@@ -803,7 +1224,7 @@ export default function TransportVerifyPage({
               verified on a different device.
             </p>
             <p className="text-xs text-muted-foreground">
-              Please contact the buyer for a new verification code.
+              Please contact the seller or buyer for a new verification code.
             </p>
           </div>
         </CardContent>

@@ -7,6 +7,7 @@ import type {
   CreateReportResponse,
 } from "./order.service.types"
 
+import { convertTo12HourFormat } from "../../../utils/time-formatter"
 import { orderRepository } from "../repository/order.repository"
 
 class OrderService {
@@ -20,6 +21,14 @@ class OrderService {
 
     // Convert hasOwnVehicle from "yes"/"no" to boolean
     const hasOwnVehicle = args.input.hasOwnVehicle === "yes"
+
+    // Convert time slots from 24-hour format to 12-hour format with AM/PM
+    const deliveryTimeSlotStart = convertTo12HourFormat(
+      args.input.deliveryTimeSlotStart
+    )
+    const deliveryTimeSlotEnd = convertTo12HourFormat(
+      args.input.deliveryTimeSlotEnd
+    )
 
     // Create the order
     const order = await orderRepository.createOrder({
@@ -36,8 +45,8 @@ class OrderService {
       deliveryTehsil: args.input.deliveryTehsil,
       deliveryLocation: args.input.deliveryLocation,
       deliveryDate: args.input.deliveryDate,
-      deliveryTimeSlotStart: args.input.deliveryTimeSlotStart,
-      deliveryTimeSlotEnd: args.input.deliveryTimeSlotEnd,
+      deliveryTimeSlotStart,
+      deliveryTimeSlotEnd,
       hasOwnVehicle,
     })
 

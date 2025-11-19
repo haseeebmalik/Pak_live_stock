@@ -74,6 +74,7 @@ interface OrderFormProps {
   turnstileStatus: TurnstileStatus
   setTurnstileStatus: (status: TurnstileStatus) => void
   isVerifying: boolean
+  isRedirecting: boolean
   executeTurnstile: React.MutableRefObject<(() => void) | undefined>
   isPending: boolean
   isSubmitting: boolean
@@ -114,6 +115,7 @@ export function OrderForm({
   turnstileStatus,
   setTurnstileStatus,
   isVerifying,
+  isRedirecting,
   executeTurnstile,
   isPending,
   isSubmitting,
@@ -357,6 +359,7 @@ export function OrderForm({
           formData={formData}
           getButtonText={getButtonText}
           isPending={isPending}
+          isRedirecting={isRedirecting}
           isSubmitting={isSubmitting}
           isVerifying={isVerifying}
           setTurnstileStatus={setTurnstileStatus}

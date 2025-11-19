@@ -50,6 +50,25 @@ type ActivityItem = {
   }
 }
 
+// Helper function to transform buyer-facing descriptions to use "you" instead of "buyer"
+function transformBuyerDescription(description: string): string {
+  if (!description) return description
+
+  // Replace "buyer" with "you" in various contexts
+  return description
+    .replace(
+      /Order has been delivered to buyer\.?/gi,
+      "Order has been delivered to you."
+    )
+    .replace(/has arrived at buyer location/gi, "has arrived at your location")
+    .replace(
+      /has delivered the order to buyer/gi,
+      "has delivered the order to you"
+    )
+    .replace(/arrived at buyer location/gi, "arrived at your location")
+    .replace(/delivered to buyer/gi, "delivered to you")
+}
+
 // Build activities from centralized mock data to keep IDs in sync
 const recentContractActivities: ActivityItem[] = (() => {
   const recent = MockContracts.getRecentContracts()
@@ -234,7 +253,7 @@ export function ContractActivityCard({
         </CardTitle>
         <p className="mt-1 text-xs text-muted-foreground">
           Includes both contract events and their generated order activities.
-          Contract orders are auto-created after a bid is accepted with status
+          Contract orders are auto-created after a offer is accepted with status
           Scheduled, and auto-confirmed 24 hours before delivery unless
           cancelled.
         </p>
@@ -287,7 +306,9 @@ export function ContractActivityCard({
                             normalize(activity.title)
                         return showDesc ? (
                           <p className="mt-1 text-xs text-muted-foreground">
-                            {activity.description}
+                            {transformBuyerDescription(
+                              activity.description as string
+                            )}
                           </p>
                         ) : null
                       })()}
@@ -352,7 +373,7 @@ export function ContractActivityCard({
                           // Show bid count UI with green background - always "1 Bid" since each activity is one bid
                           return (
                             <span className="inline-flex items-center gap-1.5 rounded bg-green-200 px-2.5 py-0.5 text-[12px] font-semibold text-green-900 ring-1 ring-green-300">
-                              <Bell className="size-3" />1 Bid
+                              <Bell className="size-3" />1 Offer
                             </span>
                           )
                         }
@@ -362,7 +383,7 @@ export function ContractActivityCard({
                           if (/counter/i.test(desc)) {
                             return (
                               <Badge className="bg-green-100 text-xs text-green-800">
-                                Bid Accepted
+                                Offer Accepted
                               </Badge>
                             )
                           }
@@ -420,7 +441,7 @@ export function ContractActivityCard({
                             bidsCount > 0 ? (
                               <span className="inline-flex items-center gap-1.5 rounded bg-green-200 px-2.5 py-0.5 text-[12px] font-semibold text-green-900 ring-1 ring-green-300">
                                 <Bell className="size-3" />
-                                {bidsCount} Bid{bidsCount > 1 ? "s" : ""}
+                                {bidsCount} Offer{bidsCount > 1 ? "s" : ""}
                               </span>
                             ) : null}
                           </>

@@ -262,7 +262,7 @@ export function BidDetails({
               onClick={() => onBidAction("ACCEPT")}
             >
               <CheckCircle className="mr-2 size-4" />
-              {isAccepting ? "Accepting..." : "Accept Bid"}
+              {isAccepting ? "Accepting..." : "Accept Offer"}
             </Button>
             <Button
               className="flex-1"
@@ -271,7 +271,7 @@ export function BidDetails({
               onClick={() => onBidAction("REJECT")}
             >
               <XCircle className="mr-2 size-4" />
-              {isRejecting ? "Rejecting..." : "Reject Bid"}
+              {isRejecting ? "Rejecting..." : "Reject Offer"}
             </Button>
           </div>
         )}

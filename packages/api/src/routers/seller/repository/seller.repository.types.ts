@@ -181,6 +181,12 @@ export type SellerOrderDetailData = {
   driverName?: string
   driverPhone?: string
   vehicleNumber?: string
+  // Transport code fields (only when order is confirmed and seller is offering transport)
+  driverCode?: string
+  codeGeneratedAt?: Date
+  codeExpiresAt?: Date
+  isCodeVerified?: boolean
+  isSellerSelfDispatching?: boolean
 
   // Buyer information (always included, but phone only when confirmed or later)
   buyerInfo: {

@@ -1590,7 +1590,7 @@ export function getActivitiesForSellerOrder(orderId: string) {
       id: "activity-2",
       orderId,
       type: "BID_PLACED" as const,
-      description: "Seller placed a bid",
+      description: "Seller placed a offer",
       timestamp: "2024-01-15T10:00:00Z",
     },
   ]

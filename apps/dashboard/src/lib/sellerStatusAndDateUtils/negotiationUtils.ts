@@ -336,10 +336,9 @@ export function formatBidResponse(options: FormatBidResponseOptions): {
 
     case "WITHDRAW_BID":
       return {
-        title: "Withdraw Bid",
-        message:
-          "Remove your bid from this order. You won't be able to bid again on this order.",
-        actionButtonText: "Withdraw Bid",
+        title: "Withdraw Offer",
+        message: "Remove your offer from this order.",
+        actionButtonText: "Withdraw Offer",
         actionButtonClass: "bg-gray-600 hover:bg-gray-700",
       }
 

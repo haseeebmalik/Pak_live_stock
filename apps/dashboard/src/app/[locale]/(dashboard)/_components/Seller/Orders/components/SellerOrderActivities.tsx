@@ -138,6 +138,46 @@ function getActivityIconBg(activityType: string): string {
   return info.iconBg
 }
 
+// Helper function to transform seller-facing descriptions to use "you" instead of "seller" where appropriate
+function transformSellerDescription(description: string): string {
+  if (!description) return description
+
+  // Replace "seller" with "you" in various contexts (from seller's perspective)
+  return description
+    .replace(
+      /Order has been delivered to buyer\.?/gi,
+      "You have delivered the order."
+    )
+    .replace(
+      /Seller has arrived at buyer location/gi,
+      "You have arrived at buyer location"
+    )
+    .replace(
+      /Seller \(([^)]+)\) has arrived at buyer location/gi,
+      "You ($1) have arrived at buyer location"
+    )
+    .replace(
+      /Seller has started dispatch of the order/gi,
+      "You have started dispatch of the order"
+    )
+    .replace(
+      /Driver \(([^)]+)\) has arrived at buyer location/gi,
+      "Your driver ($1) has arrived at buyer location"
+    )
+    .replace(
+      /Driver has arrived at buyer location/gi,
+      "Your driver has arrived at buyer location"
+    )
+    .replace(
+      /Driver \(([^)]+)\) has delivered the order to buyer/gi,
+      "Your driver ($1) has delivered the order"
+    )
+    .replace(
+      /Driver has delivered the order to buyer/gi,
+      "Your driver has delivered the order"
+    )
+}
+
 export function SellerOrderActivities() {
   const router = useRouter()
   const { locale } = useLocale()
@@ -280,8 +320,13 @@ export function SellerOrderActivities() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex-1">
                       <p className="text-sm font-medium">{activity.orderId}</p>
+                      <div className="mt-1 flex flex-wrap gap-2">
+                        <Badge className={badgeInfo.badgeClass}>
+                          {badgeInfo.label}
+                        </Badge>
+                      </div>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {activity.description}
+                        {transformSellerDescription(activity.description)}
                       </p>
                       <span className="mt-0.5 block text-xs text-muted-foreground">
                         {formatDateTimeConsistent(activity.createdAt)}
@@ -291,11 +336,6 @@ export function SellerOrderActivities() {
                       <span className="block">
                         {formatRelativeTimeSeller(activity.createdAt)}
                       </span>
-                      <div className="mt-1 flex items-center justify-end gap-2">
-                        <Badge className={badgeInfo.badgeClass}>
-                          {badgeInfo.label}
-                        </Badge>
-                      </div>
                     </div>
                   </div>
                 </div>

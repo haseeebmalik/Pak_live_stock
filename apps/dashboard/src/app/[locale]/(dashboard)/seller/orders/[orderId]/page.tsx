@@ -1,27 +1,16 @@
 /* eslint-disable @typescript-eslint/no-unnecessary-condition*/
 /* eslint-disable no-nested-ternary, react/jsx-max-depth, react/no-unescaped-entities */
+/* eslint-disable max-lines */
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
 import type { ComponentProps } from "react"
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@package/ui/alert-dialog"
 import { Button } from "@package/ui/button"
-import { AlertCircle, ArrowLeft, Bell, CheckCircle, Clock } from "lucide-react"
+import { ArrowLeft } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 import type { $Enums } from "@package/db"
-import type { ChickenWeightRange } from "@package/utils"
 
 import { isBidExpired } from "@/lib/sellerStatusAndDateUtils/bidUtils"
 import {
@@ -31,14 +20,20 @@ import {
 import { api } from "@/lib/trpc/react"
 
 import {
+  BuyerArrivedDeliveryCard,
   CancellationDetails,
-  DeliveryDetailsCard,
+  CounterOfferNotification,
   OrderCancellationSection,
   OrderDetailsHeader,
+  OrderInformationSection,
   OrderTrackingHistory,
-  ProductDetailsCard,
   ReviewModal,
+  SellerArrivedCard,
+  SellerDeliveredCard,
+  SellerTransportCodeDisplay,
   SimpleReportDialog,
+  StartDispatchCard,
+  StartDispatchModal,
   TransportDetailsCard,
 } from "../../../_components/Seller/Orders"
 
@@ -48,6 +43,44 @@ type TrackingSectionProps = ComponentProps<typeof OrderTrackingHistory>
 
 function TrackingSection(props: TrackingSectionProps) {
   return <OrderTrackingHistory {...props} />
+}
+
+function parseDeliveryLocation(deliveryLocation: string | unknown): {
+  coordinates: { lat: number; lng: number }
+  googleMapsUrl: string
+  fullAddress: string
+} {
+  try {
+    const parsed =
+      typeof deliveryLocation === "string"
+        ? JSON.parse(deliveryLocation)
+        : deliveryLocation
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      "fullAddress" in parsed &&
+      "googleMapsUrl" in parsed
+    ) {
+      return parsed as {
+        coordinates: { lat: number; lng: number }
+        googleMapsUrl: string
+        fullAddress: string
+      }
+    }
+    // Fallback: create a basic DeliveryAddress from string
+    return {
+      coordinates: { lat: 0, lng: 0 },
+      googleMapsUrl: String(deliveryLocation),
+      fullAddress: String(deliveryLocation),
+    }
+  } catch {
+    // If parsing fails, create a basic DeliveryAddress from string
+    return {
+      coordinates: { lat: 0, lng: 0 },
+      googleMapsUrl: String(deliveryLocation),
+      fullAddress: String(deliveryLocation),
+    }
+  }
 }
 
 type ReportData = {
@@ -70,6 +103,9 @@ export default function SellerOrderDetailsPage({
   const [isMarkingDelivered, setIsMarkingDelivered] = useState(false)
   const [showDeliveredConfirmation, setShowDeliveredConfirmation] =
     useState(false)
+  const [showStartDispatchModal, setShowStartDispatchModal] = useState(false)
+  const [isMarkingArrived, setIsMarkingArrived] = useState(false)
+  const [showArrivedConfirmation, setShowArrivedConfirmation] = useState(false)
 
   // Avoid hydration mismatch by deferring time-based checks to client
   const [mounted, setMounted] = useState(false)
@@ -84,6 +120,13 @@ export default function SellerOrderDetailsPage({
     isLoading: isOrderLoading,
     error: orderError,
   } = api.seller.getOrderDetail.useQuery({ orderId })
+
+  // Reset isMarkingArrived when order status changes and card should no longer be shown
+  useEffect(() => {
+    if (orderDetails && orderDetails.status !== "ORDER_DISPATCHED") {
+      setIsMarkingArrived(false)
+    }
+  }, [orderDetails])
 
   const showViewBid = useMemo(() => {
     if (!orderDetails) return false
@@ -167,6 +210,9 @@ export default function SellerOrderDetailsPage({
           myBidStatus: updatedOrder.myBidStatus ?? oldData.myBidStatus,
           hasOwnVehicle: updatedOrder.hasOwnVehicle ?? oldData.hasOwnVehicle,
           deliveredAt: updatedOrder.timeline.deliveredAt,
+          isSellerSelfDispatching:
+            updatedOrder.isSellerSelfDispatching ??
+            oldData.isSellerSelfDispatching,
         }
       })
 
@@ -184,6 +230,30 @@ export default function SellerOrderDetailsPage({
       await markOrderDelivered.mutateAsync({ orderId })
     } catch (error) {
       setIsMarkingDelivered(false)
+    }
+  }
+
+  // Mark seller as arrived mutation (when seller is transporting themselves)
+  const markSellerArrived = api.seller.markSellerArrivedAtBuyer.useMutation({
+    onSuccess: () => {
+      // Don't reset isMarkingArrived here - keep button disabled until order status updates
+      // The card will disappear once status changes to ORDER_ARRIVED
+      setShowArrivedConfirmation(false)
+      // Invalidate and refetch order details to update status
+      void utils.seller.getOrderDetail.invalidate({ orderId })
+    },
+    onError: () => {
+      setIsMarkingArrived(false)
+    },
+  })
+
+  const handleMarkArrived = async () => {
+    setIsMarkingArrived(true)
+    setShowArrivedConfirmation(false)
+    try {
+      await markSellerArrived.mutateAsync({ orderId })
+    } catch (error) {
+      setIsMarkingArrived(false)
     }
   }
 
@@ -245,6 +315,24 @@ export default function SellerOrderDetailsPage({
     orderDetails.status === "BUYER_ARRIVED" &&
     !orderDetails.timeline.deliveredAt
 
+  // Check if seller is transporting themselves (no driverCode means seller is driver)
+  const isSellerDriver =
+    !orderDetails.hasOwnVehicle &&
+    !(orderDetails as unknown as { driverCode?: string }).driverCode
+
+  // Show order arrived card with button when seller is transporting themselves and status is ORDER_DISPATCHED
+  const showSellerArrivedCard =
+    isSellerDriver &&
+    orderDetails.status === "ORDER_DISPATCHED" &&
+    !orderDetails.timeline.deliveredAt
+
+  // Show order delivered card when seller is offering transport and order has arrived
+  // This shows for both seller as driver and third-party driver cases
+  const showSellerDeliveredCard =
+    !orderDetails.hasOwnVehicle &&
+    orderDetails.status === "ORDER_ARRIVED" &&
+    !orderDetails.timeline.deliveredAt
+
   return (
     <div className="container mx-auto max-w-full space-y-6 overflow-x-hidden p-4">
       <OrderDetailsHeader
@@ -261,168 +349,98 @@ export default function SellerOrderDetailsPage({
 
       {/* Counter Offer Notification */}
       {hasCounterOffer && (
-        <div className="rounded-lg border border-orange-200 bg-orange-50 p-4">
-          <div className="flex items-start gap-3">
-            <div className="shrink-0">
-              <Bell className="size-5 text-orange-600" />
-            </div>
-            <div className="flex-1">
-              <h4 className="mb-1 text-sm font-semibold text-orange-900">
-                Buyer Counter Offer Received
-              </h4>
-              <p className="text-sm text-orange-700">
-                The buyer has sent a counter offer against your bid. Review the
-                details and respond accordingly.
-              </p>
-              <Button
-                className="mt-2 bg-orange-600 text-white hover:bg-orange-700"
-                size="sm"
-                onClick={() =>
-                  router.push(`/seller/orders/${orderDetails.id}/negotiate`)
-                }
-              >
-                <AlertCircle className="mr-2 size-4" />
-                Review Counter Offer
-              </Button>
-            </div>
-          </div>
-        </div>
+        <CounterOfferNotification orderId={orderDetails.id} />
       )}
+
+      {/* Start Dispatch Card - Show when seller is offering transport and order is confirmed */}
+      {!orderDetails.hasOwnVehicle &&
+        orderDetails.status === "ORDER_CONFIRMED" &&
+        !(orderDetails as unknown as { driverCode?: string }).driverCode && (
+          <StartDispatchCard
+            hasDriverCode={
+              !!(orderDetails as unknown as { driverCode?: string }).driverCode
+            }
+            onStartDispatch={() => setShowStartDispatchModal(true)}
+          />
+        )}
+
+      {/* Transport Code Display - Show when code is generated (only for third-party drivers, not when seller is driver) */}
+      {!orderDetails.hasOwnVehicle &&
+        orderDetails.status === "ORDER_CONFIRMED" &&
+        (orderDetails as unknown as { driverCode?: string }).driverCode && (
+          <SellerTransportCodeDisplay
+            driverName={orderDetails.driverName}
+            driverPhone={orderDetails.driverPhone}
+            orderId={orderDetails.id}
+            codeExpiresAt={
+              (
+                orderDetails as unknown as {
+                  codeExpiresAt?: string
+                }
+              ).codeExpiresAt
+            }
+            codeGeneratedAt={
+              (
+                orderDetails as unknown as {
+                  codeGeneratedAt?: string
+                }
+              ).codeGeneratedAt
+            }
+            driverCode={
+              (orderDetails as unknown as { driverCode?: string }).driverCode
+            }
+            isCodeVerified={
+              (
+                orderDetails as unknown as {
+                  isCodeVerified?: boolean
+                }
+              ).isCodeVerified
+            }
+            onCodeRegenerated={() => {
+              // Refetch order details
+            }}
+          />
+        )}
 
       {/* Delivery Card - Show when buyer has own vehicle and has arrived - Above Product Details */}
       {showDeliveryCard && (
-        <div className="rounded-lg border-2 border-orange-200 bg-gradient-to-br from-orange-50 to-amber-50 p-4 shadow-md">
-          <div className="flex items-start gap-3">
-            <div className="shrink-0 rounded-full bg-orange-100 p-2">
-              <CheckCircle className="size-5 text-orange-600" />
-            </div>
-            <div className="flex-1">
-              <h4 className="mb-1 text-sm font-semibold text-orange-900">
-                Buyer Has Arrived
-              </h4>
-              <p className="mb-3 text-sm text-orange-700">
-                The buyer has arrived at your farm. Once you've handed over the
-                order, mark it as delivered.
-              </p>
-              <div className="flex justify-center md:justify-start">
-                <AlertDialog
-                  open={showDeliveredConfirmation}
-                  onOpenChange={setShowDeliveredConfirmation}
-                >
-                  <AlertDialogTrigger asChild>
-                    <Button
-                      className="w-full bg-orange-600 text-white shadow-md hover:bg-orange-700 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50 md:w-auto md:px-8"
-                      disabled={isMarkingDelivered}
-                      size="sm"
-                    >
-                      {isMarkingDelivered ? (
-                        <>
-                          <Clock className="mr-2 size-4 animate-spin" />
-                          Marking as Delivered...
-                        </>
-                      ) : (
-                        <>
-                          <CheckCircle className="mr-2 size-4" />
-                          Order Delivered
-                        </>
-                      )}
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent className="w-[calc(100%-2rem)] max-w-md rounded-xl border-0 shadow-xl">
-                    <AlertDialogHeader>
-                      <AlertDialogTitle className="flex items-center gap-2">
-                        <CheckCircle className="size-5 text-orange-600" />
-                        Confirm Order Delivery
-                      </AlertDialogTitle>
-                      <AlertDialogDescription>
-                        Are you sure you have handed over the order to the
-                        buyer? This action will mark the order as delivered and
-                        cannot be undone.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel className="rounded-lg">
-                        Cancel
-                      </AlertDialogCancel>
-                      <AlertDialogAction
-                        className="rounded-lg bg-orange-600 hover:bg-orange-700"
-                        onClick={handleMarkDelivered}
-                      >
-                        Yes, Order is Delivered
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </div>
-            </div>
-          </div>
-        </div>
+        <BuyerArrivedDeliveryCard
+          isMarkingDelivered={isMarkingDelivered}
+          showDeliveredConfirmation={showDeliveredConfirmation}
+          onMarkDelivered={handleMarkDelivered}
+          onOpenChange={setShowDeliveredConfirmation}
+        />
       )}
 
-      <div className="grid grid-cols-1 gap-6">
-        {/* Order Information */}
-        <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
-          <ProductDetailsCard
-            eggCategory={orderDetails.eggCategory}
-            eggSize={orderDetails.eggSize}
-            expiresAt={orderDetails.expiresAt}
-            pricePerUnit={orderDetails.pricePerUnit}
-            productType={orderDetails.productType}
-            quantity={orderDetails.quantity}
-            status={orderDetails.status}
-            subtype={orderDetails.productSubType || ""}
-            totalAmount={orderDetails.totalAmount}
-            weightRangeInKgPerUnit={
-              orderDetails.weightRangeInKgPerUnit as
-                | ChickenWeightRange
-                | undefined
-            }
-          />
-          <DeliveryDetailsCard
-            buyerName={orderDetails.buyerInfo.name}
-            buyerPhone={orderDetails.buyerInfo.phone}
-            deliveryDate={orderDetails.deliveryDate}
-            deliveryDistrict={orderDetails.deliveryDistrict}
-            deliveryProvince={orderDetails.deliveryProvince}
-            deliveryTehsil={orderDetails.deliveryTehsil}
-            deliveryTimeSlot={orderDetails.deliveryTimeSlot}
-            orderStatus={orderDetails.status}
-            deliveryLocation={(() => {
-              try {
-                const parsed =
-                  typeof orderDetails.deliveryLocation === "string"
-                    ? JSON.parse(orderDetails.deliveryLocation)
-                    : orderDetails.deliveryLocation
-                if (
-                  parsed &&
-                  typeof parsed === "object" &&
-                  "fullAddress" in parsed &&
-                  "googleMapsUrl" in parsed
-                ) {
-                  return parsed as {
-                    coordinates: { lat: number; lng: number }
-                    googleMapsUrl: string
-                    fullAddress: string
-                  }
-                }
-                // Fallback: create a basic DeliveryAddress from string
-                return {
-                  coordinates: { lat: 0, lng: 0 },
-                  googleMapsUrl: orderDetails.deliveryLocation,
-                  fullAddress: orderDetails.deliveryLocation,
-                }
-              } catch {
-                // If parsing fails, create a basic DeliveryAddress from string
-                return {
-                  coordinates: { lat: 0, lng: 0 },
-                  googleMapsUrl: orderDetails.deliveryLocation,
-                  fullAddress: orderDetails.deliveryLocation,
-                }
-              }
-            })()}
-          />
-        </div>
-      </div>
+      {/* Order Arrived Card - Show when seller is transporting themselves and status is ORDER_DISPATCHED */}
+      {showSellerArrivedCard && (
+        <SellerArrivedCard
+          isMarkingArrived={isMarkingArrived}
+          showArrivedConfirmation={showArrivedConfirmation}
+          buyerPhone={
+            orderDetails.isSellerSelfDispatching
+              ? orderDetails.buyerInfo?.phone
+              : undefined
+          }
+          onMarkArrived={handleMarkArrived}
+          onOpenChange={setShowArrivedConfirmation}
+        />
+      )}
+
+      {/* Order Delivered Card - Show when seller is offering transport and order has arrived */}
+      {showSellerDeliveredCard && (
+        <SellerDeliveredCard
+          isMarkingDelivered={isMarkingDelivered}
+          showDeliveredConfirmation={showDeliveredConfirmation}
+          onMarkDelivered={handleMarkDelivered}
+          onOpenChange={setShowDeliveredConfirmation}
+        />
+      )}
+
+      <OrderInformationSection
+        orderDetails={orderDetails}
+        parseDeliveryLocation={parseDeliveryLocation}
+      />
 
       {/* Transport/Tracking details - Show when order is in transport-related statuses */}
       {(orderDetails.status === "BUYER_ARRIVED" ||
@@ -437,14 +455,7 @@ export default function SellerOrderDetailsPage({
             driverCountryCode="+92"
             driverName={orderDetails.driverName}
             driverPhone={orderDetails.driverPhone}
-            orderId={orderDetails.id}
-            orderStatus={orderDetails.status}
             vehicleNumber={orderDetails.vehicleNumber}
-            showShareLocation={
-              (orderDetails.status === "BUYER_ON_WAY" ||
-                orderDetails.status === "BUYER_ARRIVED") &&
-              Boolean(orderDetails.driverPhone)
-            }
           />
         )}
 
@@ -490,6 +501,16 @@ export default function SellerOrderDetailsPage({
         reports={reports}
         onClose={() => setOpenSimpleReport(false)}
         onReportsChange={setReports}
+      />
+
+      {/* Start Dispatch Modal */}
+      <StartDispatchModal
+        open={showStartDispatchModal}
+        orderId={orderDetails.id}
+        onOpenChange={setShowStartDispatchModal}
+        onSuccess={() => {
+          // Code generated successfully, component will refetch
+        }}
       />
     </div>
   )

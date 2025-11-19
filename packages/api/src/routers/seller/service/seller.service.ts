@@ -637,6 +637,12 @@ class SellerService {
       driverName: orderData.driverName,
       driverPhone: orderData.driverPhone,
       vehicleNumber: orderData.vehicleNumber,
+      // Transport code fields (only when order is confirmed and seller is offering transport)
+      driverCode: orderData.driverCode,
+      codeGeneratedAt: orderData.codeGeneratedAt?.toISOString(),
+      codeExpiresAt: orderData.codeExpiresAt?.toISOString(),
+      isCodeVerified: orderData.isCodeVerified,
+      isSellerSelfDispatching: orderData.isSellerSelfDispatching ?? false,
 
       // Buyer information (conditional - only when confirmed or later)
       buyerInfo: orderData.buyerInfo,
@@ -733,6 +739,7 @@ class SellerService {
         driverName: orderData.driverName,
         driverPhone: orderData.driverPhone,
         vehicleNumber: orderData.vehicleNumber,
+        isSellerSelfDispatching: orderData.isSellerSelfDispatching ?? false,
 
         // Buyer information (conditional - only when confirmed or later)
         buyerInfo: orderData.buyerInfo,
@@ -810,6 +817,86 @@ class SellerService {
         cause: error,
       })
     }
+  }
+
+  public async createTransportAssignment({
+    userId,
+    orderId,
+    driverName,
+    driverPhone,
+    vehicleNumber,
+    isSellerDriver = false,
+  }: {
+    userId: string
+    orderId: string
+    driverName: string
+    driverPhone: string
+    vehicleNumber: string
+    isSellerDriver?: boolean
+  }) {
+    const result = await sellerRepository.createTransportAssignment({
+      orderId,
+      sellerId: userId,
+      driverName,
+      driverPhone,
+      vehicleNumber,
+      isSellerDriver,
+    })
+
+    return {
+      driverCode: result.driverCode,
+      codeGeneratedAt: result.codeGeneratedAt
+        ? result.codeGeneratedAt.toISOString()
+        : undefined,
+      codeExpiresAt: result.codeExpiresAt
+        ? result.codeExpiresAt.toISOString()
+        : undefined,
+    }
+  }
+
+  public async regenerateTransportCode({
+    userId,
+    orderId,
+  }: {
+    userId: string
+    orderId: string
+  }) {
+    const result = await sellerRepository.regenerateTransportCode({
+      orderId,
+      sellerId: userId,
+    })
+
+    return {
+      driverCode: result.driverCode,
+      codeGeneratedAt: result.codeGeneratedAt.toISOString(),
+      codeExpiresAt: result.codeExpiresAt.toISOString(),
+    }
+  }
+
+  public async startDispatch({
+    userId,
+    orderId,
+  }: {
+    userId: string
+    orderId: string
+  }) {
+    return await sellerRepository.startDispatch({
+      orderId,
+      sellerId: userId,
+    })
+  }
+
+  public async markSellerArrivedAtBuyer({
+    userId,
+    orderId,
+  }: {
+    userId: string
+    orderId: string
+  }) {
+    return await sellerRepository.markSellerArrivedAtBuyer({
+      orderId,
+      sellerId: userId,
+    })
   }
 }
 

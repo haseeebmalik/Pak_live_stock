@@ -121,7 +121,8 @@ export function NegotiationHeaderCard({
                 {orderContext.productType} - {orderContext.subtype}
               </h3>
               <p className="text-xs text-gray-600 sm:text-sm">
-                Review and respond to seller bids below to secure the best deal
+                Review and respond to seller offers below to secure the best
+                deal
               </p>
 
               {orderContext.productType === "EGG" &&
@@ -160,7 +161,9 @@ export function NegotiationHeaderCard({
                   strokeWidth={2}
                 />
               </svg>
-              <span className="whitespace-nowrap">Bids are time-sensitive</span>
+              <span className="whitespace-nowrap">
+                Offers are time-sensitive
+              </span>
             </div>
           </div>
         </div>

@@ -23,7 +23,7 @@ export function FAQList() {
           <Typography className="text-slate-700" variant="body">
             Buyers create an order specifying product type (chicken), quantity,
             delivery address, date and time slot. Orders start in ORDER_PENDING
-            status and can receive seller bids. Once a bid is accepted, the
+            status and can receive seller offers. Once a offer is accepted, the
             order moves to ORDER_CONFIRMED, then ORDER_DISPATCHED,
             ORDER_ARRIVED, and finally ORDER_DELIVERED. If not confirmed before
             its expiry window, it can become ORDER_EXPIRED. Cancellations are
@@ -34,15 +34,15 @@ export function FAQList() {
 
       <AccordionItem value="bidding">
         <AccordionTrigger>
-          How do bids and counter-offers work?
+          How do offers and counter-offers work?
         </AccordionTrigger>
         <AccordionContent>
           <Typography className="text-slate-700" variant="body">
-            Sellers submit a Bid to an order with price per unit and total
+            Sellers submit a Offer to an order with price per unit and total
             amount. Buyers can respond with actions like ACCEPT, REJECT, or
-            COUNTER via Bid Responses, optionally suggesting a counter price,
-            delivery date, or transport offer. Each bid has an expiry; if a bid
-            isn’t accepted in time it becomes BID_EXPIRED.
+            COUNTER via Offer Responses, optionally suggesting a counter price,
+            delivery date, or transport offer. Each Offer has an expiry; if a
+            offer isn’t accepted in time it becomes EXPIRED.
           </Typography>
         </AccordionContent>
       </AccordionItem>
@@ -99,8 +99,8 @@ export function FAQList() {
         </AccordionTrigger>
         <AccordionContent>
           <Typography className="text-slate-700" variant="body">
-            Sellers can indicate if they offer transport when bidding. When
-            assigned, orders may include a Transport Assignment with driver
+            Sellers can indicate if they offer transport when sending an offer.
+            When assigned, orders may include a Transport Assignment with driver
             details and links for WhatsApp live location and Google Maps
             drop-off, helping buyers track delivery.
           </Typography>
@@ -151,13 +151,13 @@ export function FAQList() {
 
       <AccordionItem value="bids-limit">
         <AccordionTrigger>
-          How many bids are allowed per order?
+          How many offers are allowed per order?
         </AccordionTrigger>
         <AccordionContent>
           <Typography className="text-slate-700" variant="body">
-            5 bids are allowed per order. If you send a bid on an order, that
-            bid is consumed and not re-allotted even if you withdraw it later.
-            Please be calculated with your bids.
+            5 offers are allowed per order. If you send an offer on an order,
+            that offer is consumed and not re-allotted even if you withdraw it
+            later. Please be calculated with your offers.
           </Typography>
         </AccordionContent>
       </AccordionItem>

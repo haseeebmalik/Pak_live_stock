@@ -1,5 +1,6 @@
 import { useState } from "react"
 
+import { OrderStatus } from "@package/db"
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
@@ -10,6 +11,7 @@ import {
   MapPin,
   Navigation,
   Phone,
+  Truck,
   User,
 } from "lucide-react"
 
@@ -42,6 +44,7 @@ type DeliveryDetailsCardProps = {
   deliveryProvince?: string
   deliveryDistrict?: string
   deliveryTehsil?: string
+  hasOwnVehicle?: boolean
 }
 
 function ViewOnMapButton({ googleMapsUrl }: { googleMapsUrl: string }) {
@@ -161,6 +164,50 @@ function CopyPhoneButton({ phoneNumber }: { phoneNumber: string }) {
   )
 }
 
+function TransportProviderSection({
+  orderStatus,
+  hasOwnVehicle,
+}: {
+  orderStatus: $Enums.OrderStatus
+  hasOwnVehicle?: boolean
+}) {
+  // Check if order is confirmed or beyond
+  const confirmedStatuses: OrderStatus[] = [
+    OrderStatus.ORDER_CONFIRMED,
+    OrderStatus.ORDER_DISPATCHED,
+    OrderStatus.ORDER_ARRIVED,
+    OrderStatus.ORDER_DELIVERED,
+    OrderStatus.BUYER_ON_WAY,
+    OrderStatus.BUYER_ARRIVED,
+  ]
+  const isOrderConfirmed = confirmedStatuses.includes(
+    orderStatus as OrderStatus
+  )
+
+  // Only show when order is confirmed
+  if (!isOrderConfirmed || typeof hasOwnVehicle === "undefined") {
+    return null
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <Truck className="size-4 text-muted-foreground" />
+        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+          Transport Provider
+        </p>
+      </div>
+      <div className="flex items-center gap-2">
+        <Badge className="px-3 py-1" variant="outline">
+          {hasOwnVehicle
+            ? "Buyer providing transport"
+            : "Seller providing transport"}
+        </Badge>
+      </div>
+    </div>
+  )
+}
+
 function BuyerInfoSection({
   orderStatus,
   buyerName,
@@ -257,6 +304,7 @@ export function DeliveryDetailsCard({
   deliveryProvince,
   deliveryDistrict,
   deliveryTehsil,
+  hasOwnVehicle,
 }: DeliveryDetailsCardProps) {
   return (
     <Card className="h-full border-l-4 border-l-green-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
@@ -276,6 +324,10 @@ export function DeliveryDetailsCard({
           />
           <DeliveryDateSection deliveryDate={deliveryDate} />
           <DeliveryTimeSection deliveryTimeSlot={deliveryTimeSlot} />
+          <TransportProviderSection
+            hasOwnVehicle={hasOwnVehicle}
+            orderStatus={orderStatus}
+          />
           <BuyerInfoSection
             buyerName={buyerName}
             buyerPhone={buyerPhone}

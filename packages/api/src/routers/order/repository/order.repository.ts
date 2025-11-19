@@ -243,6 +243,7 @@ class OrderRepository {
               select: {
                 id: true,
                 status: true,
+                hasOwnVehicle: true, // Fetch original hasOwnVehicle to preserve buyer's initial choice
               },
             },
           },
@@ -344,14 +345,34 @@ class OrderRepository {
           : Number(bid.totalAmount)
 
         // Compute hasOwnVehicle and seller info for order
-        // Transport mapping:
-        // - Simple bid acceptance: offersTransport means seller provides transport → buyer does NOT have own vehicle
-        //   hasOwnVehicle = !offersTransport
-        // - Counter acceptance: counterTransportOffer means buyer provides transport → buyer HAS own vehicle
-        //   hasOwnVehicle = counterTransportOffer
-        const hasOwnVehicleValue = data.isCounterOffer
-          ? Boolean(counterTransportOffer || false)
-          : !(bid.offersTransport || false)
+        // Transport logic:
+        // 1. If buyer originally set hasOwnVehicle = true (buyer provides transport):
+        //    - Keep it true (buyer's choice is final, seller cannot override)
+        // 2. If buyer originally set hasOwnVehicle = false (buyer needs transport):
+        //    - Simple bid acceptance: Based on seller's offer
+        //      * If seller offers transport → hasOwnVehicle = false (seller provides)
+        //      * If seller doesn't offer transport → hasOwnVehicle = true (buyer must provide)
+        //    - Counter offer acceptance: Based on buyer's counter request
+        //      * If counterTransportOffer = true (buyer requests seller transport) → hasOwnVehicle = false
+        //      * If counterTransportOffer = false (buyer provides transport) → hasOwnVehicle = true
+        const originalHasOwnVehicle = bid.order.hasOwnVehicle
+        let hasOwnVehicleValue: boolean
+
+        if (originalHasOwnVehicle) {
+          // Buyer originally said they provide transport - this is final and cannot be changed
+          hasOwnVehicleValue = true
+        } else {
+          // Buyer originally said they need transport - decision based on negotiation
+          if (data.isCounterOffer) {
+            // Counter offer: counterTransportOffer = true means buyer requests seller transport
+            // So hasOwnVehicle = !counterTransportOffer
+            hasOwnVehicleValue = !(counterTransportOffer || false)
+          } else {
+            // Simple bid acceptance: offersTransport = true means seller provides transport
+            // So hasOwnVehicle = !offersTransport
+            hasOwnVehicleValue = !(bid.offersTransport || false)
+          }
+        }
 
         // Step 5: Confirm order atomically with WHERE guard (only one winner)
         // Use updateMany with WHERE clause for atomic check-and-update
@@ -390,7 +411,7 @@ class OrderRepository {
           })
 
           throw new Error(
-            "Unable to accept bid. Order may have already been confirmed by another concurrent bid acceptance."
+            "Unable to accept offer. Order may have already been confirmed by another concurrent bid acceptance."
           )
         }
 

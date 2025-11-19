@@ -2,18 +2,13 @@ import { useState } from "react"
 
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import { Copy, MessageCircle, Phone, Truck, User } from "lucide-react"
-
-import type { $Enums } from "@package/db"
+import { Copy, Phone, Truck, User } from "lucide-react"
 
 type TransportDetailsCardProps = {
   driverName?: string
   driverPhone?: string
   vehicleNumber?: string
-  orderId?: string
   driverCountryCode?: string
-  showShareLocation?: boolean
-  orderStatus?: $Enums.OrderStatus
 }
 
 type DetailItemProps = {
@@ -56,27 +51,9 @@ export function TransportDetailsCard({
   driverName,
   driverPhone,
   vehicleNumber,
-  orderId,
   driverCountryCode = "+92",
-  showShareLocation = false,
-  orderStatus,
 }: TransportDetailsCardProps) {
-  const isOrderDelivered = orderStatus === "ORDER_DELIVERED"
   const [copied, setCopied] = useState(false)
-
-  const handleShareLiveLocation = () => {
-    if (!driverPhone || !orderId || isOrderDelivered) return
-    const fullPhone = driverPhone.startsWith("+")
-      ? driverPhone
-      : `${driverCountryCode}${driverPhone}`
-    const phoneDigits = fullPhone.replace(/[^0-9]/g, "")
-    // WhatsApp message asking driver to share live location
-    const message = encodeURIComponent(
-      `Hello, please share your WhatsApp live location for order ${orderId}. This will help track the delivery in real time.`
-    )
-    const whatsappUrl = `https://wa.me/${phoneDigits}?text=${message}`
-    window.open(whatsappUrl, "_blank")
-  }
 
   const handleCopyPhone = async () => {
     if (!driverPhone) return
@@ -167,24 +144,6 @@ export function TransportDetailsCard({
             />
           )}
         </div>
-        {/* Share Live Location Button */}
-        {showShareLocation && driverPhone && orderId && (
-          <div className="mt-6 border-t border-orange-200 pt-6">
-            <Button
-              className="w-full bg-green-600 text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50 md:w-auto md:px-8"
-              disabled={isOrderDelivered}
-              onClick={handleShareLiveLocation}
-            >
-              <MessageCircle className="mr-2 size-4" />
-              Ask Driver to Share Live Location
-            </Button>
-            <p className="mt-2 text-xs text-orange-700">
-              {isOrderDelivered
-                ? "Order has been delivered. Live location sharing is no longer needed."
-                : "Click to open WhatsApp and ask the driver to share their live location"}
-            </p>
-          </div>
-        )}
       </CardContent>
     </Card>
   )

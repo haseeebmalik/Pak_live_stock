@@ -12,6 +12,7 @@ interface OrderSubmissionProps {
   turnstileStatus: TurnstileStatus
   setTurnstileStatus: (status: TurnstileStatus) => void
   isVerifying: boolean
+  isRedirecting: boolean
   executeTurnstile: React.MutableRefObject<(() => void) | undefined>
   isPending: boolean
   isSubmitting: boolean
@@ -25,6 +26,7 @@ export function OrderSubmission({
   turnstileStatus,
   setTurnstileStatus,
   isVerifying,
+  isRedirecting,
   executeTurnstile,
   isPending,
   isSubmitting,
@@ -49,13 +51,14 @@ export function OrderSubmission({
       {/* Submit Button */}
       <Button
         className="w-full bg-orange-600 hover:bg-orange-700"
-        isLoading={isPending || isVerifying}
+        isLoading={isPending || isVerifying || isRedirecting}
         size="lg"
         type="submit"
         disabled={
           isSubmitting ||
           isPending ||
           isVerifying ||
+          isRedirecting ||
           (enabled &&
             (turnstileStatus === "loading" || turnstileStatus === "error"))
         }

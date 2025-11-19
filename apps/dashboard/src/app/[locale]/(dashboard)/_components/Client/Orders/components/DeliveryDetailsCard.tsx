@@ -1,3 +1,4 @@
+import { OrderStatus } from "@package/db"
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
@@ -21,6 +22,7 @@ type DeliveryDetailsCardProps = {
   deliveryDistrict?: string
   deliveryTehsil?: string
   hasOwnVehicle?: boolean
+  orderStatus?: OrderStatus
 }
 
 export function DeliveryDetailsCard({
@@ -31,7 +33,19 @@ export function DeliveryDetailsCard({
   deliveryDistrict,
   deliveryTehsil,
   hasOwnVehicle,
+  orderStatus,
 }: DeliveryDetailsCardProps) {
+  // Check if order is confirmed or beyond
+  const confirmedStatuses: OrderStatus[] = [
+    OrderStatus.ORDER_CONFIRMED,
+    OrderStatus.ORDER_DISPATCHED,
+    OrderStatus.ORDER_ARRIVED,
+    OrderStatus.ORDER_DELIVERED,
+    OrderStatus.BUYER_ON_WAY,
+    OrderStatus.BUYER_ARRIVED,
+  ]
+  const isOrderConfirmed =
+    orderStatus && confirmedStatuses.includes(orderStatus as OrderStatus)
   return (
     <Card className="h-full border-l-4 border-l-green-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
       <CardHeader className="border-b bg-gradient-to-r from-green-50 to-emerald-50 py-4">
@@ -95,20 +109,20 @@ export function DeliveryDetailsCard({
             </div>
           </div>
 
-          {/* Transport Info */}
-          {typeof hasOwnVehicle !== "undefined" && (
+          {/* Transport Info - Only show when order is confirmed */}
+          {isOrderConfirmed && typeof hasOwnVehicle !== "undefined" && (
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <Truck className="size-4 text-muted-foreground" />
                 <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  Transport
+                  Transport Provider
                 </p>
               </div>
               <div className="flex items-center gap-2">
                 <Badge className="px-3 py-1" variant="outline">
                   {hasOwnVehicle
-                    ? "Buyer using own transport"
-                    : "Transport needed from seller"}
+                    ? "Buyer providing transport"
+                    : "Seller providing transport"}
                 </Badge>
               </div>
             </div>

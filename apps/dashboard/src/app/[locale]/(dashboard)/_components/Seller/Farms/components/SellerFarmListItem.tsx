@@ -1,5 +1,7 @@
 "use client"
 
+import { useEffect, useRef, useState } from "react"
+
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
@@ -9,6 +11,8 @@ import { Calendar, MapPin, Package } from "lucide-react"
 import type { $Enums } from "@prisma/client"
 
 import { formatDateConsistent } from "@/lib/sellerStatusAndDateUtils/dateUtils"
+
+import { EditCapacityDialog } from "./EditCapacityDialog"
 
 type LocationJson = {
   fullAddress?: string
@@ -60,6 +64,57 @@ export function SellerFarmListItem({
   lastOrderDate,
   onViewDetails,
 }: SellerFarmListItemProps) {
+  const [showAddCapacityDialog, setShowAddCapacityDialog] = useState(false)
+  const cardRef = useRef<HTMLDivElement>(null)
+  const highlightTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+
+  // Check if this farm should be scrolled to
+  useEffect(() => {
+    const scrollToFarmId = localStorage.getItem(
+      "pak-livestock-scroll-to-farm-id"
+    )
+    if (scrollToFarmId === id && cardRef.current) {
+      // Small delay to ensure the card is rendered and page is loaded
+      const scrollTimeout = setTimeout(() => {
+        if (cardRef.current) {
+          cardRef.current.scrollIntoView({
+            behavior: "smooth",
+            block: "center",
+          })
+
+          // Add a highlight effect with transition
+          cardRef.current.classList.add(
+            "ring-4",
+            "ring-orange-500",
+            "ring-offset-2",
+            "transition-all",
+            "duration-300"
+          )
+
+          // Remove highlight after animation
+          highlightTimeoutRef.current = setTimeout(() => {
+            if (cardRef.current) {
+              cardRef.current.classList.remove(
+                "ring-4",
+                "ring-orange-500",
+                "ring-offset-2"
+              )
+            }
+          }, 2000)
+
+          // Clear the scroll target
+          localStorage.removeItem("pak-livestock-scroll-to-farm-id")
+        }
+      }, 300)
+
+      return () => {
+        clearTimeout(scrollTimeout)
+        if (highlightTimeoutRef.current) {
+          clearTimeout(highlightTimeoutRef.current)
+        }
+      }
+    }
+  }, [id])
   // Helper function to format capacity display based on capacity mode
   const formatCapacity = (capacity: number, unit: "KG" | "DOZEN" | "LITER") => {
     const formatValue = (val: number) => {
@@ -147,7 +202,11 @@ export function SellerFarmListItem({
   }
 
   return (
-    <Card className="group relative overflow-hidden border-l-4 border-l-primary/20 transition-all duration-200 hover:shadow-lg">
+    <Card
+      ref={cardRef}
+      className="group relative overflow-hidden border-l-4 border-l-primary/20 transition-all duration-200 hover:shadow-lg"
+      id={`farm-card-${id}`}
+    >
       {/* Telenor-style background wash */}
       <div className="absolute inset-0 bg-gradient-to-br from-blue-50/60 via-slate-50/30 to-transparent" />
       <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-blue-100/15 to-slate-100/20" />
@@ -261,8 +320,15 @@ export function SellerFarmListItem({
           )}
         </div>
 
-        {/* Action Button - responsive sizing */}
-        <div className="mt-4 flex justify-start">
+        {/* Action Buttons - responsive sizing */}
+        <div className="mt-4 flex flex-wrap justify-start gap-2">
+          <Button
+            className="w-auto bg-orange-600 px-3 text-xs text-white hover:bg-orange-700 sm:px-4 sm:text-sm"
+            size="sm"
+            onClick={() => setShowAddCapacityDialog(true)}
+          >
+            Update Capacity
+          </Button>
           <Button
             className="w-auto px-3 text-xs sm:px-4 sm:text-sm"
             size="sm"
@@ -273,6 +339,13 @@ export function SellerFarmListItem({
           </Button>
         </div>
       </CardContent>
+
+      {/* Edit Capacity Dialog */}
+      <EditCapacityDialog
+        farmId={id}
+        open={showAddCapacityDialog}
+        onOpenChange={setShowAddCapacityDialog}
+      />
     </Card>
   )
 }

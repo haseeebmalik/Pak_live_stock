@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unnecessary-condition */
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { $Enums } from "@package/db"
 import { Button } from "@package/ui/button"
@@ -31,18 +31,21 @@ function useSellerNegotiationContext(): {
   const params = useParams<{ orderId: string }>()
   const orderId = params.orderId as string
 
+  const utils = api.useUtils()
+
   // Fetch order detail for negotiation
   const {
     data: orderData,
     isLoading: isLoadingOrder,
     error: orderError,
+    refetch: refetchOrderData,
   } = api.seller.getOrderDetailForNegotiation.useQuery(
     { orderId },
     {
       enabled: !!orderId,
       retry: false,
-      // Cache for 30 minutes to ensure fresh negotiation data
-      staleTime: 30 * 60 * 1000, // 30 minutes
+      // Always consider data stale to force refetch when returning
+      staleTime: 0,
       // Refetch when window regains focus to keep data fresh
       refetchOnWindowFocus: true,
       // Refetch when network reconnects
@@ -51,6 +54,17 @@ function useSellerNegotiationContext(): {
       refetchOnMount: true,
     }
   )
+
+  // Refetch data when component mounts (when returning from capacity update)
+  useEffect(() => {
+    if (orderId) {
+      // Invalidate cache and refetch to get fresh farm capacity data
+      void (async () => {
+        await utils.seller.getOrderDetailForNegotiation.invalidate({ orderId })
+        await refetchOrderData()
+      })()
+    }
+  }, [orderId, refetchOrderData, utils])
 
   const isLoading = isLoadingOrder
 
@@ -339,7 +353,7 @@ export function SellerNegotiationPanel() {
   return (
     <div className="space-y-6">
       {/* Government Portals - Always visible at the top */}
-      <GovernmentPortals />
+      <GovernmentPortals closable />
 
       {/* <SimpleNegotiationHeader order={order} bid={bid} /> */}
 

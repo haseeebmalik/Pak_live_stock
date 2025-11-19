@@ -1,6 +1,8 @@
 "use client"
 import { Badge } from "@package/ui/badge"
+import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
+import { MessageCircle } from "lucide-react"
 
 import type { $Enums } from "@package/db"
 
@@ -97,37 +99,36 @@ export function OrderTrackingHistory({
             {/* WhatsApp prompt for Seller Transport Orders (only when seller arranges transport) */}
             {(currentStatus === "ORDER_DISPATCHED" ||
               currentStatus === "ORDER_ARRIVED") &&
-              showWhatsAppButton && (
-                <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3">
-                  <p className="text-sm text-amber-900">
-                    Ask the driver to share their WhatsApp live location so you
-                    can track the delivery in real time.
-                  </p>
+              showWhatsAppButton &&
+              tracking.driverPhone &&
+              tracking.orderId && (
+                <div className="mt-6 border-t border-indigo-200 pt-6">
                   {(() => {
                     const phoneDigits = (tracking.driverPhone || "").replace(
                       /\D/g,
                       ""
                     )
                     const text = encodeURIComponent(
-                      `Hello, please share your WhatsApp live location for order ${tracking.orderId}.`
+                      `Hello, please share your WhatsApp live location for order ${tracking.orderId}. This will help track the delivery in real time.`
                     )
                     const waUrl = phoneDigits
                       ? `https://wa.me/${phoneDigits}?text=${text}`
                       : null
                     if (!waUrl) return null
                     return (
-                      <div className="mt-2">
-                        <a
-                          className="inline-block"
-                          href={waUrl}
-                          rel="noreferrer noopener"
-                          target="_blank"
+                      <>
+                        <Button
+                          className="w-full bg-green-600 text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50 md:w-auto md:px-8"
+                          onClick={() => window.open(waUrl, "_blank")}
                         >
-                          <span className="inline-flex items-center rounded-md bg-green-600 px-4 py-2 text-sm text-white transition-colors hover:bg-green-700">
-                            Open WhatsApp
-                          </span>
-                        </a>
-                      </div>
+                          <MessageCircle className="mr-2 size-4" />
+                          Ask Driver to Share Live Location
+                        </Button>
+                        <p className="mt-2 text-xs text-indigo-700">
+                          Click to open WhatsApp and ask the driver to share
+                          their live location
+                        </p>
+                      </>
                     )
                   })()}
                 </div>

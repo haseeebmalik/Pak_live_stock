@@ -218,10 +218,10 @@ export function NegotiationPanel() {
       // Invalidate order details cache to ensure fresh data when redirecting
       await utils.buyer.getOrderDetail.invalidate({ orderId })
 
-      toast({ variant: "success", title: "Bid accepted" })
+      toast({ variant: "success", title: "Offer accepted" })
       setStatusBanner({
         type: "success",
-        message: "Bid accepted. Order is now confirmed.",
+        message: "Offer accepted. Order is now confirmed.",
       })
       // Redirect to order details after a short delay so the toast is visible
       setTimeout(() => {
@@ -232,12 +232,12 @@ export function NegotiationPanel() {
     onError: (e) => {
       toast({
         variant: "destructive",
-        title: "Failed to accept bid",
+        title: "Failed to accept offer",
         description: e.message,
       })
       setStatusBanner({
         type: "error",
-        message: "Failed to accept bid. Please try again.",
+        message: "Failed to accept offer. Please try again.",
       })
     },
   })
@@ -271,16 +271,16 @@ export function NegotiationPanel() {
       }
       toast({
         variant: "destructive",
-        title: "Failed to reject bid",
+        title: "Failed to reject offer",
         description: e.message,
       })
       setStatusBanner({
         type: "error",
-        message: "Failed to reject bid. Please try again.",
+        message: "Failed to reject offer. Please try again.",
       })
     },
     onSuccess: () => {
-      toast({ variant: "success", title: "Bid rejected" })
+      toast({ variant: "success", title: "Offer rejected" })
       // Do not show an info banner for rejected bids and avoid extra refetches.
       // Optimistic cache update above already removed the bid; a background invalidate is sufficient later if needed.
     },
@@ -295,7 +295,7 @@ export function NegotiationPanel() {
   } | null>(null)
   const sendCounter = api.buyer.sendCounterOffer.useMutation({
     onSuccess: () => {
-      toast({ variant: "success", title: "Counter offer sent" })
+      toast({ variant: "success", title: "Counter offer sent by Buyer" })
       // No status banner - counter offer card shows the status instead
       setLastCounter({ price: counterPrice[0], transport: counterTransport })
       // Optimistically mark the selected bid as still pending; avoid refetch to keep single API call
@@ -378,8 +378,9 @@ export function NegotiationPanel() {
   // Initialize counter transport based on original order selection
   useEffect(() => {
     if (order) {
-      // Checked when seller needs to provide (buyer does not have own vehicle)
-      setCounterTransport(!order.hasOwnVehicle)
+      // If buyer originally said they provide transport, counterTransport should be false (cannot request seller transport)
+      // If buyer originally said they need transport, default to requesting seller transport
+      setCounterTransport(order.hasOwnVehicle ? false : true)
     }
   }, [order])
 
@@ -443,10 +444,14 @@ export function NegotiationPanel() {
   // Handle counter offer submission
   const handleSubmitCounterOffer = async () => {
     if (selectedBid) {
+      // If buyer originally said they provide transport, counterTransportOffer must be false
+      const finalCounterTransport = order?.hasOwnVehicle
+        ? false
+        : counterTransport
       await sendCounter.mutateAsync({
         bidId: selectedBid.id,
         counterPricePerUnit: counterPrice[0],
-        counterTransportOffer: counterTransport,
+        counterTransportOffer: finalCounterTransport,
       })
     }
 
@@ -517,8 +522,9 @@ export function NegotiationPanel() {
                       Order Confirmed
                     </h3>
                     <p className="mt-1 text-sm text-green-800">
-                      Your bid has been accepted and the order is now confirmed.
-                      You can view the order details to track its progress.
+                      Your offers has been accepted and the order is now
+                      confirmed. You can view the order details to track its
+                      progress.
                     </p>
                   </div>
                 </div>
@@ -559,11 +565,12 @@ export function NegotiationPanel() {
                   </div>
                   <div className="space-y-2">
                     <h3 className="text-xl font-semibold text-gray-900">
-                      No Active Bids
+                      No Active Offers
                     </h3>
                     <p className="max-w-md text-sm text-muted-foreground">
-                      There are currently no active bids awaiting your response.
-                      Sellers may still submit bids, so check back soon.
+                      There are currently no active offers awaiting your
+                      response. Sellers may still submit offers, so check back
+                      soon.
                     </p>
                   </div>
                 </div>
@@ -627,7 +634,7 @@ type BidsListProps = {
 function BidsList({ bids, selectedBidId, onSelect, unitLabel }: BidsListProps) {
   return (
     <div className="space-y-4">
-      <h3 className="text-lg font-semibold">Bids Awaiting Response</h3>
+      <h3 className="text-lg font-semibold">Offers Awaiting Response</h3>
       {bids.map((bid) => (
         <BidCard
           key={bid.id}

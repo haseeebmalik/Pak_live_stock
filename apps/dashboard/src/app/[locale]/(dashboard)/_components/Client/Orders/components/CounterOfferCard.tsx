@@ -125,7 +125,7 @@ export function CounterOfferCard({
           </div>
         </div>
         <div className="mt-4 rounded-lg bg-gray-50 p-3 text-xs text-gray-600">
-          Waiting for seller response. You can still browse other bids above.
+          Waiting for seller response. You can still browse other offers above.
         </div>
       </div>
     </Card>

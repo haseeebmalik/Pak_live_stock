@@ -48,6 +48,7 @@ type PriceInputSectionProps = {
 type TransportSectionProps = {
   offersTransport: boolean
   setOffersTransport: (value: boolean) => void
+  hasOwnVehicle: boolean
 }
 
 function PriceInputSection({
@@ -280,7 +281,24 @@ function FarmSelectionSection({
               <Button
                 className="h-8 bg-orange-600 px-3 py-1 text-xs text-white hover:bg-orange-700"
                 type="button"
-                onClick={() => router.push(`/${locale}/?tab=farms`)}
+                onClick={() => {
+                  // Set localStorage to enable add capacity button on farm list
+                  localStorage.setItem(
+                    "pak-livestock-show-add-capacity",
+                    "true"
+                  )
+                  // Store the selected farm ID to scroll to it
+                  if (selectedFarmId) {
+                    localStorage.setItem(
+                      "pak-livestock-scroll-to-farm-id",
+                      selectedFarmId
+                    )
+                  }
+                  // Store the return URL to navigate back after capacity update
+                  const returnUrl = `/${locale}/seller/orders/${orderId}/negotiate`
+                  localStorage.setItem("pak-livestock-return-url", returnUrl)
+                  router.push(`/${locale}/?tab=farms`)
+                }}
               >
                 Add Capacity
               </Button>
@@ -364,7 +382,8 @@ export function SimpleBidForm({
     onSubmit({
       farmId: selectedFarmId,
       pricePerUnit: price,
-      offersTransport,
+      // If buyer provides transport, seller cannot offer transport
+      offersTransport: order.hasOwnVehicle ? false : offersTransport,
     })
   }
 
@@ -410,6 +429,7 @@ export function SimpleBidForm({
             />
 
             <TransportSection
+              hasOwnVehicle={order.hasOwnVehicle}
               offersTransport={offersTransport}
               setOffersTransport={setOffersTransport}
             />

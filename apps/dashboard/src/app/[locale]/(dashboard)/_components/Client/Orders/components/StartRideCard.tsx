@@ -30,9 +30,8 @@ export function StartRideCard({
                 Ready to Start Your Ride?
               </h3>
               <p className="mt-1 text-sm text-gray-600">
-                Set up your transport details to generate a verification code.
-                You can either transport yourself or assign a third-party
-                driver.
+                Set up your transport details to get started with your ride. You
+                can either transport yourself or assign a third-party driver.
               </p>
             </div>
           </div>

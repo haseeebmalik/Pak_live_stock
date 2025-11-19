@@ -39,7 +39,7 @@ export function ContractActionButtons({
               {activeBidsCount}
             </span>
           </span>
-          View all bids
+          View all offers
         </Button>
       )}
     </div>

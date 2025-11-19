@@ -154,7 +154,8 @@ export function ContractList() {
                         (c.bidsCount ?? 0) > 0 ? (
                           <span className="inline-flex items-center gap-1.5 rounded bg-green-200 px-2.5 py-0.5 text-[12px] font-semibold text-green-900 ring-1 ring-green-300">
                             <Bell className="size-3" />
-                            {c.bidsCount} Bid{(c.bidsCount ?? 0) > 1 ? "s" : ""}
+                            {c.bidsCount} Offer
+                            {(c.bidsCount ?? 0) > 1 ? "s" : ""}
                           </span>
                         ) : null}
                       </div>

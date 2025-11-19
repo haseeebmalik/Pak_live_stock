@@ -95,12 +95,30 @@ export function formatTimeSlot(timeSlot: {
 }): string {
   const { startTime, endTime } = timeSlot
 
-  // Convert 24-hour format to 12-hour format with AM/PM
+  // Convert time to 12-hour format with AM/PM (handles both 24-hour and already formatted times)
   const formatTimeWithAmPm = (time: string) => {
-    const [hours, minutes] = time.split(":").map(Number)
+    // Check if already in 12-hour format (contains AM/PM)
+    if (
+      time.toUpperCase().includes("AM") ||
+      time.toUpperCase().includes("PM")
+    ) {
+      return time
+    }
+
+    // Parse 24-hour format (e.g., "08:00" or "14:30")
+    const match = time.match(/^(\d{1,2}):(\d{2})$/)
+    if (!match) {
+      // If format doesn't match, return as-is
+      return time
+    }
+
+    const hours = parseInt(match[1] || "0", 10)
+    const minutes = match[2] || "00"
     const ampm = hours >= 12 ? "PM" : "AM"
     const displayHours = hours % 12 || 12
-    return `${displayHours}:${minutes.toString().padStart(2, "0")} ${ampm}`
+    const paddedHours = String(displayHours).padStart(2, "0")
+
+    return `${paddedHours}:${minutes} ${ampm}`
   }
 
   return `${formatTimeWithAmPm(startTime)} - ${formatTimeWithAmPm(endTime)}`
@@ -238,7 +256,7 @@ export function getSellerBidExpirationBannerText(
 } {
   if (!expiresAt) {
     return {
-      label: isExpired ? "Bid expired" : "Bid expires",
+      label: isExpired ? "Offer expired" : "Offer expires",
       timeText: "N/A",
     }
   }
@@ -247,13 +265,13 @@ export function getSellerBidExpirationBannerText(
 
   if (isExpired) {
     return {
-      label: "⚠️ Bid expired - Order will be removed from your list",
+      label: "⚠️ Offer expired - Order will be removed from your list",
       timeText: "",
     }
   }
 
   return {
-    label: "⏰ Bid expires if not accepted before",
+    label: "⏰ Offer expires if not accepted before",
     timeText,
   }
 }

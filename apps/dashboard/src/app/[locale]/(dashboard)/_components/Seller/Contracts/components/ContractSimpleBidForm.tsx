@@ -121,7 +121,7 @@ function BidFormCard({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <DollarSign className="size-5" />
-          Place Your Bid
+          Place Your Offer
         </CardTitle>
         <p className="text-sm text-muted-foreground">
           Enter your price and transport option
@@ -146,7 +146,7 @@ function BidFormCard({
             size="lg"
             type="submit"
           >
-            {isSubmitting ? "Submitting Bid..." : "Submit Bid"}
+            {isSubmitting ? "Submitting Offer..." : "Submit Bid"}
           </Button>
         </form>
       </CardContent>

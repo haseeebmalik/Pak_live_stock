@@ -21,7 +21,7 @@ import { PartnerBanner } from "./_components/PartnerBanner/PartnerBanner"
 export const metadata: Metadata = {
   title: "Marketplace | Pak Livestock | Dairy & Poultry Marketplace",
   description:
-    "Pakistan’s No.1 B2B livestock marketplace to place bulk orders for chicks, eggs, and milk and receive competitive bids from verified sellers.",
+    "Pakistan’s No.1 B2B livestock marketplace to place bulk orders for chicks, eggs, and milk and receive competitive offers from verified sellers.",
 }
 
 export default function LandingPage() {

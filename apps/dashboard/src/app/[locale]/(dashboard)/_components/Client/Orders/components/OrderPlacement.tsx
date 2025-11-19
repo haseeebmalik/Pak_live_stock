@@ -23,6 +23,7 @@ export function OrderPlacement() {
     turnstileStatus,
     setTurnstileStatus,
     isVerifying,
+    isRedirecting,
     executeTurnstile,
     enabled,
     createOrderMutation,
@@ -65,6 +66,7 @@ export function OrderPlacement() {
   const getButtonText = () => {
     if (isVerifying) return "Verifying..."
     if (createOrderMutation.isPending) return "Placing Order..."
+    if (isRedirecting) return "Redirecting..."
     return "Place Order"
   }
 
@@ -98,6 +100,7 @@ export function OrderPlacement() {
               turnstileStatus={turnstileStatus}
               setTurnstileStatus={setTurnstileStatus}
               isVerifying={isVerifying}
+              isRedirecting={isRedirecting}
               executeTurnstile={executeTurnstile}
               isPending={createOrderMutation.isPending}
               isSubmitting={form.formState.isSubmitting}
