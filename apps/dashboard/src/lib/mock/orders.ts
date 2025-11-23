@@ -516,10 +516,9 @@ export type Payment = {
 
 export function getPaymentsForOrder(orderId: string): Payment[] {
   const statuses: $Enums.PaymentStatus[] = [
-    "PENDING",
-    "PROCESSING",
-    "COMPLETED",
-    "FAILED",
+    "NOT_PAYABLE",
+    "PAYABLE",
+    "PAID",
     "REFUNDED",
   ]
   return statuses.map((s, i) => ({
@@ -529,11 +528,9 @@ export function getPaymentsForOrder(orderId: string): Payment[] {
     commission: 5000 + i * 500,
     status: s,
     paymentMethod: i % 2 === 0 ? "BANK_TRANSFER" : "CASH_ON_DELIVERY",
-    transactionId: s === "COMPLETED" ? `TX-${orderId}-${i + 1}` : undefined,
+    transactionId: s === "PAID" ? `TX-${orderId}-${i + 1}` : undefined,
     processedAt:
-      s === "COMPLETED"
-        ? addDays(MOCK_ANCHOR_DATE, 1).toISOString()
-        : undefined,
+      s === "PAID" ? addDays(MOCK_ANCHOR_DATE, 1).toISOString() : undefined,
     createdAt: addDays(MOCK_ANCHOR_DATE, -1 - i).toISOString(),
   }))
 }
