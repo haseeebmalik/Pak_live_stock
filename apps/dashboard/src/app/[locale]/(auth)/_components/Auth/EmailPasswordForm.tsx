@@ -152,7 +152,7 @@ export function EmailPasswordForm({
       )}
 
       <Button
-        className="w-full"
+        className="w-full bg-orange-600 text-white hover:bg-orange-700"
         disabled={isSubmitDisabled}
         isLoading={isLoading || isVerifying}
         type="submit"

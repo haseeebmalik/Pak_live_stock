@@ -8,6 +8,9 @@ import {
   db,
   OrderStatus,
   type Prisma,
+  ReferralEarningStatus,
+  ReferralType,
+  ReferralWithdrawalStatus,
 } from "@package/db"
 
 import type {
@@ -28,6 +31,7 @@ class BuyerRepository {
       select: {
         createdAt: true,
         name: true,
+        refKey: true,
       },
     })
 
@@ -43,12 +47,116 @@ class BuyerRepository {
       },
     })
 
+    // Fetch referral data
+    const [sellerReferrals, buyerReferrals, referralEarnings, lastWithdrawal] =
+      await Promise.all([
+        // Count seller referrals
+        db.referral.count({
+          where: {
+            referrerId: userId,
+            referralType: ReferralType.SELLER,
+          },
+        }),
+        // Count buyer referrals
+        db.referral.count({
+          where: {
+            referrerId: userId,
+            referralType: ReferralType.BUYER,
+          },
+        }),
+        // Get all earnings available to withdraw
+        // CRITICAL FINANCIAL SAFETY: Only earnings that meet ALL criteria:
+        // 1. status = EARNED (explicitly excludes PROCESSED and CANCELLED)
+        // 2. withdrawalId IS NULL (not yet included in any withdrawal - regardless of withdrawal status)
+        //
+        // EXCLUDED from availableToWithdraw:
+        // - CANCELLED earnings (refunded/revoked - never available)
+        // - PROCESSED earnings (already processed for withdrawal)
+        // - Earnings with withdrawalId set (in any withdrawal: PENDING, PROCESSING, COMPLETED, FAILED, CANCELLED)
+        //
+        // NOTE: If a withdrawal fails or is cancelled, the system should set withdrawalId back to null
+        // for those earnings to make them available again. This query correctly handles that.
+        db.referralEarning.findMany({
+          where: {
+            referrerId: userId,
+            status: ReferralEarningStatus.EARNED, // Only EARNED status - CANCELLED and PROCESSED are excluded
+            withdrawalId: null, // CRITICAL: Must be null - if set, earning is in a withdrawal
+          },
+          select: {
+            amount: true,
+            earnedAt: true,
+          },
+        }),
+        // Get last completed withdrawal
+        db.referralWithdrawal.findFirst({
+          where: {
+            referrerId: userId,
+            status: ReferralWithdrawalStatus.COMPLETED,
+          },
+          orderBy: {
+            completedAt: "desc",
+          },
+          select: {
+            completedAt: true,
+            amount: true,
+          },
+        }),
+      ])
+
+    // Calculate total earned (lifetime earnings)
+    // INCLUDES: EARNED and PROCESSED earnings (all valid earnings)
+    // EXCLUDES: CANCELLED earnings (these were refunded/revoked, so never actually earned)
+    // Note: This includes earnings regardless of withdrawal state (withdrawalId can be set or null)
+    // CANCELLED earnings are NEVER included in totalEarned
+    const totalEarnedResult = await db.referralEarning.aggregate({
+      where: {
+        referrerId: userId,
+        // Explicitly exclude CANCELLED earnings - they were revoked/refunded and should never count
+        status: {
+          not: ReferralEarningStatus.CANCELLED,
+        },
+      },
+      _sum: {
+        amount: true,
+      },
+    })
+
+    const totalEarned = totalEarnedResult._sum.amount
+      ? Number(totalEarnedResult._sum.amount)
+      : 0
+
+    // Calculate available to withdraw
+    // CRITICAL: Only sum earnings that passed the strict filter above:
+    // - status = EARNED
+    // - withdrawalId IS NULL
+    // This ensures we never count earnings that are already in a withdrawal
+    const availableToWithdraw = referralEarnings.reduce(
+      (sum, earning) => sum + Number(earning.amount),
+      0
+    )
+
     return {
       userId,
       createdAt: user.createdAt,
       totalOrdersCompleted,
       completedContracts: 0, // Contract-related logic commented out
       buyerName: user.name,
+      referralData: {
+        refKey: user.refKey,
+        totalReferrals: {
+          sellers: sellerReferrals,
+          buyers: buyerReferrals,
+          total: sellerReferrals + buyerReferrals,
+        },
+        lastWithdrawal: lastWithdrawal
+          ? {
+              date: lastWithdrawal.completedAt || null,
+              amount: Number(lastWithdrawal.amount),
+            }
+          : null,
+        totalEarned,
+        availableToWithdraw,
+      },
     }
   }
 
@@ -1679,6 +1787,120 @@ class BuyerRepository {
   }
 
   // Transport-specific functionality moved to transport repository
+
+  public async getReferralTransactions(options: {
+    referrerId: string
+    limit?: number
+    startDate?: string
+    endDate?: string
+    cursor?: string // ISO date string - fetch only records before this date
+  }): Promise<{
+    earnings: Array<{
+      id: string
+      amount: number
+      earnedAt: Date
+    }>
+    withdrawals: Array<{
+      id: string
+      amount: number
+      requestedAt: Date
+    }>
+  }> {
+    const { referrerId, limit = 15, startDate, endDate, cursor } = options
+
+    // Build date filter for earnings (based on earnedAt)
+    const earningDateFilter: Prisma.ReferralEarningWhereInput = {}
+    if (startDate || endDate || cursor) {
+      earningDateFilter.earnedAt = {}
+      if (startDate) {
+        earningDateFilter.earnedAt.gte = new Date(startDate)
+      }
+      if (endDate) {
+        const endDateTime = new Date(endDate)
+        endDateTime.setHours(23, 59, 59, 999)
+        earningDateFilter.earnedAt.lte = endDateTime
+      }
+      // Cursor: fetch only records before the cursor date (for pagination)
+      if (cursor) {
+        earningDateFilter.earnedAt.lt = new Date(cursor)
+      }
+    }
+
+    // Build date filter for withdrawals (based on requestedAt)
+    const withdrawalDateFilter: Prisma.ReferralWithdrawalWhereInput = {}
+    if (startDate || endDate || cursor) {
+      withdrawalDateFilter.requestedAt = {}
+      if (startDate) {
+        withdrawalDateFilter.requestedAt.gte = new Date(startDate)
+      }
+      if (endDate) {
+        const endDateTime = new Date(endDate)
+        endDateTime.setHours(23, 59, 59, 999)
+        withdrawalDateFilter.requestedAt.lte = endDateTime
+      }
+      // Cursor: fetch only records before the cursor date (for pagination)
+      if (cursor) {
+        withdrawalDateFilter.requestedAt.lt = new Date(cursor)
+      }
+    }
+
+    // Calculate fetch limit: we need to fetch enough from BOTH earnings and withdrawals
+    // to ensure we have enough records after combining and sorting them together.
+    // We fetch limit * 2 from each table to account for mixing (e.g., if limit is 15,
+    // we might get 10 earnings and 5 withdrawals, so we fetch 30 from each to be safe)
+    // If a date filter is applied, we fetch more to ensure good coverage
+    const fetchLimit =
+      startDate || endDate
+        ? Math.max(limit * 2, 100) // At least 100 when filtered, or 2x limit
+        : limit * 2 // Fetch 2x limit from each table to ensure enough after mixing
+
+    // Fetch earnings and withdrawals in parallel
+    const [earnings, withdrawals] = await Promise.all([
+      db.referralEarning.findMany({
+        where: {
+          referrerId,
+          ...earningDateFilter,
+        },
+        select: {
+          id: true,
+          amount: true,
+          earnedAt: true,
+        },
+        orderBy: {
+          earnedAt: "desc",
+        },
+        take: fetchLimit,
+      }),
+      db.referralWithdrawal.findMany({
+        where: {
+          referrerId,
+          ...withdrawalDateFilter,
+        },
+        select: {
+          id: true,
+          amount: true,
+          requestedAt: true,
+        },
+        orderBy: {
+          requestedAt: "desc",
+        },
+        take: fetchLimit,
+      }),
+    ])
+
+    return {
+      earnings: earnings.map((e) => ({
+        id: e.id,
+        amount: Number(e.amount),
+        earnedAt: e.earnedAt,
+      })),
+      withdrawals: withdrawals.map((w) => ({
+        id: w.id,
+        amount: Number(w.amount),
+        requestedAt: w.requestedAt,
+      })),
+    }
+  }
 }
 
 export const buyerRepository = new BuyerRepository()

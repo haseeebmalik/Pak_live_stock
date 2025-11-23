@@ -1,7 +1,148 @@
 /* eslint-disable max-lines */
-import { ActivitySubjectType, ActivityType, db, OrderStatus } from "@package/db"
+/* eslint-disable max-params */
+import {
+  ActivitySubjectType,
+  ActivityType,
+  db,
+  OrderStatus,
+  type Prisma,
+  ReferralEarningStatus,
+  ReferralType,
+} from "@package/db"
+
+import { sellerRepository } from "../../seller/repository/seller.repository"
 
 class TransportRepository {
+  /**
+   * CRITICAL FINANCIAL FUNCTION: Create ReferralEarning records for a delivered order
+   *
+   * Security measures:
+   * 1. Uses unique constraint (orderId + referrerId + referralType) to prevent duplicates
+   * 2. Only creates earnings if referral exists
+   * 3. Uses transaction client to ensure atomicity
+   * 4. Handles errors gracefully (doesn't fail order delivery if referral creation fails)
+   *
+   * Commission amounts:
+   * - Seller referral: 100 per delivered order
+   * - Buyer referral: 200 per delivered order
+   * - If same user referred both: earns both (100 + 200 = 300)
+   */
+  private async createReferralEarningsForDeliveredOrder(
+    tx: Prisma.TransactionClient,
+    orderId: string,
+    buyerId: string,
+    sellerId: string
+  ): Promise<void> {
+    try {
+      // Find referrals for buyer and seller
+      const [buyerReferral, sellerReferral] = await Promise.all([
+        // Find referral where buyer was referred (refereeId = buyerId)
+        tx.referral.findUnique({
+          where: { refereeId: buyerId },
+          select: {
+            id: true,
+            referrerId: true,
+            referralType: true,
+          },
+        }),
+        // Find referral where seller was referred (refereeId = sellerId)
+        tx.referral.findUnique({
+          where: { refereeId: sellerId },
+          select: {
+            id: true,
+            referrerId: true,
+            referralType: true,
+          },
+        }),
+      ])
+
+      // Create earnings array to process
+      // IMPORTANT: This array can contain 0, 1, or 2 records:
+      // - 0 records: Neither buyer nor seller was referred
+      // - 1 record: Either buyer OR seller was referred, OR both referred by SAME user (combined 300)
+      // - 2 records: Both buyer AND seller were referred by DIFFERENT users (separate records)
+      const earningsToCreate: Array<{
+        referrerId: string
+        referralId: string
+        referralType: ReferralType
+        amount: number
+      }> = []
+
+      // Check if both buyer and seller were referred by the SAME user
+      const sameUserReferredBoth =
+        buyerReferral &&
+        sellerReferral &&
+        buyerReferral.referralType === ReferralType.BUYER &&
+        sellerReferral.referralType === ReferralType.SELLER &&
+        buyerReferral.referrerId === sellerReferral.referrerId
+
+      if (sameUserReferredBoth) {
+        // SPECIAL CASE: Same user referred both buyer and seller
+        // Create ONE combined record with amount 300 (100 + 200)
+        // Use SELLER referralType (we need to pick one, using seller's referral)
+        earningsToCreate.push({
+          referrerId: sellerReferral.referrerId, // Same as buyerReferral.referrerId
+          referralId: sellerReferral.id, // Using seller's referralId
+          referralType: ReferralType.SELLER, // Using SELLER type for the combined record
+          amount: 300, // Combined: 100 (seller) + 200 (buyer)
+        })
+      } else {
+        // DIFFERENT users referred buyer and seller (or only one was referred)
+        // Create separate records for each
+
+        // Add seller referral earning (100) - only if seller was referred
+        if (
+          sellerReferral &&
+          sellerReferral.referralType === ReferralType.SELLER
+        ) {
+          earningsToCreate.push({
+            referrerId: sellerReferral.referrerId,
+            referralId: sellerReferral.id,
+            referralType: ReferralType.SELLER,
+            amount: 100,
+          })
+        }
+
+        // Add buyer referral earning (200) - only if buyer was referred
+        if (
+          buyerReferral &&
+          buyerReferral.referralType === ReferralType.BUYER
+        ) {
+          earningsToCreate.push({
+            referrerId: buyerReferral.referrerId,
+            referralId: buyerReferral.id,
+            referralType: ReferralType.BUYER,
+            amount: 200,
+          })
+        }
+      }
+
+      // Create earnings with duplicate prevention using unique constraint
+      // The unique constraint on (orderId, referrerId, referralType) prevents duplicates
+      // We use createMany with skipDuplicates to handle race conditions gracefully
+      if (earningsToCreate.length > 0) {
+        await tx.referralEarning.createMany({
+          data: earningsToCreate.map((earning) => ({
+            referrerId: earning.referrerId,
+            referralId: earning.referralId,
+            orderId,
+            referralType: earning.referralType,
+            amount: earning.amount,
+            status: ReferralEarningStatus.EARNED,
+          })),
+          skipDuplicates: true, // CRITICAL: Prevents duplicate creation if already exists
+        })
+      }
+    } catch (error) {
+      // Log error but don't fail order delivery
+      // Referral earnings are important but shouldn't block order completion
+      // console.error(
+      //   `[ReferralEarning] Failed to create referral earnings for order ${orderId}:`,
+      //   error instanceof Error ? error.message : String(error)
+      // )
+      // Don't throw - allow order delivery to complete even if referral creation fails
+    }
+  }
   public async verifyTransportCode(
     code: string,
     deviceFingerprint: string
@@ -471,6 +612,21 @@ class TransportRepository {
         })
 
         if (existingActivity) {
+          // Order is already delivered - referral earnings should already exist
+          // But ensure they exist (idempotent check) in case they were missed
+          await this.createReferralEarningsForDeliveredOrder(
+            tx,
+            order.id,
+            order.buyerId,
+            sellerId
+          )
+          // Order is already delivered - payment should already exist
+          // But ensure it exists (idempotent check) in case it was missed
+          await sellerRepository.createPaymentAndManageCycle(
+            tx,
+            order.id,
+            sellerId
+          )
           return { success: true, orderId: order.id }
         }
 
@@ -496,6 +652,23 @@ class TransportRepository {
             },
           },
         })
+
+        // CRITICAL: Create ReferralEarning records for buyer and seller referrals
+        // This must be done atomically within the same transaction
+        await this.createReferralEarningsForDeliveredOrder(
+          tx,
+          order.id,
+          order.buyerId,
+          sellerId
+        )
+
+        // CRITICAL: Create Payment record and manage CommissionPaymentCycle
+        // This must be done atomically within the same transaction
+        await sellerRepository.createPaymentAndManageCycle(
+          tx,
+          order.id,
+          sellerId
+        )
 
         return { success: true, orderId: order.id }
       },

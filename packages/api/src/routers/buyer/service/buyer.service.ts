@@ -11,10 +11,13 @@ import type {
   GetBuyerAnalyticsArgs,
   GetNegotiationDataArgs,
   GetOrderDetailArgs,
+  GetReferralTransactionsArgs,
+  GetReferralTransactionsResponse,
   NegotiationBid,
   NegotiationData,
   OrderDetail,
   RecentOrder,
+  ReferralTransaction,
   SendCounterOfferArgs,
   SendCounterOfferResponse,
 } from "./buyer.service.types"
@@ -37,6 +40,22 @@ class BuyerService {
       // completedContracts: analyticsData.completedContracts, // Contract-related logic commented out
       completedContracts: 0, // Contract-related logic commented out
       buyerName: analyticsData.buyerName ?? null,
+      referralData: analyticsData.referralData
+        ? {
+            refKey: analyticsData.referralData.refKey,
+            totalReferrals: analyticsData.referralData.totalReferrals,
+            lastWithdrawal: analyticsData.referralData.lastWithdrawal
+              ? {
+                  date: analyticsData.referralData.lastWithdrawal.date
+                    ? analyticsData.referralData.lastWithdrawal.date.toISOString()
+                    : null,
+                  amount: analyticsData.referralData.lastWithdrawal.amount,
+                }
+              : null,
+            totalEarned: analyticsData.referralData.totalEarned,
+            availableToWithdraw: analyticsData.referralData.availableToWithdraw,
+          }
+        : undefined,
     }
   }
 
@@ -409,6 +428,64 @@ class BuyerService {
       rating: review.rating,
       comment: review.comment ?? null,
       createdAt: review.createdAt.toISOString(),
+    }
+  }
+
+  public async getReferralTransactions({
+    userId,
+    limit = 15,
+    startDate,
+    endDate,
+    cursor,
+  }: GetReferralTransactionsArgs): Promise<GetReferralTransactionsResponse> {
+    // Fetch transactions using cursor-based pagination
+    // Cursor is the date of the last transaction from previous page
+    // This allows us to fetch only new records, not re-fetch previous ones
+    const data = await buyerRepository.getReferralTransactions({
+      referrerId: userId,
+      limit,
+      startDate,
+      endDate,
+      cursor, // Pass cursor to filter records before this date
+    })
+
+    // Combine earnings and withdrawals into a single array
+    const transactions: ReferralTransaction[] = [
+      ...data.earnings.map((earning) => ({
+        id: earning.id,
+        type: "EARNING" as const,
+        amount: earning.amount,
+        date: earning.earnedAt.toISOString(),
+      })),
+      ...data.withdrawals.map((withdrawal) => ({
+        id: withdrawal.id,
+        type: "WITHDRAWAL" as const,
+        amount: withdrawal.amount,
+        date: withdrawal.requestedAt.toISOString(),
+      })),
+    ]
+
+    // Sort by date (most recent first)
+    transactions.sort((a, b) => {
+      return new Date(b.date).getTime() - new Date(a.date).getTime()
+    })
+
+    // Get transactions for current page (first 'limit' records)
+    const paginatedTransactions = transactions.slice(0, limit)
+
+    // Check if there are more records
+    const hasMore = transactions.length > limit
+
+    // Set next cursor to the date of the last transaction in this page
+    const nextCursor =
+      paginatedTransactions.length > 0
+        ? paginatedTransactions[paginatedTransactions.length - 1]?.date
+        : undefined
+
+    return {
+      transactions: paginatedTransactions,
+      hasMore,
+      nextCursor,
     }
   }
 }

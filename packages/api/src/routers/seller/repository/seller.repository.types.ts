@@ -238,3 +238,18 @@ export type SellerOrderDetailData = {
     pendingAt?: Date
   }
 }
+
+export type SellerReferralData = {
+  refKey: string | null
+  totalReferrals: {
+    sellers: number
+    buyers: number
+    total: number
+  }
+  lastWithdrawal: {
+    date: Date | null
+    amount: number
+  } | null
+  totalEarned: number
+  availableToWithdraw: number
+}

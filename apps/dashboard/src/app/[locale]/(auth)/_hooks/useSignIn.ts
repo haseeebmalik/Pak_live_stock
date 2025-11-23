@@ -120,12 +120,17 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
         setError("")
         setLoading(true)
 
+        // Get parentRef from localStorage if available
+        const { getParentRef } = await import("@/lib/marketing-auth")
+        const parentRef = getParentRef()
+
         // Client-side validation
         const parsed = signupSchema.safeParse({
           email: signUpData.email,
           password: signUpData.password,
           name: signUpData.name,
           "cf-turnstile-response": signUpData.turnstileToken,
+          parentRef: parentRef || undefined,
         })
         if (!parsed.success) {
           setError("Please check your name, email, and password requirements.")
@@ -144,6 +149,7 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
             name: signUpData.name,
             // REST field name per plan
             "cf-turnstile-response": signUpData.turnstileToken,
+            parentRef: parentRef || undefined,
           }),
         })
 
@@ -273,6 +279,45 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
     []
   )
 
+  // For resending verification email
+  const handleResendVerification = useCallback(async () => {
+    try {
+      setError("")
+      setLoading(true)
+
+      if (!email) {
+        setError("Email is required")
+        return
+      }
+
+      const response = await fetch("/api/auth/verify-email", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to resend verification email")
+      }
+
+      // Success - email sent
+      return { success: true, message: data.message }
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Failed to resend verification email"
+      setError(errorMessage)
+      throw error
+    } finally {
+      setLoading(false)
+    }
+  }, [email])
+
   return {
     error,
     email,
@@ -285,6 +330,7 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
     handleLoginWithProvider,
     handlePasswordResetRequest,
     handlePasswordReset,
+    handleResendVerification,
     loading,
   }
 }

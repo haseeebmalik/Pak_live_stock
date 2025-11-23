@@ -13,6 +13,21 @@ export type BuyerAnalyticsData = {
   // completedContracts: number // Contract-related logic commented out
   completedContracts: number // Kept for type compatibility, but set to 0
   buyerName?: string | null
+  // Referral data
+  referralData?: {
+    refKey: string | null
+    totalReferrals: {
+      sellers: number
+      buyers: number
+      total: number
+    }
+    lastWithdrawal: {
+      date: Date | null
+      amount: number
+    } | null
+    totalEarned: number
+    availableToWithdraw: number
+  }
 }
 
 export type RecentOrderData = {
@@ -196,4 +211,22 @@ export type ActivityData = {
 export type GetActivitiesData = {
   activities: ActivityData[]
   totalCount: number
+}
+
+export type ReferralTransactionData = {
+  earnings: Array<{
+    id: string
+    amount: number
+    earnedAt: Date
+    referralType: string
+    orderId: string
+  }>
+  withdrawals: Array<{
+    id: string
+    amount: number
+    requestedAt: Date
+    status: string
+    paymentMethod: string
+    completedAt?: Date | null
+  }>
 }

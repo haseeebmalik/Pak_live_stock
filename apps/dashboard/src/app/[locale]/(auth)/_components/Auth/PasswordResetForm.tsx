@@ -105,7 +105,10 @@ export function PasswordResetRequest({ onSubmit }: PasswordResetRequestProps) {
                 </div>
               </div>
             </div>
-            <Button asChild className="w-full">
+            <Button
+              asChild
+              className="w-full bg-orange-600 text-white hover:bg-orange-700"
+            >
               <Link href="/signin">Return to sign in</Link>
             </Button>
           </div>
@@ -141,7 +144,7 @@ export function PasswordResetRequest({ onSubmit }: PasswordResetRequestProps) {
             )}
 
             <Button
-              className="w-full"
+              className="w-full bg-orange-600 text-white hover:bg-orange-700"
               disabled={isSubmitDisabled}
               isLoading={isLoading || isVerifying}
               type="submit"
@@ -271,7 +274,10 @@ export function PasswordResetVerify({
                 </div>
               </div>
             </div>
-            <Button asChild className="w-full">
+            <Button
+              asChild
+              className="w-full bg-orange-600 text-white hover:bg-orange-700"
+            >
               <Link href="/signin">Sign in with new password</Link>
             </Button>
           </div>
@@ -362,7 +368,7 @@ export function PasswordResetVerify({
             )}
 
             <Button
-              className="w-full"
+              className="w-full bg-orange-600 text-white hover:bg-orange-700"
               disabled={isSubmitDisabled}
               isLoading={isLoading || isVerifying}
               type="submit"

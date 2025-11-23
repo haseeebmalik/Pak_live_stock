@@ -17,6 +17,21 @@ export type BuyerAnalytics = {
   totalOrdersCompleted: number
   completedContracts: number
   buyerName?: string | null
+  // Referral data
+  referralData?: {
+    refKey: string | null
+    totalReferrals: {
+      sellers: number
+      buyers: number
+      total: number
+    }
+    lastWithdrawal: {
+      date: string | null
+      amount: number
+    } | null
+    totalEarned: number
+    availableToWithdraw: number
+  }
 }
 
 export type GetRecentOrdersArgs = {
@@ -279,4 +294,25 @@ export type CreateReviewResponse = {
   rating: number
   comment: string | null
   createdAt: string
+}
+
+export type GetReferralTransactionsArgs = {
+  userId: string
+  limit?: number
+  startDate?: string
+  endDate?: string
+  cursor?: string // ISO date string of the last transaction from previous page
+}
+
+export type ReferralTransaction = {
+  id: string
+  type: "EARNING" | "WITHDRAWAL"
+  amount: number
+  date: string
+}
+
+export type GetReferralTransactionsResponse = {
+  transactions: ReferralTransaction[]
+  hasMore: boolean
+  nextCursor?: string // ISO date string of the last transaction in this page (for next page)
 }

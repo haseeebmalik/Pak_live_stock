@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { type FormEvent, useState } from "react"
 
 import { Button } from "@package/ui/button"
 import {
@@ -77,7 +77,7 @@ function MagicLinkForm({
   setEmail: (email: string) => void
   error: string
   loading: boolean
-  onSubmit: (e: React.FormEvent<HTMLFormElement>) => Promise<void>
+  onSubmit: (e: FormEvent<HTMLFormElement>) => Promise<void>
 }) {
   return (
     <form className="space-y-4 px-1" onSubmit={onSubmit}>
@@ -99,7 +99,7 @@ function MagicLinkForm({
       </div>
       {error && <p className="text-sm text-destructive">{error}</p>}
       <Button
-        className="w-full"
+        className="w-full bg-orange-600 text-white hover:bg-orange-700"
         disabled={loading}
         isLoading={loading}
         type="submit"
@@ -210,7 +210,7 @@ export function Auth({ isSignUp = false }: AuthProps) {
         </CardContent>
       </Card>
       <Dialog open={showModal} onOpenChange={setshowModal}>
-        <DialogContent>
+        <DialogContent className="w-[calc(100%-2rem)] sm:w-[calc(100%-3rem)]">
           <DialogHeader>
             <DialogTitle>Check your email</DialogTitle>
             <DialogDescription>
@@ -225,8 +225,9 @@ export function Auth({ isSignUp = false }: AuthProps) {
                   {isSignUp ? (
                     <>
                       A verification link has been sent to your email address,{" "}
-                      {email}. Please click the link to verify your account and
-                      complete the registration process.
+                      <span className="font-medium">{email}</span>. Please click
+                      the link to verify your account and complete the
+                      registration process.
                     </>
                   ) : (
                     <>

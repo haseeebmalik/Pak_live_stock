@@ -59,71 +59,81 @@ model User {
   password      String?
   phone         String?   @unique
   countryCode   String?   @default("+92")
-  isBanned Boolean @default(false)
-  
+  isBanned      Boolean   @default(false)
+
+  // Referral System
+  refKey       String  @unique @default(cuid()) // Unique referral key for this user
+  parentRefKey String? // Ref key of the user who referred this user
+
   // Seller Level System (inspired by Fiverr)
-  sellerLevel           SellerLevel?
-  
+  sellerLevel SellerLevel?
+
   bans            Ban[]
   performedBans   Ban[] @relation("performedBans")
   performedUnbans Ban[] @relation("performedUnbans")
 
-  accounts      Account[]
-  sessions      Session[]
-  subscription  Subscription?
-  roles         UserRole[]
+  accounts              Account[]
+  sessions              Session[]
+  subscription          Subscription?
+  roles                 UserRole[]
   // Relations added for B2B models (optional arrays)
-  farms         Farm[]            @relation("FarmOwner")
+  farms                 Farm[]                 @relation("FarmOwner")
   // capacityUpdates removed for simplified capacity management
-  orders        Order[]           @relation("OrderBuyer")
-  reviewsGiven  Review[]          @relation("ReviewBuyer")
-  reviewsReceived Review[]        @relation("ReviewSeller")
-  roleHistory   UserRoleHistory[] @relation("UserRoleHistoryUser")
+  orders                Order[]                @relation("OrderBuyer")
+  reviewsGiven          Review[]               @relation("ReviewBuyer")
+  reviewsReceived       Review[]               @relation("ReviewSeller")
+  roleHistory           UserRoleHistory[]      @relation("UserRoleHistoryUser")
   // Opposite side for changedByUser relation
-  roleChangesPerformed UserRoleHistory[] @relation("RoleChangedBy")
+  roleChangesPerformed  UserRoleHistory[]      @relation("RoleChangedBy")
   // Bid responses relation
-  bidResponses  BidResponse[]
-  contractBidResponses ContractBidResponse[]
+  bidResponses          BidResponse[]
+  contractBidResponses  ContractBidResponse[]
   // Order cancellations relation
-  orderCancellations OrderCancellation[]
+  orderCancellations    OrderCancellation[]
   // Contract cancellations relation
   contractCancellations ContractCancellation[]
   // Unified activities performed by this user
-  activitiesPerformed Activity[] @relation("ActivityPerformedBy")
-  
+  activitiesPerformed   Activity[]             @relation("ActivityPerformedBy")
+
   // Order reports relations
-  orderReportsReportedBy     OrderReport[]              @relation("OrderReportReportedBy")
-  orderReportsAgainstMe      OrderReport[]              @relation("OrderReportReportedAgainst")
-  orderReportsAssignedToMe   OrderReport[]              @relation("OrderReportAssignedTo")
-  orderReportStatusChanges   OrderReportStatusHistory[] @relation("OrderReportStatusChangedBy")
-  
+  orderReportsReportedBy   OrderReport[]              @relation("OrderReportReportedBy")
+  orderReportsAgainstMe    OrderReport[]              @relation("OrderReportReportedAgainst")
+  orderReportsAssignedToMe OrderReport[]              @relation("OrderReportAssignedTo")
+  orderReportStatusChanges OrderReportStatusHistory[] @relation("OrderReportStatusChangedBy")
+
   // Contract relations
-  contractsAsBuyer     Contract[] @relation("ContractBuyer")
+  contractsAsBuyer            Contract[]          @relation("ContractBuyer")
   contractExtensionsRequested ContractExtension[] @relation("ContractExtensionRequestedBy")
   contractExtensionsResponded ContractExtension[] @relation("ContractExtensionRespondedBy")
   // Unified activities handled by Activity model
 
-  
-  
-
   // Removed delivery schedule specific relations in favor of unified Activity
-  
+
   // Daily cancellation tracking removed in favor of extended OrderCancellation and analytics
- 
+
   passwordResets PasswordReset[]
-  
+
   // Seller metrics and level history
-  sellerMetrics         SellerMetrics[]
-  
+  sellerMetrics SellerMetrics[]
 
   // Customer support relations
-  supportTickets        CustomerSupport[]
+  supportTickets         CustomerSupport[]
   assignedSupportTickets CustomerSupport[] @relation("SupportAssignedTo")
-  supportResponses      SupportResponse[] @relation("SupportResponder")
-  
-  // Farm capacity update relations
-  farmCapacityUpdates   FarmCapacityUpdate[]
+  supportResponses       SupportResponse[] @relation("SupportResponder")
 
+  // Farm capacity update relations
+  farmCapacityUpdates FarmCapacityUpdate[]
+
+  // Referral relations
+  referralsMade       Referral[]           @relation("Referrer")
+  referredBy          Referral?            @relation("Referee")
+  referralEarnings    ReferralEarning[]
+  referralWithdrawals ReferralWithdrawal[]
+
+  // Commission payment relations (for sellers)
+  sellerPayments                 Payment[]                       @relation("SellerPayments")
+  commissionPaymentsTransactions CommissionPaymentTransactions[] @relation("SellerCommissionPayments")
+  paymentCycles                  CommissionPaymentCycle[]        @relation("SellerPaymentCycles")
 }
 
 // Added PasswordReset model
@@ -179,11 +189,11 @@ enum Role {
 }
 
 enum SellerLevel {
-  NEW_SELLER      // Just started, no requirements
-  LEVEL_1         // Established seller with good track record
-  LEVEL_2         // Experienced seller with excellent performance
-  TOP_RATED       // Elite seller with outstanding performance
-  ACE             // Ultra elite seller with exceptional performance
+  NEW_SELLER // Just started, no requirements
+  LEVEL_1 // Established seller with good track record
+  LEVEL_2 // Experienced seller with excellent performance
+  TOP_RATED // Elite seller with outstanding performance
+  ACE // Ultra elite seller with exceptional performance
 }
 
 model UserRole {
@@ -197,7 +207,6 @@ model UserRole {
 
   @@unique([userId, role])
 }
-
 
 enum SubscriptionStatus {
   active
@@ -236,13 +245,12 @@ enum FarmStatus {
   ACTIVE
   INACTIVE
   SUSPENDED
-  
 }
 
 // Capacity tracking mode for a farm
 enum CapacityMode {
-  PER_DAY     // resets every day (e.g., milk liters/day, eggs/day)
-  ONE_TIME    // finite stock that depletes until replenished (e.g., chickens)
+  PER_DAY // resets every day (e.g., milk liters/day, eggs/day)
+  ONE_TIME // finite stock that depletes until replenished (e.g., chickens)
 }
 
 // Simple units to display and compute remaining capacity
@@ -250,7 +258,6 @@ enum QuantityUnit {
   KG
   DOZEN
   LITER
-    
 }
 
 enum EggSize {
@@ -262,8 +269,8 @@ enum EggSize {
 
 // Egg high-level categories to distinguish table vs hatching eggs
 enum EggCategory {
-  TABLE_EGGS      // For eating
-  HATCHING_EGGS   // For breeding
+  TABLE_EGGS // For eating
+  HATCHING_EGGS // For breeding
 }
 
 // Canonical egg subtypes across categories
@@ -276,40 +283,40 @@ enum EggSubtype {
 }
 
 model Farm {
-  id                      String   @id @default(cuid())
-  ownerId                 String
-  name                    String
-  type                    FarmType
-  subType                 String?
-  location                String    // googleMapsUrl
-  province                String
-  district                String
-  tehsil                    String
-  locationUpdatedAt       DateTime? //location( include any of province,location, district,tehsil) cant be updated before 30 days of last location update
+  id                       String       @id @default(cuid())
+  ownerId                  String
+  name                     String
+  type                     FarmType
+  subType                  String?
+  location                 String // googleMapsUrl
+  province                 String
+  district                 String
+  tehsil                   String
+  locationUpdatedAt        DateTime? //location( include any of province,location, district,tehsil) cant be updated before 30 days of last location update
   // Simple remaining capacity representation
-  capacityMode            CapacityMode 
-  capacityUnit            QuantityUnit
-  availableSellingCapacity         Decimal  @default(0) @db.Decimal(18, 2) // current available capacity to sell for chickens farms
-  availableDailyCapacity         Decimal  @default(0) @db.Decimal(18, 2) // Remaining daily capacity to sell for eggs and milk farms
+  capacityMode             CapacityMode
+  capacityUnit             QuantityUnit
+  availableSellingCapacity Decimal      @default(0) @db.Decimal(18, 2) // current available capacity to sell for chickens farms
+  availableDailyCapacity   Decimal      @default(0) @db.Decimal(18, 2) // Remaining daily capacity to sell for eggs and milk farms
   // Optional helpers by mode
-  totalDailyCapacity      Decimal? @db.Decimal(18, 2) // For PER_DAY farms (milk/eggs): baseline daily total
- 
+  totalDailyCapacity       Decimal?     @db.Decimal(18, 2) // For PER_DAY farms (milk/eggs): baseline daily total
+
   // isVerified              Boolean  @default(false)
   // Removed farm-level rating - now tracked at seller level
   // Removed stored performance metrics - now calculated in real-time from orders and contracts
-  lastOrderDate           DateTime? // last order date of the farm
-  createdAt               DateTime @default(now())
-  updatedAt               DateTime @updatedAt
-  ownerPhone              String   // owner phone number
-  farmStatus              FarmStatus @default(ACTIVE)
-  owner                   User     @relation(name: "FarmOwner", fields: [ownerId], references: [id], onDelete: Cascade)
-  orders                  Order[]
-  bids                    Bid[]
-  contractBids            ContractBid[]
+  lastOrderDate   DateTime? // last order date of the farm
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  ownerPhone      String // owner phone number
+  farmStatus      FarmStatus           @default(ACTIVE)
+  owner           User                 @relation(name: "FarmOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  orders          Order[]
+  bids            Bid[]
+  contractBids    ContractBid[]
   // Removed reviews relation - now at seller level
-  contracts               Contract[]
-  capacityUpdates         FarmCapacityUpdate[]
-  
+  contracts       Contract[]
+  capacityUpdates FarmCapacityUpdate[]
+
   @@index([province])
   @@index([district])
   @@index([province, district])
@@ -322,122 +329,114 @@ model Farm {
 
 // Farm capacity update tracking for historical data
 model FarmCapacityUpdate {
-  id                      String   @id @default(cuid())
-  farmId                  String
-  updatedBy               String   // User ID who made the update
-  
+  id        String @id @default(cuid())
+  farmId    String
+  updatedBy String // User ID who made the update
+
   // Previous capacity values
-  previousAvailableSellingCapacity Decimal? @db.Decimal(18, 2)  // previous available selling capacity in case of chicken farms
-  previousAvailableDailyCapacity   Decimal? @db.Decimal(18, 2)  // previous available daily capacity in case of eggs and milk farms
-  previousTotalDailyCapacity Decimal? @db.Decimal(18, 2)  // previous total daily capacity in case of eggs and milk farms
-  
+  previousAvailableSellingCapacity Decimal? @db.Decimal(18, 2) // previous available selling capacity in case of chicken farms
+  previousAvailableDailyCapacity   Decimal? @db.Decimal(18, 2) // previous available daily capacity in case of eggs and milk farms
+  previousTotalDailyCapacity       Decimal? @db.Decimal(18, 2) // previous total daily capacity in case of eggs and milk farms
+
   // New capacity values
-  newAvailableSellingCapacity      Decimal? @db.Decimal(18, 2)  // new available selling capacity in case of chicken farms
-  newAvailableDailyCapacity        Decimal? @db.Decimal(18, 2)  // new available daily capacity in case of eggs and milk farms
-  newTotalDailyCapacity   Decimal? @db.Decimal(18, 2)  // new total daily capacity in case of eggs and milk farms
-  
+  newAvailableSellingCapacity Decimal? @db.Decimal(18, 2) // new available selling capacity in case of chicken farms
+  newAvailableDailyCapacity   Decimal? @db.Decimal(18, 2) // new available daily capacity in case of eggs and milk farms
+  newTotalDailyCapacity       Decimal? @db.Decimal(18, 2) // new total daily capacity in case of eggs and milk farms
+
   // Update metadata
-  updateReason            String?  // Optional reason for the update
-  updateType              String   @default("MANUAL") // MANUAL, SYSTEM, ORDER_DEDUCTION, etc.
-  
-  createdAt               DateTime @default(now())
-  
+  updateReason String? // Optional reason for the update
+  updateType   String  @default("MANUAL") // MANUAL, SYSTEM, ORDER_DEDUCTION, etc.
+
+  createdAt DateTime @default(now())
+
   // Relations
-  farm                    Farm     @relation(fields: [farmId], references: [id], onDelete: Cascade)
-  updatedByUser           User     @relation(fields: [updatedBy], references: [id], onDelete: Cascade)
-  
+  farm          Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  updatedByUser User @relation(fields: [updatedBy], references: [id], onDelete: Cascade)
+
   @@index([farmId, createdAt])
   @@index([createdAt])
 }
 
 enum OrderStatus {
-  ORDER_PENDING           // Order created, waiting for bids (also used for contract orders opened for bidding)
+  ORDER_PENDING // Order created, waiting for bids (also used for contract orders opened for bidding)
   ORDER_CANCELLED
-  ORDER_CONFIRMED         // Order confirmed, ready for preparation
-  ORDER_DISPATCHED        // Order dispatched for delivery
-  ORDER_ARRIVED           // Order arrived at destination
-  ORDER_DELIVERED         // Order delivered successfully
-  ORDER_EXPIRED           // Order expired if not confirmed and expiresAt is reached or passed
+  ORDER_CONFIRMED // Order confirmed, ready for preparation
+  ORDER_DISPATCHED // Order dispatched for delivery
+  ORDER_ARRIVED // Order arrived at destination
+  ORDER_DELIVERED // Order delivered successfully
+  ORDER_EXPIRED // Order expired if not confirmed and expiresAt is reached or passed
 
   // Buyer transport specific order statuses
-  BUYER_ON_WAY            // Buyer is on the way with own vehicle (replaces ORDER_DISPATCHED)
-  BUYER_ARRIVED           // Buyer has arrived at pickup point (replaces ORDER_ARRIVED)
-  
-  
-  
+  BUYER_ON_WAY // Buyer is on the way with own vehicle (replaces ORDER_DISPATCHED)
+  BUYER_ARRIVED // Buyer has arrived at pickup point (replaces ORDER_ARRIVED)
+
   // Contract-specific statuses
-  ORDER_SCHEDULED         // For contracts we mark the order as scheduled when the contract is confirmed and the delivery time is set and auto confirmed before 24 hrs from delivery time
-  
+  ORDER_SCHEDULED // For contracts we mark the order as scheduled when the contract is confirmed and the delivery time is set and auto confirmed before 24 hrs from delivery time
 }
 
 model Order {
-  id                  String       @id @default(cuid())
-  buyerId             String
-  farmId              String?
-  contractId          String?      // Link to contract if this is a recurring order
-  productType         FarmType
-  productSubType      String?
-  quantity            String         // "100" 
-  pricePerUnit        Decimal?     @db.Decimal(18, 2)
-  weightRangeInKgPerUnit       String?   // eg"1-2" for chicken, as some buyer tends to buy while keeping per chicken weight in mind
-  eggSize             EggSize?    // for eggs, size specification
-  eggCategory         EggCategory? // for eggs, table vs hatching category
+  id                     String       @id @default(cuid())
+  buyerId                String
+  farmId                 String?
+  contractId             String? // Link to contract if this is a recurring order
+  productType            FarmType
+  productSubType         String?
+  quantity               String // "100" 
+  pricePerUnit           Decimal?     @db.Decimal(18, 2)
+  weightRangeInKgPerUnit String? // eg"1-2" for chicken, as some buyer tends to buy while keeping per chicken weight in mind
+  eggSize                EggSize? // for eggs, size specification
+  eggCategory            EggCategory? // for eggs, table vs hatching category
   // eggSubtype          EggSubtype? // for eggs, canonical subtype within category
-  totalAmount         Decimal?     @db.Decimal(18, 2)
-  status              OrderStatus  @default(ORDER_PENDING)
-  buyerPhone          String
-  deliveryProvince String
-  deliveryDistrict String
-  deliveryTehsil String
-  deliveryLocation    String         //  googleMapsUrl
-  deliveryDate        DateTime     // Date of delivery
-  deliveryTimeSlotStart    String        // "08:00AM"
-  deliveryTimeSlotEnd    String        // "10:00PM"
-  hasOwnVehicle       Boolean      @default(false)
- 
-  expiresAt           DateTime?     // 24hr after creation if not confirmed
- 
-  
-  // Contract-specific fields (with better abbreviations)
-  isRecurringOrder    Boolean      @default(false) // True if generated from contract
-  contractOrderSeq    Int?         // Sequence number within the contract (1, 2, 3...)
-  autoConfirm         Boolean      @default(false) // Whether order should auto confirm in case of contrcat orders
-  autoConfirmAt       DateTime?    // Date and time at which order should consider as confirmed, we use it at the creation of contract order in general cases that value should be 24hrs before delivery, and if there is some order which has less the 24hrs from delivery during contract creation it is given imediate data at that time
-  
-  // seller basic location info
-   sellerProvince String?
-   sellerDistrict String?
-   sellerTehsil String?
-   sellerLocation String?   // googlemapurl
-   sellerPhone String?
+  totalAmount            Decimal?     @db.Decimal(18, 2) // Order total including buyer commission (299)
 
- 
-  
+  status                OrderStatus @default(ORDER_PENDING)
+  buyerPhone            String
+  deliveryProvince      String
+  deliveryDistrict      String
+  deliveryTehsil        String
+  deliveryLocation      String //  googleMapsUrl
+  deliveryDate          DateTime // Date of delivery
+  deliveryTimeSlotStart String // "08:00AM"
+  deliveryTimeSlotEnd   String // "10:00PM"
+  hasOwnVehicle         Boolean     @default(false)
+
+  expiresAt DateTime? // 24hr after creation if not confirmed
+
+  // Contract-specific fields (with better abbreviations)
+  isRecurringOrder Boolean   @default(false) // True if generated from contract
+  contractOrderSeq Int? // Sequence number within the contract (1, 2, 3...)
+  autoConfirm      Boolean   @default(false) // Whether order should auto confirm in case of contrcat orders
+  autoConfirmAt    DateTime? // Date and time at which order should consider as confirmed, we use it at the creation of contract order in general cases that value should be 24hrs before delivery, and if there is some order which has less the 24hrs from delivery during contract creation it is given imediate data at that time
+
+  // seller basic location info
+  sellerProvince String?
+  sellerDistrict String?
+  sellerTehsil   String?
+  sellerLocation String? // googlemapurl
+  sellerPhone    String?
 
   // Contract order lifecycle management
-  
-  
-  // Admin audit trail
-  adminNotes          String?      // Admin notes for tracking
-  
-  createdAt           DateTime     @default(now())
-  updatedAt           DateTime     @updatedAt
 
-  buyer               User         @relation(name: "OrderBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
-  farm                Farm?        @relation(fields: [farmId], references: [id])
-  contract            Contract?    @relation(name: "ContractOrders", fields: [contractId], references: [id])
-  
-  
-  
+  // Admin audit trail
+  adminNotes String? // Admin notes for tracking
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  buyer    User      @relation(name: "OrderBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
+  farm     Farm?     @relation(fields: [farmId], references: [id])
+  contract Contract? @relation(name: "ContractOrders", fields: [contractId], references: [id])
+
   bids                Bid[]
   payments            Payment[]
   reviews             Review[]
   transportAssignment TransportAssignment?
   cancellation        OrderCancellation?
-  activities          Activity[]	@relation("OrderActivities")
-  
-  reports             OrderReport[]
-  
+  activities          Activity[]           @relation("OrderActivities")
+
+  reports          OrderReport[]
+  referralEarnings ReferralEarning[]
+
   @@index([contractId, contractOrderSeq])
   @@index([buyerId, isRecurringOrder])
   @@index([deliveryDate, status])
@@ -454,128 +453,122 @@ model Order {
   @@index([deliveryProvince, deliveryDistrict])
   // Critical index for safeAcceptBid atomic operation
   @@index([id, status, farmId]) // For the atomic WHERE clause: id + status=PENDING + farmId=null
-  
-
- 
 }
-
-
 
 enum ReportCategory {
   // Product/Service Issues
-  QUALITY_ISSUE        // Damaged/defective products
-  DELIVERY_ISSUE       // Late delivery, wrong address, etc.
-  QUANTITY_ISSUE       // Incorrect quantity delivered
-  PRICING_DISPUTE     // Price disagreement, overcharging
-  
+  QUALITY_ISSUE // Damaged/defective products
+  DELIVERY_ISSUE // Late delivery, wrong address, etc.
+  QUANTITY_ISSUE // Incorrect quantity delivered
+  PRICING_DISPUTE // Price disagreement, overcharging
+
   // Behavioral Issues (can apply to both buyer/seller)
-  COMMUNICATION       // Poor communication, unresponsive
-  UNPROFESSIONAL      // Rude behavior, inappropriate conduct
-  FRAUD_CONCERN       // Suspected fraudulent activity
-  POLICY_VIOLATION    // Terms of service violations
-  
+  COMMUNICATION // Poor communication, unresponsive
+  UNPROFESSIONAL // Rude behavior, inappropriate conduct
+  FRAUD_CONCERN // Suspected fraudulent activity
+  POLICY_VIOLATION // Terms of service violations
+
   // Buyer-specific Issues (when seller reports buyer)
-  PAYMENT_ISSUE       // Late payment, payment disputes
-  FALSE_CLAIMS        // Buyer making false damage/quality claims
-  HARASSMENT          // Buyer harassing seller
-  
+  PAYMENT_ISSUE // Late payment, payment disputes
+  FALSE_CLAIMS // Buyer making false damage/quality claims
+  HARASSMENT // Buyer harassing seller
+
   // Seller-specific Issues (when buyer reports seller)  
-  NON_DELIVERY        // Seller didn't deliver as promised
-  MISREPRESENTATION   // Product not as described
-  CONTRACT_BREACH     // Violating agreed terms
-  
-  OTHER              // General issues not covered above
+  NON_DELIVERY // Seller didn't deliver as promised
+  MISREPRESENTATION // Product not as described
+  CONTRACT_BREACH // Violating agreed terms
+
+  OTHER // General issues not covered above
 }
 
 enum ReportType {
-  BUYER_REPORTS_SELLER    // Buyer reporting issues with seller
-  SELLER_REPORTS_BUYER    // Seller reporting issues with buyer
-  MUTUAL_DISPUTE          // Both parties have issues (admin handled)
+  BUYER_REPORTS_SELLER // Buyer reporting issues with seller
+  SELLER_REPORTS_BUYER // Seller reporting issues with buyer
+  MUTUAL_DISPUTE // Both parties have issues (admin handled)
 }
 
 model OrderReport {
-  id              String         @id @default(cuid())
-  orderId         String
-  reportedById    String         // Who is making the report
-  reportedAgainstId String       // Who is being reported
-  reportType      ReportType     // Type of report (buyer vs seller)
-  
-  reason          String
-  additionalInfo  String?    @db.Text
-  category        ReportCategory @default(OTHER)
-  
-  
-  // Status management
-  status          ReportStatus   @default(OPEN)
-  assignedToId    String?        // Support agent assigned to handle this
-  
-  // Timestamps for SLA tracking
-  createdAt       DateTime       @default(now())
-  
-  // Resolution details
-  resolutionNote  String?        // Internal resolution notes
-  customerNote    String?        // Response sent to customer
-  
-  // Relations
-  order           Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  reportedBy      User           @relation(name: "OrderReportReportedBy", fields: [reportedById], references: [id])
-  reportedAgainst User           @relation(name: "OrderReportReportedAgainst", fields: [reportedAgainstId], references: [id])
-  assignedTo      User?          @relation(name: "OrderReportAssignedTo", fields: [assignedToId], references: [id])
+  id                String     @id @default(cuid())
+  orderId           String
+  reportedById      String // Who is making the report
+  reportedAgainstId String // Who is being reported
+  reportType        ReportType // Type of report (buyer vs seller)
 
-  statusHistory   OrderReportStatusHistory[]
-  
+  reason         String
+  additionalInfo String?        @db.Text
+  category       ReportCategory @default(OTHER)
+
+  // Status management
+  status       ReportStatus @default(OPEN)
+  assignedToId String? // Support agent assigned to handle this
+
+  // Timestamps for SLA tracking
+  createdAt DateTime @default(now())
+
+  // Resolution details
+  resolutionNote String? // Internal resolution notes
+  customerNote   String? // Response sent to customer
+
+  // Relations
+  order           Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  reportedBy      User  @relation(name: "OrderReportReportedBy", fields: [reportedById], references: [id])
+  reportedAgainst User  @relation(name: "OrderReportReportedAgainst", fields: [reportedAgainstId], references: [id])
+  assignedTo      User? @relation(name: "OrderReportAssignedTo", fields: [assignedToId], references: [id])
+
+  statusHistory OrderReportStatusHistory[]
+
+  // Prevent duplicate reports from same user against same user on same order
+  @@unique([orderId, reportedById, reportedAgainstId])
   @@index([reportType, status])
   @@index([category, createdAt])
   @@index([orderId, status])
   @@index([reportedById, status])
   @@index([reportedAgainstId, status])
-
-  
-  // Prevent duplicate reports from same user against same user on same order
-  @@unique([orderId, reportedById, reportedAgainstId])
 }
+
 enum ReportStatus {
   // Initial states
-  OPEN              // Report submitted, waiting for initial review
-  ACKNOWLEDGED      // Report received and acknowledged by support team
-  
+  OPEN // Report submitted, waiting for initial review
+  ACKNOWLEDGED // Report received and acknowledged by support team
+
   // Processing states  
-  UNDER_REVIEW      // Actively being investigated
-  PENDING_INFO      // Waiting for additional information from reporter
-  ESCALATED         // Escalated to higher level support or management
-  
+  UNDER_REVIEW // Actively being investigated
+  PENDING_INFO // Waiting for additional information from reporter
+  ESCALATED // Escalated to higher level support or management
+
   // Resolution states
-  RESOLVED          // Issue resolved successfully
-  CLOSED            // Report closed (may be resolved or dismissed)
-  REJECTED          // Report rejected as invalid/spam
-  
+  RESOLVED // Issue resolved successfully
+  CLOSED // Report closed (may be resolved or dismissed)
+  REJECTED // Report rejected as invalid/spam
+
   // Special states
-  REOPENED          // Previously closed report that was reopened
-  ON_HOLD           // Temporarily paused (waiting for external factors)
+  REOPENED // Previously closed report that was reopened
+  ON_HOLD // Temporarily paused (waiting for external factors)
 }
 
 model OrderReportStatusHistory {
-  id             String        @id @default(cuid())
-  orderReportId  String
-  changedById    String
-  fromStatus     ReportStatus?
-  toStatus       ReportStatus
-  note           String?
-  createdAt      DateTime      @default(now())
+  id            String        @id @default(cuid())
+  orderReportId String
+  changedById   String
+  fromStatus    ReportStatus?
+  toStatus      ReportStatus
+  note          String?
+  createdAt     DateTime      @default(now())
 
-  orderReport    OrderReport   @relation(fields: [orderReportId], references: [id], onDelete: Cascade)
-  changedBy      User          @relation(name: "OrderReportStatusChangedBy", fields: [changedById], references: [id])
+  orderReport OrderReport @relation(fields: [orderReportId], references: [id], onDelete: Cascade)
+  changedBy   User        @relation(name: "OrderReportStatusChangedBy", fields: [changedById], references: [id])
 
   @@index([orderReportId, createdAt])
 }
+
 enum BidStatus {
   BID_PENDING
   BID_ACCEPTED
   BID_REJECTED
   BID_COUNTERED
-  
+
   BID_WITHDRAWN
-  BID_EXPIRED   //if expiresAt date pass and still the bid is not accepted it considered as expired
+  BID_EXPIRED //if expiresAt date pass and still the bid is not accepted it considered as expired
 }
 
 enum BidAction {
@@ -594,66 +587,66 @@ enum ContractBidStatus {
 }
 
 model ContractBid {
-  id                      String      @id @default(cuid())
-  contractId              String
-  farmId                  String
-  pricePerUnit            Decimal     @db.Decimal(18, 2)
-  totalContractValue      Decimal     @db.Decimal(18, 2)
+  id                 String            @id @default(cuid())
+  contractId         String
+  farmId             String
+  pricePerUnit       Decimal           @db.Decimal(18, 2)
+  totalContractValue Decimal           @db.Decimal(18, 2)
   // proposedStartDate       DateTime
   // proposedEndDate         DateTime
   // proposedDeliveryTimeSlot        Json     // { startTime: "08:00", endTime: "10:00", timezone: "PKT" }
-  offersTransport         Boolean     @default(false)
+  offersTransport    Boolean           @default(false)
   // fuelContributionRequest Decimal     @db.Decimal(5, 2)
-  status                  ContractBidStatus   @default(CONTRACT_BID_PENDING)
-  bidAttemptNumber        Int         @default(1)
-  expiresAt               DateTime    // if expiresAt date pass and still the bid is not accepted it considered as expired
-  createdAt               DateTime    @default(now())
-  updatedAt               DateTime    @updatedAt
+  status             ContractBidStatus @default(CONTRACT_BID_PENDING)
+  bidAttemptNumber   Int               @default(1)
+  expiresAt          DateTime // if expiresAt date pass and still the bid is not accepted it considered as expired
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
 
-  contract                Contract    @relation(fields: [contractId], references: [id], onDelete: Cascade)
-  farm                    Farm        @relation(fields: [farmId], references: [id], onDelete: Cascade)
-  contractBidResponses    ContractBidResponse[]
+  contract             Contract              @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  farm                 Farm                  @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  contractBidResponses ContractBidResponse[]
 
   @@index([contractId, farmId])
 }
 
 model ContractBidResponse {
-  id                          String      @id @default(cuid())
-  contractBidId               String
-  buyerId                     String
-  action                      BidAction
-  counterPricePerUnit         Decimal?    @db.Decimal(18, 2)
-  counterTotalContractValue   Decimal?    @db.Decimal(18, 2)
+  id                        String    @id @default(cuid())
+  contractBidId             String
+  buyerId                   String
+  action                    BidAction
+  counterPricePerUnit       Decimal?  @db.Decimal(18, 2)
+  counterTotalContractValue Decimal?  @db.Decimal(18, 2)
   // counterStartDate            DateTime?
   // counterEndDate              DateTime?
   // counterDeliveryTimeSlot     Json?     // { startTime: "08:00", endTime: "10:00", timezone: "PKT" }
-  counterTransportOffer       Boolean?
+  counterTransportOffer     Boolean?
   // counterFuelContribution     Decimal?    @db.Decimal(5, 2)
-  counterOfferAccepted        Boolean     @default(false) // Whether seller accepted this counter offer
-  createdAt                   DateTime    @default(now())
+  counterOfferAccepted      Boolean   @default(false) // Whether seller accepted this counter offer
+  createdAt                 DateTime  @default(now())
 
-  contractBid                 ContractBid @relation(fields: [contractBidId], references: [id], onDelete: Cascade)
-  buyer                       User        @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  contractBid ContractBid @relation(fields: [contractBidId], references: [id], onDelete: Cascade)
+  buyer       User        @relation(fields: [buyerId], references: [id], onDelete: Cascade)
 }
 
 model Bid {
-  id                      String      @id @default(cuid())
-  orderId                 String
-  farmId                  String
-  pricePerUnit            Decimal     @db.Decimal(18, 2)
-  totalAmount             Decimal     @db.Decimal(18, 2)
+  id               String    @id @default(cuid())
+  orderId          String
+  farmId           String
+  pricePerUnit     Decimal   @db.Decimal(18, 2)
+  totalAmount      Decimal   @db.Decimal(18, 2)
   // proposedDeliveryDate    DateTime
-  offersTransport         Boolean     @default(false)
+  offersTransport  Boolean   @default(false)
   // fuelContributionRequest Decimal     @db.Decimal(5, 2)
-  status                  BidStatus   @default(BID_PENDING)
-  bidAttemptNumber        Int         @default(1)
-  expiresAt               DateTime     // if expiresAt date pass and still the bid is not accepted it considered as expired // 5hrs
-  createdAt               DateTime    @default(now())
-  updatedAt               DateTime    @updatedAt
+  status           BidStatus @default(BID_PENDING)
+  bidAttemptNumber Int       @default(1)
+  expiresAt        DateTime // if expiresAt date pass and still the bid is not accepted it considered as expired // 5hrs
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
-  order                   Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  farm                    Farm        @relation(fields: [farmId], references: [id], onDelete: Cascade)
-  bidResponses            BidResponse[]
+  order        Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  farm         Farm          @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  bidResponses BidResponse[]
 
   @@index([orderId, farmId])
   @@index([orderId, farmId, status]) // For checking accepted bids
@@ -663,87 +656,188 @@ model Bid {
 }
 
 model BidResponse {
-  id                      String    @id @default(cuid())
-  bidId                   String
-  buyerId                 String
-  action                  BidAction
-  counterPricePerUnit     Decimal?  @db.Decimal(18, 2)
-  
-  counterTransportOffer   Boolean?  // Counter-offer on transport arrangement
+  id                  String    @id @default(cuid())
+  bidId               String
+  buyerId             String
+  action              BidAction
+  counterPricePerUnit Decimal?  @db.Decimal(18, 2)
+
+  counterTransportOffer  Boolean? // Counter-offer on transport arrangement
   // counterFuelContribution Decimal?  @db.Decimal(5, 2)
-  counterOfferAccepted    Boolean   @default(false) // Whether seller accepted this counter offer
-  counterOfferRejected    Boolean   @default(false) // Whether seller rejected this counter offer
-  counterOfferAcceptedAt  DateTime?
-  counterOfferRejectedAt  DateTime?
-  createdAt               DateTime  @default(now())
-  
-  bid                     Bid       @relation(fields: [bidId], references: [id], onDelete: Cascade)
-  buyer                   User      @relation(fields: [buyerId], references: [id], onDelete: Cascade)
-  
+  counterOfferAccepted   Boolean   @default(false) // Whether seller accepted this counter offer
+  counterOfferRejected   Boolean   @default(false) // Whether seller rejected this counter offer
+  counterOfferAcceptedAt DateTime?
+  counterOfferRejectedAt DateTime?
+  createdAt              DateTime  @default(now())
+
+  bid   Bid  @relation(fields: [bidId], references: [id], onDelete: Cascade)
+  buyer User @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+
   // Index for safeAcceptBid counter-offer atomic operation
   @@index([id, counterOfferAccepted, counterOfferRejected]) // For atomic counter-offer acceptance
 }
 
-
-
 model Review {
   id        String   @id @default(cuid())
   orderId   String
-  sellerId  String   // Changed from farmId to sellerId - seller is now accountable
+  sellerId  String // Changed from farmId to sellerId - seller is now accountable
   buyerId   String
-  rating    Int      // Rating from 1-5
+  rating    Int // Rating from 1-5
   comment   String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  seller    User    @relation(name: "ReviewSeller", fields: [sellerId], references: [id], onDelete: Cascade)
-  buyer     User    @relation(name: "ReviewBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
+  order  Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  seller User  @relation(name: "ReviewSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  buyer  User  @relation(name: "ReviewBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
 
   @@unique([orderId, buyerId]) // Prevent duplicate reviews from same buyer for same order
   @@index([sellerId, rating]) // Index for seller performance queries
 }
 
 enum PaymentStatus {
-  PENDING
-  PROCESSING
-  COMPLETED
-  FAILED
-  REFUNDED
+  NOT_PAYABLE // Commission below threshold, not yet payable
+  PAYABLE // Commission in active payment cycle, needs to be paid
+  PAID // Commission paid via CommissionPayment
+  REFUNDED // Commission refunded (rare case)
 }
 
+// Payment model tracks individual commission per order
+// Commission is due from seller for each delivered order
+// Tracks payable status: NOT_PAYABLE (below threshold or optional), PAYABLE (in active cycle), PAID (cleared)
+// 
+// PAYMENT FLEXIBILITY:
+// - Amounts < Rs 2000: Status is NOT_PAYABLE, but sellers can optionally pay anytime
+// - Amounts >= Rs 2000: Automatic cycle created, status becomes PAYABLE, payment required within 3 days
 model Payment {
-  id            String        @id @default(cuid())
-  orderId       String
-  amount        Decimal       @db.Decimal(18, 2)
-  commission    Decimal       @db.Decimal(18, 2)
-  status        PaymentStatus @default(PENDING)
-  paymentMethod String?
-  transactionId String?
-  processedAt   DateTime?
-  createdAt     DateTime      @default(now())
+  id                  String        @id @default(cuid())
+  orderId             String
+  sellerId            String // Seller who owes this commission
+  commission          Decimal       @default(498) @db.Decimal(18, 2) // Platform commission per order (498)
+  status              PaymentStatus @default(NOT_PAYABLE) // NOT_PAYABLE, PAYABLE, PAID, REFUNDED
+  cycleId             String? // Payment cycle this commission is part of (if PAYABLE)
+  commissionPaymentId String? // CommissionPayment this payment is included in (if paid)
+  paidAt              DateTime? // When commission was actually paid (via CommissionPayment)
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
 
-  order         Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order             Order                          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  seller            User                           @relation("SellerPayments", fields: [sellerId], references: [id], onDelete: Cascade)
+  cycle             CommissionPaymentCycle?        @relation(fields: [cycleId], references: [id], onDelete: SetNull)
+  commissionPayment CommissionPaymentTransactions? @relation(fields: [commissionPaymentId], references: [id], onDelete: SetNull)
+
+  @@index([orderId, status])
+  @@index([sellerId, status])
+  @@index([sellerId, status, cycleId])
+  @@index([cycleId, status])
+  @@index([commissionPaymentId])
+  @@index([status]) // For finding all payable commissions
+}
+
+// Commission payment status enum
+enum CommissionPaymentStatus {
+  ACTIVE // Payment cycle active, waiting for seller to pay
+  PROCESSING // Payment submitted, being verified
+  COMPLETED // Payment confirmed and processed
+  FAILED // Payment failed or rejected
+  OVERDUE // Payment not made within 3 days
+  CANCELLED // Payment cycle cancelled
+}
+
+// Commission payment cycle - created when seller's commission reaches threshold (Rs 2000)
+// 
+// PAYMENT SYSTEM RULES:
+// 1. OPTIONAL PAYMENT (< Rs 2000): Sellers can pay any amount below threshold anytime (optional)
+//    - Status remains NOT_PAYABLE
+//    - No cycle created, no due date, no late fees
+//    - Sellers can pay to keep balance low or clear fees early
+//
+// 2. REQUIRED PAYMENT (>= Rs 2000): When commission reaches Rs 2000, cycle is created automatically
+//    - Cycle created with 3-day due date (payment required)
+//    - ALL available commissions (>= threshold) are included in the cycle
+//    - Example: If seller has Rs 2300, the cycle includes all Rs 2300, not just Rs 2000
+//    - Status changes from NOT_PAYABLE to PAYABLE for all commissions in cycle
+//
+// 3. ACTIVE CYCLE BEHAVIOR:
+//    - New commissions during 3-day period remain NOT_PAYABLE (don't add to active cycle)
+//    - Only ONE active cycle per seller at a time - no new cycle until current one is paid
+//
+// 4. AFTER PAYMENT:
+//    - Check if remaining commissions >= Rs 2000, then create new cycle
+//    - If < Rs 2000, commissions remain NOT_PAYABLE (optional payment available)
+//
+// 5. LATE FEES:
+//    - Only applies to required payments (active cycles)
+//    - Rs 20 per day after due date (calculated dynamically, not stored)
+model CommissionPaymentCycle {
+  id            String                  @id @default(cuid())
+  sellerId      String // Seller who needs to pay
+  payableAmount Decimal                 @default(2000) @db.Decimal(18, 2) // Total amount of all commissions included in this cycle (sum of all Payment.commission in this cycle) - late fees added dynamically
+  status        CommissionPaymentStatus @default(ACTIVE)
+  dueDate       DateTime // Payment due date (createdAt + 3 days)
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+
+  seller             User                            @relation("SellerPaymentCycles", fields: [sellerId], references: [id], onDelete: Cascade)
+  payments           Payment[] // Payment records included in this cycle (all available commissions when cycle was created)
+  commissionPayments CommissionPaymentTransactions[] // Payment transactions for this cycle
+
+  @@unique([sellerId, status]) // Only ONE ACTIVE cycle per seller at a time
+  @@index([sellerId, status])
+  @@index([status, dueDate])
+  @@index([dueDate]) // For finding overdue cycles
+  @@index([sellerId, status, dueDate]) // For seller's active cycles
+}
+
+// Commission payment from seller
+// Seller pays base amount (sum of all commissions in cycle) + late fees (if any)
+// Late fee: Rs 20 per day after due date
+model CommissionPaymentTransactions {
+  id            String                  @id @default(cuid())
+  sellerId      String // Seller making the payment
+  cycleId       String // Payment cycle this payment belongs to
+  baseAmount    Decimal                 @default(2000) @db.Decimal(18, 2) // Base commission amount (sum of all commissions in the cycle, e.g., Rs 2300 if cycle includes that much)
+  lateFee       Decimal                 @default(0) @db.Decimal(18, 2) // Late fee amount (Rs 20 per day overdue)
+  totalAmount   Decimal                 @db.Decimal(18, 2) // Total amount paid (baseAmount + lateFee)
+  daysOverdue   Int                     @default(0) // Number of days overdue when payment was made
+  status        CommissionPaymentStatus @default(PROCESSING)
+  paymentMethod PaymentMethod // Payment method used (EASYPAISA, JAZZCASH, QR_CODE)
+  accountNumber String? // Account number (for easypaisa/jazzcash)
+  accountName   String? // Account holder name
+  qrCodeUrl     String? // QR code URL (for QR payment)
+  transactionId String? // External transaction ID from payment provider
+  failureReason String?                 @db.Text // Reason if payment failed
+  completedAt   DateTime? // When payment was confirmed
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+
+  seller   User                   @relation("SellerCommissionPayments", fields: [sellerId], references: [id], onDelete: Cascade)
+  cycle    CommissionPaymentCycle @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  payments Payment[] // Individual Payment records included in this payment
+
+  @@index([sellerId, status])
+  @@index([paymentMethod])
+  @@index([cycleId, status])
 }
 
 model TransportAssignment {
-  id                   String   @id @default(cuid())
-  orderId              String   @unique
-  driverName           String?
-  driverPhone          String?
-  vehicleNumber        String?
-  driverCode                 String? @unique // generates on buyer or seller side and used to verify deiver and then we load order detail on deivers page
-  codeGeneratedAt            DateTime?
-  codeExpiresAt              DateTime?  // 10mins after code generated
-  isCodeVerified             Boolean  @default(false)
-  codeVerifiedAt             DateTime?
-  deviceFingerprint          String?  // Unique device fingerprint - ensures code can only be used on the device where it was verified
-  
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
+  id                String    @id @default(cuid())
+  orderId           String    @unique
+  driverName        String?
+  driverPhone       String?
+  vehicleNumber     String?
+  driverCode        String?   @unique // generates on buyer or seller side and used to verify deiver and then we load order detail on deivers page
+  codeGeneratedAt   DateTime?
+  codeExpiresAt     DateTime? // 10mins after code generated
+  isCodeVerified    Boolean   @default(false)
+  codeVerifiedAt    DateTime?
+  deviceFingerprint String? // Unique device fingerprint - ensures code can only be used on the device where it was verified
 
-  order                Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
   // Optimized indexes for transport verification performance
   @@index([driverCode]) // Primary lookup index - most frequent query
   @@index([driverCode, isCodeVerified]) // Composite for verification status checks
@@ -754,17 +848,17 @@ model TransportAssignment {
 }
 
 model OrderCancellation {
-  id              String   @id @default(cuid())
-  orderId         String   @unique
-  contractId      String?
-  cancelledByID     String   // User ID who cancelled
-  reasonCategory  String   // e.g., "BUYER_REQUEST", "FARM_UNAVAILABLE", "PAYMENT_FAILED"
+  id                String   @id @default(cuid())
+  orderId           String   @unique
+  contractId        String?
+  cancelledByID     String // User ID who cancelled
+  reasonCategory    String // e.g., "BUYER_REQUEST", "FARM_UNAVAILABLE", "PAYMENT_FAILED"
   additionalContext String?  @db.Text
-  isAutomatic     Boolean  @default(false)
-  cancelledAt     DateTime @default(now())
-      
-  order           Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  cancelledByUser User     @relation(fields: [cancelledByID], references: [id])
+  isAutomatic       Boolean  @default(false)
+  cancelledAt       DateTime @default(now())
+
+  order           Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  cancelledByUser User      @relation(fields: [cancelledByID], references: [id])
   contract        Contract? @relation(fields: [contractId], references: [id])
 
   @@index([orderId, cancelledAt])
@@ -776,8 +870,8 @@ model OrderCancellation {
 model ContractCancellation {
   id              String   @id @default(cuid())
   contractId      String   @unique
-  cancelledByID   String   // User ID who cancelled
-  reasonCategory  String   // e.g., "BUYER_REQUEST", "FARM_UNAVAILABLE", "MUTUAL_AGREEMENT", "ADMIN_ACTION"
+  cancelledByID   String // User ID who cancelled
+  reasonCategory  String // e.g., "BUYER_REQUEST", "FARM_UNAVAILABLE", "MUTUAL_AGREEMENT", "ADMIN_ACTION"
   isAutomatic     Boolean  @default(false)
   cancelledAt     DateTime @default(now())
   cancelledByRole Role?
@@ -794,27 +888,23 @@ enum ActivityType {
   // These are the status that need to be recorded as activity and shown to user in their activities
   // ORDER_PENDING           // Order created, waiting for bids (also used for contract orders opened for bidding)
   ORDER_CANCELLED
-  ORDER_CONFIRMED         // Order confirmed, ready for preparation
-  ORDER_DISPATCHED        // Order dispatched for delivery
-  ORDER_ARRIVED           // Order arrived at destination
-  ORDER_DELIVERED         // Order delivered successfully
+  ORDER_CONFIRMED // Order confirmed, ready for preparation
+  ORDER_DISPATCHED // Order dispatched for delivery
+  ORDER_ARRIVED // Order arrived at destination
+  ORDER_DELIVERED // Order delivered successfully
   // ORDER_EXPIRED           // Order expired if not confirmed and expiresAt is reached or passed
 
   // Buyer transport specific activities (when buyer provides transport)
-  BUYER_ON_WAY            // Buyer is on the way with own vehicle
-  BUYER_ARRIVED           // Buyer has arrived at seller/farm or pickup point
-  
-  
-  
+  BUYER_ON_WAY // Buyer is on the way with own vehicle
+  BUYER_ARRIVED // Buyer has arrived at seller/farm or pickup point
+
   // Contract-specific statuses
   // ORDER_SCHEDULED   // In ideal case this is the time contract order is being creted
-  
- 
-  
-     BID_SUBMITTED
-     BID_ACCEPTED
+
+  BID_SUBMITTED
+  BID_ACCEPTED
   // BID_REJECTED
-     BID_COUNTERED
+  BID_COUNTERED
   // BID_WITHDRAWN
   // BID_EXPIRED  // expired if not accepted and expiresAt is reached or passed
 
@@ -826,12 +916,12 @@ enum ActivityType {
   // CONTRACT_BID_EXPIRED  // expired if not accepted within specific time we mostly assume that if the bid is not accepted within specific time it is expired 
 
   // CONTRACT_PENDING         // Contract submitted, waiting for acceptance
-  CONTRACT_CONFIRMED       // Contract confirmed by buyer or seller
+  CONTRACT_CONFIRMED // Contract confirmed by buyer or seller
   // CONTRACT_ACTIVE          // Contract active, generating orders
-  CONTRACT_PAUSED          // Contract temporarily paused, only handeled by admin not from buyer or seller
+  CONTRACT_PAUSED // Contract temporarily paused, only handeled by admin not from buyer or seller
   // CONTRACT_EXPIRED      // Contrcat expired if not confirmed and expiresAt is reached or passed
-  CONTRACT_CANCELLED       // Contract cancelled by either party
-  CONTRACT_TERMINATED      // Contract terminated due to breach
+  CONTRACT_CANCELLED // Contract cancelled by either party
+  CONTRACT_TERMINATED // Contract terminated due to breach
   // CONTRACT_ENDED           // Contract ended
 
   // CONTRACT_EXTENSION_REQUEST_WITHDRAWN
@@ -854,21 +944,19 @@ model Activity {
   activityType  ActivityType
   description   String
   metadata      Json?
-  
+
   // Link to exactly one subject (enforce XOR in application layer)
-  orderId       String?   @map("order_id")
-  contractId    String?   @map("contract_id")
- 
-  
-  createdAt     DateTime            @default(now())
+  orderId    String? @map("order_id")
+  contractId String? @map("contract_id")
+
+  createdAt DateTime @default(now())
 
   // Optional relation to user who performed the activity
-  
- 
-  
-  order            Order?    @relation("OrderActivities", fields: [orderId], references: [id], onDelete: Cascade)
-  contract         Contract? @relation("ContractActivities", fields: [contractId], references: [id], onDelete: Cascade)
-  performedByUser User? @relation("ActivityPerformedBy", fields: [performedById], references: [id])
+
+  order           Order?    @relation("OrderActivities", fields: [orderId], references: [id], onDelete: Cascade)
+  contract        Contract? @relation("ContractActivities", fields: [contractId], references: [id], onDelete: Cascade)
+  performedByUser User?     @relation("ActivityPerformedBy", fields: [performedById], references: [id])
+
   @@index([subjectType, createdAt])
   @@index([activityType, createdAt])
   @@index([performedById, createdAt])
@@ -878,16 +966,16 @@ model Activity {
 
 // Optional: Track role change history without altering existing role system
 model UserRoleHistory {
-  id            String   @id @default(cuid())
-  userId        String
-  fromRole      Role?
-  toRole        Role
-  reason        String?
-  changedBy     String?
-  createdAt     DateTime @default(now())
+  id        String   @id @default(cuid())
+  userId    String
+  fromRole  Role?
+  toRole    Role
+  reason    String?
+  changedBy String?
+  createdAt DateTime @default(now())
 
-  user          User     @relation(name: "UserRoleHistoryUser", fields: [userId], references: [id], onDelete: Cascade)
-  changedByUser User?    @relation(name: "RoleChangedBy", fields: [changedBy], references: [id])
+  user          User  @relation(name: "UserRoleHistoryUser", fields: [userId], references: [id], onDelete: Cascade)
+  changedByUser User? @relation(name: "RoleChangedBy", fields: [changedBy], references: [id])
 }
 
 // ======================
@@ -895,114 +983,105 @@ model UserRoleHistory {
 // ======================
 
 enum ContractStatus {
-          
-  CONTRACT_PENDING         // Contract submitted, waiting for acceptance
-  CONTRACT_CONFIRMED       // Contract confirmed by buyer or seller
-  CONTRACT_ACTIVE          // Contract active, generating orders
-  CONTRACT_PAUSED          // Contract temporarily paused, only handeled by admin not from buyer or seller
-  CONTRACT_EXPIRED        // Contract cant be confirmend before expiresAt it considered as expires
-  CONTRACT_CANCELLED       // Contract cancelled by either party
-  CONTRACT_TERMINATED      // Contract terminated due to breach
-  CONTRACT_ENDED           // Contract ended
+  CONTRACT_PENDING // Contract submitted, waiting for acceptance
+  CONTRACT_CONFIRMED // Contract confirmed by buyer or seller
+  CONTRACT_ACTIVE // Contract active, generating orders
+  CONTRACT_PAUSED // Contract temporarily paused, only handeled by admin not from buyer or seller
+  CONTRACT_EXPIRED // Contract cant be confirmend before expiresAt it considered as expires
+  CONTRACT_CANCELLED // Contract cancelled by either party
+  CONTRACT_TERMINATED // Contract terminated due to breach
+  CONTRACT_ENDED // Contract ended
 }
 
 enum DeliveryFrequency {
-  DAILY           // Every day
-  EVERY_2_DAYS    // Every 2 days
-  EVERY_3_DAYS    // Every 3 days
-  WEEKLY          // Once per week
+  DAILY // Every day
+  EVERY_2_DAYS // Every 2 days
+  EVERY_3_DAYS // Every 3 days
+  WEEKLY // Once per week
 }
 
 enum ContractExtensionStatus {
   CONTRACT_EXTENSION_REQUEST_WITHDRAWN
-  CONTRACT_EXTENSION_REQUEST_EXPIRED  // expired if not accepted within specific time we mostly assume that if the extension is not accepted within specific time it is expired 
+  CONTRACT_EXTENSION_REQUEST_EXPIRED // expired if not accepted within specific time we mostly assume that if the extension is not accepted within specific time it is expired 
   CONTRACT_EXTENSION_REQUESTED
   CONTRACT_EXTENSION_ACCEPTED
   CONTRACT_EXTENSION_REJECTED
- 
 }
 
 model Contract {
-  id                    String                @id @default(cuid())
-  buyerId               String
-  farmId                String?
-  sellerId              String?
-  productType           FarmType
-  productSubType        String?
-  quantity              String     //"100"
-  pricePerUnit          Decimal?              @db.Decimal(18, 2) // Final price per unit after negotiation (per order basis)
-  weightRangeInKgPerUnit       String?          // eg"1-2" For chicken, as some buyer tends to buy while keeping per chicken weight in mind
-  eggSize               EggSize?              // for eggs, size specification
-  eggCategory           EggCategory?          // for eggs, table vs hatching category
-  eggSubtype            EggSubtype?           // for eggs, canonical subtype within category
-  totalOrderValue       Decimal?              @db.Decimal(18, 2) // Computed: quantity per order x pricePerUnit
-  totalContractValue    Decimal?              @db.Decimal(18, 2) // Computed: totalOrderValue x total number of orders
-  status                ContractStatus        @default(CONTRACT_PENDING)
-  
+  id                     String         @id @default(cuid())
+  buyerId                String
+  farmId                 String?
+  sellerId               String?
+  productType            FarmType
+  productSubType         String?
+  quantity               String //"100"
+  pricePerUnit           Decimal?       @db.Decimal(18, 2) // Final price per unit after negotiation (per order basis)
+  weightRangeInKgPerUnit String? // eg"1-2" For chicken, as some buyer tends to buy while keeping per chicken weight in mind
+  eggSize                EggSize? // for eggs, size specification
+  eggCategory            EggCategory? // for eggs, table vs hatching category
+  eggSubtype             EggSubtype? // for eggs, canonical subtype within category
+  totalOrderValue        Decimal?       @db.Decimal(18, 2) // Computed: quantity per order x pricePerUnit
+  totalContractValue     Decimal?       @db.Decimal(18, 2) // Computed: totalOrderValue x total number of orders
+  status                 ContractStatus @default(CONTRACT_PENDING)
+
   // Delivery Configuration (with better abbreviations)
-  deliveryLocation       String                  //  googlemapurl
-  deliveryProvince       String
-  deliveryDistrict       String
-  deliveryTehsil         String
-  buyerPhone             String
-  deliveryFrequency     DeliveryFrequency
-  startDate             DateTime
-  endDate               DateTime  // end date of the original contrcat
-  extensionEndDate      DateTime?             // Extension end date if contract is extended
-  hasOwnVehicle         Boolean               @default(false)
-  
+  deliveryLocation  String //  googlemapurl
+  deliveryProvince  String
+  deliveryDistrict  String
+  deliveryTehsil    String
+  buyerPhone        String
+  deliveryFrequency DeliveryFrequency
+  startDate         DateTime
+  endDate           DateTime // end date of the original contrcat
+  extensionEndDate  DateTime? // Extension end date if contract is extended
+  hasOwnVehicle     Boolean           @default(false)
+
   // seller basic address info
-   sellerProvince String?
-   sellerDistrict String?
-   sellerTehsil String?
-   sellerLocation String?   // googlemapurl
-   sellerPhone String?
+  sellerProvince String?
+  sellerDistrict String?
+  sellerTehsil   String?
+  sellerLocation String? // googlemapurl
+  sellerPhone    String?
 
   // Delivery Time Configuration
-  deliveryTimeSlotStart      String   //"08:00AM"
-  deliveryTimeSlotEnd        String   //"10:00PM"                
- 
-  
-  // Contract Terms
-  expiresAt             DateTime              // 24hr after creation if not confirmed
-  
-  
-  
-  // Enhanced Extension Management (with 24-hour advance notice)
-  isExtendable          Boolean               @default(true)
-  maxExtensionDays      Int?                  // Maximum days contract can be extended
-  autoRenewal           Boolean               @default(false)
-  autoRenewalDays       Int?                  // Auto-renew for X days if not cancelled
-              // Delivery date of last order in contract
-  
-  
-  // Tracking & Analytics (with better abbreviations)
-  totalOrdersGenerated  Int                   @default(0)
-  totalOrdersCompleted   Int                   @default(0)
- 
-  avgOrderValue         Decimal               @default(0) @db.Decimal(18, 2)
-  
-              
-  
-  // Timestamps
-  createdAt             DateTime              @default(now())
-  updatedAt             DateTime              @updatedAt
-  activatedAt           DateTime?             // When contract became active
-  
-  
-  // Relations
-  buyer                 User                  @relation(name: "ContractBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
-  farm                  Farm?                 @relation(fields: [farmId], references: [id])
+  deliveryTimeSlotStart String //"08:00AM"
+  deliveryTimeSlotEnd   String //"10:00PM"                
 
-  orders                Order[]               @relation(name: "ContractOrders")
-  contractBids          ContractBid[]
-  extensions            ContractExtension[]
+  // Contract Terms
+  expiresAt DateTime // 24hr after creation if not confirmed
+
+  // Enhanced Extension Management (with 24-hour advance notice)
+  isExtendable     Boolean @default(true)
+  maxExtensionDays Int? // Maximum days contract can be extended
+  autoRenewal      Boolean @default(false)
+  autoRenewalDays  Int? // Auto-renew for X days if not cancelled
+  // Delivery date of last order in contract
+
+  // Tracking & Analytics (with better abbreviations)
+  totalOrdersGenerated Int @default(0)
+  totalOrdersCompleted Int @default(0)
+
+  avgOrderValue Decimal @default(0) @db.Decimal(18, 2)
+
+  // Timestamps
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  activatedAt DateTime? // When contract became active
+
+  // Relations
+  buyer User  @relation(name: "ContractBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
+  farm  Farm? @relation(fields: [farmId], references: [id])
+
+  orders             Order[]               @relation(name: "ContractOrders")
+  contractBids       ContractBid[]
+  extensions         ContractExtension[]
   // Use unified Activity model for contract activities
   // No separate delivery schedule table; scheduled deliveries are represented as Orders
-  orderCancellations    OrderCancellation[]
-  cancellation          ContractCancellation?
-  activities            Activity[] @relation("ContractActivities")
-  
+  orderCancellations OrderCancellation[]
+  cancellation       ContractCancellation?
+  activities         Activity[]            @relation("ContractActivities")
+
   @@index([buyerId, status])
   @@index([farmId, status])
   @@index([productType, status])
@@ -1010,29 +1089,27 @@ model Contract {
   @@index([deliveryProvince])
   @@index([deliveryDistrict])
   @@index([deliveryProvince, deliveryDistrict])
- 
 }
 
 model ContractExtension {
-  id                    String                      @id @default(cuid())
-  contractId            String
-  requestedBy           String                      // User ID who requested extension
-  extensionDays         Int                         // Number of days to extend
-  extensionStartDate            DateTime                    // Proposed new end date
-  extensionEndDate            DateTime                    // Proposed new end date
-  reason                String?                     // Reason for extension
-  status                ContractExtensionStatus     @default(CONTRACT_EXTENSION_REQUESTED)
-  respondedBy           String?                     // User ID who responded
-  responseReason        String?                     // Reason for acceptance/rejection
-  createdAt             DateTime                    @default(now())
-  respondedAt           DateTime?
-  expiresAt             DateTime                    // Extension request expires after 24 hrs if not accepted
-  
-  
-  contract              Contract                    @relation(fields: [contractId], references: [id], onDelete: Cascade)
-  requestedByUser       User                        @relation(name: "ContractExtensionRequestedBy", fields: [requestedBy], references: [id])
-  respondedByUser       User?                       @relation(name: "ContractExtensionRespondedBy", fields: [respondedBy], references: [id])
-  
+  id                 String                  @id @default(cuid())
+  contractId         String
+  requestedBy        String // User ID who requested extension
+  extensionDays      Int // Number of days to extend
+  extensionStartDate DateTime // Proposed new end date
+  extensionEndDate   DateTime // Proposed new end date
+  reason             String? // Reason for extension
+  status             ContractExtensionStatus @default(CONTRACT_EXTENSION_REQUESTED)
+  respondedBy        String? // User ID who responded
+  responseReason     String? // Reason for acceptance/rejection
+  createdAt          DateTime                @default(now())
+  respondedAt        DateTime?
+  expiresAt          DateTime // Extension request expires after 24 hrs if not accepted
+
+  contract        Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  requestedByUser User     @relation(name: "ContractExtensionRequestedBy", fields: [requestedBy], references: [id])
+  respondedByUser User?    @relation(name: "ContractExtensionRespondedBy", fields: [respondedBy], references: [id])
+
   @@index([contractId, status])
   @@index([requestedBy, status])
   @@index([status, expiresAt])
@@ -1043,72 +1120,71 @@ model ContractExtension {
 // ======================
 
 enum SupportTicketStatus {
-  OPEN              // New ticket, waiting for response
-  IN_PROGRESS       // Being handled by support team
-  RESOLVED          // Issue resolved
-  CLOSED            // Ticket closed
-  ESCALATED         // Escalated to higher level support
+  OPEN // New ticket, waiting for response
+  IN_PROGRESS // Being handled by support team
+  RESOLVED // Issue resolved
+  CLOSED // Ticket closed
+  ESCALATED // Escalated to higher level support
 }
 
 enum SupportTicketCategory {
-  GENERAL           // General questions
-  TECHNICAL         // Technical support
-  PAYMENTS           // Payments inquiries
-  PARTNERSHIP       // Partnership inquiries
- 
+  GENERAL // General questions
+  TECHNICAL // Technical support
+  PAYMENTS // Payments inquiries
+  PARTNERSHIP // Partnership inquiries
 }
 
 enum SupportTicketPriority {
-  LOW               // Non-urgent issues  General
-  MEDIUM            // Standard priority
-  HIGH              // Important issues   Billing, Technical, Partnership
-  URGENT            // Critical issues requiring immediate attention
+  LOW // Non-urgent issues  General
+  MEDIUM // Standard priority
+  HIGH // Important issues   Billing, Technical, Partnership
+  URGENT // Critical issues requiring immediate attention
 }
 
 model CustomerSupport {
-  id                String                  @id @default(cuid())
-  
+  id String @id @default(cuid())
+
   // Customer Information
-  name              String
-  email             String?
-  phone             String?
-  
+  name  String
+  email String?
+  phone String?
+
   // Ticket Details
-  subject           String
-  message           String                  @db.Text
-  category          SupportTicketCategory   @default(GENERAL)
-  priority          SupportTicketPriority   @default(MEDIUM)
-  status            SupportTicketStatus     @default(OPEN)
-  
+  subject  String
+  message  String                @db.Text
+  category SupportTicketCategory @default(GENERAL)
+  priority SupportTicketPriority @default(MEDIUM)
+  status   SupportTicketStatus   @default(OPEN)
+
   // Optional user association (if customer is registered)
-  userId            String?
-  
+  userId String?
+
   // Support team assignment
-  assignedToId      String?                 // Support agent assigned to this ticket
-  
+  assignedToId String? // Support agent assigned to this ticket
+
   // Response tracking
-  lastResponseAt    DateTime?
-  responseCount     Int                     @default(0)
-  
+  lastResponseAt DateTime?
+  responseCount  Int       @default(0)
+
   // Resolution tracking
-  resolvedAt        DateTime?
-  resolutionNotes   String?                 @db.Text
-  customerSatisfaction Int?                 // 1-5 rating from customer
-  
+  resolvedAt           DateTime?
+  resolutionNotes      String?   @db.Text
+  customerSatisfaction Int? // 1-5 rating from customer
+
   // Metadata
-  source            String?                 // e.g., "marketing_site", "dashboard", "email"
-  tags              String[]                // Array of tags for categorization
-  attachments       String[]                // Array of file URLs/IDs
-  
+  source      String? // e.g., "marketing_site", "dashboard", "email"
+  tags        String[] // Array of tags for categorization
+  attachments String[] // Array of file URLs/IDs
+
   // Timestamps
-  createdAt         DateTime                @default(now())
-  updatedAt         DateTime                @updatedAt
-  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   // Relations
-  user              User?                   @relation(fields: [userId], references: [id], onDelete: SetNull)
-  assignedTo        User?                   @relation("SupportAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
-  responses         SupportResponse[]
-  
+  user       User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  assignedTo User?             @relation("SupportAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+  responses  SupportResponse[]
+
   @@index([status, createdAt])
   @@index([category, status])
   @@index([priority, status])
@@ -1119,20 +1195,20 @@ model CustomerSupport {
 }
 
 model SupportResponse {
-  id                String                  @id @default(cuid())
-  ticketId          String
-  responderId       String?                 // Support agent who responded (null for customer responses)
-  isCustomerResponse Boolean                 @default(false)
-  message           String                  @db.Text
-  isInternal        Boolean                 @default(false) // Internal notes not visible to customer
-  
+  id                 String  @id @default(cuid())
+  ticketId           String
+  responderId        String? // Support agent who responded (null for customer responses)
+  isCustomerResponse Boolean @default(false)
+  message            String  @db.Text
+  isInternal         Boolean @default(false) // Internal notes not visible to customer
+
   // Timestamps
-  createdAt         DateTime                @default(now())
-  
+  createdAt DateTime @default(now())
+
   // Relations
-  ticket            CustomerSupport         @relation(fields: [ticketId], references: [id], onDelete: Cascade)
-  responder         User?                   @relation("SupportResponder", fields: [responderId], references: [id], onDelete: SetNull)
-  
+  ticket    CustomerSupport @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  responder User?           @relation("SupportResponder", fields: [responderId], references: [id], onDelete: SetNull)
+
   @@index([ticketId, createdAt])
   @@index([responderId, createdAt])
 }
@@ -1143,36 +1219,130 @@ model SupportResponse {
 
 // Track seller performance metrics (updated periodically via cron job)
 model SellerMetrics {
-  id                    String   @id @default(cuid())
-  userId                String   @unique
-  
- 
-  
-  
-  
-  
+  id     String @id @default(cuid())
+  userId String @unique
 
-  
-  
-
-
-  
   // 60-Day Evaluation System
- 
-  nextEvaluationDate    DateTime? // Next scheduled 60-day evaluation
-  evaluationCycle       Int       @default(1) // Current evaluation cycle number
-  
-  sellerLevel           SellerLevel?
-  createdAt             DateTime @default(now())
-  
-  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
 
+  nextEvaluationDate DateTime? // Next scheduled 60-day evaluation
+  evaluationCycle    Int       @default(1) // Current evaluation cycle number
+
+  sellerLevel SellerLevel?
+  createdAt   DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([nextEvaluationDate])
 }
 
+// ======================
+// Referral/Affiliate System
+// ======================
 
+enum ReferralType {
+  SELLER // User referred as a seller
+  BUYER // User referred as a buyer
+}
 
+enum ReferralEarningStatus {
+  EARNED // Earning confirmed (order delivered - only status for delivered orders)
+  PROCESSED // Earning processed for withdrawal
+  CANCELLED // Earning cancelled (rare - only if order was refunded after delivery)
+}
+
+enum ReferralWithdrawalStatus {
+  PENDING // Withdrawal requested, pending processing
+  PROCESSING // Withdrawal being processed
+  COMPLETED // Withdrawal completed
+  FAILED // Withdrawal failed
+  CANCELLED // Withdrawal cancelled
+}
+
+enum PaymentMethod {
+  EASYPAISA
+  JAZZCASH
+  QR_CODE // QR code scan through PayFast
+}
+
+// Track referrals made by users
+model Referral {
+  id           String       @id @default(cuid())
+  referrerId   String // User who made the referral
+  refereeId    String       @unique // User who was referred (unique - each user can only be referred once)
+  referralType ReferralType // Whether they were referred as seller or buyer
+  createdAt    DateTime     @default(now())
+
+  referrer User              @relation("Referrer", fields: [referrerId], references: [id], onDelete: Cascade)
+  referee  User              @relation("Referee", fields: [refereeId], references: [id], onDelete: Cascade)
+  earnings ReferralEarning[]
+
+  @@unique([referrerId, refereeId]) // Prevent duplicate referrals
+  @@index([referrerId, referralType])
+  @@index([refereeId])
+  @@index([createdAt])
+}
+
+// Track earnings from referrals
+// IMPORTANT: Only tracks earnings from DELIVERED orders (ORDER_DELIVERED status)
+// Pending, cancelled, or other statuses are NOT tracked
+// Note: Seller referral = 100 per delivered order, Buyer referral = 200 per delivered order
+// SPECIAL CASE: If the same user referred both buyer AND seller, they earn BOTH commissions (100 + 200 = 300) for that order
+// These are combined and displayed together, withdrawn in bulk
+model ReferralEarning {
+  id           String                @id @default(cuid())
+  referrerId   String // User who earned the commission
+  referralId   String // The referral that generated this earning
+  orderId      String // Order that generated this earning (must be ORDER_DELIVERED)
+  referralType ReferralType // Type of referral (seller/buyer) - determines commission amount
+  amount       Decimal               @db.Decimal(18, 2) // Commission amount (100 for seller ref, 200 for buyer ref)
+  status       ReferralEarningStatus @default(EARNED) // Always EARNED when created (order is already delivered)
+  earnedAt     DateTime              @default(now()) // When the earning was confirmed (order delivered)
+  processedAt  DateTime? // When it was processed for withdrawal
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+
+  referrer     User                @relation(fields: [referrerId], references: [id], onDelete: Cascade)
+  referral     Referral            @relation(fields: [referralId], references: [id], onDelete: Cascade)
+  order        Order               @relation(fields: [orderId], references: [id], onDelete: Cascade) // Required - only delivered orders
+  withdrawalId String? // Withdrawal this earning is part of (null if not withdrawn yet)
+  withdrawal   ReferralWithdrawal? @relation(fields: [withdrawalId], references: [id], onDelete: SetNull)
+  // Note: Same referrer can have BOTH SELLER and BUYER earnings for the same order (different referralType)
+
+  @@unique([orderId, referrerId, referralType]) // Prevent duplicate earnings for same order/referrer/type
+  @@index([referrerId, status])
+  @@index([referralId])
+  @@index([orderId])
+  @@index([status, createdAt])
+  @@index([earnedAt])
+  @@index([referrerId, status, earnedAt]) // For bulk withdrawal queries
+  @@index([withdrawalId]) // For querying earnings by withdrawal
+}
+
+// Track withdrawal requests (bulk withdrawals only)
+// Users withdraw all available earnings at once based on delivered orders only
+model ReferralWithdrawal {
+  id            String                   @id @default(cuid())
+  referrerId    String // User requesting withdrawal
+  amount        Decimal                  @db.Decimal(18, 2) // Total withdrawal amount (all available earnings)
+  status        ReferralWithdrawalStatus @default(PENDING)
+  paymentMethod PaymentMethod // Payment method selected
+  accountNumber String? // Account number (for easypaisa/jazzcash)
+  accountName   String? // Account holder name
+  qrCodeUrl     String? // QR code URL (for QR payment)
+  transactionId String? // External transaction ID from payment provider
+  failureReason String?                  @db.Text // Reason if withdrawal failed
+  requestedAt   DateTime                 @default(now())
+  processedAt   DateTime? // When withdrawal was processed
+  completedAt   DateTime? // When withdrawal was completed
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+
+  referrer User              @relation(fields: [referrerId], references: [id], onDelete: Cascade)
+  earnings ReferralEarning[] // All earnings included in this bulk withdrawal
+
+  @@index([referrerId, status])
+  @@index([status, requestedAt])
+  @@index([paymentMethod])
+}
 
 //

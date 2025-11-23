@@ -40,7 +40,11 @@ export async function GET(req: Request) {
       })
 
       return NextResponse.json(
-        { message: "Verification token has expired" },
+        {
+          message: "Verification token has expired",
+          email: verificationToken.identifier, // Return email so user can resend
+          expired: true,
+        },
         { status: 400 }
       )
     }

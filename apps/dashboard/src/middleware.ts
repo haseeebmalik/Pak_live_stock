@@ -63,6 +63,7 @@ export default async function middleware(request: NextRequest) {
     /^\/[^/]+\/signin$/, // Auth routes: /en/signin
     /^\/[^/]+\/signin\/orderId\/[^/]+\/[^/]+$/, // Marketing redirect: /en/signin/orderId/[orderId]/[action]
     /^\/[^/]+\/signup$/, // Auth routes: /en/signup
+    /^\/[^/]+\/ref\/[^/]+$/, // Referral routes: /en/ref/[refCode]
     /^\/[^/]+\/reset-password$/, // Password reset request: /en/reset-password
     /^\/[^/]+\/reset-password\/[^/]+$/, // Password reset with token: /en/reset-password/[token]
     /^\/[^/]+\/verify-email$/, // Email verification: /en/verify-email
@@ -79,6 +80,8 @@ export default async function middleware(request: NextRequest) {
     /^\/[^/]+\/billing$/, // Billing routes: /en/billing
     /^\/[^/]+\/admin/, // Admin routes: /en/admin/*
     /^\/[^/]+\/feedback$/, // Feedback routes: /en/feedback
+    /^\/[^/]+\/referrals/, // Referral routes: /en/referrals/*
+    /^\/[^/]+\/service-fee/, // Service fee routes: /en/service-fee/*
     /^\/[^/]+\/client/, // Buyer-specific routes: /en/client/*
     /^\/[^/]+\/seller/, // Seller-specific routes: /en/seller/*
   ]
@@ -150,6 +153,13 @@ export default async function middleware(request: NextRequest) {
   // SECURITY: Seller-only route protection
   if (pathname.match(/^\/[^/]+\/seller/)) {
     if (userRole !== "SELLER") {
+      return NextResponse.redirect(createRedirectUrl(request, `/${locale}/`))
+    }
+  }
+
+  // SECURITY: Service fee routes are seller-only (sellers pay service fees)
+  if (pathname.match(/^\/[^/]+\/service-fee/)) {
+    if (userRole !== "SELLER" && userRole !== "ADMIN") {
       return NextResponse.redirect(createRedirectUrl(request, `/${locale}/`))
     }
   }

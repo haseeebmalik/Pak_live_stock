@@ -1,7 +1,9 @@
 /**
  * Marketing site redirect utilities for dashboard app
- * Handles localStorage management for order actions from marketing site
+ * Handles localStorage management for order actions and parentRef from marketing site
  */
+
+const PARENT_REF_STORAGE_KEY = "parentRef"
 
 /**
  * Get and clear stored order action from localStorage
@@ -34,6 +36,41 @@ export function getAndClearOrderAction(): {
   } catch {
     // Clear invalid data
     localStorage.removeItem("pak-livestock-pending-action")
+    return null
+  }
+}
+
+/**
+ * Store parentRef directly in localStorage
+ * Only stores if parentRef doesn't already exist (first referral is remembered)
+ */
+export function storeParentRef(refCode: string): void {
+  if (typeof window === "undefined" || !refCode) return
+
+  try {
+    // Check if parentRef already exists in localStorage
+    const existingRef = localStorage.getItem(PARENT_REF_STORAGE_KEY)
+    if (existingRef) {
+      // ParentRef already exists, don't overwrite
+      return
+    }
+
+    // Store the referral code
+    localStorage.setItem(PARENT_REF_STORAGE_KEY, refCode)
+  } catch (error) {
+    // Silently fail if localStorage is not available
+    // console.error("Failed to store parentRef:", error)
+  }
+}
+
+/**
+ * Get parentRef from localStorage
+ */
+export function getParentRef(): string | null {
+  if (typeof window === "undefined") return null
+  try {
+    return localStorage.getItem(PARENT_REF_STORAGE_KEY)
+  } catch {
     return null
   }
 }

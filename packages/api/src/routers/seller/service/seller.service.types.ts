@@ -136,6 +136,38 @@ export type SellerDashboardAnalytics = {
   ordersCompletedSinceLastAnalysis: number
   averageRatingSinceLastAnalysis: number
   reportsCountSinceLastAnalysis: number
+  // Referral data
+  referralData?: {
+    refKey: string | null
+    totalReferrals: {
+      sellers: number
+      buyers: number
+      total: number
+    }
+    lastWithdrawal: {
+      date: string | null
+      amount: number
+    } | null
+    totalEarned: number
+    availableToWithdraw: number
+  }
+  // Commission/Service fee data
+  commissionData?: {
+    totalPending: number
+    activeCycle: {
+      id: string
+      payableAmount: number
+      dueDate: string
+      daysRemaining: number
+      daysOverdue: number
+      lateFee: number
+      totalAmount: number
+      status: "ACTIVE" | "OVERDUE"
+      ordersCount: number
+    } | null
+    nextCycleAmount: number
+    totalPaid: number
+  }
 }
 
 // ============ Seller Orders ============
@@ -330,3 +362,48 @@ export type MarkOrderDeliveredArgs = {
 }
 
 export type MarkOrderDeliveredResponse = SellerOrderDetail
+
+// ============ Referral Transactions ============
+export type GetReferralTransactionsArgs = {
+  userId: string
+  limit?: number
+  startDate?: string
+  endDate?: string
+  cursor?: string // ISO date string of the last transaction from previous page
+}
+
+export type ReferralTransaction = {
+  id: string
+  type: "EARNING" | "WITHDRAWAL"
+  amount: number
+  date: string
+}
+
+export type GetReferralTransactionsResponse = {
+  transactions: ReferralTransaction[]
+  hasMore: boolean
+  nextCursor?: string // ISO date string of the last transaction in this page (for next page)
+}
+
+// ============ Service Fee Transactions ============
+export type GetServiceFeeTransactionsArgs = {
+  userId: string
+  limit?: number
+  startDate?: string
+  endDate?: string
+  cursor?: string // ISO date string of the last transaction from previous page
+}
+
+export type ServiceFeeTransaction = {
+  id: string
+  type: "PAYMENT"
+  amount: number
+  date: string
+  status: string
+}
+
+export type GetServiceFeeTransactionsResponse = {
+  transactions: ServiceFeeTransaction[]
+  hasMore: boolean
+  nextCursor?: string // ISO date string of the last transaction in this page (for next page)
+}

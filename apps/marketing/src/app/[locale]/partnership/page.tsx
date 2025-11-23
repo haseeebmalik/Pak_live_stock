@@ -1,14 +1,8 @@
-import {
-  ArrowRight,
-  DollarSign,
-  Link2,
-  Share2,
-  TrendingUp,
-  Users,
-  Zap,
-} from "lucide-react"
+import { DollarSign, Link2, Share2, TrendingUp, Users, Zap } from "lucide-react"
 
 import type { Metadata } from "next"
+
+import { CallToAction } from "./_components/CallToAction"
 
 export const metadata: Metadata = {
   title: "Partnership | Earn with vitofarms Poultry Marketplace",
@@ -130,14 +124,14 @@ function HowItWorks({ locale }: { locale: string }) {
         <div className="grid gap-6 sm:grid-cols-2">
           <CommissionCard
             amount="Rs 100"
-            description="Earn Rs 100 for every completed order from sellers you refer."
+            description="Earn Rs 100 for every completed order from poultry farmers you refer."
             gradient="from-blue-500 to-blue-600"
             icon={Users}
             title="Refer a Seller"
           />
           <CommissionCard
             amount="Rs 200"
-            description="Earn Rs 200 for every completed order from buyers you refer."
+            description="Earn Rs 200 for every completed order from poultry transporters you refer."
             gradient="from-green-500 to-green-600"
             icon={TrendingUp}
             title="Refer a Buyer"
@@ -193,7 +187,7 @@ function HowItWorks({ locale }: { locale: string }) {
             </p>
             <div className="rounded-lg border-2 border-orange-300 bg-white p-3 shadow-inner sm:p-4">
               <code className="block break-all font-mono text-xs text-slate-900 sm:text-base">
-                https://vitofarms.com/en/ref/{"{refId}"}
+                https://app.vitofarms.com/en/ref/{"{refId}"}
               </code>
             </div>
             <p className="mt-4 text-sm text-slate-700 sm:text-base">
@@ -264,32 +258,6 @@ function HowItWorks({ locale }: { locale: string }) {
 
       <CallToAction signupUrl={getSignupUrl(locale)} />
     </section>
-  )
-}
-
-function CallToAction({ signupUrl }: { signupUrl: string }) {
-  return (
-    <div className="relative overflow-hidden rounded-2xl border-2 border-orange-400 bg-gradient-to-r from-orange-500 via-orange-600 to-orange-700 p-8 text-white shadow-2xl">
-      <div className="absolute -right-12 -top-12 size-40 rounded-full bg-white/20 blur-3xl" />
-      <div className="absolute -bottom-12 -left-12 size-40 rounded-full bg-white/20 blur-3xl" />
-      <div className="relative z-10 flex flex-col items-center gap-6 sm:flex-row sm:justify-between">
-        <div className="text-center sm:text-left">
-          <h2 className="mb-2 text-2xl font-bold sm:text-3xl">
-            Start Earning Today
-          </h2>
-          <p className="text-lg text-white/90">
-            Get your referral link in minutes and start building passive income
-          </p>
-        </div>
-        <a
-          className="group inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 font-bold text-slate-900 shadow-lg transition-all hover:scale-105 hover:bg-slate-50 hover:shadow-xl"
-          href={signupUrl}
-        >
-          <span>Create Account</span>
-          <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" />
-        </a>
-      </div>
-    </div>
   )
 }
 

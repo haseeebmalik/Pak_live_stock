@@ -11,6 +11,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import type { SellerMetrics } from "@/lib/types/seller"
 import type { $Enums } from "@prisma/client"
 
+import { useLocale } from "@/hooks/useLocale"
 import { api } from "@/lib/trpc/react"
 import { calculateProgressFromAnalytics } from "@/lib/utils/sellerProgress"
 
@@ -18,11 +19,13 @@ import { SellerAnalyticsCard } from "./components/SellerAnalyticsCard"
 import { SellerFarms } from "./Farms"
 import { SellerOrderActivities, SellerOrders } from "./Orders"
 import { GovernmentPortals } from "../Client/components/GovernmentPortals"
+import { CommissionCard, ReferralEarnings, ReferralSection } from "../Referral"
 
 export function SellerDashboard(): JSX.Element {
   const router = useRouter()
   const searchParams = useSearchParams()
   const pathname = usePathname()
+  const { locale } = useLocale()
   const initialTab = (searchParams.get("tab") ?? "orders") as "orders" | "farms"
   const [activeTab, setActiveTab] = useState<typeof initialTab>(initialTab)
 
@@ -47,6 +50,24 @@ export function SellerDashboard(): JSX.Element {
     // React Query automatically updates cache and re-renders when new data arrives
     // keepPreviousData only shows old data DURING fetch, new data replaces it immediately
   })
+
+  // Separate query for service fee data
+  const serviceFeeQuery = api.seller.getServiceFeeData.useQuery(undefined, {
+    placeholderData: keepPreviousData,
+    staleTime: 5 * 60 * 60 * 1000, // 5 hours: service fee data changes infrequently
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+    // Poll every minute if there's an active cycle (to update countdown and late fees)
+    refetchInterval: (query) => {
+      const hasActiveCycle = query.state.data?.activeCycle !== null
+      return hasActiveCycle ? 60000 : false // Poll every 60 seconds if active cycle exists
+    },
+  })
+
+  // Extract referral data from API response
+  const referralData = analyticsQuery.data?.referralData
+  const isReferralLoading =
+    analyticsQuery.isLoading || analyticsQuery.isFetching
 
   // Build metrics, falling back to a lightweight placeholder while loading
   const metrics = useMemo((): SellerMetrics => {
@@ -127,6 +148,42 @@ export function SellerDashboard(): JSX.Element {
       <SellerAnalyticsCard
         loading={analyticsQuery.isFetching}
         metrics={metrics}
+        referralSummary={{
+          sellerRefs: referralData?.totalReferrals.sellers ?? 0,
+          buyerRefs: referralData?.totalReferrals.buyers ?? 0,
+          deliveredOrders: analyticsQuery.data?.totalOrdersCompleted ?? 0,
+        }}
+      />
+
+      {/* Referral Section */}
+      <ReferralSection
+        isLoading={isReferralLoading}
+        refKey={referralData?.refKey ?? null}
+      />
+
+      {/* Referral Earnings */}
+      <ReferralEarnings
+        isLoading={isReferralLoading}
+        transactionsHref={`/${locale}/referrals/transactions`}
+        earnings={{
+          totalEarned: referralData?.totalEarned ?? 0,
+          availableToWithdraw: referralData?.availableToWithdraw ?? 0,
+          withdrawn:
+            (referralData?.totalEarned ?? 0) -
+            (referralData?.availableToWithdraw ?? 0),
+          deliveredOrdersCount: analyticsQuery.data?.totalOrdersCompleted ?? 0,
+          canWithdraw: (referralData?.availableToWithdraw ?? 0) >= 1000, // Minimum withdrawal amount
+        }}
+        onWithdraw={() => {
+          // TODO: Implement withdrawal API call
+        }}
+      />
+
+      {/* Service Fee Card - Seller Only */}
+      <CommissionCard
+        data={serviceFeeQuery.data}
+        isLoading={serviceFeeQuery.isFetching}
+        transactionsHref={`/${locale}/service-fee/transactions`}
       />
 
       {/* Government Price Portals */}

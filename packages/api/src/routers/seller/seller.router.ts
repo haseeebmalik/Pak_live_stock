@@ -17,6 +17,11 @@ export const sellerRouter = createTRPCRouter({
   getDashboardAnalytics: protectedProcedure.query(async ({ ctx }) => {
     return sellerService.getDashboardAnalytics({ userId: ctx.session.user.id })
   }),
+
+  // Get service fee/commission data (separate from analytics for better refresh control)
+  getServiceFeeData: protectedProcedure.query(async ({ ctx }) => {
+    return sellerService.getServiceFeeData({ userId: ctx.session.user.id })
+  }),
   getOrderDetailForNegotiation: protectedProcedure
     .input(orderIdSchema)
     .query(async ({ ctx, input }) => {
@@ -165,6 +170,46 @@ export const sellerRouter = createTRPCRouter({
       return sellerService.markSellerArrivedAtBuyer({
         userId: ctx.session.user.id,
         orderId: input.orderId,
+      })
+    }),
+
+  // Get referral transactions (earnings and withdrawals)
+  getReferralTransactions: protectedProcedure
+    .input(
+      z.object({
+        limit: z.number().min(1).max(100).default(15).optional(),
+        startDate: z.string().optional(),
+        endDate: z.string().optional(),
+        cursor: z.string().optional(), // ISO date string of last transaction from previous page
+      })
+    )
+    .query(async ({ ctx, input }) => {
+      return sellerService.getReferralTransactions({
+        userId: ctx.session.user.id,
+        limit: input.limit,
+        startDate: input.startDate,
+        endDate: input.endDate,
+        cursor: input.cursor,
+      })
+    }),
+
+  // Get service fee transactions (commission payments)
+  getServiceFeeTransactions: protectedProcedure
+    .input(
+      z.object({
+        limit: z.number().min(1).max(100).default(15).optional(),
+        startDate: z.string().optional(),
+        endDate: z.string().optional(),
+        cursor: z.string().optional(), // ISO date string of last transaction from previous page
+      })
+    )
+    .query(async ({ ctx, input }) => {
+      return sellerService.getServiceFeeTransactions({
+        userId: ctx.session.user.id,
+        limit: input.limit,
+        startDate: input.startDate,
+        endDate: input.endDate,
+        cursor: input.cursor,
       })
     }),
 })

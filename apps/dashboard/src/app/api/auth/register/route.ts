@@ -1,7 +1,7 @@
-import { createHash, randomUUID } from "crypto"
+import { createHash, randomBytes, randomUUID } from "crypto"
 
 import { hashPassword, verifyTurnstileToken } from "@package/auth"
-import { db } from "@package/db"
+import { db, ReferralType } from "@package/db"
 import { EmailVerificationEmail, sendEmail } from "@package/email"
 import { signupSchema } from "@package/validations"
 import { NextResponse } from "next/server"
@@ -27,11 +27,13 @@ export async function POST(req: Request) {
       password,
       name,
       "cf-turnstile-response": turnstileToken,
+      parentRef,
     } = parsed.data as {
       email: string
       password: string
       name?: string
       "cf-turnstile-response"?: string | null
+      parentRef?: string
     }
 
     // Verify Turnstile token
@@ -40,12 +42,12 @@ export async function POST(req: Request) {
     })
     if (!verify.success) {
       // Log Turnstile verification failure for debugging
-      console.log("Turnstile verification failed in register:", {
-        errorCodes: verify["error-codes"],
-        errorMessage: verify.errorMessage,
-        skipped: verify.skipped,
-        bypassed: verify.bypassed,
-      })
+      // console.log("Turnstile verification failed in register:", {
+      //   errorCodes: verify["error-codes"],
+      //   errorMessage: verify.errorMessage,
+      //   skipped: verify.skipped,
+      //   bypassed: verify.bypassed,
+      // })
 
       return NextResponse.json(
         {
@@ -69,25 +71,98 @@ export async function POST(req: Request) {
       where: { email },
     })
 
+    // If user exists but email is not verified, delete the old record to allow re-signup
     if (existingUser) {
-      return NextResponse.json(
-        { message: "User with this email already exists" },
-        { status: 409 }
-      )
+      if (existingUser.emailVerified === null) {
+        // User exists but email is not verified - delete old record and allow re-signup
+        // This handles the case where verification link expired and user wants to try again
+        await db.$transaction(async (tx) => {
+          // Delete all verification tokens for this email
+          await tx.verificationToken.deleteMany({
+            where: { identifier: email },
+          })
+          // Delete the unverified user (cascade will handle related records)
+          await tx.user.delete({
+            where: { id: existingUser.id },
+          })
+        })
+      } else {
+        // User exists and email is verified - cannot sign up again
+        return NextResponse.json(
+          { message: "User with this email already exists" },
+          { status: 409 }
+        )
+      }
     }
 
     // Hash the password
     const hashedPassword = await hashPassword(password)
 
-    // Create new user
+    // Generate unique referral key for the new user
+    const generateRefKey = (): string => {
+      const randomPart = randomBytes(8).toString("hex").toUpperCase()
+      return `PK-${randomPart}`
+    }
+
+    let refKey = generateRefKey()
+    // Ensure refKey is unique (retry if collision)
+    let refKeyExists = await db.user.findUnique({
+      where: { refKey },
+    })
+    while (refKeyExists) {
+      refKey = generateRefKey()
+      refKeyExists = await db.user.findUnique({
+        where: { refKey },
+      })
+    }
+
+    // Validate and find parent referrer if parentRef is provided
+    let parentRefKey: string | undefined = undefined
+    let referrerId: string | undefined = undefined
+    let referralType: ReferralType | undefined = undefined
+
+    if (parentRef) {
+      // Find the user with this refKey
+      const parentUser = await db.user.findUnique({
+        where: { refKey: parentRef },
+        select: { id: true, role: true },
+      })
+
+      if (parentUser) {
+        parentRefKey = parentRef
+        referrerId = parentUser.id
+        // Determine referral type based on parent's role
+        // If parent is SELLER, referral type is SELLER, otherwise BUYER
+        referralType =
+          parentUser.role === "SELLER"
+            ? ReferralType.SELLER
+            : ReferralType.BUYER
+      }
+      // If parentRef is invalid, silently ignore it (don't fail registration)
+    }
+
+    // Create new user with referral information
     const user = await db.user.create({
       data: {
         email,
         password: hashedPassword,
         name: name || email.split("@")[0], // Use part of email as name if not provided
         emailVerified: null, // Email not verified yet
+        refKey,
+        parentRefKey,
       },
     })
+
+    // Create Referral record if parent referrer exists
+    if (referrerId && referralType) {
+      await db.referral.create({
+        data: {
+          referrerId,
+          refereeId: user.id,
+          referralType,
+        },
+      })
+    }
 
     // Generate verification token
     const verificationToken = randomUUID()

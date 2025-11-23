@@ -2,7 +2,7 @@
 
 import { Badge } from "@package/ui/badge"
 import { Card, CardContent } from "@package/ui/card"
-import { CheckCircle, Loader2, User } from "lucide-react"
+import { CheckCircle, Loader2, User, Users } from "lucide-react"
 
 import { formatDateConsistent } from "@/lib/sellerStatusAndDateUtils"
 
@@ -17,6 +17,11 @@ interface BuyerAnalytics {
 interface BuyerAnalyticsCardProps {
   metrics?: BuyerAnalytics
   isLoading?: boolean
+  referralSummary?: {
+    sellerRefs: number
+    buyerRefs: number
+    deliveredOrders?: number
+  }
 }
 
 // Loading spinner component for numbers
@@ -26,34 +31,41 @@ function LoadingSpinner() {
 
 // Extracted components to reduce JSX depth
 
-function CompletedOrdersCard({
-  completedOrders,
+function HighlightMetricCard({
+  icon: Icon,
+  title,
+  value,
+  description,
   isLoading,
 }: {
-  completedOrders?: number
+  icon: React.ElementType
+  title: string
+  value?: React.ReactNode
+  description?: React.ReactNode
   isLoading?: boolean
 }) {
   return (
     <div className="group relative overflow-hidden rounded-2xl bg-white p-4 shadow-lg transition-all duration-300 hover:shadow-xl sm:p-5">
-      {/* Telenor-style background wash */}
       <div className="absolute inset-0 bg-orange-50/80" />
       <div className="absolute inset-0 bg-orange-100/20" />
 
       <div className="relative z-10">
         <div className="mb-3 flex items-center space-x-2">
           <div className="rounded-xl bg-orange-500/10 p-2 backdrop-blur-sm">
-            <CheckCircle className="size-4 text-orange-600" />
+            <Icon className="size-4 text-orange-600" />
           </div>
           <span className="text-xs font-semibold text-orange-700 sm:text-sm">
-            Orders Completed
+            {title}
           </span>
         </div>
         <div className="mb-1 flex items-center justify-center text-lg font-bold text-gray-900 sm:text-xl lg:text-2xl">
-          {isLoading ? <LoadingSpinner /> : completedOrders}
+          {isLoading ? <LoadingSpinner /> : (value ?? 0)}
         </div>
-        <div className="text-xs font-medium text-orange-800/90">
-          Successfully Delivered
-        </div>
+        {description ? (
+          <div className="text-center text-xs font-medium text-orange-800/90">
+            {description}
+          </div>
+        ) : null}
       </div>
     </div>
   )
@@ -96,8 +108,12 @@ function CompletedOrdersCard({
 export function BuyerAnalyticsCard({
   metrics,
   isLoading = false,
+  referralSummary,
 }: BuyerAnalyticsCardProps): JSX.Element {
   const buyerName = metrics?.buyerName || ""
+  const referralSellerCount = referralSummary?.sellerRefs ?? 0
+  const referralBuyerCount = referralSummary?.buyerRefs ?? 0
+  const totalReferrals = referralSellerCount + referralBuyerCount
 
   return (
     <div className="w-full">
@@ -137,11 +153,30 @@ export function BuyerAnalyticsCard({
         {/* Card body below header */}
         <CardContent className="bg-white p-6">
           <div className="flex justify-center">
-            <div className="w-full max-w-md">
+            <div className="grid w-full max-w-4xl grid-cols-1 gap-4 md:grid-cols-2">
               {/* Completed Orders - Modern Card */}
-              <CompletedOrdersCard
-                completedOrders={metrics?.totalOrdersCompleted}
+              <HighlightMetricCard
+                description="Successfully Delivered"
+                icon={CheckCircle}
                 isLoading={isLoading}
+                title="Orders Completed"
+                value={metrics?.totalOrdersCompleted.toLocaleString()}
+              />
+
+              {/* Referral Summary */}
+              <HighlightMetricCard
+                icon={Users}
+                isLoading={isLoading}
+                title="Total Referrals"
+                value={totalReferrals.toLocaleString()}
+                description={
+                  isLoading ? undefined : (
+                    <>
+                      {referralBuyerCount.toLocaleString()} buyers ·{" "}
+                      {referralSellerCount.toLocaleString()} sellers
+                    </>
+                  )
+                }
               />
 
               {/* Completed Contracts - Modern Card - Contract-related logic commented out */}

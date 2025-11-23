@@ -1,13 +1,19 @@
 /* eslint-disable max-lines */
 /* eslint-disable @typescript-eslint/no-unnecessary-condition */
+/* eslint-disable max-params */
 import {
   type $Enums,
   ActivitySubjectType,
   ActivityType,
   BidStatus,
+  CommissionPaymentStatus,
   db,
   OrderStatus,
+  PaymentStatus,
   type Prisma,
+  ReferralEarningStatus,
+  ReferralType,
+  ReferralWithdrawalStatus,
 } from "@package/db"
 import { getUnitFor } from "@package/utils"
 
@@ -18,6 +24,7 @@ import type {
   SellerOrderDetailData,
   SellerOrderDetailForNegotiationData,
   SellerRecentOrderData,
+  SellerReferralData,
   WithdrawBidData,
   WithdrawBidResponse,
 } from "./seller.repository.types"
@@ -29,6 +36,261 @@ import {
 import { orderRepository } from "../../order/repository/order.repository"
 
 export class SellerRepository {
+  /**
+   * CRITICAL FINANCIAL FUNCTION: Create ReferralEarning records for a delivered order
+   *
+   * Security measures:
+   * 1. Uses unique constraint (orderId + referrerId + referralType) to prevent duplicates
+   * 2. Only creates earnings if referral exists
+   * 3. Uses transaction client to ensure atomicity
+   * 4. Handles errors gracefully (doesn't fail order delivery if referral creation fails)
+   *
+   * Commission amounts:
+   * - Seller referral: 100 per delivered order
+   * - Buyer referral: 200 per delivered order
+   * - If same user referred both: earns both (100 + 200 = 300)
+   */
+  private async createReferralEarningsForDeliveredOrder(
+    tx: Prisma.TransactionClient,
+    orderId: string,
+    buyerId: string,
+    sellerId: string
+  ): Promise<void> {
+    try {
+      // Find referrals for buyer and seller
+      const [buyerReferral, sellerReferral] = await Promise.all([
+        // Find referral where buyer was referred (refereeId = buyerId)
+        tx.referral.findUnique({
+          where: { refereeId: buyerId },
+          select: {
+            id: true,
+            referrerId: true,
+            referralType: true,
+          },
+        }),
+        // Find referral where seller was referred (refereeId = sellerId)
+        tx.referral.findUnique({
+          where: { refereeId: sellerId },
+          select: {
+            id: true,
+            referrerId: true,
+            referralType: true,
+          },
+        }),
+      ])
+
+      // Create earnings array to process
+      // IMPORTANT: This array can contain 0, 1, or 2 records:
+      // - 0 records: Neither buyer nor seller was referred
+      // - 1 record: Either buyer OR seller was referred, OR both referred by SAME user (combined 300)
+      // - 2 records: Both buyer AND seller were referred by DIFFERENT users (separate records)
+      const earningsToCreate: Array<{
+        referrerId: string
+        referralId: string
+        referralType: ReferralType
+        amount: number
+      }> = []
+
+      // Check if both buyer and seller were referred by the SAME user
+      const sameUserReferredBoth =
+        buyerReferral &&
+        sellerReferral &&
+        buyerReferral.referralType === ReferralType.BUYER &&
+        sellerReferral.referralType === ReferralType.SELLER &&
+        buyerReferral.referrerId === sellerReferral.referrerId
+
+      if (sameUserReferredBoth) {
+        // SPECIAL CASE: Same user referred both buyer and seller
+        // Create ONE combined record with amount 300 (100 + 200)
+        // Use SELLER referralType (we need to pick one, using seller's referral)
+        earningsToCreate.push({
+          referrerId: sellerReferral.referrerId, // Same as buyerReferral.referrerId
+          referralId: sellerReferral.id, // Using seller's referralId
+          referralType: ReferralType.SELLER, // Using SELLER type for the combined record
+          amount: 300, // Combined: 100 (seller) + 200 (buyer)
+        })
+      } else {
+        // DIFFERENT users referred buyer and seller (or only one was referred)
+        // Create separate records for each
+
+        // Add seller referral earning (100) - only if seller was referred
+        if (
+          sellerReferral &&
+          sellerReferral.referralType === ReferralType.SELLER
+        ) {
+          earningsToCreate.push({
+            referrerId: sellerReferral.referrerId,
+            referralId: sellerReferral.id,
+            referralType: ReferralType.SELLER,
+            amount: 100,
+          })
+        }
+
+        // Add buyer referral earning (200) - only if buyer was referred
+        if (
+          buyerReferral &&
+          buyerReferral.referralType === ReferralType.BUYER
+        ) {
+          earningsToCreate.push({
+            referrerId: buyerReferral.referrerId,
+            referralId: buyerReferral.id,
+            referralType: ReferralType.BUYER,
+            amount: 200,
+          })
+        }
+      }
+
+      // Create earnings with duplicate prevention using unique constraint
+      // The unique constraint on (orderId, referrerId, referralType) prevents duplicates
+      // We use createMany with skipDuplicates to handle race conditions gracefully
+      if (earningsToCreate.length > 0) {
+        await tx.referralEarning.createMany({
+          data: earningsToCreate.map((earning) => ({
+            referrerId: earning.referrerId,
+            referralId: earning.referralId,
+            orderId,
+            referralType: earning.referralType,
+            amount: earning.amount,
+            status: ReferralEarningStatus.EARNED,
+          })),
+          skipDuplicates: true, // CRITICAL: Prevents duplicate creation if already exists
+        })
+      }
+    } catch (error) {
+      // Log error but don't fail order delivery
+      // Referral earnings are important but shouldn't block order completion
+      // console.error(
+      //   `[ReferralEarning] Failed to create referral earnings for order ${orderId}:`,
+      //   error instanceof Error ? error.message : String(error)
+      // )
+      // Don't throw - allow order delivery to complete even if referral creation fails
+    }
+  }
+
+  /**
+   * CRITICAL FINANCIAL FUNCTION: Create Payment record and manage CommissionPaymentCycle
+   *
+   * When an order is delivered:
+   * 1. Create a Payment record with status NOT_PAYABLE (commission = 498)
+   * 2. Check if seller has an active payment cycle
+   * 3. If no active cycle and total unpaid commission >= 2000:
+   *    - Create a new CommissionPaymentCycle
+   *    - Mark all NOT_PAYABLE payments as PAYABLE and link them to the cycle
+   *
+   * Security measures:
+   * 1. Uses transaction to ensure atomicity
+   * 2. Prevents duplicate Payment records (check if Payment already exists for order)
+   * 3. Only ONE active cycle per seller (enforced by unique constraint)
+   * 4. All available commissions (>= 2000) are included in the cycle when created
+   *
+   * @param tx - Transaction client
+   * @param orderId - Order ID
+   * @param sellerId - Seller ID
+   */
+  public async createPaymentAndManageCycle(
+    tx: Prisma.TransactionClient,
+    orderId: string,
+    sellerId: string
+  ): Promise<void> {
+    try {
+      // Check if Payment already exists for this order (prevent duplicates)
+      const existingPayment = await tx.payment.findFirst({
+        where: { orderId },
+        select: { id: true },
+      })
+
+      // If payment already exists, skip creation (idempotent)
+      if (existingPayment) {
+        return
+      }
+
+      // Create Payment record with NOT_PAYABLE status
+      // Commission amount is 498 per order (as per schema default)
+      const COMMISSION_AMOUNT = 498
+      await tx.payment.create({
+        data: {
+          orderId,
+          sellerId,
+          commission: COMMISSION_AMOUNT,
+          status: PaymentStatus.NOT_PAYABLE,
+        },
+      })
+
+      // Check if seller has an active payment cycle
+      const activeCycle = await tx.commissionPaymentCycle.findUnique({
+        where: {
+          sellerId_status: {
+            sellerId,
+            status: CommissionPaymentStatus.ACTIVE,
+          },
+        },
+        select: { id: true },
+      })
+
+      // If there's an active cycle, new commissions remain NOT_PAYABLE
+      // (They won't be added to the active cycle - per schema rules)
+      if (activeCycle) {
+        return
+      }
+
+      // No active cycle - check if total unpaid commission >= 2000
+      const unpaidPayments = await tx.payment.findMany({
+        where: {
+          sellerId,
+          status: PaymentStatus.NOT_PAYABLE,
+        },
+        select: {
+          id: true,
+          commission: true,
+        },
+      })
+
+      const totalUnpaid = unpaidPayments.reduce(
+        (sum, payment) => sum + Number(payment.commission),
+        0
+      )
+
+      const COMMISSION_THRESHOLD = 2000
+
+      // If total unpaid >= 2000, create a new payment cycle
+      if (totalUnpaid >= COMMISSION_THRESHOLD) {
+        // Create new payment cycle with 3-day due date
+        const dueDate = new Date()
+        dueDate.setDate(dueDate.getDate() + 3)
+
+        const newCycle = await tx.commissionPaymentCycle.create({
+          data: {
+            sellerId,
+            payableAmount: totalUnpaid,
+            status: CommissionPaymentStatus.ACTIVE,
+            dueDate,
+          },
+        })
+
+        // Mark all NOT_PAYABLE payments as PAYABLE and link them to the cycle
+        await tx.payment.updateMany({
+          where: {
+            sellerId,
+            status: PaymentStatus.NOT_PAYABLE,
+          },
+          data: {
+            status: PaymentStatus.PAYABLE,
+            cycleId: newCycle.id,
+          },
+        })
+      }
+    } catch (error) {
+      // Log error but don't fail order delivery
+      // Payment creation is important but shouldn't block order completion
+      // In production, you might want to log this to a monitoring service
+      // console.error(
+      //   `[Payment] Failed to create payment for order ${orderId}:`,
+      //   error instanceof Error ? error.message : String(error)
+      // )
+      // Don't throw - allow order delivery to complete even if payment creation fails
+    }
+  }
+
   /**
    * Seller dashboard analytics helpers
    */
@@ -65,22 +327,47 @@ export class SellerRepository {
 
   // Note: Contract-level analytics intentionally excluded from dashboard for now
 
+  /**
+   * Calculate lifetime earnings from order sales (excluding referral earnings)
+   *
+   * IMPORTANT: This method ONLY calculates earnings from actual order sales.
+   * Referral earnings are calculated separately in getReferralData() and displayed
+   * separately in the seller dashboard. This ensures clear separation between:
+   * - Order-based earnings (totalAmount - commission) - shown in analytics card
+   * - Referral earnings (from ReferralEarning table) - shown in referral section below
+   *
+   * @param sellerId - The seller's user ID
+   * @returns Total earnings from delivered orders (order totalAmount - paid commission)
+   */
   public async getLifetimeEarningsForSeller(sellerId: string): Promise<number> {
-    // Sum seller earnings = payment amount - commission for completed payments
-    const result = await db.payment.aggregate({
-      _sum: { amount: true, commission: true },
+    // Sum seller earnings = order total amount - commission for paid commissions
+    // Note: Payment model tracks commissions sellers owe, not their earnings
+    // We need to calculate from orders instead
+    // CRITICAL: This does NOT include referral earnings - those are separate
+    const result = await db.order.aggregate({
+      _sum: { totalAmount: true },
       where: {
-        status: "COMPLETED",
+        status: OrderStatus.ORDER_DELIVERED,
+        farm: { ownerId: sellerId },
+      },
+    })
+
+    const totalOrderAmount = Number(result._sum?.totalAmount || 0)
+
+    // Get total commission paid by seller
+    const commissionResult = await db.payment.aggregate({
+      _sum: { commission: true },
+      where: {
+        sellerId,
+        status: PaymentStatus.PAID,
         order: {
           status: OrderStatus.ORDER_DELIVERED,
-          farm: { ownerId: sellerId },
         },
       },
     })
 
-    const totalAmount = Number(result._sum.amount || 0)
-    const totalCommission = Number(result._sum.commission || 0)
-    return Math.max(0, totalAmount - totalCommission)
+    const totalCommission = Number(commissionResult._sum?.commission || 0)
+    return Math.max(0, totalOrderAmount - totalCommission)
   }
 
   /**
@@ -182,6 +469,241 @@ export class SellerRepository {
         createdAt: { gte: lastAnalysisDate },
       },
     })
+  }
+
+  /**
+   * Get referral data for seller analytics
+   * Returns referral statistics, earnings, and withdrawal information
+   */
+  public async getReferralData(userId: string): Promise<SellerReferralData> {
+    // Get user refKey
+    const user = await db.user.findUnique({
+      where: { id: userId },
+      select: { refKey: true },
+    })
+
+    // Fetch referral data
+    const [sellerReferrals, buyerReferrals, referralEarnings, lastWithdrawal] =
+      await Promise.all([
+        // Count seller referrals
+        db.referral.count({
+          where: {
+            referrerId: userId,
+            referralType: ReferralType.SELLER,
+          },
+        }),
+        // Count buyer referrals
+        db.referral.count({
+          where: {
+            referrerId: userId,
+            referralType: ReferralType.BUYER,
+          },
+        }),
+        // Get all earnings available to withdraw
+        // CRITICAL FINANCIAL SAFETY: Only earnings that meet ALL criteria:
+        // 1. status = EARNED (explicitly excludes PROCESSED and CANCELLED)
+        // 2. withdrawalId IS NULL (not yet included in any withdrawal - regardless of withdrawal status)
+        db.referralEarning.findMany({
+          where: {
+            referrerId: userId,
+            status: ReferralEarningStatus.EARNED, // Only EARNED status - CANCELLED and PROCESSED are excluded
+            withdrawalId: null, // CRITICAL: Must be null - if set, earning is in a withdrawal
+          },
+          select: {
+            amount: true,
+            earnedAt: true,
+          },
+        }),
+        // Get last completed withdrawal
+        db.referralWithdrawal.findFirst({
+          where: {
+            referrerId: userId,
+            status: ReferralWithdrawalStatus.COMPLETED,
+          },
+          orderBy: {
+            completedAt: "desc",
+          },
+          select: {
+            completedAt: true,
+            amount: true,
+          },
+        }),
+      ])
+
+    // Calculate total earned (lifetime earnings)
+    // INCLUDES: EARNED and PROCESSED earnings (all valid earnings)
+    // EXCLUDES: CANCELLED earnings (these were refunded/revoked, so never actually earned)
+    const totalEarnedResult = await db.referralEarning.aggregate({
+      where: {
+        referrerId: userId,
+        // Explicitly exclude CANCELLED earnings - they were revoked/refunded and should never count
+        status: {
+          not: ReferralEarningStatus.CANCELLED,
+        },
+      },
+      _sum: {
+        amount: true,
+      },
+    })
+
+    const totalEarned = totalEarnedResult._sum.amount
+      ? Number(totalEarnedResult._sum.amount)
+      : 0
+
+    // Calculate available to withdraw
+    // CRITICAL: Only sum earnings that passed the strict filter above:
+    // - status = EARNED
+    // - withdrawalId IS NULL
+    const availableToWithdraw = referralEarnings.reduce(
+      (sum, earning) => sum + Number(earning.amount),
+      0
+    )
+
+    return {
+      refKey: user?.refKey ?? null,
+      totalReferrals: {
+        sellers: sellerReferrals,
+        buyers: buyerReferrals,
+        total: sellerReferrals + buyerReferrals,
+      },
+      lastWithdrawal: lastWithdrawal
+        ? {
+            date: lastWithdrawal.completedAt || null,
+            amount: Number(lastWithdrawal.amount),
+          }
+        : null,
+      totalEarned,
+      availableToWithdraw,
+    }
+  }
+
+  /**
+   * Get commission/service fee data for seller dashboard
+   * Returns unpaid commission, active payment cycle, and total paid
+   *
+   * PAYMENT FLEXIBILITY:
+   * - totalPending: All NOT_PAYABLE commissions (can be < 2000 for optional payment)
+   * - activeCycle: Only exists when >= 2000 (required payment with 3-day deadline)
+   * - Sellers can optionally pay any amount < 2000 anytime
+   * - When >= 2000, cycle is created and payment becomes required
+   */
+  public async getCommissionData(sellerId: string): Promise<{
+    totalPending: number // Total NOT_PAYABLE commissions (can be < 2000 for optional payment)
+    activeCycle: {
+      id: string
+      payableAmount: number
+      dueDate: Date
+      daysRemaining: number // Negative if overdue
+      daysOverdue: number
+      lateFee: number // Rs 20 per day overdue
+      totalAmount: number
+      status: "ACTIVE" | "OVERDUE"
+      ordersCount: number
+    } | null // Only exists when totalPending >= 2000 (required payment)
+    nextCycleAmount: number // Amount that will trigger next cycle (NOT_PAYABLE if no active cycle)
+    totalPaid: number // Total commission paid
+  }> {
+    const LATE_FEE_PER_DAY = 20
+
+    // Fetch all data in parallel
+    const [notPayablePayments, activeCycle, paidPayments] = await Promise.all([
+      // Get all NOT_PAYABLE payments (below threshold or waiting for cycle to be paid)
+      db.payment.findMany({
+        where: {
+          sellerId,
+          status: PaymentStatus.NOT_PAYABLE,
+        },
+        select: {
+          commission: true,
+        },
+      }),
+      // Get active payment cycle
+      db.commissionPaymentCycle.findUnique({
+        where: {
+          sellerId_status: {
+            sellerId,
+            status: CommissionPaymentStatus.ACTIVE,
+          },
+        },
+        include: {
+          payments: {
+            select: {
+              id: true,
+            },
+          },
+        },
+      }),
+      // Get total paid commissions
+      db.payment.aggregate({
+        where: {
+          sellerId,
+          status: PaymentStatus.PAID,
+        },
+        _sum: {
+          commission: true,
+        },
+      }),
+    ])
+
+    // Calculate total pending (NOT_PAYABLE)
+    const totalPending = notPayablePayments.reduce(
+      (sum, payment) => sum + Number(payment.commission),
+      0
+    )
+
+    // Calculate total paid
+    const totalPaid = Number(paidPayments._sum?.commission || 0)
+
+    // Process active cycle if it exists
+    let activeCycleData: {
+      id: string
+      payableAmount: number
+      dueDate: Date
+      daysRemaining: number
+      daysOverdue: number
+      lateFee: number
+      totalAmount: number
+      status: "ACTIVE" | "OVERDUE"
+      ordersCount: number
+    } | null = null
+
+    if (activeCycle) {
+      const now = new Date()
+      const dueDate = activeCycle.dueDate
+      const daysDiff = Math.floor(
+        (dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
+      )
+      const daysRemaining = daysDiff
+      const daysOverdue = daysDiff < 0 ? Math.abs(daysDiff) : 0
+      const lateFee = daysOverdue * LATE_FEE_PER_DAY
+      const totalAmount = Number(activeCycle.payableAmount) + lateFee
+      const status: "ACTIVE" | "OVERDUE" =
+        daysOverdue > 0 ? "OVERDUE" : "ACTIVE"
+
+      activeCycleData = {
+        id: activeCycle.id,
+        payableAmount: Number(activeCycle.payableAmount),
+        dueDate: activeCycle.dueDate,
+        daysRemaining,
+        daysOverdue,
+        lateFee,
+        totalAmount,
+        status,
+        ordersCount: activeCycle.payments.length,
+      }
+    }
+
+    // Calculate next cycle amount
+    // If there's an active cycle, this is the amount that will trigger next cycle after current one is paid
+    // If no active cycle, this is the current NOT_PAYABLE amount
+    const nextCycleAmount = activeCycle ? totalPending : totalPending
+
+    return {
+      totalPending,
+      activeCycle: activeCycleData,
+      nextCycleAmount,
+      totalPaid,
+    }
   }
 
   /**
@@ -2635,6 +3157,17 @@ export class SellerRepository {
               },
             })
           }
+          // Order is already delivered - referral earnings should already exist
+          // But ensure they exist (idempotent check) in case they were missed
+          await this.createReferralEarningsForDeliveredOrder(
+            tx,
+            order.id,
+            order.buyerId,
+            sellerId
+          )
+          // Order is already delivered - payment should already exist
+          // But ensure it exists (idempotent check) in case it was missed
+          await this.createPaymentAndManageCycle(tx, order.id, sellerId)
           // Order is already delivered, transaction will complete and we'll fetch order detail after
           return
         }
@@ -2660,6 +3193,19 @@ export class SellerRepository {
             },
           },
         })
+
+        // CRITICAL: Create ReferralEarning records for buyer and seller referrals
+        // This must be done atomically within the same transaction
+        await this.createReferralEarningsForDeliveredOrder(
+          tx,
+          order.id,
+          order.buyerId,
+          sellerId
+        )
+
+        // CRITICAL: Create Payment record and manage CommissionPaymentCycle
+        // This must be done atomically within the same transaction
+        await this.createPaymentAndManageCycle(tx, order.id, sellerId)
       },
       {
         maxWait: 10000, // Maximum time to wait for a transaction slot (10 seconds)
@@ -3175,6 +3721,188 @@ export class SellerRepository {
   }
 
   // Transport-specific logic moved to transport repository
+
+  public async getReferralTransactions(options: {
+    referrerId: string
+    limit?: number
+    startDate?: string
+    endDate?: string
+    cursor?: string // ISO date string - fetch only records before this date
+  }): Promise<{
+    earnings: Array<{
+      id: string
+      amount: number
+      earnedAt: Date
+    }>
+    withdrawals: Array<{
+      id: string
+      amount: number
+      requestedAt: Date
+    }>
+  }> {
+    const { referrerId, limit = 15, startDate, endDate, cursor } = options
+
+    // Build date filter for earnings (based on earnedAt)
+    const earningDateFilter: Prisma.ReferralEarningWhereInput = {}
+    if (startDate || endDate || cursor) {
+      earningDateFilter.earnedAt = {}
+      if (startDate) {
+        earningDateFilter.earnedAt.gte = new Date(startDate)
+      }
+      if (endDate) {
+        const endDateTime = new Date(endDate)
+        endDateTime.setHours(23, 59, 59, 999)
+        earningDateFilter.earnedAt.lte = endDateTime
+      }
+      // Cursor: fetch only records before the cursor date (for pagination)
+      if (cursor) {
+        earningDateFilter.earnedAt.lt = new Date(cursor)
+      }
+    }
+
+    // Build date filter for withdrawals (based on requestedAt)
+    const withdrawalDateFilter: Prisma.ReferralWithdrawalWhereInput = {}
+    if (startDate || endDate || cursor) {
+      withdrawalDateFilter.requestedAt = {}
+      if (startDate) {
+        withdrawalDateFilter.requestedAt.gte = new Date(startDate)
+      }
+      if (endDate) {
+        const endDateTime = new Date(endDate)
+        endDateTime.setHours(23, 59, 59, 999)
+        withdrawalDateFilter.requestedAt.lte = endDateTime
+      }
+      // Cursor: fetch only records before the cursor date (for pagination)
+      if (cursor) {
+        withdrawalDateFilter.requestedAt.lt = new Date(cursor)
+      }
+    }
+
+    // Calculate fetch limit: we need to fetch enough from BOTH earnings and withdrawals
+    // to ensure we have enough records after combining and sorting them together.
+    // We fetch limit * 2 from each table to account for mixing (e.g., if limit is 15,
+    // we might get 10 earnings and 5 withdrawals, so we fetch 30 from each to be safe)
+    // If a date filter is applied, we fetch more to ensure good coverage
+    const fetchLimit =
+      startDate || endDate
+        ? Math.max(limit * 2, 100) // At least 100 when filtered, or 2x limit
+        : limit * 2 // Fetch 2x limit from each table to ensure enough after mixing
+
+    // Fetch earnings and withdrawals in parallel
+    const [earnings, withdrawals] = await Promise.all([
+      db.referralEarning.findMany({
+        where: {
+          referrerId,
+          ...earningDateFilter,
+        },
+        select: {
+          id: true,
+          amount: true,
+          earnedAt: true,
+        },
+        orderBy: {
+          earnedAt: "desc",
+        },
+        take: fetchLimit,
+      }),
+      db.referralWithdrawal.findMany({
+        where: {
+          referrerId,
+          ...withdrawalDateFilter,
+        },
+        select: {
+          id: true,
+          amount: true,
+          requestedAt: true,
+        },
+        orderBy: {
+          requestedAt: "desc",
+        },
+        take: fetchLimit,
+      }),
+    ])
+
+    return {
+      earnings: earnings.map((e) => ({
+        id: e.id,
+        amount: Number(e.amount),
+        earnedAt: e.earnedAt,
+      })),
+      withdrawals: withdrawals.map((w) => ({
+        id: w.id,
+        amount: Number(w.amount),
+        requestedAt: w.requestedAt,
+      })),
+    }
+  }
+
+  public async getServiceFeeTransactions(options: {
+    sellerId: string
+    limit?: number
+    startDate?: string
+    endDate?: string
+    cursor?: string // ISO date string - fetch only records before this date
+  }): Promise<{
+    transactions: Array<{
+      id: string
+      amount: number
+      createdAt: Date
+      status: string
+    }>
+  }> {
+    const { sellerId, limit = 15, startDate, endDate, cursor } = options
+
+    // Build date filter (based on createdAt)
+    const dateFilter: Prisma.CommissionPaymentTransactionsWhereInput = {}
+    if (startDate || endDate || cursor) {
+      dateFilter.createdAt = {}
+      if (startDate) {
+        dateFilter.createdAt.gte = new Date(startDate)
+      }
+      if (endDate) {
+        const endDateTime = new Date(endDate)
+        endDateTime.setHours(23, 59, 59, 999)
+        dateFilter.createdAt.lte = endDateTime
+      }
+      // Cursor: fetch only records before the cursor date (for pagination)
+      if (cursor) {
+        dateFilter.createdAt.lt = new Date(cursor)
+      }
+    }
+
+    // Calculate fetch limit: fetch more than needed to account for filtering
+    const fetchLimit =
+      startDate || endDate
+        ? Math.max(limit * 2, 100) // At least 100 when filtered, or 2x limit
+        : limit * 2 // Fetch 2x limit to ensure enough after filtering
+
+    // Fetch transactions
+    const transactions = await db.commissionPaymentTransactions.findMany({
+      where: {
+        sellerId,
+        ...dateFilter,
+      },
+      select: {
+        id: true,
+        totalAmount: true,
+        createdAt: true,
+        status: true,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+      take: fetchLimit,
+    })
+
+    return {
+      transactions: transactions.map((t) => ({
+        id: t.id,
+        amount: Number(t.totalAmount),
+        createdAt: t.createdAt,
+        status: t.status,
+      })),
+    }
+  }
 }
 
 export const sellerRepository = new SellerRepository()

@@ -23,5 +23,6 @@ export function redirectToOrderSignin(
 ): void {
   const base = getAppBaseUrl()
   // Use URL path segments instead of query params for better browser compatibility
-  window.location.href = `${base}signin/orderId/${orderId}/${action}`
+  const url = `${base}signin/orderId/${orderId}/${action}`
+  window.location.href = url
 }
