@@ -51,7 +51,7 @@ export function StepLayout({
               </Button>
             )}
             <Button
-              className="mb-6 min-w-[90px]"
+              className="mb-6 min-w-[90px] bg-orange-600 hover:bg-orange-700"
               disabled={isLoading}
               type="submit"
               onClick={handleSubmit}

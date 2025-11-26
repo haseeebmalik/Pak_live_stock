@@ -140,11 +140,13 @@ export function SellerAnalyticsCard({
             {/* <ContractsCard contracts={lifetimeContractsCompleted} /> */}
 
             {/* Next Analysis Date - Modern Card */}
-            <NextAnalysisCard
-              daysLeft={daysLeft}
-              evaluationDate={nextEvaluationDate}
-              loading={!!loading}
-            />
+            <div className="lg:col-start-2">
+              <NextAnalysisCard
+                daysLeft={daysLeft}
+                evaluationDate={nextEvaluationDate}
+                loading={!!loading}
+              />
+            </div>
           </div>
         </CardContent>
       </Card>

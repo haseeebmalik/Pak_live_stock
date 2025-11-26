@@ -1,4 +1,12 @@
-import { DollarSign, Link2, Share2, TrendingUp, Users, Zap } from "lucide-react"
+import {
+  ArrowRight,
+  DollarSign,
+  Link2,
+  Share2,
+  TrendingUp,
+  Users,
+  Zap,
+} from "lucide-react"
 
 import type { Metadata } from "next"
 
@@ -34,9 +42,9 @@ function HeroSection() {
           Become a Partner
         </h1>
         <p className="mx-auto mb-8 max-w-2xl text-lg text-white/90 sm:text-xl">
-          Earn money by referring poultry farms or transporter to Vitofarms
-          Poultry Marketplace. Share your unique link with them and get paid on
-          every completed order.
+          Earn money by referring poultry farms and poultry transporters to
+          VitoFarms Poultry Marketplace. Share your unique link with them and
+          get paid on every completed order.
         </p>
       </div>
     </div>
@@ -183,7 +191,7 @@ function HowItWorks({ locale }: { locale: string }) {
               <code className="rounded bg-orange-100 px-2 py-1 font-mono text-xs font-semibold text-slate-900 sm:text-sm">
                 refId
               </code>{" "}
-              and a shareable link:
+              and a shareable link when they signs up:
             </p>
             <div className="rounded-lg border-2 border-orange-300 bg-white p-3 shadow-inner sm:p-4">
               <code className="block break-all font-mono text-xs text-slate-900 sm:text-base">
@@ -191,10 +199,19 @@ function HowItWorks({ locale }: { locale: string }) {
               </code>
             </div>
             <p className="mt-4 text-sm text-slate-700 sm:text-base">
-              Share this with anyone in the poultry business. When they sign up
-              and complete orders, you earn commission on every order—it&apos;s
-              that simple!
+              Share that link with anyone in the poultry business. When they
+              sign up and complete orders, you earn commission on every
+              order—it&apos;s that simple!
             </p>
+            <div className="mt-6 text-center sm:text-left">
+              <a
+                className="group inline-flex items-center gap-2 rounded-lg bg-orange-500 px-6 py-3 font-bold text-white shadow-lg transition-all hover:scale-105 hover:bg-orange-600 hover:shadow-xl"
+                href={getSignupUrl(locale)}
+              >
+                <span>Sign Up Now</span>
+                <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" />
+              </a>
+            </div>
           </div>
         </div>
       </div>
@@ -210,9 +227,11 @@ function HowItWorks({ locale }: { locale: string }) {
               No Farm? Not a Buyer or Seller? You Can Still Earn!
             </h2>
             <p className="text-sm text-slate-700 sm:text-lg">
-              Just register as a buyer to get your <b>refId</b> and link. Share
-              it with farmers, traders, and poultry transporters. Earn on every
-              completed order they make—simple and passive income!
+              Just register as a buyer by selecting the buyer role on the
+              onboarding page appear right after signing up to get your{" "}
+              <b>refId</b> and link. Share it with farmers, traders, and poultry
+              transporters. Earn on every completed order they make—simple and
+              passive income!
             </p>
           </div>
         </div>

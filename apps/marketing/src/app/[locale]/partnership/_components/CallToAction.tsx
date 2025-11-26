@@ -18,7 +18,7 @@ export function CallToAction({ signupUrl }: { signupUrl: string }) {
           className="group inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 font-bold text-slate-900 shadow-lg transition-all hover:scale-105 hover:bg-slate-50 hover:shadow-xl"
           href={signupUrl}
         >
-          <span>Create Account</span>
+          <span>Sign Up Now</span>
           <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" />
         </a>
       </div>

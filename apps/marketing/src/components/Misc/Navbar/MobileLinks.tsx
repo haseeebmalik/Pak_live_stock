@@ -6,7 +6,15 @@ import { Separator } from "@package/ui/separator"
 import { ThemeToggle } from "@package/ui/theme-toggle"
 import { Typography } from "@package/ui/typography"
 import { featureFlags } from "@package/utils"
-import { BookText, Home, LogIn, Newspaper, UserRoundPlus } from "lucide-react"
+import {
+  BookText,
+  Handshake,
+  LogIn,
+  Newspaper,
+  Store,
+  UserRoundPlus,
+  Users,
+} from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
@@ -63,7 +71,7 @@ export function MobileLinks({ onLinkClick, docsPageTree }: LinksProps) {
         href={`/${locale}`}
         onClick={onLinkClick}
       >
-        <Logo />
+        <Logo size="lg" />
       </Link>
       <section className="flex justify-center">
         {(featureFlags.blog || featureFlags.docs) && (
@@ -74,9 +82,24 @@ export function MobileLinks({ onLinkClick, docsPageTree }: LinksProps) {
         <section className="flex flex-col gap-2">
           <Typography className="text-muted-foreground">Menu</Typography>
           <Separator />
-          <MobileLink
+          {/* <MobileLink
             icon={<Home className="size-5" />}
             links={[{ href: `/${locale}`, text: "Home" }]}
+            onClick={onLinkClick}
+          /> */}
+          <MobileLink
+            icon={<Handshake className="size-5" />}
+            links={[{ href: `/${locale}/partnership`, text: "Partnership" }]}
+            onClick={onLinkClick}
+          />
+          <MobileLink
+            icon={<Store className="size-5" />}
+            links={[{ href: `${url}${locale}/signup`, text: "List Stock" }]}
+            onClick={onLinkClick}
+          />
+          <MobileLink
+            icon={<Users className="size-5" />}
+            links={[{ href: `${url}${locale}/signup`, text: "Find Stock" }]}
             onClick={onLinkClick}
           />
           {featureFlags.blog && (

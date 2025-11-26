@@ -6,21 +6,11 @@ import { FooterMenu } from "./FooterMenu"
 
 export function Footer() {
   return (
-    <footer className="relative w-full overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white">
-      {/* Background Pattern */}
-      <div
-        className={`bg-[url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Ccircle cx='30' cy='30' r='2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")] absolute inset-0 opacity-20`}
-      />
-
+    <footer className="relative w-full overflow-hidden bg-slate-900 text-white">
       <Container className="relative z-10">
         {/* Main Footer Content */}
         <div className="py-12 md:py-16 lg:py-20">
-          <div className="grid grid-cols-1 gap-8 md:gap-12 lg:grid-cols-5 lg:gap-16">
-            {/* Company Info */}
-            <div className="space-y-4 md:space-y-6 lg:col-span-1">
-              {/* <Logo  /> */}
-            </div>
-
+          <div className="grid grid-cols-1 gap-8 md:gap-12 lg:grid-cols-4 lg:gap-16">
             {/* Navigation Links */}
             <FooterMenu />
           </div>
@@ -28,8 +18,9 @@ export function Footer() {
 
         {/* Bottom Section */}
         <div className="border-t border-slate-700 py-6 md:py-8">
-          <div className="flex flex-col items-center justify-between space-y-2 md:flex-row md:space-y-0">
-            <div className="flex items-center space-x-6">
+          <div className="flex flex-col items-center justify-between space-y-4 md:flex-row md:space-y-0">
+            <div className="flex flex-col items-center space-y-3 md:flex-row md:space-x-6 md:space-y-0">
+              {/* <Logo size="md" /> */}
               <Typography
                 className="text-xs text-slate-400 md:text-sm"
                 variant="body"

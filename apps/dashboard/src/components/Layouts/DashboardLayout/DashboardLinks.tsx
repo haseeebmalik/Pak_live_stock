@@ -3,13 +3,12 @@ import { Logo } from "@package/ui/logo"
 import { Separator } from "@package/ui/separator"
 import { Typography } from "@package/ui/typography"
 import {
-  AlertTriangle,
-  BarChart3Icon,
   Home,
   PackageIcon,
   Receipt,
   Shield,
   User,
+  Warehouse,
 } from "lucide-react"
 import Link from "next/link"
 
@@ -29,9 +28,7 @@ export function DashboardLinks({ onLinkClick }: LinksProps) {
         href="/"
         onClick={onLinkClick}
       >
-        <Logo
-        //  color="currentColor"
-        />
+        <Logo size="lg" />
       </Link>
       <Accordion
         collapsible
@@ -56,16 +53,18 @@ export function DashboardLinks({ onLinkClick }: LinksProps) {
             ]}
             onClick={onLinkClick}
           />
-          <DashboardLink
-            icon={<AlertTriangle className="size-5" />}
-            links={[{ href: "/client/reports", text: "Reports" }]}
-            onClick={onLinkClick}
-          />
-          <DashboardLink
-            icon={<BarChart3Icon className="size-5" />}
-            links={[{ href: "/", text: "Analytics" }]}
-            onClick={onLinkClick}
-          />
+          <Authorization allowedRoles={["SELLER"]}>
+            <DashboardLink
+              icon={<Warehouse className="size-5" />}
+              iconTitle="Farms"
+              itemNumber={3}
+              links={[
+                { href: "/seller/farms/all", text: "View Farms" },
+                { href: "/seller/farms/new", text: "Create Farm" },
+              ]}
+              onClick={onLinkClick}
+            />
+          </Authorization>
         </section>
 
         <section className="flex flex-col gap-2">

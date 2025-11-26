@@ -11,7 +11,7 @@ import {
 } from "@package/ui/dropdown-menu"
 import { Typography } from "@package/ui/typography"
 import { featureFlags } from "@package/utils"
-import { CircleUser } from "lucide-react"
+import { CircleUser, LogOut, MessageSquare, Shield, User } from "lucide-react"
 import Image from "next/image"
 import { useRouter } from "next/navigation"
 import { signOut } from "next-auth/react"
@@ -30,55 +30,116 @@ export function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button className="rounded-full" size="icon" variant="secondary">
+        <Button
+          className="relative size-9 rounded-full border-2 border-transparent transition-all hover:border-primary/20"
+          size="icon"
+          variant="ghost"
+        >
           {user?.image ? (
-            <Image
-              alt={"avatar"}
-              className="rounded-full"
-              height={20}
-              src={user.image}
-              width={20}
-            />
+            <div className="relative size-full overflow-hidden rounded-full">
+              <Image
+                fill
+                alt="avatar"
+                className="object-cover"
+                src={user.image}
+              />
+            </div>
           ) : (
-            <CircleUser className="size-5" />
+            <CircleUser className="size-5 text-muted-foreground" />
           )}
           <span className="sr-only">Toggle user menu</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuLabel className="flex flex-col">
-          <Typography className="text-muted-foreground" variant="body">
-            {userQuery.isLoading
-              ? "Loading..."
-              : capitalizeFirstLetter(user?.name || "")}
-          </Typography>
-          <Typography className="text-muted-foreground" variant="body">
-            {userQuery.isLoading ? "Loading..." : user?.email}
-          </Typography>
+      <DropdownMenuContent
+        align="end"
+        className="w-64 rounded-lg border bg-background p-2 shadow-lg"
+      >
+        {/* User Info Section */}
+        <DropdownMenuLabel className="flex flex-col gap-1 p-3">
+          <div className="flex items-center gap-3">
+            {user?.image ? (
+              <div className="relative size-10 shrink-0 overflow-hidden rounded-full border-2 border-primary/10">
+                <Image
+                  fill
+                  alt="avatar"
+                  className="object-cover"
+                  src={user.image}
+                />
+              </div>
+            ) : (
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10">
+                <CircleUser className="size-5 text-primary" />
+              </div>
+            )}
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <Typography
+                className="truncate font-semibold text-foreground"
+                variant="body"
+              >
+                {userQuery.isLoading
+                  ? "Loading..."
+                  : `Hi ${capitalizeFirstLetter(user?.name || "")}`}
+              </Typography>
+              <Typography
+                className="truncate text-xs text-muted-foreground"
+                variant="body"
+              >
+                {userQuery.isLoading ? "Loading..." : user?.email}
+              </Typography>
+            </div>
+          </div>
         </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <Authorization allowedRoles={["ADMIN"]}>
-          <DropdownMenuItem onClick={() => router.push("/admin")}>
-            Admin
+        <DropdownMenuSeparator className="my-2" />
+
+        {/* Menu Items */}
+        <div className="space-y-0.5">
+          <Authorization allowedRoles={["ADMIN"]}>
+            <DropdownMenuItem
+              className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors hover:bg-accent focus:bg-accent"
+              onClick={() => router.push("/admin")}
+            >
+              <Shield className="size-4 text-muted-foreground" />
+              <span>Admin</span>
+            </DropdownMenuItem>
+          </Authorization>
+          <DropdownMenuItem
+            className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors hover:bg-accent focus:bg-accent"
+            onClick={() => router.push("/profile")}
+          >
+            <User className="size-4 text-muted-foreground" />
+            <span>Profile</span>
           </DropdownMenuItem>
-        </Authorization>
-        <DropdownMenuItem onClick={() => router.push("/profile")}>
-          Profile
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => router.push("/billing")}>
-          Billing
-        </DropdownMenuItem>
+          {/* <DropdownMenuItem
+            className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors hover:bg-accent focus:bg-accent"
+            onClick={() => router.push("/billing")}
+          >
+            <CreditCard className="size-4 text-muted-foreground" />
+            <span>Billing</span>
+          </DropdownMenuItem> */}
+        </div>
+
         {process.env.NEXT_PUBLIC_CANNY_BOARD_TOKEN &&
           featureFlags.feedbackWidget && (
             <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => router.push("/feedback")}>
-                Give feedback
+              <DropdownMenuSeparator className="my-2" />
+              <DropdownMenuItem
+                className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors hover:bg-accent focus:bg-accent"
+                onClick={() => router.push("/feedback")}
+              >
+                <MessageSquare className="size-4 text-muted-foreground" />
+                <span>Give feedback</span>
               </DropdownMenuItem>
             </>
           )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => signOut()}>Sign out</DropdownMenuItem>
+
+        <DropdownMenuSeparator className="my-2" />
+        <DropdownMenuItem
+          className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-sm text-destructive transition-colors hover:bg-destructive/10 focus:bg-destructive/10"
+          onClick={() => signOut()}
+        >
+          <LogOut className="size-4" />
+          <span>Sign out</span>
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )

@@ -16,17 +16,19 @@ export function MultiStepLayout({
   return (
     <section className="flex w-full justify-center">
       <section
-        className={cn("flex w-full flex-col items-center gap-4", className)}
+        className={cn("flex w-full flex-col items-center gap-6", className)}
       >
-        <Typography className="text-pretty text-center" variant="h1">
-          {title}
-        </Typography>
-        {description && (
-          <Typography className="text-pretty text-center">
-            {description}
+        <div className="space-y-2 text-center">
+          <Typography className="text-pretty text-center" variant="h1">
+            {title}
           </Typography>
-        )}
-        <section className="mt-4 w-full self-start">{children}</section>
+          {description && (
+            <Typography className="text-pretty text-center text-muted-foreground">
+              {description}
+            </Typography>
+          )}
+        </div>
+        <section className="mt-2 w-full">{children}</section>
       </section>
     </section>
   )

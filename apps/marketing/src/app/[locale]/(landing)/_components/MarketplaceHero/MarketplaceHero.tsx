@@ -85,7 +85,7 @@ export function MarketplaceHero({
             </p>
 
             <p className="mx-auto max-w-2xl text-sm font-semibold text-white sm:text-base">
-              💰 Register now and{" "}
+              💰 Sign up now and{" "}
               <span className="underline decoration-2 underline-offset-2">
                 save money
               </span>
@@ -106,7 +106,7 @@ export function MarketplaceHero({
                 size="lg"
                 onClick={onBecomeBuyer ?? defaultRedirectToSignup}
               >
-                ✨ Register Now
+                ✨ Sign Up Now
               </Button>
             </div>
           </div>

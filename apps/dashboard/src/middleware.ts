@@ -193,9 +193,12 @@ export const config = {
    * - _next/static (static files)
    * - _next/image (image optimization files)
    * - favicon.ico (favicon file)
+   * - logo.png, logo.svg (logo files)
    * - api/ (API routes)
    * - signin, signup (auth routes) - for all locales
    * - Root routes (/) - for all locales
    */
-  matcher: ["/((?!favicon.ico|_next/static|_next/image/|api/|^/$).*)"],
+  matcher: [
+    "/((?!favicon.ico|logo.png|logo.svg|_next/static|_next/image/|api/|^/$).*)",
+  ],
 }

@@ -44,7 +44,6 @@ export function OrdersLaunchTimer({
     days: "00",
     hours: "00",
     minutes: "00",
-    seconds: "00",
   })
   const [isExpired, setIsExpired] = useState(false)
 
@@ -60,7 +59,6 @@ export function OrdersLaunchTimer({
           days: "00",
           hours: "00",
           minutes: "00",
-          seconds: "00",
         }
       }
 
@@ -69,13 +67,11 @@ export function OrdersLaunchTimer({
         (difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)
       )
       const minutes = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60))
-      const seconds = Math.floor((difference % (1000 * 60)) / 1000)
 
       return {
         days: String(days).padStart(2, "0"),
         hours: String(hours).padStart(2, "0"),
         minutes: String(minutes).padStart(2, "0"),
-        seconds: String(seconds).padStart(2, "0"),
       }
     }
 
@@ -104,14 +100,7 @@ export function OrdersLaunchTimer({
   }
 
   return (
-    <section className="relative overflow-hidden rounded-2xl border-2 border-orange-200 bg-gradient-to-br from-orange-50 via-white to-amber-50 p-6 shadow-xl sm:p-8">
-      {/* Animated background elements */}
-      <div className="absolute -right-12 -top-12 size-32 animate-pulse rounded-full bg-orange-200/40 blur-3xl" />
-      <div
-        className="absolute -bottom-12 -left-12 size-40 animate-pulse rounded-full bg-amber-200/40 blur-3xl"
-        style={{ animationDelay: "1s" }}
-      />
-
+    <section className="relative rounded-2xl border border-orange-100 bg-white p-6 shadow-xl sm:p-8">
       {/* Decorative pattern */}
       <div
         className="absolute inset-0 opacity-5"
@@ -124,8 +113,8 @@ export function OrdersLaunchTimer({
       <div className="relative z-10">
         {/* Header */}
         <div className="mb-6 text-center">
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-4 py-2 text-sm font-bold text-white shadow-lg">
-            <Clock className="size-4 animate-pulse" />
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white px-4 py-2 text-sm font-bold text-orange-600 shadow">
+            <Clock className="size-4 text-orange-500" />
             <span>Orders Launch Countdown</span>
           </div>
           <h2 className="mb-2 text-2xl font-extrabold text-slate-900 sm:text-3xl">
@@ -133,7 +122,7 @@ export function OrdersLaunchTimer({
               "Orders Are Live! 🎉"
             ) : (
               <>
-                Register Now &{" "}
+                Sign Up Now &{" "}
                 <span className="bg-gradient-to-r from-orange-600 to-amber-600 bg-clip-text text-transparent">
                   Get Ready
                 </span>
@@ -149,29 +138,36 @@ export function OrdersLaunchTimer({
 
         {/* Countdown Timer */}
         {!isExpired && (
-          <div className="mb-6 flex items-center justify-center gap-3 sm:gap-6">
-            <TimeUnit label="Days" value={timeLeft.days} />
-            <div className="text-2xl font-bold text-orange-400 sm:text-3xl">
-              :
+          <>
+            <div className="mb-3 flex flex-wrap items-center justify-center gap-4 sm:flex-nowrap sm:gap-6">
+              <TimeUnit label="Days" value={timeLeft.days} />
+              <span
+                aria-hidden
+                className="text-2xl font-bold text-orange-400 sm:text-3xl"
+              >
+                :
+              </span>
+              <TimeUnit label="Hours" value={timeLeft.hours} />
+              <span
+                aria-hidden
+                className="text-2xl font-bold text-orange-400 sm:text-3xl"
+              >
+                :
+              </span>
+              <TimeUnit label="Minutes" value={timeLeft.minutes} />
             </div>
-            <TimeUnit label="Hours" value={timeLeft.hours} />
-            <div className="text-2xl font-bold text-orange-400 sm:text-3xl">
-              :
-            </div>
-            <TimeUnit label="Minutes" value={timeLeft.minutes} />
-            <div className="text-2xl font-bold text-orange-400 sm:text-3xl">
-              :
-            </div>
-            <TimeUnit label="Seconds" value={timeLeft.seconds} />
-          </div>
+            <p className="mb-6 text-center text-xs font-semibold uppercase tracking-wide text-slate-500 sm:text-sm">
+              Time remaining until orders go live
+            </p>
+          </>
         )}
 
         {/* Urgency Message */}
         {!isExpired && (
           <div className="mb-6 rounded-lg bg-gradient-to-r from-red-50 to-orange-50 p-4 text-center ring-2 ring-orange-200/50">
             <p className="text-sm font-semibold text-slate-800 sm:text-base">
-              ⚡ <span className="text-red-600">Limited Time:</span> Register
-              now to ensure you're first to know when orders start!
+              ⚡ <span className="text-red-600">Limited Time:</span> Sign up now
+              to ensure you're first to know when orders start!
             </p>
           </div>
         )}
@@ -185,7 +181,7 @@ export function OrdersLaunchTimer({
           >
             <span className="relative z-10 flex items-center gap-2">
               <Zap className="size-5" />
-              {isExpired ? "Start Ordering Now" : "Register Now - It's Free!"}
+              {isExpired ? "Start Ordering Now" : "Sign Up Now - It's Free!"}
             </span>
             <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-white/0 via-white/20 to-white/0 transition-transform duration-1000 group-hover:translate-x-full" />
           </Button>

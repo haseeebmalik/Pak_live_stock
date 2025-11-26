@@ -28,7 +28,7 @@ export function RootLayout({ children }: { children: React.ReactNode }) {
       className={`${sarabun.className} ${archivoBlack.variable}`}
       lang="en"
     >
-      <link href="./logo.svg" rel="icon" sizes="any" />
+      <link href="/logo.png" rel="icon" sizes="any" />
       {process.env.NEXT_PUBLIC_CRISP_WEBSITE_ID &&
         featureFlags.chatSupportWidget && <CrispChat />}
       <body>

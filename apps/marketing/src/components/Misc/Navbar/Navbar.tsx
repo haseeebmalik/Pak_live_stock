@@ -1,7 +1,9 @@
 "use client"
 
 import { Button } from "@package/ui/button"
+import { Logo } from "@package/ui/logo"
 import { cn } from "@package/utils"
+import Link from "next/link"
 import { usePathname } from "next/navigation"
 
 import type { PageTree } from "fumadocs-core/server"
@@ -29,11 +31,18 @@ export function Navbar({ docsPageTree }: NavbarProps) {
   return (
     <section className="sticky top-0 z-50 h-16 border-b bg-background">
       <header className="container flex h-full items-center justify-between gap-4">
-        <nav className="hidden flex-col gap-6 text-lg font-medium lg:flex lg:flex-row lg:items-center lg:gap-6 lg:text-sm">
+        {/* Logo - always visible */}
+        <Link className="flex items-center" href={`/${locale}`}>
+          <Logo size="lg" />
+        </Link>
+
+        {/* Desktop Navigation */}
+        <nav className="hidden lg:flex lg:max-w-2xl lg:flex-1 lg:justify-center">
           <DesktopLinks />
         </nav>
-        <MobileSheet docsPageTree={docsPageTree} />
-        <div className="flex items-center gap-4 lg:ml-auto lg:gap-4">
+
+        {/* Desktop Actions */}
+        <div className="hidden items-center gap-4 lg:flex">
           {/* <section className="hidden gap-4 lg:flex">
             {(featureFlags.blog || featureFlags.docs) && <DocsSearch />}
             {featureFlags.themeToggle && <ThemeToggle />}
@@ -44,7 +53,7 @@ export function Navbar({ docsPageTree }: NavbarProps) {
             asChild
             variant="outline"
             className={cn(
-              "w-fit lg:block border-orange-300 text-orange-700 hover:bg-orange-50"
+              "w-fit border-orange-300 text-orange-700 hover:bg-orange-50"
             )}
           >
             <a href={`${url}${locale}/signin`}>Sign in</a>
@@ -52,11 +61,16 @@ export function Navbar({ docsPageTree }: NavbarProps) {
           <Button
             asChild
             className={cn(
-              "w-fit lg:block bg-orange-600 text-white hover:bg-orange-700 shadow"
+              "w-fit bg-orange-600 text-white hover:bg-orange-700 shadow"
             )}
           >
             <a href={`${url}${locale}/signup`}>Sign up</a>
           </Button>
+        </div>
+
+        {/* Mobile Hamburger Menu - positioned at the rightmost */}
+        <div className="lg:hidden">
+          <MobileSheet docsPageTree={docsPageTree} />
         </div>
       </header>
     </section>

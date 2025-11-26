@@ -54,5 +54,8 @@ export default function middleware(request: NextRequest) {
 // - favicon.ico (favicon file)
 // - api/ (API routes)
 export const config = {
-  matcher: ["/((?!favicon.ico|_next/static|_next/image/|api/).*)"],
+  // Exclude static assets like PNG and SVG logos from middleware
+  matcher: [
+    "/((?!favicon.ico|logo.png|logo.svg|_next/static|_next/image/|api/).*)",
+  ],
 }
