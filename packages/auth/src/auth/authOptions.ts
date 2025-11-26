@@ -219,6 +219,9 @@ const authOptions: NextAuthOptions = {
           scope: scopes.join(" "),
         },
       },
+      // Allow linking Google accounts to existing accounts with same email
+      // Note: This can be risky if users can sign up with unverified emails
+      allowDangerousEmailAccountLinking: true,
     }),
     GitHubProvider({
       clientId: process.env.GITHUB_CLIENT_ID!,

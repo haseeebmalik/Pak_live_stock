@@ -102,7 +102,7 @@ export function ReferralSection({
       <CardContent className="space-y-6 p-6">
         {isLoading ? (
           <div className="flex items-center justify-center py-10">
-            <div className="size-8 animate-spin rounded-full border-4 border-dashed border-orange-200 border-t-orange-500" />
+            <div className="size-8 animate-spin rounded-full border-4 border-solid border-orange-300 border-t-transparent" />
           </div>
         ) : !refKey ? (
           <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-8 text-center">
