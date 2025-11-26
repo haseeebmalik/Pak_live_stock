@@ -77,11 +77,11 @@ export default async function middleware(request: NextRequest) {
     /^\/[^/]+\/banned$/, // Banned routes: /en/banned
     /^\/[^/]+\/dashboard/, // Dashboard routes: /en/dashboard/*
     /^\/[^/]+\/profile$/, // Profile routes: /en/profile
-    /^\/[^/]+\/billing$/, // Billing routes: /en/billing
     /^\/[^/]+\/admin/, // Admin routes: /en/admin/*
     /^\/[^/]+\/feedback$/, // Feedback routes: /en/feedback
     /^\/[^/]+\/referrals/, // Referral routes: /en/referrals/*
     /^\/[^/]+\/service-fee/, // Service fee routes: /en/service-fee/*
+    /^\/[^/]+\/not-found$/, // Custom 404 page: /en/not-found
     /^\/[^/]+\/client/, // Buyer-specific routes: /en/client/*
     /^\/[^/]+\/seller/, // Seller-specific routes: /en/seller/*
   ]
@@ -92,6 +92,22 @@ export default async function middleware(request: NextRequest) {
   const isProtectedRoutePattern = protectedRoutePatterns.some((pattern) =>
     pattern.test(pathname)
   )
+
+  // Define inaccessible/unused routes that should redirect to dashboard
+  const inaccessibleRoutePatterns = [
+    /^\/[^/]+\/billing$/, // Billing page - not ready for production
+    /^\/[^/]+\/client\/contracts/, // Client contracts - not ready for production
+    /^\/[^/]+\/seller\/contracts/, // Seller contracts - not ready for production
+  ]
+
+  const isInaccessibleRoute = inaccessibleRoutePatterns.some((pattern) =>
+    pattern.test(pathname)
+  )
+
+  // SECURITY: Redirect inaccessible routes to dashboard
+  if (isInaccessibleRoute) {
+    return NextResponse.redirect(createRedirectUrl(request, `/${locale}/`))
+  }
 
   // SECURITY: If route doesn't match any known pattern, treat as invalid
   if (!isPublicRoutePattern && !isProtectedRoutePattern) {

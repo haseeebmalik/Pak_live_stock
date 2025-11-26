@@ -2,14 +2,7 @@ import { Accordion } from "@package/ui/accordion"
 import { Logo } from "@package/ui/logo"
 import { Separator } from "@package/ui/separator"
 import { Typography } from "@package/ui/typography"
-import {
-  Home,
-  PackageIcon,
-  Receipt,
-  Shield,
-  User,
-  Warehouse,
-} from "lucide-react"
+import { Home, PackageIcon, Shield, User, Warehouse } from "lucide-react"
 import Link from "next/link"
 
 import { Authorization } from "@/components/Misc"
@@ -87,11 +80,11 @@ export function DashboardLinks({ onLinkClick }: LinksProps) {
             links={[{ href: "/profile", text: "Profile" }]}
             onClick={onLinkClick}
           />
-          <DashboardLink
+          {/* <DashboardLink
             icon={<Receipt className="size-5" />}
             links={[{ href: "/billing", text: "Billing" }]}
             onClick={onLinkClick}
-          />
+          /> */}
         </section>
       </Accordion>
     </nav>
