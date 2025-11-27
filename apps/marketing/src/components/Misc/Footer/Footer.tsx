@@ -25,8 +25,7 @@ export function Footer() {
                 className="text-xs text-slate-400 md:text-sm"
                 variant="body"
               >
-                © {new Date().getFullYear()} Pak Live Stock. All rights
-                reserved.
+                © {new Date().getFullYear()} VitoFarms. All rights reserved.
               </Typography>
             </div>
 

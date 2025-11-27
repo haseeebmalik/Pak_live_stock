@@ -2,7 +2,7 @@
 
 ## 📋 Overview
 
-This document outlines the complete i18n implementation for the Pak Live Stock dashboard application, supporting English and Urdu languages with dynamic routing and user preferences.
+This document outlines the complete i18n implementation for the VitoFarms dashboard application, supporting English and Urdu languages with dynamic routing and user preferences.
 
 ## 🎯 What We Implemented
 
@@ -304,6 +304,6 @@ This i18n implementation provides:
 - ✅ **Performance**: Client-side language switching
 - ✅ **Flexible**: Support for complex translation scenarios
 
-The implementation follows Next.js 14 App Router best practices and provides a solid foundation for multilingual support in the Pak Live Stock application.
+The implementation follows Next.js 14 App Router best practices and provides a solid foundation for multilingual support in the VitoFarms application.
 
 

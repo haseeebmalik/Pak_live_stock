@@ -28,9 +28,15 @@ export function RootLayout({ children }: { children: React.ReactNode }) {
       className={`${sarabun.className} ${archivoBlack.variable}`}
       lang="en"
     >
-      <link href="/logo.png" rel="icon" sizes="any" />
       {process.env.NEXT_PUBLIC_CRISP_WEBSITE_ID &&
         featureFlags.chatSupportWidget && <CrispChat />}
+      <link href="/favicon-vitofarms.svg" rel="icon" type="image/svg+xml" />
+      <link
+        href="/favicon-vitofarms.svg"
+        rel="apple-touch-icon"
+        sizes="192x192"
+      />
+      <meta content="#020817" name="theme-color" />
       <body>
         <Providers>
           <LandingLayout>{children}</LandingLayout>

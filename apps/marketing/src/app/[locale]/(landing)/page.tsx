@@ -19,9 +19,9 @@ import { OrdersLaunchTimer } from "./_components/OrdersLaunchTimer/OrdersLaunchT
 import { PartnerBanner } from "./_components/PartnerBanner/PartnerBanner"
 
 export const metadata: Metadata = {
-  title: "Marketplace | Pak Livestock | Dairy & Poultry Marketplace",
+  title: "VitoFarms | Marketplace | Poultry Marketplace",
   description:
-    "Pakistan’s No.1 B2B livestock marketplace to place bulk orders for chicks, eggs, and milk and receive competitive offers from verified sellers.",
+    "Pakistan’s No.1 B2B Poultry marketplace to place bulk orders for live chicken hens and receive competitive offers from verified Frams.",
 }
 
 export default function LandingPage() {

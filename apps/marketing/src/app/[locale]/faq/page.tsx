@@ -13,9 +13,9 @@ import { Typography } from "@package/ui/typography"
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
-  title: "FAQ | Pak Livestock | Dairy & Poultry Marketplace",
+  title: "VitoFarms | FAQ  | Poultry Marketplace",
   description:
-    "Answers to common questions about buying and selling chicken on Pak Livestock, including orders, offers, delivery, and payments.",
+    "Answers to common questions about buying and selling chicken on VitoFarms, including orders, offers, delivery, and payments.",
 }
 
 export default function FAQPage() {
@@ -35,7 +35,7 @@ export default function FAQPage() {
               variant="body"
             >
               Your comprehensive guide to orders, offers, delivery,
-              cancellations, and more on Pak Livestock marketplace.
+              cancellations, and more on VitoFarms marketplace.
             </Typography>
           </div>
 

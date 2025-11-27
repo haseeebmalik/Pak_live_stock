@@ -79,7 +79,7 @@ export function MarketplaceHero({
               orders of premium Chicken Hens.
               <span>
                 {" "}
-                Sellers enjoy unlimited orders while buyers get the best market
+                Farmers enjoy unlimited orders while buyers get the best market
                 prices.
               </span>
             </p>

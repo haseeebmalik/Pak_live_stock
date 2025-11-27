@@ -94,7 +94,7 @@ export function MobileLinks({ onLinkClick, docsPageTree }: LinksProps) {
           />
           <MobileLink
             icon={<Store className="size-5" />}
-            links={[{ href: `${url}${locale}/signup`, text: "List Stock" }]}
+            links={[{ href: `${url}${locale}/signup`, text: "Sell Stock" }]}
             onClick={onLinkClick}
           />
           <MobileLink
