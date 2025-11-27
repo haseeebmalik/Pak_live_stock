@@ -45,7 +45,13 @@ export async function RootLayout({ children }: { children: React.ReactNode }) {
     >
       {process.env.NEXT_PUBLIC_CRISP_WEBSITE_ID &&
         featureFlags.chatSupportWidget && <CrispChat />}
-      <link href="/logo.svg" rel="icon" sizes="any" />
+      <link href="/favicon-vitofarms.svg" rel="icon" type="image/svg+xml" />
+      <link
+        href="/favicon-vitofarms.svg"
+        rel="apple-touch-icon"
+        sizes="192x192"
+      />
+      <meta content="#020817" name="theme-color" />
       <body className="overflow-x-hidden">
         <Providers>
           <UserInitializer initialUser={initialUser} />

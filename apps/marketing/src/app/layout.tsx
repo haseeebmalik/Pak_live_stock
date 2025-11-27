@@ -8,8 +8,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(defaultUrl),
   // Add a default title for your site, which will be used as a fallback for pages without their own title set
   title: {
-    template: "%s | Acme",
-    default: "Acme",
+    template: "%s | VitoFarms",
+    default: "VitoFarms",
   },
 }
 

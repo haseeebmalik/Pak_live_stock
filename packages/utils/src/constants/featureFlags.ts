@@ -28,7 +28,7 @@ type FeatureFlags = {
 export const featureFlags: FeatureFlags = {
   payments: PaymentProviderType.Stripe,
   chatSupportWidget: true,
-  feedbackWidget: true,
+  feedbackWidget: false,
   toast: true,
   onboardingFlow: true,
   blog: false,

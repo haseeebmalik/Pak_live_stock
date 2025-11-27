@@ -2,17 +2,25 @@ import type { MetadataRoute } from "next"
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Acme App",
-    short_name: "Acme",
-    description: "NextJS Boilerplate",
+    name: "VitoFarms",
+    short_name: "VitoFarms",
+    description:
+      "VitoFarms Poultry Marketplace. A place where Poultry Farmers and Poultry Transporters can connect and trade.",
     start_url: "/",
     display: "standalone",
     background_color: "#020817",
     theme_color: "#020817",
     icons: [
       {
-        src: "/logo.svg",
-        sizes: "64x64 32x32 24x24 16x16",
+        src: "/favicon-vitofarms.svg",
+        sizes: "192x192",
+        type: "image/svg+xml",
+      },
+      {
+        src: "/favicon-vitofarms.svg",
+        sizes: "512x512",
+        type: "image/svg+xml",
+        purpose: "maskable",
       },
     ],
   }

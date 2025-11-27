@@ -24,7 +24,7 @@ export default function TrialEndingSoon({
   return (
     <Html>
       <Head />
-      <Preview>Your Acme Free Trial is about to expire</Preview>
+      <Preview>Your VitoFarms Free Trial is about to expire</Preview>
       <Tailwind>
         <Body className="m-auto bg-white font-sans">
           <Container className="mx-auto my-10 max-w-[500px] rounded border border-solid border-gray-200 px-10 py-5">
@@ -33,12 +33,12 @@ export default function TrialEndingSoon({
             </Heading>
             <Text className="text-sm leading-6 text-black">Hi there,</Text>
             <Text className="text-sm leading-6 text-black">
-              We hope you&apos;ve been enjoying your Acme free trial.
+              We hope you&apos;ve been enjoying your VitoFarms free trial.
             </Text>
             <Text className="text-sm leading-6 text-black">
-              There are only 3 days left on your free trial for Acme. If you
-              don&apos;t want to lose access to your account, you can subscribe
-              to a plan by clicking the link below.
+              There are only 3 days left on your free trial for VitoFarms. If
+              you don&apos;t want to lose access to your account, you can
+              subscribe to a plan by clicking the link below.
             </Text>
             <Link href={portalUrl}>Manage my subscriptions</Link>
             <Text>
@@ -52,7 +52,7 @@ export default function TrialEndingSoon({
               happy to help!
             </Text>
             <Text className="text-sm font-light leading-6 text-gray-400">
-              Your friends at Acme
+              Your friends at VitoFarms
             </Text>
             <Footer email={email} />
           </Container>

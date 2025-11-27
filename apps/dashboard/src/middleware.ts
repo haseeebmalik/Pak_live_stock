@@ -209,12 +209,12 @@ export const config = {
    * - _next/static (static files)
    * - _next/image (image optimization files)
    * - favicon.ico (favicon file)
-   * - logo.png, logo.svg (logo files)
+   * - logo.png, logo.svg, favcon-192.svg, favicon-simple.svg, favicon-vitofarms.svg (logo files)
    * - api/ (API routes)
    * - signin, signup (auth routes) - for all locales
    * - Root routes (/) - for all locales
    */
   matcher: [
-    "/((?!favicon.ico|logo.png|logo.svg|_next/static|_next/image/|api/|^/$).*)",
+    "/((?!favicon.ico|logo.png|logo.svg|favicon-vitofarms.svg|_next/static|_next/image/|api/|^/$).*)",
   ],
 }

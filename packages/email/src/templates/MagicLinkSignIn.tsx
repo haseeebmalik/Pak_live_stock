@@ -29,7 +29,7 @@ export default function MagicLinkSignIn({ email, url }: TrialEndingSoonProps) {
             </Text>
             <Text className="text-sm leading-6 text-black">Dear user,</Text>
             <Text className="text-sm leading-6 text-black">
-              Click and confirm that you want to sign in to Acme.
+              Click and confirm that you want to sign in to VitoFarms.
             </Text>
             <Link
               className="mt-4 inline-block cursor-pointer rounded bg-green-600 px-4 py-2 text-white"
@@ -48,7 +48,7 @@ export default function MagicLinkSignIn({ email, url }: TrialEndingSoonProps) {
               happy to help!
             </Text>
             <Text className="text-sm font-light leading-6 text-gray-400">
-              Your friends at Acme
+              Your friends at VitoFarms
             </Text>
             <Footer email={email} />
           </Container>

@@ -39,14 +39,14 @@ export function generateMetadata({ params }: { params: { slug?: string[] } }) {
       images: [page.data.coverImage],
       publishedTime: page.data.publishedAt,
       modifiedTime: page.data.updatedAt,
-      siteName: "Acme",
+      siteName: "VitoFarms",
       authors: [page.data.authorName],
     },
     twitter: {
       title: page.data.title,
       description: page.data.description,
       images: [page.data.coverImage],
-      site: "Acme",
+      site: "VitoFarms",
     },
   } satisfies Metadata
 }
