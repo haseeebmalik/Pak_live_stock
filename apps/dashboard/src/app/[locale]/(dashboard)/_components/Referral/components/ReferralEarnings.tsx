@@ -64,7 +64,7 @@ export function ReferralEarnings({
               Referral Earnings
             </CardTitle>
             <CardDescription className="text-sm text-gray-600">
-              Your lifetime earnings and available withdrawal amount
+              Your lifetime referral earnings and available withdrawal amount
             </CardDescription>
           </div>
           <Button

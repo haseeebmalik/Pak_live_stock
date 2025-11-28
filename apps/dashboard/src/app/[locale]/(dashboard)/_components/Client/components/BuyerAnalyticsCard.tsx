@@ -125,27 +125,54 @@ export function BuyerAnalyticsCard({
               <Loader2 className="size-8 animate-spin text-white sm:size-10" />
             </div>
           ) : (
-            <div className="relative z-10 flex items-center justify-between text-white">
-              <div className="flex items-center space-x-3">
-                <div className="flex size-12 items-center justify-center rounded-2xl bg-white/10 p-3 sm:size-14">
-                  <User className="size-6 text-white sm:size-7" />
+            <div className="relative z-10">
+              {/* Mobile Layout: Centered vertically */}
+              <div className="flex flex-col items-center space-y-3 text-center text-white sm:hidden">
+                {/* User icon */}
+                <div className="flex size-12 items-center justify-center rounded-2xl bg-white/10 p-3">
+                  <User className="size-6 text-white" />
                 </div>
-                <div>
-                  <h2 className="text-lg font-bold tracking-tight sm:text-2xl lg:text-3xl">
+                {/* Name, badge, and date stacked and centered */}
+                <div className="flex flex-col items-center space-y-2">
+                  <h2 className="text-lg font-bold tracking-tight">
                     {buyerName}
                   </h2>
-                  <p className="flex items-center text-xs font-medium text-orange-100 sm:text-sm">
+                  {/* Badge below name, above date */}
+                  <Badge
+                    className="border-white/20 bg-white px-2 py-0.5 text-xs font-semibold text-orange-600 hover:bg-orange-50"
+                    variant="outline"
+                  >
+                    Buyer
+                  </Badge>
+                  <p className="text-xs font-medium text-orange-100">
                     Since {formatDateConsistent(metrics?.createdAt || "")}
                   </p>
                 </div>
               </div>
-              {/* Buyer badge on the right side */}
-              <Badge
-                className="border-white/20 bg-white px-3 py-1.5 text-xs font-semibold text-orange-600 hover:bg-orange-50 sm:text-sm"
-                variant="outline"
-              >
-                Buyer
-              </Badge>
+
+              {/* Desktop Layout: Side by side */}
+              <div className="hidden items-center justify-between text-white sm:flex">
+                <div className="flex items-center space-x-3">
+                  <div className="flex size-12 items-center justify-center rounded-2xl bg-white/10 p-3 sm:size-14">
+                    <User className="size-6 text-white sm:size-7" />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-bold tracking-tight sm:text-2xl lg:text-3xl">
+                      {buyerName}
+                    </h2>
+                    <p className="flex items-center text-xs font-medium text-orange-100 sm:text-sm">
+                      Since {formatDateConsistent(metrics?.createdAt || "")}
+                    </p>
+                  </div>
+                </div>
+                {/* Buyer badge on the right side */}
+                <Badge
+                  className="border-white/20 bg-white px-3 py-1.5 text-xs font-semibold text-orange-600 hover:bg-orange-50 sm:text-sm"
+                  variant="outline"
+                >
+                  Buyer
+                </Badge>
+              </div>
             </div>
           )}
         </div>

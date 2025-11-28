@@ -102,7 +102,7 @@ export function FarmLocationSelector({
               <Input
                 className="h-12"
                 disabled={disabled}
-                placeholder="Enter district name"
+                placeholder="Enter district name (e.g., Lahore, Karachi, Islamabad)"
                 {...field}
                 onChange={(e) => {
                   field.onChange(e.target.value)
@@ -110,6 +110,10 @@ export function FarmLocationSelector({
                 }}
               />
             </FormControl>
+            <p className="mt-1 text-sm font-medium text-blue-600">
+              Please enter the correct district name so buyer can find you
+              easily
+            </p>
             <FormMessage />
           </FormItem>
         )}
@@ -125,7 +129,7 @@ export function FarmLocationSelector({
               <Input
                 className="h-12"
                 disabled={disabled}
-                placeholder="Enter tehsil name"
+                placeholder="Enter tehsil name (e.g., Model Town, Gulberg, F-8)"
                 {...field}
                 onChange={(e) => {
                   field.onChange(e.target.value)
@@ -133,6 +137,10 @@ export function FarmLocationSelector({
                 }}
               />
             </FormControl>
+            <p className="mt-1 text-sm font-medium text-blue-600">
+              Please enter the correct tehsil/area name so buyer can find you
+              easily
+            </p>
             <FormMessage />
           </FormItem>
         )}

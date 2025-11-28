@@ -10,6 +10,8 @@ import {
   Text,
 } from "@react-email/components"
 
+import { Logo } from "./components/Logo"
+
 interface EmailVerificationEmailProps {
   verificationLink: string
   userName: string
@@ -25,6 +27,7 @@ export function EmailVerificationEmail({
       <Preview>Verify your email address</Preview>
       <Body style={main}>
         <Container style={container}>
+          <Logo />
           <Heading style={heading}>Verify your email address</Heading>
           <Section>
             <Text style={paragraph}>Hi {userName},</Text>
@@ -50,7 +53,7 @@ export function EmailVerificationEmail({
             <Text style={paragraph}>
               Thanks,
               <br />
-              The Team
+              The Team at VitoFarms
             </Text>
           </Section>
         </Container>

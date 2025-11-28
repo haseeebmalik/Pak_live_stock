@@ -25,7 +25,30 @@ export function SellerHeader({
         </div>
       ) : (
         <div className="relative z-10">
-          <div className="flex items-center justify-between text-white">
+          {/* Mobile Layout: Centered vertically */}
+          <div className="flex flex-col items-center space-y-3 text-center text-white sm:hidden">
+            {/* User icon */}
+            <div className="flex size-12 items-center justify-center rounded-2xl bg-white/10 p-3">
+              <User className="size-6 text-white" />
+            </div>
+            {/* Name, badge, and date stacked and centered */}
+            <div className="flex flex-col items-center space-y-2">
+              <h2 className="text-lg font-bold tracking-tight">{levelName}</h2>
+              {/* Badge below name, above date */}
+              <Badge
+                className="border-white/20 bg-white px-2 py-0.5 text-xs font-semibold text-orange-600 hover:bg-orange-50"
+                variant="outline"
+              >
+                {formattedSellerLevel}
+              </Badge>
+              <p className="text-xs font-medium text-orange-100">
+                Since {formatDateConsistent(createdAt)}
+              </p>
+            </div>
+          </div>
+
+          {/* Desktop Layout: Side by side */}
+          <div className="hidden items-center justify-between text-white sm:flex">
             <div className="flex items-center space-x-3">
               {/* Replaced emoji badge with clear icon for better mobile visibility */}
               <div className="flex size-12 items-center justify-center rounded-2xl bg-white/10 p-3 sm:size-14">

@@ -36,23 +36,34 @@ export function DashboardLinks({ onLinkClick }: LinksProps) {
             links={[{ href: "/", text: "Dashboard" }]}
             onClick={onLinkClick}
           />
-          <DashboardLink
-            icon={<PackageIcon className="size-5" />}
-            iconTitle="Orders"
-            itemNumber={2}
-            links={[
-              { href: "/client/orders/all", text: "All Orders" },
-              { href: "/client/orders/new", text: "Create Order" },
-            ]}
-            onClick={onLinkClick}
-          />
+          <Authorization allowedRoles={["CLIENT"]}>
+            <DashboardLink
+              icon={<PackageIcon className="size-5" />}
+              iconTitle="Orders"
+              itemNumber={2}
+              links={[
+                { href: "/client/orders/all", text: "My Orders" },
+                { href: "/client/orders/new", text: "Create Order" },
+              ]}
+              onClick={onLinkClick}
+            />
+          </Authorization>
+          <Authorization allowedRoles={["SELLER"]}>
+            <DashboardLink
+              icon={<PackageIcon className="size-5" />}
+              iconTitle="Orders"
+              itemNumber={2}
+              links={[{ href: "/seller/orders/all", text: "My Orders" }]}
+              onClick={onLinkClick}
+            />
+          </Authorization>
           <Authorization allowedRoles={["SELLER"]}>
             <DashboardLink
               icon={<Warehouse className="size-5" />}
               iconTitle="Farms"
               itemNumber={3}
               links={[
-                { href: "/seller/farms/all", text: "View Farms" },
+                { href: "/seller/farms/all", text: "My Farms" },
                 { href: "/seller/farms/new", text: "Create Farm" },
               ]}
               onClick={onLinkClick}

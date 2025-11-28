@@ -33,10 +33,10 @@ type LocationSelectorProps = {
 
 // Pakistan provinces
 const PROVINCES = [
-  { value: "punjab", label: "Punjab" },
-  { value: "sindh", label: "Sindh" },
-  { value: "khyber-pakhtunkhwa", label: "Khyber Pakhtunkhwa" },
-  { value: "balochistan", label: "Balochistan" },
+  { value: "PUNJAB", label: "Punjab" },
+  { value: "SINDH", label: "Sindh" },
+  { value: "KP", label: "Khyber Pakhtunkhwa (KP)" },
+  { value: "BALOCHISTAN", label: "Balochistan" },
 ]
 
 export function LocationSelector({
@@ -98,7 +98,7 @@ export function LocationSelector({
             <FormControl>
               <Input
                 className="h-12"
-                placeholder="Enter district name"
+                placeholder="Enter district name (e.g., Lahore, Karachi, Islamabad)"
                 {...field}
                 onChange={(e) => {
                   field.onChange(e.target.value)
@@ -106,6 +106,10 @@ export function LocationSelector({
                 }}
               />
             </FormControl>
+            <p className="mt-1 text-sm font-medium text-green-600">
+              Please enter the correct district name for accurate delivery
+              location
+            </p>
             <FormMessage />
           </FormItem>
         )}
@@ -120,7 +124,7 @@ export function LocationSelector({
             <FormControl>
               <Input
                 className="h-12"
-                placeholder="Enter tehsil name"
+                placeholder="Enter tehsil name (e.g., Model Town, Gulberg, F-8)"
                 {...field}
                 onChange={(e) => {
                   field.onChange(e.target.value)
@@ -128,6 +132,10 @@ export function LocationSelector({
                 }}
               />
             </FormControl>
+            <p className="mt-1 text-sm font-medium text-green-600">
+              Please enter the correct tehsil/area name for accurate delivery
+              location
+            </p>
             <FormMessage />
           </FormItem>
         )}

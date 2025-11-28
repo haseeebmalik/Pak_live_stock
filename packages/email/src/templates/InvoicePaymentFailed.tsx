@@ -10,6 +10,7 @@ import {
 } from "@react-email/components"
 
 import Footer from "./components/footer"
+import { Logo } from "./components/Logo"
 
 type TrialEndingSoonProps = {
   email: string
@@ -27,6 +28,7 @@ export default function InvoicePaymentFailed({
       <Tailwind>
         <Body className="m-auto bg-white font-sans">
           <Container className="my-10 flex max-w-[500px] rounded border border-solid border-gray-200 px-10 py-5">
+            <Logo />
             <Text className="text-2xl font-extrabold">
               Oh no, your payment failed
             </Text>

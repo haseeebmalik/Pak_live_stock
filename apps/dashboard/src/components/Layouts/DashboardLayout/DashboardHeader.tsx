@@ -48,12 +48,19 @@ function OrdersMenu() {
         Orders <ChevronDownIcon className="size-4" />
       </DropdownMenuTrigger>
       <DropdownMenuContent>
-        <MenuLinkItem href="/client/orders/all">
-          <PackageIcon className="mr-2 size-4" /> All Orders
-        </MenuLinkItem>
-        <MenuLinkItem href="/client/orders/new">
-          <ShoppingCartIcon className="mr-2 size-4" /> Create Order
-        </MenuLinkItem>
+        <Authorization allowedRoles={["CLIENT"]}>
+          <MenuLinkItem href="/client/orders/all">
+            <PackageIcon className="mr-2 size-4" /> My Orders
+          </MenuLinkItem>
+          <MenuLinkItem href="/client/orders/new">
+            <ShoppingCartIcon className="mr-2 size-4" /> Create Order
+          </MenuLinkItem>
+        </Authorization>
+        <Authorization allowedRoles={["SELLER"]}>
+          <MenuLinkItem href="/seller/orders/all">
+            <PackageIcon className="mr-2 size-4" /> My Orders
+          </MenuLinkItem>
+        </Authorization>
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -67,7 +74,7 @@ function FarmsMenu() {
       </DropdownMenuTrigger>
       <DropdownMenuContent>
         <MenuLinkItem href="/seller/farms/all">
-          <Warehouse className="mr-2 size-4" /> View Farms
+          <Warehouse className="mr-2 size-4" /> My Farms
         </MenuLinkItem>
         <MenuLinkItem href="/seller/farms/new">
           <Plus className="mr-2 size-4" /> Create Farm

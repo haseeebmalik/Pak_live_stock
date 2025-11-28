@@ -10,6 +10,8 @@ import {
   Text,
 } from "@react-email/components"
 
+import { Logo } from "./components/Logo"
+
 interface PasswordResetEmailProps {
   resetLink: string
   userName: string
@@ -25,6 +27,7 @@ export function PasswordResetEmail({
       <Preview>Reset your password</Preview>
       <Body style={main}>
         <Container style={container}>
+          <Logo />
           <Heading style={heading}>Password Reset Request</Heading>
           <Section>
             <Text style={paragraph}>Hi {userName},</Text>
