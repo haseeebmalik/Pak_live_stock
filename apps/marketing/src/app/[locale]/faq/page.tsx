@@ -183,40 +183,190 @@ export default function FAQPage() {
               value="transport"
             >
               <AccordionTrigger className="px-6 py-5 text-left font-semibold text-slate-900 hover:text-slate-700 hover:no-underline">
-                Do sellers offer transport and live location?
+                How do transport arrangements work?
               </AccordionTrigger>
               <AccordionContent className="px-6 pb-6">
-                <Typography
-                  className="leading-relaxed text-slate-700"
-                  variant="body"
-                >
-                  Sellers can indicate if they offer transport when sending an
-                  offer for an order. When assigned, orders may include a
-                  Transport Assignment with driver details and links for
-                  WhatsApp live location and Google Maps drop-off, helping
-                  buyers track delivery.
-                </Typography>
+                <div className="space-y-3">
+                  <Typography
+                    className="leading-relaxed text-slate-700"
+                    variant="body"
+                  >
+                    <strong className="font-semibold text-slate-900">
+                      Flexible Transport Options:
+                    </strong>{" "}
+                    Both buyers and sellers can offer transport services.
+                    Transport arrangements are negotiated during the bidding
+                    process and must be agreed upon before order confirmation.
+                  </Typography>
+                  <Typography
+                    className="leading-relaxed text-slate-700"
+                    variant="body"
+                  >
+                    <strong className="font-semibold text-slate-900">
+                      Transport Expense Policy:
+                    </strong>{" "}
+                    The party providing transport services bears all
+                    transport-related expenses including fuel, vehicle
+                    maintenance, and driver fees. Transport costs are separate
+                    from product pricing and platform service fees.
+                  </Typography>
+                  <Typography
+                    className="leading-relaxed text-slate-700"
+                    variant="body"
+                  >
+                    <strong className="font-semibold text-slate-900">
+                      Tracking & Delivery:
+                    </strong>{" "}
+                    When transport is assigned, orders include driver details
+                    and may require live location sharing for tracking. Sellers
+                    are responsible for marking orders as "delivered" and
+                    ensuring payment collection at delivery point.
+                  </Typography>
+                </div>
               </AccordionContent>
             </AccordionItem>
 
-            {/* Payments */}
+            {/* Order Payments */}
             <AccordionItem
               className="rounded-lg border border-slate-200 bg-white shadow-sm transition-shadow duration-200 hover:shadow-md"
-              value="payments"
+              value="order-payments"
             >
               <AccordionTrigger className="px-6 py-5 text-left font-semibold text-slate-900 hover:text-slate-700 hover:no-underline">
-                How are payments and commissions handled?
+                How do order payments work?
               </AccordionTrigger>
               <AccordionContent className="px-6 pb-6">
-                <Typography
-                  className="leading-relaxed text-slate-700"
-                  variant="body"
-                >
-                  Payments are tied to orders with amount, commission, and
-                  status (PENDING, PROCESSING, COMPLETED, FAILED, or REFUNDED).
-                  Payment timing depends on order completion and agreed terms.
-                  Transaction references can be stored for reconciliation.
-                </Typography>
+                <div className="space-y-3">
+                  <Typography
+                    className="leading-relaxed text-slate-700"
+                    variant="body"
+                  >
+                    <strong className="font-semibold text-slate-900">
+                      Cash on Delivery (COD):
+                    </strong>{" "}
+                    All order payments are processed through Cash on Delivery.
+                    Buyers pay sellers directly upon receiving the order at the
+                    delivery location.
+                  </Typography>
+                  <Typography
+                    className="leading-relaxed text-slate-700"
+                    variant="body"
+                  >
+                    <strong className="font-semibold text-slate-900">
+                      Payment Verification:
+                    </strong>{" "}
+                    Buyers must thoroughly inspect the delivered products before
+                    making payment. Verify quantity, quality, and specifications
+                    match your order. Once payment is made, the transaction is
+                    considered final.
+                  </Typography>
+                  <Typography
+                    className="leading-relaxed text-slate-700"
+                    variant="body"
+                  >
+                    <strong className="font-semibold text-slate-900">
+                      Important:
+                    </strong>{" "}
+                    Never make advance payments. The platform is not responsible
+                    for product quality or delivery disputes after payment is
+                    completed.
+                  </Typography>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+
+            {/* Platform Service Fees */}
+            <AccordionItem
+              className="rounded-lg border border-slate-200 bg-white shadow-sm transition-shadow duration-200 hover:shadow-md"
+              value="service-fees"
+            >
+              <AccordionTrigger className="px-6 py-5 text-left font-semibold text-slate-900 hover:text-slate-700 hover:no-underline">
+                What are the platform service fees?
+              </AccordionTrigger>
+              <AccordionContent className="px-6 pb-6">
+                <div className="space-y-3">
+                  <Typography
+                    className="leading-relaxed text-slate-700"
+                    variant="body"
+                  >
+                    <strong className="font-semibold text-slate-900">
+                      Service Fee Structure:
+                    </strong>{" "}
+                    The platform charges PKR 199 seller service fee and PKR 299
+                    buyer service fee per completed order. Both fees are
+                    collected from the seller after order completion.
+                  </Typography>
+                  <Typography
+                    className="leading-relaxed text-slate-700"
+                    variant="body"
+                  >
+                    <strong className="font-semibold text-slate-900">
+                      Payment Terms:
+                    </strong>{" "}
+                    Sellers can accumulate service fees up to PKR 2,000. Once
+                    this threshold is reached, payment must be made within 3
+                    days to avoid account suspension.
+                  </Typography>
+                  <Typography
+                    className="leading-relaxed text-slate-700"
+                    variant="body"
+                  >
+                    <strong className="font-semibold text-slate-900">
+                      Fee Tracking:
+                    </strong>{" "}
+                    Service fees are automatically calculated and tracked in
+                    your seller account dashboard. You can monitor your
+                    accumulated fees and payment due dates at any time.
+                  </Typography>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+
+            {/* Referral Commissions */}
+            <AccordionItem
+              className="rounded-lg border border-slate-200 bg-white shadow-sm transition-shadow duration-200 hover:shadow-md"
+              value="referral-commissions"
+            >
+              <AccordionTrigger className="px-6 py-5 text-left font-semibold text-slate-900 hover:text-slate-700 hover:no-underline">
+                How does the referral commission system work?
+              </AccordionTrigger>
+              <AccordionContent className="px-6 pb-6">
+                <div className="space-y-3">
+                  <Typography
+                    className="leading-relaxed text-slate-700"
+                    variant="body"
+                  >
+                    <strong className="font-semibold text-slate-900">
+                      Commission Structure:
+                    </strong>{" "}
+                    Earn commissions for bringing new users to the platform:
+                  </Typography>
+                  <ul className="ml-6 space-y-2 text-slate-700">
+                    <li>
+                      • <strong>Buyer Referral:</strong> PKR 200 per completed
+                      order for each referred buyer
+                    </li>
+                    <li>
+                      • <strong>Seller Referral:</strong> PKR 100 per completed
+                      order for each referred seller
+                    </li>
+                    <li>
+                      • <strong>Dual Referral:</strong> PKR 300 per completed
+                      order when you refer both buyer and seller
+                    </li>
+                  </ul>
+                  <Typography
+                    className="leading-relaxed text-slate-700"
+                    variant="body"
+                  >
+                    <strong className="font-semibold text-slate-900">
+                      Payment Process:
+                    </strong>{" "}
+                    Referral commissions are paid by the platform after order
+                    completion and confirmation. Payments are processed
+                    according to the platform payment schedule using unique
+                    referral tracking codes.
+                  </Typography>
+                </div>
               </AccordionContent>
             </AccordionItem>
 
