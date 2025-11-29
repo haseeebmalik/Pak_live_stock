@@ -15,9 +15,13 @@ import type { LiteralUnion } from "next-auth/react"
 
 type UseSignInProps = {
   isSignUp?: boolean
+  acceptTerms?: boolean
 }
 
-export function useSignIn({ isSignUp = false }: UseSignInProps) {
+export function useSignIn({
+  isSignUp = false,
+  acceptTerms = false,
+}: UseSignInProps) {
   const [email, setEmail] = useState("")
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
@@ -115,6 +119,7 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
       password: string
       name: string
       turnstileToken?: string
+      acceptTerms: boolean
     }) => {
       try {
         setError("")
@@ -131,6 +136,7 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
           name: signUpData.name,
           "cf-turnstile-response": signUpData.turnstileToken,
           parentRef: parentRef || undefined,
+          acceptTerms: signUpData.acceptTerms,
         })
         if (!parsed.success) {
           setError("Please check your name, email, and password requirements.")
@@ -150,6 +156,7 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
             // REST field name per plan
             "cf-turnstile-response": signUpData.turnstileToken,
             parentRef: parentRef || undefined,
+            acceptTerms: signUpData.acceptTerms,
           }),
         })
 
@@ -184,14 +191,28 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
   const handleLoginWithProvider = useCallback(
     async (provider: LiteralUnion<BuiltInProviderType> | undefined) => {
       try {
+        // Validate terms acceptance for signup
+        if (isSignUp && !acceptTerms) {
+          setError(
+            "You must accept the Terms of Service and Privacy Policy to continue."
+          )
+          return
+        }
+
         setLoading(true)
+
+        // Store terms acceptance in sessionStorage for OAuth callback validation
+        if (isSignUp && acceptTerms) {
+          sessionStorage.setItem("oauth_acceptTerms", "true")
+        }
+
         await signIn(provider, { callbackUrl: "/" })
       } catch (error) {
         setError("An error occurred. Please try again.")
         setLoading(false)
       }
     },
-    []
+    [isSignUp, acceptTerms]
   )
 
   // For password reset request

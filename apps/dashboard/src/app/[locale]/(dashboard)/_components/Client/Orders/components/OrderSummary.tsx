@@ -1,13 +1,14 @@
 "use client"
 
+import { useState } from "react"
+
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Separator } from "@package/ui/separator"
 import { Phone, Plus } from "lucide-react"
-import { useRouter } from "next/navigation"
 
+import { PhoneUpdateDialog } from "@/components/PhoneUpdateDialog/PhoneUpdateDialog"
 import { useAuth } from "@/hooks/useAuth"
-import { useLocale } from "@/hooks/useLocale"
 
 type Props = {
   productLabel: string
@@ -36,17 +37,8 @@ export function OrderSummary({
   phoneNumberError,
   isFormSubmitted,
 }: Props) {
-  const { user } = useAuth()
-  const router = useRouter()
-  const { locale } = useLocale()
-
-  const handleAddPhoneClick = () => {
-    // Set localStorage flag to indicate user came from order create page
-    if (typeof window !== "undefined") {
-      localStorage.setItem("redirectToOrderCreate", "true")
-    }
-    router.push(`/${locale}/profile`)
-  }
+  const { user, userQuery } = useAuth()
+  const [isPhoneDialogOpen, setIsPhoneDialogOpen] = useState(false)
 
   // Format phone number for display
   const formatPhoneForDisplay = (phone: string | null | undefined) => {
@@ -155,18 +147,29 @@ export function OrderSummary({
               <span>Phone Number:</span>
               <div className="flex items-center gap-2">
                 {hasPhoneNumber ? (
-                  <div className="flex items-center gap-1">
-                    <Phone className="size-3" />
-                    <span className="font-medium">
-                      {formatPhoneForDisplay(displayPhoneNumber)}
-                    </span>
+                  <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1">
+                      <Phone className="size-3" />
+                      <span className="font-medium">
+                        {formatPhoneForDisplay(displayPhoneNumber)}
+                      </span>
+                    </div>
+                    <Button
+                      className="size-6 p-0 text-orange-600 hover:text-orange-700"
+                      size="sm"
+                      title="Update phone number"
+                      variant="ghost"
+                      onClick={() => setIsPhoneDialogOpen(true)}
+                    >
+                      <Plus className="size-3" />
+                    </Button>
                   </div>
                 ) : (
                   <Button
                     className="h-6 px-2 text-xs text-orange-600 hover:text-orange-700"
                     size="sm"
                     variant="ghost"
-                    onClick={handleAddPhoneClick}
+                    onClick={() => setIsPhoneDialogOpen(true)}
                   >
                     <Plus className="mr-1 size-3" />
                     Add Phone Number
@@ -179,6 +182,10 @@ export function OrderSummary({
                 Phone number is required for order processing
               </div>
             )}
+            <div className="mt-2 rounded-md border border-blue-200 bg-blue-50 p-2 text-xs text-blue-700">
+              <p className="font-medium">💡 Note:</p>
+              <p>WhatsApp number is preferred for faster communication.</p>
+            </div>
           </div>
         </div>
 
@@ -205,6 +212,15 @@ export function OrderSummary({
           </p>
         </div>
       </CardContent>
+
+      <PhoneUpdateDialog
+        open={isPhoneDialogOpen}
+        onOpenChange={setIsPhoneDialogOpen}
+        onSuccess={() => {
+          // Refresh user data after phone update
+          void userQuery.refetch()
+        }}
+      />
     </Card>
   )
 }

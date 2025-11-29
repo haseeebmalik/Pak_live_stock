@@ -87,37 +87,28 @@ export function useUpdateProfile() {
   const onUpdateProfile = useCallback(
     async (values: Profile) => {
       if (user?.id) {
-        // If user already has a phone number, don't allow changing it
-        if (user.phone) {
-          await updateProfileMutation.mutateAsync({
-            name: values.name,
-            countryCode: user.countryCode || "+92", // Keep existing country code
-            phone: user.phone, // Keep existing phone number
-          })
-        } else {
-          // Store the phone number with country code in the phone field
-          // and keep the countryCode field for UI purposes
-          const phoneWithCountryCode = values.phone
-            ? formatPhoneForStorage(values.countryCode, values.phone)
-            : ""
+        // Store the phone number with country code in the phone field
+        // and keep the countryCode field for UI purposes
+        const phoneWithCountryCode = values.phone
+          ? formatPhoneForStorage(values.countryCode, values.phone)
+          : ""
 
-          await updateProfileMutation.mutateAsync({
-            name: values.name,
-            countryCode: values.countryCode,
-            phone: phoneWithCountryCode,
-          })
+        await updateProfileMutation.mutateAsync({
+          name: values.name,
+          countryCode: values.countryCode,
+          phone: phoneWithCountryCode,
+        })
 
-          // After successful save, update the form with the formatted phone for display
-          if (phoneWithCountryCode) {
-            const { countryCode, phoneNumber } =
-              parsePhoneNumber(phoneWithCountryCode)
-            const displayPhone = formatPhoneForDisplay(countryCode, phoneNumber)
-            form.setValue("phone", displayPhone)
-          }
+        // After successful save, update the form with the formatted phone for display
+        if (phoneWithCountryCode) {
+          const { countryCode, phoneNumber } =
+            parsePhoneNumber(phoneWithCountryCode)
+          const displayPhone = formatPhoneForDisplay(countryCode, phoneNumber)
+          form.setValue("phone", displayPhone)
         }
       }
     },
-    [updateProfileMutation, user?.id, user?.phone, user?.countryCode, form]
+    [updateProfileMutation, user?.id, form]
   )
 
   return { form, onUpdateProfile, updateProfileMutation }

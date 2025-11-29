@@ -3,6 +3,7 @@
 import { useRef, useState } from "react"
 
 import { Button } from "@package/ui/button"
+import { Checkbox } from "@package/ui/checkbox"
 import { Input } from "@package/ui/input"
 import { Label } from "@package/ui/label"
 import { EyeIcon, EyeOffIcon } from "lucide-react"
@@ -10,24 +11,54 @@ import { EyeIcon, EyeOffIcon } from "lucide-react"
 import type { TurnstileStatus } from "@/hooks/useTurnstile"
 
 import { TurnstileWidget } from "@/components/Security/Turnstile/TurnstileWidget"
+import { useLocale } from "@/hooks/useLocale"
 import { isTurnstileEnabled } from "@/lib/turnstile.client"
+
+// Helper function to get marketing site URL
+function getMarketingUrl() {
+  // If marketing URL is explicitly set, use it
+  if (process.env.NEXT_PUBLIC_MARKETING_APP_URL) {
+    const url = new URL(process.env.NEXT_PUBLIC_MARKETING_APP_URL)
+    return url.toString().replace(/\/$/, "") // Remove trailing slash
+  }
+
+  // Otherwise, derive from app URL
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
+  const url = new URL(appUrl)
+
+  if (process.env.NEXT_PUBLIC_APP_ENV === "production") {
+    // Remove 'app.' subdomain to get marketing site
+    // If hostname doesn't start with 'app.', replace will just return original (safe)
+    url.hostname = url.hostname.replace(/^app\./, "")
+  } else {
+    // In development, marketing site is typically on port 3001
+    url.port = "3001"
+  }
+  return url.toString().replace(/\/$/, "") // Remove trailing slash
+}
 
 type EmailSignupFormProps = {
   email: string
   setEmail: (email: string) => void
+  acceptTerms: boolean
+  setAcceptTerms: (accepted: boolean) => void
   onSubmit: (signUpData: {
     email: string
     password: string
     name: string
     turnstileToken?: string
+    acceptTerms: boolean
   }) => Promise<void>
 }
 
 export function EmailSignupForm({
   email,
   setEmail,
+  acceptTerms,
+  setAcceptTerms,
   onSubmit,
 }: EmailSignupFormProps) {
+  const { locale } = useLocale()
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
@@ -54,6 +85,12 @@ export function EmailSignupForm({
       )
       return
     }
+    if (!acceptTerms) {
+      setError(
+        "You must accept the Terms of Service and Privacy Policy to continue."
+      )
+      return
+    }
 
     setIsLoading(true)
     setError(null)
@@ -63,6 +100,7 @@ export function EmailSignupForm({
         password,
         name,
         turnstileToken: token,
+        acceptTerms,
       })
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "An unexpected error occurred.")
@@ -85,7 +123,11 @@ export function EmailSignupForm({
     enabled && (turnstileStatus === "loading" || turnstileStatus === "idle")
   const isWidgetInError = enabled && turnstileStatus === "error"
   const isSubmitDisabled =
-    isLoading || isVerifying || isWidgetLoading || isWidgetInError
+    isLoading ||
+    isVerifying ||
+    isWidgetLoading ||
+    isWidgetInError ||
+    !acceptTerms
 
   const getButtonText = () => {
     if (isVerifying) return "Verifying..."
@@ -189,6 +231,40 @@ export function EmailSignupForm({
       </div>
 
       {error && <p className="text-sm text-destructive">{error}</p>}
+
+      {/* Terms and Conditions Checkbox */}
+      <div className="flex items-start space-x-2">
+        <Checkbox
+          checked={acceptTerms}
+          className="mt-0.5"
+          disabled={isLoading || isVerifying}
+          id="acceptTerms"
+          onCheckedChange={(checked) => setAcceptTerms(checked === true)}
+        />
+        <Label
+          className="cursor-pointer text-sm leading-5"
+          htmlFor="acceptTerms"
+        >
+          I agree to the{" "}
+          <a
+            className="text-orange-600 underline hover:text-orange-700"
+            href={`${getMarketingUrl()}/${locale}/legal/terms-of-service`}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            Terms of Service
+          </a>{" "}
+          and{" "}
+          <a
+            className="text-orange-600 underline hover:text-orange-700"
+            href={`${getMarketingUrl()}/${locale}/legal/privacy-policy`}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            Privacy Policy
+          </a>
+        </Label>
+      </div>
 
       {enabled && (
         <div className="w-full">

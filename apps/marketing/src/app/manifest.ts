@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "VitoFarms",
     short_name: "VitoFarms",
     description:
-      "VitoFarms Poultry Marketplace. A place where Poultry Farmers and Poultry Transporters can connect and trade.",
+      "VitoFarms Poultry Marketplace. A place for Poultry Farmers and Poultry Transporters to connect and trade.",
     start_url: "/",
     display: "standalone",
     background_color: "#020817",

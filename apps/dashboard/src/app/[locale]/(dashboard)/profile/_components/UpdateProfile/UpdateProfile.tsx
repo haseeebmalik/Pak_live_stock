@@ -1,3 +1,4 @@
+/* eslint-disable react/jsx-max-depth */
 "use client"
 
 import { useState } from "react"
@@ -23,7 +24,6 @@ import { Input } from "@package/ui/input"
 
 import { useAuth } from "@/hooks/useAuth"
 import {
-  formatPhoneForDisplay,
   getPhoneHelpText,
   getPhonePlaceholder,
   validatePhoneNumber,
@@ -99,123 +99,56 @@ export function UpdateProfile() {
               <FormLabel className="text-sm font-medium">
                 Phone Number
               </FormLabel>
-              {user?.phone ? (
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 rounded-md border bg-muted/50 p-3">
-                    <div className="flex items-center gap-1">
-                      <span className="text-sm font-medium">
-                        {formatPhoneForDisplay(
-                          user.countryCode || "+92",
-                          user.phone
+              <div className="space-y-2">
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <FormField
+                    control={form.control}
+                    name="countryCode"
+                    render={({ field }) => (
+                      <FormItem className="w-full sm:w-auto sm:min-w-[140px]">
+                        <FormControl>
+                          <CountryCodeSelector
+                            disabled={userQuery.isPending}
+                            value={field.value}
+                            onValueChange={handleCountryCodeChange}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="phone"
+                    render={({ field }) => (
+                      <FormItem className="min-w-0 flex-1">
+                        <FormControl>
+                          <Input
+                            className="h-11 w-full"
+                            disabled={userQuery.isPending}
+                            value={field.value}
+                            placeholder={getPhonePlaceholder(
+                              watchedCountryCode
+                            )}
+                            onChange={(e) => handlePhoneChange(e.target.value)}
+                          />
+                        </FormControl>
+                        {phoneError && (
+                          <p className="text-sm text-red-600">{phoneError}</p>
                         )}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="rounded-md border border-amber-200 bg-amber-50 p-3">
-                    <div className="flex items-start gap-2">
-                      <div className="mt-0.5 text-amber-600">
-                        <svg
-                          className="size-4"
-                          fill="currentColor"
-                          viewBox="0 0 20 20"
-                        >
-                          <path
-                            clipRule="evenodd"
-                            d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
-                            fillRule="evenodd"
-                          />
-                        </svg>
-                      </div>
-                      <div className="text-sm text-amber-800">
-                        <p className="font-medium">
-                          Mobile number cannot be changed
+                        <p className="text-xs text-muted-foreground">
+                          {getPhoneHelpText(watchedCountryCode)}
                         </p>
-                        <p className="mt-1 text-xs">
-                          Your mobile number is permanently linked to your
-                          account for security purposes. Please ensure you enter
-                          the correct number as it cannot be updated later.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </div>
-              ) : (
-                <div className="space-y-2">
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <FormField
-                      control={form.control}
-                      name="countryCode"
-                      render={({ field }) => (
-                        <FormItem className="w-full sm:w-auto sm:min-w-[140px]">
-                          <FormControl>
-                            <CountryCodeSelector
-                              disabled={userQuery.isPending}
-                              value={field.value}
-                              onValueChange={handleCountryCodeChange}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="phone"
-                      render={({ field }) => (
-                        <FormItem className="min-w-0 flex-1">
-                          <FormControl>
-                            <Input
-                              className="h-11 w-full"
-                              disabled={userQuery.isPending}
-                              value={field.value}
-                              placeholder={getPhonePlaceholder(
-                                watchedCountryCode
-                              )}
-                              onChange={(e) =>
-                                handlePhoneChange(e.target.value)
-                              }
-                            />
-                          </FormControl>
-                          {phoneError && (
-                            <p className="text-sm text-red-600">{phoneError}</p>
-                          )}
-                          <p className="text-xs text-muted-foreground">
-                            {getPhoneHelpText(watchedCountryCode)}
-                          </p>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                  <div className="rounded-md border border-amber-200 bg-amber-50 p-3">
-                    <div className="flex items-start gap-2">
-                      <div className="mt-0.5 text-amber-600">
-                        <svg
-                          className="size-4"
-                          fill="currentColor"
-                          viewBox="0 0 20 20"
-                        >
-                          <path
-                            clipRule="evenodd"
-                            d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
-                            fillRule="evenodd"
-                          />
-                        </svg>
-                      </div>
-                      <div className="text-sm text-amber-800">
-                        <p className="font-medium">
-                          Important: Mobile number is one-time only
-                        </p>
-                        <p className="mt-1 text-xs">
-                          Once you save your mobile number, it cannot be changed
-                          later. Please double-check that you enter the correct
-                          number.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
+                <div className="rounded-md border border-blue-200 bg-blue-50 p-3 text-xs text-blue-700">
+                  <p className="font-medium">💡 Note:</p>
+                  <p>WhatsApp number is preferred for faster communication.</p>
                 </div>
-              )}
+              </div>
             </div>
           </form>
         </Form>

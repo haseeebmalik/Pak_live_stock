@@ -1,3 +1,4 @@
+import { db } from "@package/db"
 import { TRPCError } from "@trpc/server"
 
 import type {
@@ -54,14 +55,15 @@ class UserService {
   }
 
   public async changePhone(args: ChangePhoneArgs) {
-    // Get current user to check if phone number already exists
-    const currentUser = await userRepository.getUserById(args.session.id)
+    // Check if phone number is already taken by another user
+    const existingUser = await db.user.findUnique({
+      where: { phone: args.input.phone },
+    })
 
-    if (currentUser?.phone) {
+    if (existingUser && existingUser.id !== args.session.id) {
       throw new TRPCError({
-        message:
-          "Mobile number cannot be changed once set. It is permanently linked to your account for security purposes.",
-        code: "FORBIDDEN",
+        message: "This phone number is already registered to another account.",
+        code: "CONFLICT",
       })
     }
 
@@ -72,15 +74,21 @@ class UserService {
   }
 
   public async updateProfile(args: UpdateProfileArgs) {
-    // Get current user to check if phone number already exists
+    // Check if phone number is already taken by another user (only if phone is being changed)
     const currentUser = await userRepository.getUserById(args.session.id)
 
-    if (currentUser?.phone && args.input.phone !== currentUser.phone) {
-      throw new TRPCError({
-        message:
-          "Mobile number cannot be changed once set. It is permanently linked to your account for security purposes.",
-        code: "FORBIDDEN",
+    if (currentUser?.phone !== args.input.phone) {
+      const existingUser = await db.user.findUnique({
+        where: { phone: args.input.phone },
       })
+
+      if (existingUser && existingUser.id !== args.session.id) {
+        throw new TRPCError({
+          message:
+            "This phone number is already registered to another account.",
+          code: "CONFLICT",
+        })
+      }
     }
 
     await userRepository.updateProfileById({

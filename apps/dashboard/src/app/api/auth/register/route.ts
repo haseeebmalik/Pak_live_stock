@@ -28,12 +28,14 @@ export async function POST(req: Request) {
       name,
       "cf-turnstile-response": turnstileToken,
       parentRef,
+      acceptTerms,
     } = parsed.data as {
       email: string
       password: string
       name?: string
       "cf-turnstile-response"?: string | null
       parentRef?: string
+      acceptTerms: boolean
     }
 
     // Verify Turnstile token
@@ -62,6 +64,13 @@ export async function POST(req: Request) {
     if (!email || !password) {
       return NextResponse.json(
         { message: "Email and password are required" },
+        { status: 400 }
+      )
+    }
+
+    if (!acceptTerms) {
+      return NextResponse.json(
+        { message: "You must accept the Terms of Service and Privacy Policy" },
         { status: 400 }
       )
     }

@@ -25,6 +25,7 @@ import { Input } from "@package/ui/input"
 import type { FarmFormData } from "@/hooks/useFarmForm"
 import type { TurnstileStatus } from "@/hooks/useTurnstile"
 
+import { PhoneUpdateDialog } from "@/components/PhoneUpdateDialog/PhoneUpdateDialog"
 import { TurnstileWidget } from "@/components/Security/Turnstile/TurnstileWidget"
 import { useAuth } from "@/hooks/useAuth"
 import { useFarmForm } from "@/hooks/useFarmForm"
@@ -41,8 +42,9 @@ interface CreateFarmFormProps {
 }
 
 export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
-  const { user } = useAuth()
+  const { user, userQuery } = useAuth()
   const farmNameId = useId()
+  const [isPhoneDialogOpen, setIsPhoneDialogOpen] = useState(false)
   // const farmTypeId = useId()
   const {
     form,
@@ -427,42 +429,42 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
                         </span>
                         <div className="flex items-center gap-2">
                           {user?.phone ? (
-                            <div className="flex items-center gap-1">
-                              <svg
-                                className="size-3 text-green-600"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                              >
-                                <path
-                                  d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                />
-                              </svg>
-                              <span className="text-sm font-medium text-gray-900">
-                                {(() => {
-                                  if (user.phone.startsWith("+92")) {
-                                    return user.phone.replace(/^\+92/, "0")
-                                  }
-                                  if (user.phone.startsWith("0")) {
-                                    return user.phone
-                                  }
-                                  return `0${user.phone}`
-                                })()}
-                              </span>
-                            </div>
-                          ) : (
-                            <Button
-                              asChild
-                              className="h-6 px-2 text-xs text-orange-600 hover:text-orange-700"
-                              size="sm"
-                              variant="ghost"
-                            >
-                              <a href="/profile">
+                            <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-1">
                                 <svg
-                                  className="mr-1 size-3"
+                                  className="size-3 text-green-600"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <path
+                                    d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                  />
+                                </svg>
+                                <span className="text-sm font-medium text-gray-900">
+                                  {(() => {
+                                    if (user.phone.startsWith("+92")) {
+                                      return user.phone.replace(/^\+92/, "0")
+                                    }
+                                    if (user.phone.startsWith("0")) {
+                                      return user.phone
+                                    }
+                                    return `0${user.phone}`
+                                  })()}
+                                </span>
+                              </div>
+                              <Button
+                                className="size-6 p-0 text-orange-600 hover:text-orange-700"
+                                size="sm"
+                                title="Update phone number"
+                                variant="ghost"
+                                onClick={() => setIsPhoneDialogOpen(true)}
+                              >
+                                <svg
+                                  className="size-3"
                                   fill="none"
                                   stroke="currentColor"
                                   viewBox="0 0 24 24"
@@ -474,8 +476,29 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
                                     strokeWidth={2}
                                   />
                                 </svg>
-                                Add Phone Number
-                              </a>
+                              </Button>
+                            </div>
+                          ) : (
+                            <Button
+                              className="h-6 px-2 text-xs text-orange-600 hover:text-orange-700"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setIsPhoneDialogOpen(true)}
+                            >
+                              <svg
+                                className="mr-1 size-3"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                              >
+                                <path
+                                  d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                />
+                              </svg>
+                              Add Phone Number
                             </Button>
                           )}
                         </div>
@@ -485,18 +508,13 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
                           {form.formState.errors.ownerPhone.message}
                         </div>
                       )}
-                      {/* {!user?.phone && !form.formState.errors.ownerPhone && (
-                        <div className="mt-1 text-xs text-red-600">
-                          Phone number is required for farm registration
-                        </div>
-                      )} */}
                     </div>
                   </div>
-                  <div className="mt-4 rounded-md bg-blue-50 p-3 text-xs text-blue-700">
-                    <p className="font-medium">💡 Pro Tip:</p>
+                  <div className="mt-4 rounded-md border border-blue-200 bg-blue-50 p-3 text-xs text-blue-700">
+                    <p className="font-medium">💡 Note:</p>
                     <p>
-                      Having a phone number helps buyers contact you directly
-                      for faster communication.
+                      WhatsApp number is preferred for faster communication.
+                      Having a phone number helps buyers contact you directly.
                     </p>
                   </div>
                 </div>
@@ -530,6 +548,15 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
             </Form>
           </CardContent>
         </Card>
+
+        <PhoneUpdateDialog
+          open={isPhoneDialogOpen}
+          onOpenChange={setIsPhoneDialogOpen}
+          onSuccess={() => {
+            // Refresh user data after phone update
+            void userQuery.refetch()
+          }}
+        />
       </div>
     </div>
   )

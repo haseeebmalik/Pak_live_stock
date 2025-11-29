@@ -1,4 +1,4 @@
-/* eslint-disable no-nested-ternary, react/jsx-max-depth, react/no-unescaped-entities */
+/* eslint-disable no-nested-ternary, react/jsx-max-depth, react/no-unescaped-entities, max-lines*/
 "use client"
 
 import type React from "react"
@@ -390,6 +390,12 @@ export function StartRideModal({
                     <p className="text-xs text-gray-500">
                       Using your profile phone number
                     </p>
+                    <div className="mt-2 rounded-md border border-blue-200 bg-blue-50 p-2 text-xs text-blue-700">
+                      <p className="font-medium">💡 Note:</p>
+                      <p>
+                        WhatsApp number is preferred for better communication.
+                      </p>
+                    </div>
                   </div>
 
                   <div className="space-y-2">
@@ -447,6 +453,12 @@ export function StartRideModal({
                       value={driverPhone}
                       onChange={(e) => setDriverPhone(e.target.value)}
                     />
+                    <div className="mt-2 rounded-md border border-blue-200 bg-blue-50 p-2 text-xs text-blue-700">
+                      <p className="font-medium">💡 Note:</p>
+                      <p>
+                        WhatsApp number is preferred for better communication.
+                      </p>
+                    </div>
                   </div>
 
                   <div className="space-y-2">

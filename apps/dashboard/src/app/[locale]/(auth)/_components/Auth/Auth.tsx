@@ -1,6 +1,7 @@
 "use client"
 
 // import { type FormEvent } from "react"
+import { useState } from "react"
 
 import { Button } from "@package/ui/button"
 import {
@@ -29,10 +30,12 @@ import { useSignIn } from "../../_hooks/useSignIn"
 function ProviderButtons({
   isSignUp,
   loading,
+  acceptTerms,
   onProviderLogin,
 }: {
   isSignUp: boolean
   loading: boolean
+  acceptTerms: boolean
   onProviderLogin: (provider: "google" /* | "github" */) => Promise<void>
 }) {
   return (
@@ -44,7 +47,7 @@ function ProviderButtons({
       </section>
       <Button
         className="w-full"
-        disabled={loading}
+        disabled={loading || (isSignUp && !acceptTerms)}
         isLoading={loading}
         variant="outline"
         onClick={() => void onProviderLogin("google")}
@@ -133,10 +136,13 @@ type AuthProps = {
 }
 
 export function Auth({ isSignUp = false }: AuthProps) {
+  // Lift acceptTerms state to Auth component so it can be shared with ProviderButtons
+  const [acceptTerms, setAcceptTerms] = useState(false)
+
   const {
     email,
     setEmail,
-    // error,
+    error,
     showModal,
     setshowModal,
     // handleLoginWithEmail,
@@ -144,7 +150,7 @@ export function Auth({ isSignUp = false }: AuthProps) {
     handleEmailPasswordSignUp,
     handleLoginWithProvider,
     loading,
-  } = useSignIn({ isSignUp })
+  } = useSignIn({ isSignUp, acceptTerms })
 
   // const [authMethod, setAuthMethod] = useState<"magic-link" | "password">(
   //   "password"
@@ -198,7 +204,9 @@ export function Auth({ isSignUp = false }: AuthProps) {
           <div className="grid gap-4 overflow-hidden">
             {isSignUp ? (
               <EmailSignupForm
+                acceptTerms={acceptTerms}
                 email={email}
+                setAcceptTerms={setAcceptTerms}
                 setEmail={setEmail}
                 onSubmit={handleEmailPasswordSignUp}
               />
@@ -210,7 +218,9 @@ export function Auth({ isSignUp = false }: AuthProps) {
                 onSubmit={handleEmailPasswordSignIn}
               />
             )}
+            {error && <p className="text-sm text-destructive">{error}</p>}
             <ProviderButtons
+              acceptTerms={acceptTerms}
               isSignUp={isSignUp}
               loading={loading}
               onProviderLogin={handleLoginWithProvider}
