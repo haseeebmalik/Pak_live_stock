@@ -513,7 +513,7 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
                   <div className="mt-4 rounded-md border border-blue-200 bg-blue-50 p-3 text-xs text-blue-700">
                     <p className="font-medium">💡 Note:</p>
                     <p>
-                      WhatsApp number is preferred for faster communication.
+                      WhatsApp number is preferred for easy communication.
                       Having a phone number helps buyers contact you directly.
                     </p>
                   </div>

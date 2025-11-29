@@ -184,7 +184,7 @@ export function OrderSummary({
             )}
             <div className="mt-2 rounded-md border border-blue-200 bg-blue-50 p-2 text-xs text-blue-700">
               <p className="font-medium">💡 Note:</p>
-              <p>WhatsApp number is preferred for faster communication.</p>
+              <p>WhatsApp number is preferred for easy communication.</p>
             </div>
           </div>
         </div>
