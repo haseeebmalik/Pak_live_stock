@@ -155,7 +155,7 @@ export function UpdateProfile() {
       </CardContent>
       <CardFooter className="border-t bg-muted/30 p-6">
         <Button
-          className="h-11 w-full px-8 sm:w-auto"
+          className="h-11 w-full bg-orange-600 px-8 text-white shadow-lg transition-all duration-200 hover:bg-orange-700 hover:shadow-xl disabled:opacity-50 sm:w-auto"
           disabled={updateProfileMutation.isPending}
           isLoading={updateProfileMutation.isPending}
           size="lg"
