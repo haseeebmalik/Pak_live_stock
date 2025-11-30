@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useState } from "react"
 
 import { Button } from "@package/ui/button"
 import { Checkbox } from "@package/ui/checkbox"
@@ -10,7 +10,6 @@ import { EyeIcon, EyeOffIcon } from "lucide-react"
 
 import type { TurnstileStatus } from "@/hooks/useTurnstile"
 
-import { TurnstileWidget } from "@/components/Security/Turnstile/TurnstileWidget"
 import { useLocale } from "@/hooks/useLocale"
 import { isTurnstileEnabled } from "@/lib/turnstile.client"
 
@@ -49,6 +48,11 @@ type EmailSignupFormProps = {
     turnstileToken?: string
     acceptTerms: boolean
   }) => Promise<void>
+  turnstileStatus: TurnstileStatus
+  setTurnstileStatus: (status: TurnstileStatus) => void
+  executeTurnstile: React.MutableRefObject<(() => void) | undefined>
+  setPendingAction: (action: (token: string) => Promise<void>) => void
+  turnstileWidget?: React.ReactNode
 }
 
 export function EmailSignupForm({
@@ -57,6 +61,11 @@ export function EmailSignupForm({
   acceptTerms,
   setAcceptTerms,
   onSubmit,
+  turnstileStatus,
+  // setTurnstileStatus,
+  executeTurnstile,
+  setPendingAction,
+  turnstileWidget,
 }: EmailSignupFormProps) {
   const { locale } = useLocale()
   const [password, setPassword] = useState("")
@@ -66,10 +75,7 @@ export function EmailSignupForm({
   const [name, setName] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
-  const [turnstileStatus, setTurnstileStatus] =
-    useState<TurnstileStatus>("idle")
 
-  const executeTurnstile = useRef<() => void>()
   const enabled = isTurnstileEnabled()
 
   const handleSubmit = async (token?: string) => {
@@ -112,6 +118,10 @@ export function EmailSignupForm({
   const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (enabled) {
+      // Store submit handler that captures current form state
+      setPendingAction(async (token: string) => {
+        await handleSubmit(token)
+      })
       executeTurnstile.current?.()
     } else {
       await handleSubmit()
@@ -266,16 +276,7 @@ export function EmailSignupForm({
         </Label>
       </div>
 
-      {enabled && (
-        <div className="w-full">
-          <TurnstileWidget
-            className="w-full pt-2"
-            execute={executeTurnstile}
-            onStatusChange={setTurnstileStatus}
-            onToken={async (token) => await handleSubmit(token)}
-          />
-        </div>
-      )}
+      {turnstileWidget}
 
       <Button
         className="w-full bg-orange-600 text-white hover:bg-orange-700"

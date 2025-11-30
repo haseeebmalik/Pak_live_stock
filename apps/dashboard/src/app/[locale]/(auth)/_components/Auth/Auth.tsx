@@ -1,7 +1,7 @@
 "use client"
 
 // import { type FormEvent } from "react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 
 import { Button } from "@package/ui/button"
 import {
@@ -23,6 +23,11 @@ import {
 // import { Tabs, TabsContent, TabsList, TabsTrigger } from "@package/ui/tabs"
 import Link from "next/link"
 
+import type { TurnstileStatus } from "@/hooks/useTurnstile"
+
+import { TurnstileWidget } from "@/components/Security/Turnstile/TurnstileWidget"
+import { isTurnstileEnabled } from "@/lib/turnstile.client"
+
 import { EmailPasswordForm } from "./EmailPasswordForm"
 import { EmailSignupForm } from "./EmailSignupForm"
 import { useSignIn } from "../../_hooks/useSignIn"
@@ -32,12 +37,46 @@ function ProviderButtons({
   loading,
   acceptTerms,
   onProviderLogin,
+  turnstileStatus,
+  executeTurnstile,
+  setPendingAction,
 }: {
   isSignUp: boolean
   loading: boolean
   acceptTerms: boolean
-  onProviderLogin: (provider: "google" /* | "github" */) => Promise<void>
+  onProviderLogin: (
+    provider: "google" /* | "github" */,
+    turnstileToken?: string
+  ) => Promise<void>
+  turnstileStatus: TurnstileStatus
+  executeTurnstile: React.MutableRefObject<(() => void) | undefined>
+  setPendingAction: (action: (token: string) => Promise<void>) => void
 }) {
+  const enabled = isTurnstileEnabled()
+
+  const isVerifying = turnstileStatus === "verifying"
+  const isWidgetLoading =
+    enabled && (turnstileStatus === "loading" || turnstileStatus === "idle")
+  const isWidgetInError = enabled && turnstileStatus === "error"
+  const isButtonDisabled =
+    loading ||
+    isVerifying ||
+    isWidgetLoading ||
+    isWidgetInError ||
+    (isSignUp && !acceptTerms)
+
+  const handleGoogleClick = () => {
+    if (enabled) {
+      // Use same pattern as forms: set pending action, then execute Turnstile
+      setPendingAction(async (token: string) => {
+        await onProviderLogin("google", token)
+      })
+      executeTurnstile.current?.()
+    } else {
+      void onProviderLogin("google")
+    }
+  }
+
   return (
     <>
       <section className="flex items-center gap-4">
@@ -47,10 +86,10 @@ function ProviderButtons({
       </section>
       <Button
         className="w-full"
-        disabled={loading || (isSignUp && !acceptTerms)}
-        isLoading={loading}
+        disabled={isButtonDisabled}
+        isLoading={loading || isVerifying}
         variant="outline"
-        onClick={() => void onProviderLogin("google")}
+        onClick={handleGoogleClick}
       >
         <svg className="mr-2 size-4" viewBox="0 0 24 24">
           <path
@@ -139,6 +178,12 @@ export function Auth({ isSignUp = false }: AuthProps) {
   // Lift acceptTerms state to Auth component so it can be shared with ProviderButtons
   const [acceptTerms, setAcceptTerms] = useState(false)
 
+  // Shared Turnstile state - single widget for entire auth form
+  const [turnstileStatus, setTurnstileStatus] =
+    useState<TurnstileStatus>("idle")
+  const executeTurnstile = useRef<() => void>()
+  const enabled = isTurnstileEnabled()
+
   const {
     email,
     setEmail,
@@ -151,6 +196,26 @@ export function Auth({ isSignUp = false }: AuthProps) {
     handleLoginWithProvider,
     loading,
   } = useSignIn({ isSignUp, acceptTerms })
+
+  // Track what action is waiting for Turnstile token
+  const pendingActionRef = useRef<((token: string) => Promise<void>) | null>(
+    null
+  )
+
+  // Handle Turnstile token - execute pending action if any
+  const handleTurnstileToken = async (token: string) => {
+    // Execute pending action (form submit or OAuth) with the token
+    if (pendingActionRef.current) {
+      const action = pendingActionRef.current
+      pendingActionRef.current = null
+      await action(token)
+    }
+  }
+
+  // Expose function to set pending action (for forms and OAuth)
+  const setPendingAction = (action: (token: string) => Promise<void>) => {
+    pendingActionRef.current = action
+  }
 
   // const [authMethod, setAuthMethod] = useState<"magic-link" | "password">(
   //   "password"
@@ -206,23 +271,59 @@ export function Auth({ isSignUp = false }: AuthProps) {
               <EmailSignupForm
                 acceptTerms={acceptTerms}
                 email={email}
+                executeTurnstile={executeTurnstile}
                 setAcceptTerms={setAcceptTerms}
                 setEmail={setEmail}
+                setPendingAction={setPendingAction}
+                setTurnstileStatus={setTurnstileStatus}
+                turnstileStatus={turnstileStatus}
+                turnstileWidget={
+                  enabled ? (
+                    <TurnstileWidget
+                      className="w-full pt-2"
+                      execute={executeTurnstile}
+                      onStatusChange={setTurnstileStatus}
+                      onToken={async (token) => {
+                        await handleTurnstileToken(token)
+                      }}
+                    />
+                  ) : null
+                }
                 onSubmit={handleEmailPasswordSignUp}
               />
             ) : (
               <EmailPasswordForm
                 email={email}
+                executeTurnstile={executeTurnstile}
                 isSignUp={false}
                 setEmail={setEmail}
+                setPendingAction={setPendingAction}
+                setTurnstileStatus={setTurnstileStatus}
+                turnstileStatus={turnstileStatus}
+                turnstileWidget={
+                  enabled ? (
+                    <TurnstileWidget
+                      className="w-full pt-2"
+                      execute={executeTurnstile}
+                      onStatusChange={setTurnstileStatus}
+                      onToken={async (token) => {
+                        await handleTurnstileToken(token)
+                      }}
+                    />
+                  ) : null
+                }
                 onSubmit={handleEmailPasswordSignIn}
               />
             )}
             {error && <p className="text-sm text-destructive">{error}</p>}
+
             <ProviderButtons
               acceptTerms={acceptTerms}
+              executeTurnstile={executeTurnstile}
               isSignUp={isSignUp}
               loading={loading}
+              setPendingAction={setPendingAction}
+              turnstileStatus={turnstileStatus}
               onProviderLogin={handleLoginWithProvider}
             />
           </div>

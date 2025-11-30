@@ -96,16 +96,16 @@ export function StepOne() {
                 />
 
                 {/* Info Guide Section - Inside Role Card */}
-                <div className="mt-6 rounded-lg border border-blue-200 bg-gradient-to-br from-blue-50/50 to-indigo-50/30 p-5">
-                  <div className="flex flex-col gap-4 md:flex-row">
+                <div className="mt-6 rounded-lg border border-blue-200 bg-gradient-to-br from-blue-50/50 to-indigo-50/30 px-3 py-4 md:px-4">
+                  <div className="flex flex-col gap-3 md:flex-row md:gap-4">
                     {/* Icon - Top center on mobile, left on desktop */}
                     <div className="flex justify-center md:shrink-0 md:justify-start">
                       <div className="flex size-11 items-center justify-center rounded-full bg-gradient-to-br from-blue-100 to-indigo-100 shadow-sm">
                         <Info className="size-5 text-blue-600" />
                       </div>
                     </div>
-                    <div className="flex-1 space-y-3">
-                      <h3 className="text-center text-base font-semibold text-gray-900 md:text-left">
+                    <div className="min-w-0 flex-1 space-y-3">
+                      <h3 className="break-words text-center text-base font-semibold text-gray-900">
                         Not sure which role to choose?
                       </h3>
                       <div className="space-y-2.5 text-sm leading-relaxed text-gray-700">

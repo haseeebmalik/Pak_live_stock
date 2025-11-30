@@ -189,7 +189,10 @@ export function useSignIn({
 
   // For OAuth providers
   const handleLoginWithProvider = useCallback(
-    async (provider: LiteralUnion<BuiltInProviderType> | undefined) => {
+    async (
+      provider: LiteralUnion<BuiltInProviderType> | undefined,
+      turnstileToken?: string
+    ) => {
       try {
         // Validate terms acceptance for signup
         if (isSignUp && !acceptTerms) {
@@ -204,6 +207,13 @@ export function useSignIn({
         // Store terms acceptance in sessionStorage for OAuth callback validation
         if (isSignUp && acceptTerms) {
           sessionStorage.setItem("oauth_acceptTerms", "true")
+        }
+
+        // Store Turnstile token in cookie for server-side verification during OAuth callback
+        // The cookie will be accessible in the JWT callback on the server
+        if (turnstileToken) {
+          // Set cookie with 5 minute expiry (enough time for OAuth redirect)
+          document.cookie = `oauth_turnstileToken=${encodeURIComponent(turnstileToken)}; path=/; max-age=300; SameSite=Lax`
         }
 
         await signIn(provider, { callbackUrl: "/" })

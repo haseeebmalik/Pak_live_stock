@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useState } from "react"
 
 import { Button } from "@package/ui/button"
 import { Input } from "@package/ui/input"
@@ -10,7 +10,6 @@ import Link from "next/link"
 
 import type { TurnstileStatus } from "@/hooks/useTurnstile"
 
-import { TurnstileWidget } from "@/components/Security/Turnstile/TurnstileWidget"
 import { isTurnstileEnabled } from "@/lib/turnstile.client"
 
 type EmailPasswordFormProps = {
@@ -22,6 +21,11 @@ type EmailPasswordFormProps = {
     password: string,
     token?: string
   ) => Promise<unknown>
+  turnstileStatus: TurnstileStatus
+  setTurnstileStatus: (status: TurnstileStatus) => void
+  executeTurnstile: React.MutableRefObject<(() => void) | undefined>
+  setPendingAction: (action: (token: string) => Promise<void>) => void
+  turnstileWidget?: React.ReactNode
 }
 
 export function EmailPasswordForm({
@@ -29,15 +33,17 @@ export function EmailPasswordForm({
   email,
   setEmail,
   onSubmit,
+  turnstileStatus,
+  // setTurnstileStatus,
+  executeTurnstile,
+  setPendingAction,
+  turnstileWidget,
 }: EmailPasswordFormProps) {
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
-  const [turnstileStatus, setTurnstileStatus] =
-    useState<TurnstileStatus>("idle")
 
-  const executeTurnstile = useRef<() => void>()
   const enabled = isTurnstileEnabled()
 
   const handleSubmit = async (token?: string) => {
@@ -55,11 +61,18 @@ export function EmailPasswordForm({
   const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (enabled) {
+      // Store submit handler that captures current form state
+      setPendingAction(async (token: string) => {
+        await handleSubmit(token)
+      })
       executeTurnstile.current?.()
     } else {
       await handleSubmit()
     }
   }
+
+  // This will be called by the shared widget when token is generated
+  // The widget's onToken callback will call this
 
   const isVerifying = turnstileStatus === "verifying"
   const isWidgetLoading =
@@ -140,16 +153,7 @@ export function EmailPasswordForm({
 
       {error && <p className="text-sm text-destructive">{error}</p>}
 
-      {enabled && (
-        <div className="w-full">
-          <TurnstileWidget
-            className="w-full pt-2"
-            execute={executeTurnstile}
-            onStatusChange={setTurnstileStatus}
-            onToken={async (token) => await handleSubmit(token)}
-          />
-        </div>
-      )}
+      {turnstileWidget}
 
       <Button
         className="w-full bg-orange-600 text-white hover:bg-orange-700"

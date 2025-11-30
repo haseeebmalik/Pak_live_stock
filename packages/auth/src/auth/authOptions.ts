@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unnecessary-condition */
-/* eslint-disable import/no-default-export */
+/* eslint-disable import/no-default-export, max-depth*/
 import { PrismaAdapter } from "@next-auth/prisma-adapter"
 import { db } from "@package/db"
 // eslint-disable-next-line import/order
@@ -8,6 +8,7 @@ import { MagicLinkSignIn, sendEmail } from "@package/email"
 // Import EmailProvider as default export
 // eslint-disable-next-line import/no-named-as-default
 import { signinSchema } from "@package/validations"
+import { cookies } from "next/headers"
 import Credentials from "next-auth/providers/credentials"
 import Email from "next-auth/providers/email"
 import GitHubProvider from "next-auth/providers/github"
@@ -69,7 +70,7 @@ async function updateRefreshToken(account: AuthAccount) {
     })
   } catch (error) {
     // eslint-disable-next-line no-console
-    console.error("Error updating refresh token", error)
+    // console.error("Error updating refresh token", error)
   }
 }
 
@@ -114,7 +115,7 @@ async function refreshAccessToken(dbAccount: Account, session: Session) {
     })
   } catch (error) {
     // eslint-disable-next-line no-console
-    console.error("Error refreshing access token", error)
+    // console.error("Error refreshing access token", error)
     // The error property will be used client-side to handle the refresh token error
     session.error = "RefreshAccessTokenError"
   }
@@ -166,12 +167,12 @@ const authOptions: NextAuthOptions = {
           })
           if (!verifyResult.success) {
             // Log Turnstile verification failure for debugging
-            console.error("Turnstile verification failed:", {
-              errorCodes: verifyResult["error-codes"],
-              errorMessage: verifyResult.errorMessage,
-              skipped: verifyResult.skipped,
-              bypassed: verifyResult.bypassed,
-            })
+            // console.error("Turnstile verification failed:", {
+            //   errorCodes: verifyResult["error-codes"],
+            //   errorMessage: verifyResult.errorMessage,
+            //   skipped: verifyResult.skipped,
+            //   bypassed: verifyResult.bypassed,
+            // })
             return null
           }
 
@@ -316,6 +317,63 @@ const authOptions: NextAuthOptions = {
               phone: dbUser.phone,
               countryCode: dbUser.countryCode,
             }
+          }
+        }
+
+        // For OAuth providers (google, github), verify Turnstile token if enabled
+        if (account?.provider === "google" || account?.provider === "github") {
+          try {
+            const cookieStore = await cookies()
+            const turnstileToken = cookieStore.get(
+              "oauth_turnstileToken"
+            )?.value
+
+            // Always verify Turnstile token (this will return success: true, skipped: true if Turnstile is disabled)
+            const verifyResult = await verifyTurnstileToken({
+              token: turnstileToken
+                ? decodeURIComponent(turnstileToken)
+                : undefined,
+            })
+
+            // Only reject if verification explicitly failed (not skipped/bypassed)
+            // If Turnstile is enabled but no token provided, verification will fail
+            if (
+              !verifyResult.success &&
+              !verifyResult.skipped &&
+              !verifyResult.bypassed
+            ) {
+              // Log Turnstile verification failure for debugging
+              // console.error("Turnstile verification failed for OAuth:", {
+              //   provider: account.provider,
+              //   errorCodes: verifyResult["error-codes"],
+              //   errorMessage: verifyResult.errorMessage,
+              //   skipped: verifyResult.skipped,
+              //   bypassed: verifyResult.bypassed,
+              // })
+
+              // Clear the cookie if it exists
+              if (turnstileToken) {
+                cookieStore.delete("oauth_turnstileToken")
+              }
+
+              // Throw error to reject authentication (JWT callback must return JWT, not null)
+              throw new Error(
+                verifyResult.errorMessage || "Turnstile verification failed"
+              )
+            }
+
+            // Clear the cookie after verification (successful or skipped)
+            if (turnstileToken) {
+              cookieStore.delete("oauth_turnstileToken")
+            }
+          } catch (error) {
+            // If it's a Turnstile verification error, re-throw it
+            if (error instanceof Error && error.message.includes("Turnstile")) {
+              throw error
+            }
+            // If cookie access fails, log but don't reject (might be disabled or cookie API issue)
+            // console.error("Error verifying Turnstile token for OAuth:", error)
+            // Don't reject on error - let it proceed (Turnstile might be disabled or cookie access failed)
           }
         }
 
