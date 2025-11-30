@@ -76,7 +76,7 @@ export function MarketplaceHero({
 
             <p className="mx-auto max-w-2xl text-sm text-white sm:text-base">
               Connect directly with nearby farms and secure best pricing on bulk
-              orders of premium Chicken Hens.
+              orders of premium live chicken.
               <span>
                 {" "}
                 Farmers enjoy unlimited orders while buyers get the best market

@@ -19,7 +19,7 @@ import { OrdersLaunchTimer } from "./_components/OrdersLaunchTimer/OrdersLaunchT
 import { PartnerBanner } from "./_components/PartnerBanner/PartnerBanner"
 
 export const metadata: Metadata = {
-  title: "VitoFarms | Marketplace | Poultry Marketplace",
+  title: "VitoFarms | Poultry Marketplace ",
   description:
     "Pakistan’s No.1 B2B Poultry marketplace to place bulk orders for live chicken hens and receive competitive offers from verified Frams.",
 }
