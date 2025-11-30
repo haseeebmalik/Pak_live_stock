@@ -103,7 +103,7 @@ export const protectedProcedure = t.procedure.use(({ ctx, next, path }) => {
     featureFlags.onboardingFlow
   ) {
     throw new TRPCError({
-      code: "FOROFFERDEN",
+      code: "FORBIDDEN",
       message: "You need to complete the onboarding process.",
     })
   }
@@ -129,7 +129,7 @@ export const adminProcedure = t.procedure.use(({ ctx, next }) => {
   }
 
   if (ctx.session.user.role !== "ADMIN") {
-    throw new TRPCError({ code: "FOROFFERDEN" })
+    throw new TRPCError({ code: "FORBIDDEN" })
   }
 
   return next({

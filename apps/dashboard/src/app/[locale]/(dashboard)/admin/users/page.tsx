@@ -19,7 +19,7 @@ export default async function UsersPage() {
   return (
     <Authorization
       allowedRoles={["ADMIN"]}
-      forofferdenFallback={<AccessDenied />}
+      forbiddenFallback={<AccessDenied />}
     >
       <UsersContent initialPaginatedUsersData={initialPaginatedUsers} />
     </Authorization>

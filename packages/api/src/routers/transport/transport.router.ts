@@ -78,7 +78,7 @@ export const transportRouter = createTRPCRouter({
           ) {
             throw new TRPCError({
               message: error.message,
-              code: "FOROFFERDEN",
+              code: "FORBIDDEN",
             })
           }
           // Invalid or unverified code
@@ -146,7 +146,7 @@ export const transportRouter = createTRPCRouter({
           ) {
             throw new TRPCError({
               message: error.message,
-              code: "FOROFFERDEN",
+              code: "FORBIDDEN",
             })
           }
           // Invalid or unverified code
@@ -222,7 +222,7 @@ export const transportRouter = createTRPCRouter({
           ) {
             throw new TRPCError({
               message: error.message,
-              code: "FOROFFERDEN",
+              code: "FORBIDDEN",
             })
           }
           // Invalid or unverified code

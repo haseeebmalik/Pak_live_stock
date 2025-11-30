@@ -1708,7 +1708,7 @@ const userRouter = createTRPCRouter({
         // Check permissions
         if (!ctx.user.canUpdateProfile) {
           throw new TRPCError({
-            code: "FOROFFERDEN",
+            code: "FORBIDDEN",
             message: "Not allowed to update profile",
           })
         }

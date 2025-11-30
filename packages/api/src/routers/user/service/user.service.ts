@@ -25,7 +25,7 @@ class UserService {
     if (args.session.hasOnboarded) {
       throw new TRPCError({
         message: "You have already onboarded.",
-        code: "FOROFFERDEN",
+        code: "FORBIDDEN",
       })
     }
 
