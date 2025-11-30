@@ -10,13 +10,13 @@ type MarketplaceHeroProps = {
 
 function AnimatedRoad() {
   return (
-    <div className="absolute inset-x-0 -bottom-2 h-1 overflow-hidden rounded-full bg-white/30">
+    <div className="absolute inset-x-0 -bottom-2 h-1 overflow-hidden rounded-full bg-black/30">
       <div
-        className="h-full animate-pulse bg-white/60"
+        className="h-full animate-pulse bg-black/60"
         style={{
           animation: "roadMove 2s linear infinite",
           background:
-            "repeating-linear-gradient(90deg, transparent 0px, transparent 8px, white 8px, white 12px)",
+            "repeating-linear-gradient(90deg, transparent 0px, transparent 8px, rgb(0 0 0) 8px, rgb(0 0 0) 12px)",
         }}
       />
     </div>
@@ -55,7 +55,10 @@ export function MarketplaceHero({
           }
         }
       `}</style>
-      <section className="relative overflow-hidden rounded-2xl bg-orange-600 p-4 text-white shadow-2xl sm:p-6">
+      <section className="relative overflow-hidden rounded-2xl border border-yellow-200/60 bg-gradient-to-r from-yellow-300 via-amber-300 to-orange-300 p-4 text-black shadow-[0_8px_24px_rgba(234,179,8,0.25)] sm:p-6">
+        {/* Static background elements */}
+        <div className="absolute -right-6 -top-6 size-20 rotate-12 rounded-full bg-white/30 blur-2xl" />
+        <div className="absolute -bottom-8 -left-6 size-24 rounded-full bg-white/30 blur-2xl" />
         <div
           className="absolute inset-0 opacity-20"
           style={{
@@ -66,7 +69,7 @@ export function MarketplaceHero({
 
         <div className="relative z-10 mx-auto max-w-4xl text-center">
           <div className="space-y-3">
-            <h1 className="flex flex-col items-center gap-2 text-2xl font-bold tracking-tight sm:flex-row sm:justify-center sm:gap-3 sm:text-3xl lg:text-4xl">
+            <h1 className="flex flex-col items-center gap-2 text-2xl font-black leading-tight text-black drop-shadow-lg sm:flex-row sm:justify-center sm:gap-3 sm:text-3xl lg:text-4xl">
               <span>Farms to Market — Lets Connect</span>
               <div className="relative inline-block">
                 <span className="animate-bounce text-3xl sm:text-4xl">🚛</span>
@@ -74,7 +77,7 @@ export function MarketplaceHero({
               </div>
             </h1>
 
-            <p className="mx-auto max-w-2xl text-sm text-white sm:text-base">
+            <p className="mx-auto max-w-2xl text-sm text-black sm:text-base">
               Connect directly with nearby farms and secure best pricing on bulk
               orders of premium live chicken.
               <span>
@@ -84,7 +87,7 @@ export function MarketplaceHero({
               </span>
             </p>
 
-            <p className="mx-auto max-w-2xl text-sm font-semibold text-white sm:text-base">
+            <p className="mx-auto max-w-2xl text-sm font-semibold text-black sm:text-base">
               💰 Sign up now and{" "}
               <span className="underline decoration-2 underline-offset-2">
                 save money
@@ -102,11 +105,13 @@ export function MarketplaceHero({
                 </span>
               </Button> */}
               <Button
-                className="group border-2 border-white bg-white text-base font-semibold text-orange-600 transition-all hover:scale-105 hover:bg-orange-50 hover:text-orange-700 sm:text-lg"
+                className="group relative overflow-hidden border border-yellow-600 bg-yellow-500 text-base font-extrabold text-black shadow-lg transition-all hover:bg-yellow-400 hover:shadow-xl sm:text-lg"
                 size="lg"
                 onClick={onBecomeBuyer ?? defaultRedirectToSignup}
               >
-                ✨ Sign Up Now
+                <span className="relative z-10 flex items-center gap-2">
+                  ✨ Sign Up Now
+                </span>
               </Button>
             </div>
           </div>

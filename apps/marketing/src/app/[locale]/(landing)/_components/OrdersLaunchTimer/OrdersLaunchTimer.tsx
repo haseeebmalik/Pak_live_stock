@@ -18,12 +18,12 @@ function TimeUnit({ value, label }: { value: string; label: string }) {
       <div className="relative">
         <div className="absolute inset-0 rounded-lg bg-white/40 blur-md" />
         <div className="relative flex size-12 items-center justify-center rounded-lg bg-white/80 shadow-lg ring-2 ring-white/50 sm:size-14">
-          <span className="text-lg font-extrabold text-slate-900 sm:text-xl">
+          <span className="text-lg font-extrabold text-black sm:text-xl">
             {value}
           </span>
         </div>
       </div>
-      <span className="mt-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-700 sm:text-xs">
+      <span className="mt-1.5 text-[10px] font-semibold uppercase tracking-wider text-black sm:text-xs">
         {label}
       </span>
     </div>
@@ -119,7 +119,7 @@ export function OrdersLaunchTimer({
           animation: float 3s ease-in-out infinite;
         }
       `}</style>
-      <section className="relative overflow-hidden rounded-xl border border-yellow-200/60 bg-gradient-to-r from-yellow-300 via-amber-300 to-orange-300 p-6 text-slate-900 shadow-[0_8px_24px_rgba(234,179,8,0.25)] sm:p-8">
+      <section className="relative overflow-hidden rounded-xl border border-yellow-200/60 bg-gradient-to-r from-yellow-300 via-amber-300 to-orange-300 p-6 text-black shadow-[0_8px_24px_rgba(234,179,8,0.25)] sm:p-8">
         {/* Static background elements */}
         <div className="absolute -right-6 -top-6 size-20 rotate-12 rounded-full bg-white/30 blur-2xl" />
         <div className="absolute -bottom-8 -left-6 size-24 rounded-full bg-white/30 blur-2xl" />
@@ -130,11 +130,11 @@ export function OrdersLaunchTimer({
             <div className="mb-4 flex items-center justify-center gap-2">
               <span className="float text-3xl sm:text-4xl">🎉</span>
               <div className="flex items-center gap-2 rounded-full border-2 border-white/30 bg-white/20 px-4 py-2 shadow-lg backdrop-blur-sm">
-                <Sparkles className="size-4 text-slate-900 sm:size-5" />
-                <span className="text-xs font-extrabold uppercase tracking-wider text-slate-900 sm:text-sm">
+                <Sparkles className="size-4 text-black sm:size-5" />
+                <span className="text-xs font-extrabold uppercase tracking-wider text-black sm:text-sm">
                   New Year 2026
                 </span>
-                <Clock className="size-4 text-slate-900 sm:size-5" />
+                <Clock className="size-4 text-black sm:size-5" />
               </div>
               <span
                 className="float text-3xl sm:text-4xl"
@@ -145,15 +145,15 @@ export function OrdersLaunchTimer({
             </div>
 
             {/* Main Heading */}
-            <h1 className="mb-3 text-2xl font-black leading-tight text-slate-900 drop-shadow-lg sm:text-3xl lg:text-4xl">
+            <h1 className="mb-3 text-2xl font-black leading-tight text-black drop-shadow-lg sm:text-3xl lg:text-4xl">
               <span className="block">Registration is OPEN NOW!</span>
-              <span className="block text-slate-900">
+              <span className="block text-black">
                 Orders Launch January 1, 2026
               </span>
             </h1>
 
             {/* Subheading */}
-            <p className="mx-auto max-w-2xl text-sm font-semibold text-slate-800 sm:text-base">
+            <p className="mx-auto max-w-2xl text-sm font-semibold text-black sm:text-base">
               <span className="mr-1.5 inline-block text-lg sm:text-xl">🚀</span>
               Sign up today to secure your spot! Register now for early access.
               Orders go live on{" "}
@@ -169,27 +169,27 @@ export function OrdersLaunchTimer({
                 <TimeUnit label="Days" value={timeLeft.days} />
                 <span
                   aria-hidden
-                  className="text-lg font-bold text-slate-700 sm:text-xl"
+                  className="text-lg font-bold text-black sm:text-xl"
                 >
                   :
                 </span>
                 <TimeUnit label="Hours" value={timeLeft.hours} />
                 <span
                   aria-hidden
-                  className="text-lg font-bold text-slate-700 sm:text-xl"
+                  className="text-lg font-bold text-black sm:text-xl"
                 >
                   :
                 </span>
                 <TimeUnit label="Minutes" value={timeLeft.minutes} />
                 <span
                   aria-hidden
-                  className="text-lg font-bold text-slate-700 sm:text-xl"
+                  className="text-lg font-bold text-black sm:text-xl"
                 >
                   :
                 </span>
                 <TimeUnit label="Seconds" value={timeLeft.seconds} />
               </div>
-              <p className="mb-4 text-center text-xs font-semibold uppercase tracking-wide text-slate-700 sm:text-sm">
+              <p className="mb-4 text-center text-xs font-semibold uppercase tracking-wide text-black sm:text-sm">
                 Time remaining until orders go live
               </p>
             </>
@@ -198,7 +198,7 @@ export function OrdersLaunchTimer({
           {/* CTA Button */}
           <div className="flex justify-center">
             <Button
-              className="group relative overflow-hidden border border-yellow-600 bg-yellow-500 text-base font-extrabold text-slate-900 shadow-lg transition-all hover:bg-yellow-400 hover:shadow-xl sm:text-lg"
+              className="group relative overflow-hidden border border-yellow-600 bg-yellow-500 text-base font-extrabold text-black shadow-lg transition-all hover:bg-yellow-400 hover:shadow-xl sm:text-lg"
               size="lg"
               onClick={onRegisterClick ?? defaultRedirectToSignup}
             >
@@ -211,7 +211,7 @@ export function OrdersLaunchTimer({
 
           {/* Additional benefit text */}
           {!isExpired && (
-            <p className="mt-4 text-center text-xs text-slate-700 sm:text-sm">
+            <p className="mt-4 text-center text-xs text-black sm:text-sm">
               ✨ Early registrants get priority support and exclusive benefits
             </p>
           )}
