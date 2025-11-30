@@ -3,6 +3,7 @@
 import { $Enums } from "@package/db"
 import { Badge } from "@package/ui/badge"
 import { Card, CardContent } from "@package/ui/card"
+import { BUYER_SERVICE_FEE } from "@package/utils"
 import { Award } from "lucide-react"
 
 import { getOfferExpirationBanner } from "@/lib/buyerStatusAndDateUtils"
@@ -155,14 +156,33 @@ export function OfferCard({
             )}
 
           {/* Other Details */}
-          <div className="space-y-1 border-t pt-2 text-sm text-muted-foreground">
+          <div className="space-y-2 border-t pt-2">
             {typeof offer.totalAmount === "number" &&
               Number.isFinite(offer.totalAmount) && (
-                <div className="flex justify-between">
-                  <span>Total Amount:</span>
-                  <span className="font-medium text-gray-900">
-                    PKR {offer.totalAmount.toLocaleString()}
-                  </span>
+                <div className="rounded-lg border border-green-200 bg-green-50 p-3">
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-green-700">Order Amount:</span>
+                      <span className="font-medium text-green-800">
+                        PKR {offer.totalAmount.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-green-700">Service Fee:</span>
+                      <span className="font-medium text-green-800">
+                        PKR {BUYER_SERVICE_FEE}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-t border-green-300 pt-2 text-sm font-semibold">
+                      <span className="text-green-900">Subtotal:</span>
+                      <span className="text-green-900">
+                        PKR{" "}
+                        {(
+                          offer.totalAmount + BUYER_SERVICE_FEE
+                        ).toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
                 </div>
               )}
             {/* removed inline expires display to avoid duplication */}

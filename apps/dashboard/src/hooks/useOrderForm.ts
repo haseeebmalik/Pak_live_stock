@@ -31,6 +31,8 @@ export function useOrderForm() {
   const [isRedirecting, setIsRedirecting] = useState(false)
   const executeTurnstile = useRef<() => void>()
   const enabled = isTurnstileEnabled()
+  // Flag to track if phone number is being updated programmatically
+  const isUpdatingPhoneProgrammatically = useRef(false)
 
   const form = useForm<OrderInput>({
     resolver: zodResolver(orderSchema),
@@ -38,7 +40,7 @@ export function useOrderForm() {
       productType: "CHICKEN",
       productSubType: "BROILER",
       weightRangeInKgPerUnit: "1-2kg",
-      quantity: "100",
+      quantity: "300",
       deliveryDate: undefined,
       deliveryTimeSlotStart: "",
       deliveryTimeSlotEnd: "",
@@ -133,9 +135,24 @@ export function useOrderForm() {
   }, [form.formState.errors])
 
   // Update phone number when user data loads
+  // Only update if form field is empty to prevent overwriting user input
   useEffect(() => {
-    if (user?.phone && !form.getValues("buyerPhone")) {
-      form.setValue("buyerPhone", user.phone)
+    if (user?.phone) {
+      const currentPhone = form.getValues("buyerPhone")
+      // Only set if the field is empty to prevent overwriting user input
+      // Use shouldValidate: false and shouldTouch: false to prevent triggering form validation/submission
+      if (!currentPhone || currentPhone.trim() === "") {
+        isUpdatingPhoneProgrammatically.current = true
+        form.setValue("buyerPhone", user.phone, {
+          shouldValidate: false,
+          shouldDirty: false,
+          shouldTouch: false,
+        })
+        // Reset flag after a short delay to allow form to process the update
+        setTimeout(() => {
+          isUpdatingPhoneProgrammatically.current = false
+        }, 100)
+      }
     }
   }, [user?.phone, form])
 
@@ -162,13 +179,13 @@ export function useOrderForm() {
   const getMinQuantity = (productType: $Enums.FarmType) => {
     switch (productType) {
       case "CHICKEN":
-        return "100"
+        return "300"
       case "EGG":
-        return "100"
+        return "300"
       case "MILK":
-        return "100"
+        return "300"
       default:
-        return "100"
+        return "300"
     }
   }
 
@@ -217,8 +234,8 @@ export function useOrderForm() {
 
   // Handle form submission with error scrolling
   const handleFormSubmit = async (data: OrderInput) => {
-    // Prevent submission if already redirecting
-    if (isRedirecting) {
+    // Prevent submission if already redirecting or if phone is being updated programmatically
+    if (isRedirecting || isUpdatingPhoneProgrammatically.current) {
       return
     }
     try {

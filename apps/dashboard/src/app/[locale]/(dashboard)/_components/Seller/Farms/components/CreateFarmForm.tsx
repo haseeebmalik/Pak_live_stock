@@ -2,7 +2,7 @@
 /* eslint-disable react/jsx-max-depth */
 "use client"
 
-import { useId, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 
 import { Button } from "@package/ui/button"
 import {
@@ -61,6 +61,24 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
     handleAddressChange,
     handleFormSubmit,
   } = useFarmForm()
+
+  // Sync form's ownerPhone with user's phone when it changes
+  // Watch userQuery.data?.phone specifically to catch updates after refetch
+  useEffect(() => {
+    const currentPhone = userQuery.data?.phone
+    if (currentPhone) {
+      const currentFormPhone = form.getValues("ownerPhone")
+      // Only update if the phone has actually changed to avoid unnecessary updates
+      if (currentFormPhone !== currentPhone) {
+        form.setValue("ownerPhone", currentPhone, {
+          shouldValidate: false, // Don't trigger validation on sync
+          shouldDirty: false, // Don't mark as dirty when syncing
+        })
+        // Clear any validation errors when phone is updated
+        form.clearErrors("ownerPhone")
+      }
+    }
+  }, [userQuery.data?.phone, form])
 
   // Turnstile state management
   const enabled = isTurnstileEnabled()
@@ -460,8 +478,13 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
                                 className="size-6 p-0 text-orange-600 hover:text-orange-700"
                                 size="sm"
                                 title="Update phone number"
+                                type="button"
                                 variant="ghost"
-                                onClick={() => setIsPhoneDialogOpen(true)}
+                                onClick={(e) => {
+                                  e.preventDefault()
+                                  e.stopPropagation()
+                                  setIsPhoneDialogOpen(true)
+                                }}
                               >
                                 <svg
                                   className="size-3"
@@ -482,8 +505,13 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
                             <Button
                               className="h-6 px-2 text-xs text-orange-600 hover:text-orange-700"
                               size="sm"
+                              type="button"
                               variant="ghost"
-                              onClick={() => setIsPhoneDialogOpen(true)}
+                              onClick={(e) => {
+                                e.preventDefault()
+                                e.stopPropagation()
+                                setIsPhoneDialogOpen(true)
+                              }}
                             >
                               <svg
                                 className="mr-1 size-3"
@@ -512,10 +540,7 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
                   </div>
                   <div className="mt-4 rounded-md border border-blue-200 bg-blue-50 p-3 text-xs text-blue-700">
                     <p className="font-medium">💡 Note:</p>
-                    <p>
-                      WhatsApp number is preferred for easy communication.
-                      Having a phone number helps buyers contact you directly.
-                    </p>
+                    <p>WhatsApp number is preferred for easy communication.</p>
                   </div>
                 </div>
 
@@ -533,7 +558,7 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
 
                 <div className="flex justify-center border-t border-gray-200 pt-8 sm:justify-end">
                   <Button
-                    className="h-12 bg-orange-600 px-8 text-base font-medium text-white shadow-lg transition-all duration-200 hover:bg-orange-700 hover:shadow-xl"
+                    className="h-12 bg-gradient-to-r from-green-500 to-green-600 px-8 text-base font-medium text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100"
                     type="submit"
                     disabled={
                       loading ||
@@ -552,8 +577,16 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
         <PhoneUpdateDialog
           open={isPhoneDialogOpen}
           onOpenChange={setIsPhoneDialogOpen}
-          onSuccess={() => {
-            // Refresh user data after phone update
+          onSuccess={(newPhone) => {
+            // Update form immediately with the new phone number from the dialog
+            if (newPhone) {
+              form.setValue("ownerPhone", newPhone, {
+                shouldValidate: true, // Validate the new phone number
+              })
+              // Clear any validation errors
+              form.clearErrors("ownerPhone")
+            }
+            // Also refetch to ensure user data is in sync
             void userQuery.refetch()
           }}
         />

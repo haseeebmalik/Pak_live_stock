@@ -301,10 +301,10 @@ export function AddressTransportSection({
             disabled={!deliveryProvince || !deliveryDistrict || !deliveryTehsil}
             size="sm"
             type="button"
-            className={`w-full justify-start gap-2 ${
+            className={`w-full justify-start gap-2 transition-all duration-300 ${
               deliveryProvince && deliveryDistrict && deliveryTehsil
-                ? "bg-orange-600 text-white hover:bg-orange-700"
-                : "border-orange-300 text-orange-600 hover:bg-orange-50"
+                ? "bg-gradient-to-r from-green-500 to-green-600 text-white hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100"
+                : "border-green-300 text-green-600 hover:bg-green-50"
             }`}
             variant={
               !deliveryProvince || !deliveryDistrict || !deliveryTehsil

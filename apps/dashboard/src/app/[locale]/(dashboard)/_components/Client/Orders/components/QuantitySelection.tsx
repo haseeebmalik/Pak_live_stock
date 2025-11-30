@@ -54,10 +54,26 @@ export function QuantitySelection({
               min={minQuantityNum}
               type="number"
               {...field}
-              onChange={(e) => {
-                const numValue = parseInt(e.target.value)
-                if (isNaN(numValue)) {
+              value={field.value || ""}
+              onBlur={(e) => {
+                // On blur, ensure we have a valid value
+                const numValue = parseInt(e.target.value, 10)
+                if (isNaN(numValue) || numValue < minQuantityNum) {
                   field.onChange(minQuantity)
+                }
+                field.onBlur()
+              }}
+              onChange={(e) => {
+                const inputValue = e.target.value
+                // Allow empty input for better UX while typing
+                if (inputValue === "" || inputValue === "-") {
+                  field.onChange("")
+                  return
+                }
+                const numValue = parseInt(inputValue, 10)
+                if (isNaN(numValue)) {
+                  // If invalid, keep the raw input temporarily to allow editing
+                  field.onChange(inputValue)
                 } else {
                   field.onChange(numValue.toString())
                 }

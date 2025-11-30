@@ -7,6 +7,7 @@ import { ArrowLeft } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 import { SellerNegotiationPanel } from "@/app/[locale]/(dashboard)/_components/Seller/Orders/components/SellerNegotiationPanel"
+import { ClearPendingAction } from "@/components/ClearPendingAction/ClearPendingAction"
 
 export default function SellerNegotiatePage({
   params,
@@ -18,6 +19,7 @@ export default function SellerNegotiatePage({
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50/30">
+      <ClearPendingAction />
       <div className="container mx-auto space-y-8 p-4">
         {/* Enhanced Header Section (match buyer UI) */}
         <div className="relative overflow-hidden rounded-2xl bg-orange-600 p-4 text-white shadow-2xl sm:p-6 lg:p-8">

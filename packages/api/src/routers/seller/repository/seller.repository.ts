@@ -15,7 +15,7 @@ import {
   ReferralType,
   ReferralWithdrawalStatus,
 } from "@package/db"
-import { getUnitFor } from "@package/utils"
+import { getUnitFor, SELLER_SERVICE_FEE } from "@package/utils"
 
 import type {
   PlaceOfferData,
@@ -204,9 +204,31 @@ export class SellerRepository {
         return
       }
 
-      // Create Payment record with NOT_PAYABLE status
-      // Commission amount is 498 per order (as per schema default)
-      const COMMISSION_AMOUNT = 498
+      // Get the order to retrieve the stored service fees
+      // Seller pays both buyer and seller service fees
+      // We use the actual service fees stored on the order, not constants
+      const order = await tx.order.findUnique({
+        where: { id: orderId },
+        select: { sellerServiceFee: true, buyerServiceFee: true },
+      })
+
+      if (!order) {
+        // Order not found - skip payment creation
+        return
+      }
+
+      // Calculate commission: seller pays both buyer and seller service fees
+      // Use the service fees stored on the order
+      // If for some reason they're null, fallback to constants (shouldn't happen for confirmed orders)
+      const sellerFee =
+        order.sellerServiceFee !== null
+          ? Number(order.sellerServiceFee)
+          : SELLER_SERVICE_FEE
+      const buyerFee =
+        order.buyerServiceFee !== null ? Number(order.buyerServiceFee) : 0 // Buyer fee should always be set, but fallback to 0 if missing
+
+      const COMMISSION_AMOUNT = sellerFee + buyerFee
+
       await tx.payment.create({
         data: {
           orderId,

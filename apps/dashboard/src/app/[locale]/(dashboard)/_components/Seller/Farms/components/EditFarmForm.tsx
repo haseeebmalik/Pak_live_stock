@@ -1,7 +1,7 @@
 /* eslint-disable react/jsx-max-depth */
 "use client"
 
-import { useRef, useState } from "react"
+import { useId, useRef, useState } from "react"
 
 import { Button } from "@package/ui/button"
 import {
@@ -12,6 +12,7 @@ import {
   CardTitle,
 } from "@package/ui/card"
 import { Form } from "@package/ui/form"
+import { Input } from "@package/ui/input"
 import { AlertCircle, ArrowLeft, Save } from "lucide-react"
 
 import type { TurnstileStatus } from "@/hooks/useTurnstile"
@@ -35,6 +36,7 @@ export function EditFarmForm({
   farmId,
   onBack,
 }: EditFarmFormProps): JSX.Element {
+  const farmNameId = useId()
   const {
     form,
     loading,
@@ -181,9 +183,9 @@ export function EditFarmForm({
               <div className="flex size-10 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm sm:size-12">
                 <Save className="size-5 text-white sm:size-6" />
               </div>
-              <div>
-                <h1 className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
-                  Edit Farm
+              <div className="flex-1">
+                <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
+                  {form.watch("name") || "Edit Farm"}
                 </h1>
                 <p className="text-lg font-medium text-orange-100 sm:text-xl">
                   Update your farm details
@@ -211,6 +213,40 @@ export function EditFarmForm({
                 className="space-y-8"
                 onSubmit={form.handleSubmit(handleSubmit)}
               >
+                {/* Farm Name */}
+                <div className="space-y-2">
+                  <label
+                    className="flex items-center gap-2 text-sm font-semibold text-gray-700"
+                    htmlFor={farmNameId}
+                  >
+                    <svg
+                      className="size-4 text-green-600"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                      />
+                    </svg>
+                    Farm Name
+                  </label>
+                  <Input
+                    className="h-12 border-gray-300 text-base focus:border-green-500 focus:ring-green-500"
+                    id={farmNameId}
+                    placeholder="Enter your farm name"
+                    {...form.register("name")}
+                  />
+                  {form.formState.errors.name && (
+                    <p className="text-sm text-red-600">
+                      {form.formState.errors.name.message}
+                    </p>
+                  )}
+                </div>
+
                 {/* Farm Status Toggle */}
                 <FarmStatusToggle control={form.control} />
 

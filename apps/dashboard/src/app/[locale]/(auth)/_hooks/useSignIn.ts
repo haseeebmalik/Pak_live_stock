@@ -13,6 +13,8 @@ import { getSession, signIn } from "next-auth/react"
 import type { BuiltInProviderType } from "next-auth/providers/index"
 import type { LiteralUnion } from "next-auth/react"
 
+import { useLocale } from "@/hooks/useLocale"
+
 type UseSignInProps = {
   isSignUp?: boolean
   acceptTerms?: boolean
@@ -27,6 +29,7 @@ export function useSignIn({
   const [loading, setLoading] = useState(false)
   const [showModal, setshowModal] = useState(false)
   const router = useRouter()
+  const { locale } = useLocale()
 
   // For magic link authentication
   const handleLoginWithEmail = useCallback(
@@ -98,8 +101,9 @@ export function useSignIn({
           // Wait for session to be properly loaded
           await getSession()
 
-          // Now redirect with router.push
-          router.push("/")
+          // Redirect to signin page so PostSigninRedirect component can handle the redirect
+          // This ensures pending actions from marketing site are properly handled
+          router.push(`/${locale}/signin`)
           return // Don't set loading to false as we're redirecting
         }
       } catch (error) {
@@ -109,7 +113,7 @@ export function useSignIn({
         setLoading(false)
       }
     },
-    [router]
+    [router, locale]
   )
 
   // For email/password registration
@@ -225,13 +229,15 @@ export function useSignIn({
           document.cookie = `oauth_parentRef=${encodeURIComponent(parentRef)}; path=/; max-age=300; SameSite=Lax`
         }
 
-        await signIn(provider, { callbackUrl: "/" })
+        // Redirect to signin page after OAuth callback so PostSigninRedirect component can handle the redirect
+        // This ensures pending actions from marketing site are properly handled
+        await signIn(provider, { callbackUrl: `/${locale}/signin` })
       } catch (error) {
         setError("An error occurred. Please try again.")
         setLoading(false)
       }
     },
-    [isSignUp, acceptTerms]
+    [isSignUp, acceptTerms, locale]
   )
 
   // For password reset request

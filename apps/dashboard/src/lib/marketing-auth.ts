@@ -6,10 +6,10 @@
 const PARENT_REF_STORAGE_KEY = "parentRef"
 
 /**
- * Get and clear stored order action from localStorage
- * This is called after successful authentication to redirect to the intended page
+ * Get stored order action from localStorage without clearing it
+ * Useful for checking pending actions before redirecting
  */
-export function getAndClearOrderAction(): {
+export function getOrderAction(): {
   orderId: string
   action: "offer" | "details"
 } | null {
@@ -21,11 +21,10 @@ export function getAndClearOrderAction(): {
 
     const actionData = JSON.parse(stored)
 
-    // Clear the stored action
-    localStorage.removeItem("pak-livestock-pending-action")
-
     // Check if action is not too old (24 hours)
     if (Date.now() - actionData.timestamp > 24 * 60 * 60 * 1000) {
+      // Clear expired data
+      localStorage.removeItem("pak-livestock-pending-action")
       return null
     }
 
@@ -37,6 +36,43 @@ export function getAndClearOrderAction(): {
     // Clear invalid data
     localStorage.removeItem("pak-livestock-pending-action")
     return null
+  }
+}
+
+/**
+ * Get and clear stored order action from localStorage
+ * This is called after successful authentication to redirect to the intended page
+ */
+export function getAndClearOrderAction(): {
+  orderId: string
+  action: "offer" | "details"
+} | null {
+  const action = getOrderAction()
+  if (action) {
+    // Clear the stored action after retrieving
+    localStorage.removeItem("pak-livestock-pending-action")
+  }
+  return action
+}
+
+/**
+ * Get redirect URL based on pending order action
+ * Returns null if no pending action exists
+ *
+ * NOTE: This function does NOT clear the action from localStorage.
+ * Use getAndClearOrderAction() if you need to clear it after redirecting.
+ */
+export function getOrderActionRedirectUrl(locale: string): string | null {
+  const action = getOrderAction()
+  if (!action) return null
+
+  const { orderId, action: actionType } = action
+
+  if (actionType === "offer") {
+    return `/${locale}/seller/orders/${orderId}/negotiate`
+  } else {
+    // Default to order details (client view)
+    return `/${locale}/client/orders/${orderId}`
   }
 }
 

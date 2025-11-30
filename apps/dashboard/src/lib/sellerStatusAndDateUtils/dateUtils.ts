@@ -240,6 +240,27 @@ export function formatTimeConsistent(dateString: string): string {
 // Removed unused: formatCurrencyShort
 
 // ============================================
+// LOCATION FORMATTING UTILITIES
+// ============================================
+
+/**
+ * Format location name (province, district, tehsil) to proper case
+ * Converts "PUNJAB" to "Punjab", "LAHORE" to "Lahore", etc.
+ * Handles multi-word names like "KHYBER PAKHTUNKHWA" to "Khyber Pakhtunkhwa"
+ */
+export function formatLocationName(location?: string | null): string {
+  if (!location) return ""
+
+  return location
+    .split(/\s+/)
+    .map((word) => {
+      if (!word) return word
+      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+    })
+    .join(" ")
+}
+
+// ============================================
 // SELLER OFFER EXPIRATION BANNER UTILITIES
 // ============================================
 

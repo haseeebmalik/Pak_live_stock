@@ -6,6 +6,7 @@ import {
   OfferStatus,
   OrderStatus,
 } from "@package/db"
+import { BUYER_SERVICE_FEE, SELLER_SERVICE_FEE } from "@package/utils"
 
 import type {
   CancelOrderData,
@@ -374,6 +375,8 @@ class OrderRepository {
           }
         }
 
+        // Get service fees from shared constants (already imported at top)
+
         // Step 5: Confirm order atomically with WHERE guard (only one winner)
         // Use updateMany with WHERE clause for atomic check-and-update
         // If no rows are updated, it means another transaction already accepted a offer
@@ -388,6 +391,8 @@ class OrderRepository {
             farmId: data.farmId,
             pricePerUnit: finalPricePerUnit,
             totalAmount: finalTotalAmount,
+            sellerServiceFee: SELLER_SERVICE_FEE,
+            buyerServiceFee: BUYER_SERVICE_FEE,
             hasOwnVehicle: hasOwnVehicleValue,
             sellerProvince: farm.province,
             sellerDistrict: farm.district,

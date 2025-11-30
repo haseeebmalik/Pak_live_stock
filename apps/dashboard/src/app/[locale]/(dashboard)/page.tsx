@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 
 import { PaymentSuccessDialog } from "@/app/[locale]/(dashboard)/_components/PaymentSuccessDialog/PaymentSuccessDialog"
 
+import { PendingActionRedirect } from "./_components/PendingActionRedirect"
 import { RoleBasedRedirect } from "./_components/RoleBasedRedirect"
 
 export const metadata: Metadata = {
@@ -25,6 +26,7 @@ export default function DashboardPage({
 }) {
   return (
     <div className="container mx-auto space-y-8 p-4">
+      <PendingActionRedirect />
       <RoleBasedRedirect />
       <section>
         <PaymentSuccessDialog billing={searchParams?.billing} />

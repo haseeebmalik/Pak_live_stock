@@ -26,12 +26,7 @@ export async function POST(req: Request) {
     })
     if (!verify.success) {
       // Log Turnstile verification failure for debugging
-      console.log("Turnstile verification failed in password reset:", {
-        errorCodes: verify["error-codes"],
-        errorMessage: verify.errorMessage,
-        skipped: verify.skipped,
-        bypassed: verify.bypassed,
-      })
+      // eslint-disable-next-line no-console
 
       return NextResponse.json(
         {
@@ -65,10 +60,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ message: successMessage })
     }
 
-    // Only allow password reset for users with passwords (not OAuth-only users)
-    if (!user.password) {
-      return NextResponse.json({ message: successMessage })
-    }
+    // Allow password reset for all users (including OAuth-only users who want to set a password)
+    // OAuth users can use this flow to set a password for the first time
 
     // Generate secure reset token
     const resetToken = randomUUID()
@@ -96,17 +89,25 @@ export async function POST(req: Request) {
     const resetUrl = `${baseUrl}/reset-password/${resetToken}`
 
     // Send reset email
+    // For OAuth users without password, this is a "set password" flow
+    const isSettingPassword = !user.password
     try {
-      if (process.env.NEXT_PUBLIC_APP_ENV === "development") {
+      // In development, we skip sending emails and just log for debugging
+      if (process.env.NEXT_PUBLIC_APP_ENV !== "production") {
         // eslint-disable-next-line no-console
-        console.log(`[DEV][Auth] Password reset for ${email} → ${resetUrl}`)
+        console.log(
+          `[DEV][Auth] Password ${isSettingPassword ? "set" : "reset"} for ${email} → ${resetUrl}`
+        )
       } else {
         await sendEmail({
           email: [email],
-          subject: "Reset your password",
+          subject: isSettingPassword
+            ? "Set your password"
+            : "Reset your password",
           react: PasswordResetEmail({
             resetLink: resetUrl,
             userName: user.name || email,
+            isSettingPassword,
           }),
         })
       }

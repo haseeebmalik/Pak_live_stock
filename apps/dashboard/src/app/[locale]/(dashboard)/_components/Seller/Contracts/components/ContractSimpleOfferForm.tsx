@@ -141,7 +141,7 @@ function OfferFormCard({
           />
 
           <Button
-            className="w-full bg-gradient-to-r from-orange-500 via-orange-600 to-red-600 text-white shadow hover:from-orange-600 hover:via-orange-700 hover:to-red-700"
+            className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100"
             disabled={isSubmitDisabled}
             size="lg"
             type="submit"

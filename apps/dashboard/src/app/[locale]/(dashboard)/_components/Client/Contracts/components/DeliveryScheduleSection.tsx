@@ -28,6 +28,21 @@ import { formatDate } from "@/lib/buyerStatusAndDateUtils"
 
 import { DeliveryDateAndTime } from "./DeliveryDateAndTime"
 
+// Helper function to get the best default month for calendar
+// If we're late in the month (after day 25), default to next month
+// Otherwise, default to current month
+function getDefaultMonth(): Date {
+  const today = new Date()
+  const dayOfMonth = today.getDate()
+
+  // If we're after the 25th, default to next month for better UX
+  if (dayOfMonth > 25) {
+    return new Date(today.getFullYear(), today.getMonth() + 1, 1)
+  }
+
+  return today
+}
+
 type DeliveryScheduleSectionProps = {
   form: UseFormReturn<ContractInput>
   isTimeSlotValid: boolean
@@ -99,9 +114,16 @@ export function DeliveryScheduleSection({
                   <PopoverContent className="w-auto p-0">
                     <Calendar
                       initialFocus
-                      disabled={(date) => date < new Date()}
+                      defaultMonth={getDefaultMonth()}
                       mode="single"
                       selected={field.value}
+                      disabled={(date) => {
+                        const today = new Date()
+                        today.setHours(0, 0, 0, 0)
+                        const dateToCheck = new Date(date)
+                        dateToCheck.setHours(0, 0, 0, 0)
+                        return dateToCheck < today
+                      }}
                       onSelect={field.onChange}
                     />
                   </PopoverContent>
@@ -142,9 +164,21 @@ export function DeliveryScheduleSection({
                       initialFocus
                       mode="single"
                       selected={field.value}
+                      defaultMonth={
+                        form.watch("startDate") || getDefaultMonth()
+                      }
                       disabled={(date) => {
                         const startDate = form.watch("startDate")
-                        return startDate ? date < startDate : date < new Date()
+                        const today = new Date()
+                        today.setHours(0, 0, 0, 0)
+                        const dateToCheck = new Date(date)
+                        dateToCheck.setHours(0, 0, 0, 0)
+                        if (startDate) {
+                          const start = new Date(startDate)
+                          start.setHours(0, 0, 0, 0)
+                          return dateToCheck < start
+                        }
+                        return dateToCheck < today
                       }}
                       onSelect={field.onChange}
                     />

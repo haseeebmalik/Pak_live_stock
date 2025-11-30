@@ -49,6 +49,7 @@ export default function OrderSigninRedirectPage() {
 
     if (status === "authenticated") {
       // User is already authenticated, redirect directly to appropriate page
+      // The target page will clear the pending action via ClearPendingAction component
       if (action === "offer") {
         router.push(`/${locale}/seller/orders/${orderId}/negotiate`)
       } else {

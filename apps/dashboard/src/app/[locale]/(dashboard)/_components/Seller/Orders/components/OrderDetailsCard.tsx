@@ -23,6 +23,7 @@ import type { SellerNegotiationContext } from "@/lib/sellerStatusAndDateUtils/ne
 import {
   formatDateConsistent,
   formatDeliveryDate,
+  formatLocationName,
   formatTimeSlot,
 } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 
@@ -256,9 +257,9 @@ export function OrderDetailsCard({
                 order.deliveryProvince) && (
                 <div className="mb-2 text-sm font-medium text-purple-800">
                   {[
-                    order.deliveryTehsil,
-                    order.deliveryDistrict,
-                    order.deliveryProvince,
+                    formatLocationName(order.deliveryTehsil),
+                    formatLocationName(order.deliveryDistrict),
+                    formatLocationName(order.deliveryProvince),
                   ]
                     .filter(Boolean)
                     .join(", ")}

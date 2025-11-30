@@ -175,10 +175,10 @@ export function FarmGoogleMapsLocation({
         <Button
           size="lg"
           type="button"
-          className={`h-12 w-full justify-start gap-3 rounded-lg font-medium shadow-sm transition-all ${
+          className={`h-12 w-full justify-start gap-3 rounded-lg font-medium shadow-sm transition-all duration-300 ${
             farmProvince && farmDistrict && farmTehsil
-              ? "bg-orange-600 text-white hover:bg-orange-700 hover:shadow-md disabled:opacity-50"
-              : "border-2 border-orange-300 bg-white text-orange-600 hover:border-orange-400 hover:bg-orange-50 hover:shadow-sm disabled:opacity-50"
+              ? "bg-gradient-to-r from-green-500 to-green-600 text-white hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100 disabled:opacity-50"
+              : "border-2 border-green-300 bg-white text-green-600 hover:border-green-400 hover:bg-green-50 hover:shadow-sm disabled:opacity-50"
           }`}
           disabled={
             Boolean(disabled) || !farmProvince || !farmDistrict || !farmTehsil
@@ -207,7 +207,7 @@ export function FarmGoogleMapsLocation({
             className={`size-5 ${
               farmProvince && farmDistrict && farmTehsil
                 ? "text-white"
-                : "text-orange-600"
+                : "text-green-600"
             }`}
           >
             <path

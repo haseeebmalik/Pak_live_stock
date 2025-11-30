@@ -40,6 +40,21 @@ import type { $Enums } from "@prisma/client"
 import { formatDateConsistent } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 import { api } from "@/lib/trpc/react"
 
+// Helper function to get the best default month for calendar
+// If we're late in the month (after day 25), default to next month
+// Otherwise, default to current month
+function getDefaultMonth(): Date {
+  const today = new Date()
+  const dayOfMonth = today.getDate()
+
+  // If we're after the 25th, default to next month for better UX
+  if (dayOfMonth > 25) {
+    return new Date(today.getFullYear(), today.getMonth() + 1, 1)
+  }
+
+  return today
+}
+
 interface FarmDetailViewProps {
   farmId: string
   onBack: () => void
@@ -538,6 +553,7 @@ export function FarmDetailView({
                         <PopoverContent className="w-auto p-0">
                           <UiCalendar
                             initialFocus
+                            defaultMonth={getDefaultMonth()}
                             mode="single"
                             selected={capacityDate}
                             onSelect={(date) => setCapacityDate(date)}

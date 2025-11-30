@@ -14,6 +14,8 @@ import { CheckCircle, Loader2, XCircle } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 
+import { useLocale } from "@/hooks/useLocale"
+
 interface EmailVerificationFormProps {
   token?: string
 }
@@ -26,6 +28,7 @@ export function EmailVerificationForm({ token }: EmailVerificationFormProps) {
   const [resendLoading, setResendLoading] = useState(false)
   const [resendSuccess, setResendSuccess] = useState(false)
   const router = useRouter()
+  const { locale } = useLocale()
 
   const handleVerification = useCallback(
     async (verificationToken: string) => {
@@ -45,9 +48,9 @@ export function EmailVerificationForm({ token }: EmailVerificationFormProps) {
 
         if (response.ok) {
           setVerified(true)
-          // Redirect to signin after 3 seconds
+          // Redirect to signin after 3 seconds (with locale so PostSigninRedirect can handle pending actions)
           setTimeout(() => {
-            router.push("/signin")
+            router.push(`/${locale}/signin`)
           }, 3000)
         } else {
           setError(data.message || "Failed to verify email")
@@ -62,7 +65,7 @@ export function EmailVerificationForm({ token }: EmailVerificationFormProps) {
         setLoading(false)
       }
     },
-    [router]
+    [router, locale]
   )
 
   useEffect(() => {
@@ -120,7 +123,7 @@ export function EmailVerificationForm({ token }: EmailVerificationFormProps) {
             asChild
             className="w-full bg-orange-600 text-white hover:bg-orange-700"
           >
-            <Link href="/signin">Continue to Sign In</Link>
+            <Link href={`/${locale}/signin`}>Continue to Sign In</Link>
           </Button>
         </div>
       )
@@ -184,10 +187,10 @@ export function EmailVerificationForm({ token }: EmailVerificationFormProps) {
           )}
           <div className="flex w-full flex-col space-y-2">
             <Button asChild className="w-full" variant="outline">
-              <Link href="/signup">Create New Account</Link>
+              <Link href={`/${locale}/signup`}>Create New Account</Link>
             </Button>
             <Button asChild className="w-full" variant="outline">
-              <Link href="/signin">Back to Sign In</Link>
+              <Link href={`/${locale}/signin`}>Back to Sign In</Link>
             </Button>
           </div>
         </div>

@@ -19,6 +19,7 @@ import type { $Enums } from "@package/db"
 
 import {
   formatDateConsistent,
+  formatLocationName,
   formatTimeSlot,
 } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 
@@ -83,7 +84,11 @@ function DeliveryAddressSection({
         {/* Address breakdown */}
         {(deliveryProvince || deliveryDistrict || deliveryTehsil) && (
           <div className="mb-3 text-sm text-gray-700">
-            {[deliveryTehsil, deliveryDistrict, deliveryProvince]
+            {[
+              formatLocationName(deliveryTehsil),
+              formatLocationName(deliveryDistrict),
+              formatLocationName(deliveryProvince),
+            ]
               .filter(Boolean)
               .join(", ")}
           </div>

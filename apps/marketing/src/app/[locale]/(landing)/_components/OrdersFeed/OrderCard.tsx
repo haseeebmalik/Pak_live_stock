@@ -164,7 +164,7 @@ export function OrderCard({ order: o, onPostOffer, onViewDetails }: Props) {
 
         <div className="flex gap-3 pt-2">
           <Button
-            className="flex-1 border-orange-200 bg-orange-50 font-medium text-orange-700 shadow-sm transition-all duration-200 hover:border-orange-300 hover:bg-orange-100 hover:text-orange-800"
+            className="flex-1 border-green-200 bg-green-50 font-medium text-green-700 shadow-sm transition-all duration-200 hover:border-green-300 hover:bg-green-100 hover:text-green-800"
             variant="outline"
             onClick={() => onPostOffer?.(o.id)}
           >

@@ -42,7 +42,7 @@ import { api } from "@/lib/trpc/react"
 interface PhoneUpdateDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onSuccess?: () => void
+  onSuccess?: (newPhone?: string) => void
 }
 
 export function PhoneUpdateDialog({
@@ -92,7 +92,7 @@ export function PhoneUpdateDialog({
   const watchedCountryCode = form.watch("countryCode")
 
   const updateProfileMutation = api.user.updateProfile.useMutation({
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       // Show success toast
       toast({
         title: "Phone number updated",
@@ -102,8 +102,8 @@ export function PhoneUpdateDialog({
       void utils.user.getMe.invalidate()
       // Close dialog
       onOpenChange(false)
-      // Call success callback if provided
-      onSuccess?.()
+      // Call success callback with the new phone number
+      onSuccess?.(variables.phone)
     },
     onError: (error) => {
       toast({
@@ -160,7 +160,17 @@ export function PhoneUpdateDialog({
         </DialogHeader>
 
         <Form {...form}>
-          <form className="space-y-6" onSubmit={form.handleSubmit(onSubmit)}>
+          <form
+            className="space-y-6"
+            onSubmit={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              // Use handleSubmit which will call onSubmit with validated data
+              // Pass the event to handleSubmit, but it will be handled internally
+              const submitHandler = form.handleSubmit(onSubmit)
+              void submitHandler(e)
+            }}
+          >
             <FormField
               control={form.control}
               name="name"
@@ -241,6 +251,9 @@ export function PhoneUpdateDialog({
                 disabled={updateProfileMutation.isPending}
                 isLoading={updateProfileMutation.isPending}
                 type="submit"
+                onClick={(e) => {
+                  e.stopPropagation()
+                }}
               >
                 Update
               </Button>

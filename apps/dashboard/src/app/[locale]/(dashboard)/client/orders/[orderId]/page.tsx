@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation"
 
 import type { ChickenWeightRange } from "@package/utils"
 
+import { ClearPendingAction } from "@/components/ClearPendingAction/ClearPendingAction"
 import { useAuth } from "@/hooks/useAuth"
 import { getEffectiveOrderStatus } from "@/lib/buyerStatusAndDateUtils"
 import { api } from "@/lib/trpc/react"
@@ -232,6 +233,7 @@ export default function OrderDetailsPage({
 
   return (
     <div className="container mx-auto space-y-6 p-4">
+      <ClearPendingAction />
       <OrderDetailsHeader
         activeOffersCount={activeOffersCount}
         canReview={canReview}

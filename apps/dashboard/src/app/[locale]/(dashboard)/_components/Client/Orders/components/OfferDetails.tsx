@@ -5,6 +5,7 @@ import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader } from "@package/ui/card"
 import { Label } from "@package/ui/label"
 import { Separator } from "@package/ui/separator"
+import { BUYER_SERVICE_FEE } from "@package/utils"
 import { Award, CheckCircle, XCircle } from "lucide-react"
 
 import type { $Enums } from "@package/db"
@@ -197,14 +198,33 @@ export function OfferDetails({
         {/* Total Amount Impact */}
         {typeof offer.totalAmount === "number" &&
           Number.isFinite(offer.totalAmount) && (
-            <div className="rounded-lg border border-blue-200 bg-blue-50 p-3">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-blue-900">
-                  Total Order Value:
-                </span>
-                <span className="text-lg font-bold text-blue-900">
-                  PKR {offer.totalAmount.toLocaleString()}
-                </span>
+            <div className="rounded-lg border border-green-200 bg-green-50 p-4">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-green-700">
+                    Order Amount:
+                  </span>
+                  <span className="text-base font-semibold text-green-800">
+                    PKR {offer.totalAmount.toLocaleString()}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-green-700">
+                    Service Fee:
+                  </span>
+                  <span className="text-base font-semibold text-green-800">
+                    PKR {BUYER_SERVICE_FEE}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between border-t border-green-300 pt-3">
+                  <span className="text-base font-semibold text-green-900">
+                    Subtotal:
+                  </span>
+                  <span className="text-xl font-bold text-green-900">
+                    PKR{" "}
+                    {(offer.totalAmount + BUYER_SERVICE_FEE).toLocaleString()}
+                  </span>
+                </div>
               </div>
             </div>
           )}

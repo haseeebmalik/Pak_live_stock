@@ -98,10 +98,13 @@ export async function POST(req: Request) {
         })
       } else {
         // User exists and email is verified - cannot sign up again
-        return NextResponse.json(
-          { message: "User with this email already exists" },
-          { status: 409 }
-        )
+        // Check if user has a password (OAuth-only users can set password via forgot password)
+        const hasPassword = !!existingUser.password
+        const message = hasPassword
+          ? "User with this email already exists. Please sign in instead."
+          : "An account with this email already exists. If you signed up with Google, you can set a password using the 'Forgot Password' option."
+
+        return NextResponse.json({ message }, { status: 409 })
       }
     }
 

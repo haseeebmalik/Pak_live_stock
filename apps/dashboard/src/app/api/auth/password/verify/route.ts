@@ -34,12 +34,6 @@ export async function POST(req: Request) {
     })
     if (!verify.success) {
       // Log Turnstile verification failure for debugging
-      console.error("Turnstile verification failed in password verify:", {
-        errorCodes: verify["error-codes"],
-        errorMessage: verify.errorMessage,
-        skipped: verify.skipped,
-        bypassed: verify.bypassed,
-      })
 
       return NextResponse.json(
         {
@@ -131,9 +125,13 @@ export async function POST(req: Request) {
       })
     })
 
+    // Determine if this was setting a password for the first time or resetting
+    const wasSettingPassword = !passwordReset.user.password
+
     return NextResponse.json({
-      message:
-        "Password reset successful. You can now sign in with your new password.",
+      message: wasSettingPassword
+        ? "Password set successfully. You can now sign in with your email and password."
+        : "Password reset successful. You can now sign in with your new password.",
     })
   } catch (error) {
     // eslint-disable-next-line no-console

@@ -15,13 +15,17 @@ import {
 } from "@package/ui/select"
 import { Switch } from "@package/ui/switch"
 import { useToast } from "@package/ui/toast"
-import { normalizeQuantityToProperUnits } from "@package/utils"
+import {
+  BUYER_SERVICE_FEE,
+  normalizeQuantityToProperUnits,
+} from "@package/utils"
 import { AlertTriangle, DollarSign, Plus, Truck } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 import type { SellerNegotiationContext } from "@/lib/sellerStatusAndDateUtils/negotiationUtils"
 
 import { useLocale } from "@/hooks/useLocale"
+import { formatLocationName } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 
 import { OrderDetailsCard } from "./OrderDetailsCard"
 
@@ -82,24 +86,44 @@ function PriceInputSection({
       </div>
 
       {pricePerUnit && !isNaN(parseFloat(pricePerUnit)) && (
-        <div className="rounded-lg border border-green-200 bg-green-50 p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-green-700">
-              Total Offer Amount:
-            </span>
-            <span className="text-xl font-bold text-green-800">
-              PKR {calculateTotal().toLocaleString()}
-            </span>
+        <div className="space-y-3">
+          <div className="rounded-lg border border-green-200 bg-green-50 p-4">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium text-green-700">
+                  Order Amount:
+                </span>
+                <span className="text-base font-semibold text-green-800">
+                  PKR {calculateTotal().toLocaleString()}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium text-green-700">
+                  Service Fee:
+                </span>
+                <span className="text-base font-semibold text-green-800">
+                  PKR {BUYER_SERVICE_FEE}
+                </span>
+              </div>
+              <div className="flex items-center justify-between border-t border-green-300 pt-3">
+                <span className="text-base font-semibold text-green-900">
+                  Subtotal:
+                </span>
+                <span className="text-xl font-bold text-green-900">
+                  PKR {(calculateTotal() + BUYER_SERVICE_FEE).toLocaleString()}
+                </span>
+              </div>
+            </div>
+            <p className="mt-3 text-xs text-green-600">
+              {(() => {
+                const normalizedQuantity = normalizeQuantityToProperUnits(
+                  productType,
+                  { value: quantity, unit }
+                )
+                return `${normalizedQuantity.value} ${normalizedQuantity.unit} × PKR ${parseFloat(pricePerUnit).toLocaleString()}`
+              })()}
+            </p>
           </div>
-          <p className="mt-1 text-xs text-green-600">
-            {(() => {
-              const normalizedQuantity = normalizeQuantityToProperUnits(
-                productType,
-                { value: quantity, unit }
-              )
-              return `${normalizedQuantity.value} ${normalizedQuantity.unit} × PKR ${parseFloat(pricePerUnit).toLocaleString()}`
-            })()}
-          </p>
         </div>
       )}
     </div>
@@ -182,11 +206,6 @@ function FarmSelectionSection({
     }
   }
 
-  const capitalizeProvince = (province: string) => {
-    if (!province) return province
-    return province.charAt(0).toUpperCase() + province.slice(1).toLowerCase()
-  }
-
   if (farms.length === 0) {
     return (
       <div className="space-y-3">
@@ -197,7 +216,7 @@ function FarmSelectionSection({
             farm first.
           </p>
           <Button
-            className="w-full bg-orange-600 text-white hover:bg-orange-700"
+            className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100"
             type="button"
             onClick={() => {
               // Store orderId in localStorage before navigating to create farm page
@@ -239,8 +258,9 @@ function FarmSelectionSection({
               {selectedFarm.name}
             </p>
             <p className="text-xs text-gray-600">
-              📍 {selectedFarm.tehsil}, {selectedFarm.district},{" "}
-              {capitalizeProvince(selectedFarm.province)}
+              📍 {formatLocationName(selectedFarm.tehsil)},{" "}
+              {formatLocationName(selectedFarm.district)},{" "}
+              {formatLocationName(selectedFarm.province)}
             </p>
           </div>
           <div className="border-t pt-2">
@@ -435,7 +455,7 @@ export function SimpleOfferForm({
             />
 
             <Button
-              className="w-full bg-orange-600 text-white shadow hover:bg-orange-700"
+              className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100"
               size="lg"
               type="submit"
               disabled={

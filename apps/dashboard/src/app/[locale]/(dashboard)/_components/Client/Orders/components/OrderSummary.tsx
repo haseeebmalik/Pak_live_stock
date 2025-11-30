@@ -158,8 +158,13 @@ export function OrderSummary({
                       className="size-6 p-0 text-orange-600 hover:text-orange-700"
                       size="sm"
                       title="Update phone number"
+                      type="button"
                       variant="ghost"
-                      onClick={() => setIsPhoneDialogOpen(true)}
+                      onClick={(e) => {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        setIsPhoneDialogOpen(true)
+                      }}
                     >
                       <Plus className="size-3" />
                     </Button>
@@ -168,8 +173,13 @@ export function OrderSummary({
                   <Button
                     className="h-6 px-2 text-xs text-orange-600 hover:text-orange-700"
                     size="sm"
+                    type="button"
                     variant="ghost"
-                    onClick={() => setIsPhoneDialogOpen(true)}
+                    onClick={(e) => {
+                      e.preventDefault()
+                      e.stopPropagation()
+                      setIsPhoneDialogOpen(true)
+                    }}
                   >
                     <Plus className="mr-1 size-3" />
                     Add Phone Number

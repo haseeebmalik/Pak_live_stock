@@ -2,10 +2,8 @@
 "use client"
 
 // import { useEffect, useState } from "react"
-
 import { Button } from "@package/ui/button"
 import { Card, CardHeader, CardTitle } from "@package/ui/card"
-import { Banknote } from "lucide-react"
 // import { Tabs, TabsContent, TabsList, TabsTrigger } from "@package/ui/tabs"
 import {
   //  usePathname,
@@ -133,15 +131,9 @@ export function BuyerDashboard() {
             <CardTitle className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <span className="text-lg sm:text-xl">Order Management</span>
               <Button
-                className="w-full bg-orange-600 text-white shadow hover:bg-orange-700 sm:w-auto"
+                className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100 sm:w-auto"
                 onClick={() => router.push(`/${locale}/client/orders/new`)}
               >
-                <span className="mr-2 flex items-center justify-center rounded-full bg-white/20 p-1.5">
-                  <Banknote
-                    className="size-4 font-bold text-green-300"
-                    strokeWidth={3}
-                  />
-                </span>
                 Order Now
               </Button>
             </CardTitle>

@@ -387,7 +387,9 @@ model Order {
   eggSize                EggSize? // for eggs, size specification
   eggCategory            EggCategory? // for eggs, table vs hatching category
   // eggSubtype          EggSubtype? // for eggs, canonical subtype within category
-  totalAmount            Decimal?     @db.Decimal(18, 2) // Order total including buyer commission (299)
+  totalAmount            Decimal?     @db.Decimal(18, 2) // Order total (pricePerUnit * quantity, excluding service fees)
+  sellerServiceFee       Decimal?     @db.Decimal(18, 2) // Service fee charged to seller (set when order is confirmed)
+  buyerServiceFee        Decimal?     @db.Decimal(18, 2) // Service fee charged to buyer (set when order is confirmed)
 
   status                OrderStatus @default(ORDER_PENDING)
   buyerPhone            String

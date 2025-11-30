@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Label } from "@package/ui/label"
 import { Slider } from "@package/ui/slider"
 import { Switch } from "@package/ui/switch"
+import { BUYER_SERVICE_FEE } from "@package/utils"
 import { MessageSquare } from "lucide-react"
 
 import type { $Enums } from "@package/db"
@@ -204,6 +205,40 @@ export function CounterOfferPanel({
               </div>
             </div>
           )}
+
+          {/* Total Cost Breakdown */}
+          <div className="rounded-lg border border-green-200 bg-green-50 p-4">
+            <Label className="text-xs uppercase tracking-wide text-green-700">
+              Total Cost Breakdown
+            </Label>
+            <div className="mt-3 space-y-3">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-green-700">Order Amount:</span>
+                <span className="font-semibold text-green-800">
+                  PKR{" "}
+                  {(counterPrice[0] * orderContext.quantity).toLocaleString()}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-green-700">Service Fee:</span>
+                <span className="font-semibold text-green-800">
+                  PKR {BUYER_SERVICE_FEE}
+                </span>
+              </div>
+              <div className="flex items-center justify-between border-t border-green-300 pt-3">
+                <span className="text-base font-semibold text-green-900">
+                  Subtotal:
+                </span>
+                <span className="text-xl font-bold text-green-900">
+                  PKR{" "}
+                  {(
+                    counterPrice[0] * orderContext.quantity +
+                    BUYER_SERVICE_FEE
+                  ).toLocaleString()}
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Fuel contribution removed */}

@@ -1,3 +1,4 @@
+/* eslint-disable react/jsx-max-depth */
 "use client"
 
 import {
@@ -15,6 +16,7 @@ import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Label } from "@package/ui/label"
+import { BUYER_SERVICE_FEE } from "@package/utils"
 import { CheckCircle, Clock, DollarSign, Truck, X } from "lucide-react"
 
 import type {
@@ -61,22 +63,49 @@ export function OfferSentDetails({
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Offer Amount */}
-          <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
-            <Label className="text-xs uppercase tracking-wide text-blue-700">
-              Your Offer
-            </Label>
-            <div className="mt-2 grid grid-cols-2 gap-4">
-              <div>
-                <p className="text-2xl font-bold text-blue-900">
-                  {formatCurrency(offer.pricePerUnit)}
-                </p>
-                <p className="text-xs text-blue-600">per {order.unit}</p>
+          <div className="space-y-3">
+            <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
+              <Label className="text-xs uppercase tracking-wide text-blue-700">
+                Your Offer
+              </Label>
+              <div className="mt-2 grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-2xl font-bold text-blue-900">
+                    {formatCurrency(offer.pricePerUnit)}
+                  </p>
+                  <p className="text-xs text-blue-600">per {order.unit}</p>
+                </div>
+                <div>
+                  <p className="text-lg font-semibold text-blue-700">
+                    {formatCurrency(offer.totalAmount)}
+                  </p>
+                  <p className="text-xs text-blue-600">Order Amount</p>
+                </div>
               </div>
-              <div>
-                <p className="text-lg font-semibold text-blue-700">
-                  {formatCurrency(offer.totalAmount)}
-                </p>
-                <p className="text-xs text-blue-600">Total Order Amount</p>
+            </div>
+            <div className="rounded-lg border border-green-200 bg-green-50 p-4">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-green-700">Order Amount:</span>
+                  <span className="font-semibold text-green-800">
+                    PKR {offer.totalAmount.toLocaleString()}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-green-700">Service Fee:</span>
+                  <span className="font-semibold text-green-800">
+                    PKR {BUYER_SERVICE_FEE}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between border-t border-green-300 pt-3">
+                  <span className="text-base font-semibold text-green-900">
+                    Subtotal:
+                  </span>
+                  <span className="text-xl font-bold text-green-900">
+                    PKR{" "}
+                    {(offer.totalAmount + BUYER_SERVICE_FEE).toLocaleString()}
+                  </span>
+                </div>
               </div>
             </div>
           </div>

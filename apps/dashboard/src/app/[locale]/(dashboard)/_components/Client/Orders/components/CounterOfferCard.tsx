@@ -1,6 +1,7 @@
 "use client"
 
 import { Card, CardHeader, CardTitle } from "@package/ui/card"
+import { BUYER_SERVICE_FEE } from "@package/utils"
 
 import type { $Enums } from "@package/db"
 
@@ -121,6 +122,34 @@ export function CounterOfferCard({
                   PKR {Math.abs(totalDiff).toLocaleString()}
                 </span>
               </div>
+            </div>
+          </div>
+        </div>
+        <div className="mt-4 rounded-lg border border-green-200 bg-green-50 p-4">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between text-sm">
+              <span className="font-medium text-green-700">Order Amount:</span>
+              <span className="font-semibold text-green-800">
+                PKR {(counterPrice * orderContext.quantity).toLocaleString()}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-sm">
+              <span className="font-medium text-green-700">Service Fee:</span>
+              <span className="font-semibold text-green-800">
+                PKR {BUYER_SERVICE_FEE}
+              </span>
+            </div>
+            <div className="flex items-center justify-between border-t border-green-300 pt-3">
+              <span className="text-base font-semibold text-green-900">
+                Subtotal:
+              </span>
+              <span className="text-xl font-bold text-green-900">
+                PKR{" "}
+                {(
+                  counterPrice * orderContext.quantity +
+                  BUYER_SERVICE_FEE
+                ).toLocaleString()}
+              </span>
             </div>
           </div>
         </div>
