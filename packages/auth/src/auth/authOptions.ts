@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unnecessary-condition */
 /* eslint-disable import/no-default-export, max-depth*/
 import { PrismaAdapter } from "@next-auth/prisma-adapter"
-import { db } from "@package/db"
+import { db, ReferralType } from "@package/db"
 // eslint-disable-next-line import/order
 import { MagicLinkSignIn, sendEmail } from "@package/email"
 
@@ -234,7 +234,7 @@ const authOptions: NextAuthOptions = {
         // Call the cloud Email provider API for sending emails
 
         try {
-          if (process.env.NEXT_PUBLIC_APP_ENV === "development") {
+          if (process.env.NEXT_PUBLIC_APP_ENV !== "production") {
             // eslint-disable-next-line no-console
             console.log("[DEV][Auth] Magic link for", email, "→", url)
             return
@@ -389,6 +389,72 @@ const authOptions: NextAuthOptions = {
             token.id = user.id
           }
           return token
+        }
+
+        // Handle parentRef for OAuth signups (google, github)
+        // Only process if user doesn't already have a parentRefKey (new signup, not existing user)
+        if (
+          (account?.provider === "google" || account?.provider === "github") &&
+          !dbUser.parentRefKey
+        ) {
+          try {
+            const cookieStore = await cookies()
+            const parentRefCookie = cookieStore.get("oauth_parentRef")?.value
+
+            if (parentRefCookie) {
+              const parentRef = decodeURIComponent(parentRefCookie)
+
+              // Find the user with this refKey
+              const parentUser = await db.user.findUnique({
+                where: { refKey: parentRef },
+                select: { id: true, role: true },
+              })
+
+              if (parentUser) {
+                // Determine referral type based on parent's role
+                // If parent is SELLER, referral type is SELLER, otherwise BUYER
+                const referralType: ReferralType =
+                  parentUser.role === "SELLER"
+                    ? ReferralType.SELLER
+                    : ReferralType.BUYER
+
+                // Use transaction to ensure atomicity of user update and referral creation
+                // This ensures both operations succeed or both fail together
+                await db.$transaction(
+                  async (tx) => {
+                    // Update user with parentRefKey
+                    await tx.user.update({
+                      where: { id: dbUser.id },
+                      data: { parentRefKey: parentRef },
+                    })
+
+                    // Create Referral record
+                    await tx.referral.create({
+                      data: {
+                        referrerId: parentUser.id,
+                        refereeId: dbUser.id,
+                        referralType,
+                      },
+                    })
+                  },
+                  {
+                    maxWait: 10000, // Maximum time to wait for a transaction slot (10 seconds)
+                    timeout: 30000, // Maximum time the transaction can run (30 seconds)
+                  }
+                )
+
+                // Update dbUser object for return value
+                dbUser.parentRefKey = parentRef
+              }
+
+              // Clear the cookie after processing (successful or not)
+              cookieStore.delete("oauth_parentRef")
+            }
+          } catch (error) {
+            // Log error but don't fail authentication
+            // Silently ignore if parentRef processing fails
+            // console.error("Error processing parentRef for OAuth signup:", error)
+          }
         }
 
         if (account?.provider === "google") {

@@ -361,7 +361,7 @@ export function Auth({ isSignUp = false }: AuthProps) {
         <DialogContent className="w-[calc(100%-2rem)] sm:w-[calc(100%-3rem)]">
           <DialogHeader>
             <DialogTitle>Check your email</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-foreground">
               {/* {authMethod === "magic-link" ? (
                 <>
                   A sign {isSignUp ? "up" : "in"} link has been sent to your

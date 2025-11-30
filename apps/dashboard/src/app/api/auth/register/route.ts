@@ -76,6 +76,7 @@ export async function POST(req: Request) {
     }
 
     // Check if user already exists
+    // Note: email is already trimmed and lowercased by signupSchema validation
     const existingUser = await db.user.findUnique({
       where: { email },
     })
@@ -195,12 +196,13 @@ export async function POST(req: Request) {
 
     // Send verification email
     try {
-      if (process.env.NEXT_PUBLIC_APP_ENV === "development") {
-        // In development, we skip sending emails and just log for debugging
+      // In development, we skip sending emails and just log for debugging
+      if (process.env.NEXT_PUBLIC_APP_ENV !== "production") {
         // TODO: Replace with proper logging service in production
-        const devLog = `[Auth] Email verification for ${email} → ${verificationUrl}`
         // eslint-disable-next-line no-console
-        console.info(devLog)
+        console.log(
+          `[DEV][Auth] Email verification for ${email} → ${verificationUrl}`
+        )
       } else {
         await sendEmail({
           email: [email],

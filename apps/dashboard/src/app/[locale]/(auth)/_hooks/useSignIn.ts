@@ -216,6 +216,15 @@ export function useSignIn({
           document.cookie = `oauth_turnstileToken=${encodeURIComponent(turnstileToken)}; path=/; max-age=300; SameSite=Lax`
         }
 
+        // Store parentRef in cookie for server-side processing during OAuth callback
+        // Get parentRef from localStorage if available (same as email/password signup)
+        const { getParentRef } = await import("@/lib/marketing-auth")
+        const parentRef = getParentRef()
+        if (parentRef) {
+          // Set cookie with 5 minute expiry (enough time for OAuth redirect)
+          document.cookie = `oauth_parentRef=${encodeURIComponent(parentRef)}; path=/; max-age=300; SameSite=Lax`
+        }
+
         await signIn(provider, { callbackUrl: "/" })
       } catch (error) {
         setError("An error occurred. Please try again.")

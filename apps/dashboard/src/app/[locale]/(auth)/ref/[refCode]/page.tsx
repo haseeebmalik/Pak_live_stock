@@ -10,7 +10,7 @@ import { storeParentRef } from "@/lib/marketing-auth"
  * Pattern: /ref/[refCode]
  *
  * This page:
- * 1. Stores parentRef in dashboard localStorage (only if it doesn't exist)
+ * 1. Stores parentRef in dashboard localStorage (last touch strategy - overwrites existing)
  * 2. Redirects to marketing site homepage
  */
 export default function RefPage({
@@ -35,7 +35,7 @@ export default function RefPage({
     }
 
     // Store the referral code in dashboard localStorage
-    // Only stores if it doesn't already exist (first referral is remembered)
+    // Uses last touch strategy - always overwrites with latest referral (unless same ref already present)
     storeParentRef(refCode)
 
     // Redirect to marketing site homepage

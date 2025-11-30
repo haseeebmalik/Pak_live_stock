@@ -159,7 +159,7 @@ export async function POST(req: Request) {
 
     // Send verification email
     try {
-      if (process.env.NEXT_PUBLIC_APP_ENV === "development") {
+      if (process.env.NEXT_PUBLIC_APP_ENV !== "production") {
         // eslint-disable-next-line no-console
         console.log(
           `[DEV][Auth] Email verification resent for ${email} → ${verificationUrl}`

@@ -42,7 +42,8 @@ export function getAndClearOrderAction(): {
 
 /**
  * Store parentRef directly in localStorage
- * Only stores if parentRef doesn't already exist (first referral is remembered)
+ * Uses last touch strategy - always overwrites with the latest referral code
+ * Skips storage if the same ref code is already present (avoids unnecessary overwrite)
  */
 export function storeParentRef(refCode: string): void {
   if (typeof window === "undefined" || !refCode) return
@@ -50,12 +51,13 @@ export function storeParentRef(refCode: string): void {
   try {
     // Check if parentRef already exists in localStorage
     const existingRef = localStorage.getItem(PARENT_REF_STORAGE_KEY)
-    if (existingRef) {
-      // ParentRef already exists, don't overwrite
+
+    // If the same ref code is already stored, skip (avoid unnecessary overwrite)
+    if (existingRef === refCode) {
       return
     }
 
-    // Store the referral code
+    // Store the referral code (last touch strategy - always overwrite with latest)
     localStorage.setItem(PARENT_REF_STORAGE_KEY, refCode)
   } catch (error) {
     // Silently fail if localStorage is not available
