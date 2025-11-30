@@ -14,8 +14,8 @@ import {
 } from "lucide-react"
 
 import type {
-  SellerBidData,
   SellerNegotiationContext,
+  SellerOfferData,
 } from "@/lib/sellerStatusAndDateUtils/negotiationUtils"
 
 import {
@@ -27,18 +27,18 @@ import {
 
 type SimpleCounterResponseProps = {
   order: SellerNegotiationContext
-  bid: SellerBidData
+  offer: SellerOfferData
   isSubmitting: boolean
   onResponse: (action: "ACCEPT" | "REJECT") => void
 }
 
 export function SimpleCounterResponse({
   order,
-  bid,
+  offer,
   isSubmitting,
   onResponse,
 }: SimpleCounterResponseProps) {
-  if (!bid.hasCounterOffer || !bid.counterPricePerUnit) {
+  if (!offer.hasCounterOffer || !offer.counterPricePerUnit) {
     return null
   }
 
@@ -46,9 +46,9 @@ export function SimpleCounterResponse({
 
   // Time slot will be formatted with AM/PM using shared util with error handling
 
-  const priceDifference = bid.counterPricePerUnit - bid.pricePerUnit
-  const pricePercentageChange = (priceDifference / bid.pricePerUnit) * 100
-  const totalDifference = (bid.counterTotalAmount || 0) - bid.totalAmount
+  const priceDifference = offer.counterPricePerUnit - offer.pricePerUnit
+  const pricePercentageChange = (priceDifference / offer.pricePerUnit) * 100
+  const totalDifference = (offer.counterTotalAmount || 0) - offer.totalAmount
 
   const getPriceChangeColor = () => {
     if (priceDifference > 0) return "text-green-600"
@@ -143,9 +143,9 @@ export function SimpleCounterResponse({
           <div className="space-y-3">
             <div className="grid grid-cols-3 gap-3 text-center">
               <div className="rounded-md bg-gray-50 p-3">
-                <p className="text-xs text-muted-foreground">Your Bid</p>
+                <p className="text-xs text-muted-foreground">Your Offer</p>
                 <p className="text-xl font-extrabold tracking-tight">
-                  PKR {bid.pricePerUnit.toLocaleString()}
+                  PKR {offer.pricePerUnit.toLocaleString()}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   per {order.unit}
@@ -157,7 +157,7 @@ export function SimpleCounterResponse({
               <div className="rounded-md border border-blue-200 bg-blue-50 p-3">
                 <p className="text-xs text-blue-700">Counter Offer</p>
                 <p className="text-xl font-extrabold tracking-tight text-blue-900">
-                  PKR {bid.counterPricePerUnit.toLocaleString()}
+                  PKR {offer.counterPricePerUnit.toLocaleString()}
                 </p>
                 <p className="text-xs text-blue-700">per {order.unit}</p>
               </div>
@@ -197,17 +197,18 @@ export function SimpleCounterResponse({
                 className="border-gray-300 bg-white text-gray-800"
                 variant="outline"
               >
-                Your offer: {bid.offersTransport ? "Included" : "Not included"}
+                Your offer:{" "}
+                {offer.offersTransport ? "Included" : "Not included"}
               </Badge>
               <Badge
                 className={
-                  bid.counterTransportOffer
+                  offer.counterTransportOffer
                     ? "bg-blue-100 text-blue-800"
                     : "bg-gray-100 text-gray-800"
                 }
               >
                 Buyer request:{" "}
-                {bid.counterTransportOffer ? "Requested" : "Not needed"}
+                {offer.counterTransportOffer ? "Requested" : "Not needed"}
               </Badge>
             </div>
           </div>
@@ -232,19 +233,21 @@ export function SimpleCounterResponse({
               <div className="flex justify-between">
                 <span className="text-sm">Price per {order.unit}:</span>
                 <span className="font-bold">
-                  PKR {bid.counterPricePerUnit.toLocaleString()}
+                  PKR {offer.counterPricePerUnit.toLocaleString()}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-sm">Total amount:</span>
                 <span className="font-bold">
-                  PKR {(bid.counterTotalAmount || 0).toLocaleString()}
+                  PKR {(offer.counterTotalAmount || 0).toLocaleString()}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-sm">Transport:</span>
                 <span className="font-bold">
-                  {bid.counterTransportOffer ? "You provide" : "Buyer arranges"}
+                  {offer.counterTransportOffer
+                    ? "You provide"
+                    : "Buyer arranges"}
                 </span>
               </div>
             </div>
@@ -282,7 +285,7 @@ export function SimpleCounterResponse({
               • Counter offer expires:{" "}
               {(() => {
                 try {
-                  return formatDateTimeConsistent(bid.expiresAt)
+                  return formatDateTimeConsistent(offer.expiresAt)
                 } catch (error) {
                   // Fallback to invalid date if formatting fails
                   return "Invalid Date"

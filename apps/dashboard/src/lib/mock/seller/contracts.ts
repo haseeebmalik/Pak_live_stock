@@ -22,16 +22,16 @@ export type SellerContractListItem = {
   timeSlot: { startTime: string; endTime: string; timezone?: string }
   hasOwnVehicle: boolean
   status:
-    | "PENDING_BID" // instead of Pending, we show Bid Sent when applicable
-    | "BID_SENT"
+    | "PENDING_OFFER" // instead of Pending, we show Offer Sent when applicable
+    | "OFFER_SENT"
     | "BUYER_COUNTER"
-    | "BID_ACCEPTED"
-    | "BID_REJECTED"
+    | "OFFER_ACCEPTED"
+    | "OFFER_REJECTED"
     | "ACTIVE"
     | "PAUSED"
     | "COMPLETED"
     | "CANCELLED"
-  bidsCount: number
+  offersCount: number
   ordersGenerated: number
   nextDelivery: string
   createdAt: string
@@ -85,7 +85,7 @@ const seed: SellerContractListItem[] = [
     timeSlot: { startTime: "08:00", endTime: "10:00" },
     hasOwnVehicle: true,
     status: "ACTIVE",
-    bidsCount: 5,
+    offersCount: 5,
     ordersGenerated: 12,
     nextDelivery: ymd(addDays(base, 1)),
     createdAt: addDays(base, -20).toISOString(),
@@ -98,7 +98,7 @@ const seed: SellerContractListItem[] = [
     productType: "EGG",
     subtype: "GOLDEN",
     quantity: "416.7 dozen",
-    buyerName: "Bid Sent Test Buyer",
+    buyerName: "Offer Sent Test Buyer",
     buyerPhone: "+92-301-2345678",
     buyerLocation: "Gulberg, Lahore",
     deliveryFrequency: "Weekly",
@@ -110,8 +110,8 @@ const seed: SellerContractListItem[] = [
     totalContractValue: "PKR 2,400,000",
     timeSlot: { startTime: "06:00", endTime: "08:00" },
     hasOwnVehicle: false,
-    status: "BID_SENT",
-    bidsCount: 3,
+    status: "OFFER_SENT",
+    offersCount: 3,
     ordersGenerated: 0,
     nextDelivery: "Awaiting confirmation",
     createdAt: addDays(base, -2).toISOString(),
@@ -139,7 +139,7 @@ const seed: SellerContractListItem[] = [
     timeSlot: { startTime: "07:00", endTime: "09:00" },
     hasOwnVehicle: false,
     status: "BUYER_COUNTER",
-    bidsCount: 2,
+    offersCount: 2,
     ordersGenerated: 0,
     nextDelivery: "Awaiting counter response",
     createdAt: addDays(base, -6).toISOString(),
@@ -152,7 +152,7 @@ export function getSellerAllContracts(): SellerContractListItem[] {
   const generated = Array.from({ length: 9 }, (_, i) => {
     const id = 2010 + i
     const statuses: SellerContractListItem["status"][] = [
-      "BID_SENT",
+      "OFFER_SENT",
       "BUYER_COUNTER",
       "ACTIVE",
       "PAUSED",
@@ -190,7 +190,7 @@ export function getSellerAllContracts(): SellerContractListItem[] {
       },
       hasOwnVehicle: i % 2 === 0,
       status,
-      bidsCount: (i % 4) + 1,
+      offersCount: (i % 4) + 1,
       ordersGenerated:
         status === "ACTIVE" || status === "PAUSED" ? (i % 7) + 3 : 0,
       nextDelivery:
@@ -243,7 +243,7 @@ export function getSellerContractStatusDisplay(
   status: SellerContractListItem["status"]
 ): { label: string; className: string; priority: number } {
   switch (status) {
-    case "BID_SENT":
+    case "OFFER_SENT":
       return {
         label: "Offer Sent",
         className: "bg-blue-100 text-blue-800",
@@ -256,13 +256,13 @@ export function getSellerContractStatusDisplay(
           "bg-green-100 text-green-800 ring-2 ring-green-300 font-semibold",
         priority: 1,
       }
-    case "BID_ACCEPTED":
+    case "OFFER_ACCEPTED":
       return {
         label: "Offer Accepted",
         className: "bg-green-100 text-green-800",
         priority: 1,
       }
-    case "BID_REJECTED":
+    case "OFFER_REJECTED":
       return {
         label: "Offer Rejected",
         className: "bg-red-100 text-red-800",
@@ -292,7 +292,7 @@ export function getSellerContractStatusDisplay(
         className: "bg-red-100 text-red-800",
         priority: 6,
       }
-    case "PENDING_BID":
+    case "PENDING_OFFER":
     default:
       return {
         label: "Pending",

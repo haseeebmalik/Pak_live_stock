@@ -30,7 +30,7 @@ class FarmService {
     if (args.session.role !== "SELLER") {
       throw new TRPCError({
         message: "Only sellers can create farms.",
-        code: "FORBIDDEN",
+        code: "FOROFFERDEN",
       })
     }
 
@@ -38,7 +38,7 @@ class FarmService {
     if (!args.session.hasOnboarded) {
       throw new TRPCError({
         message: "You must complete onboarding before creating a farm.",
-        code: "FORBIDDEN",
+        code: "FOROFFERDEN",
       })
     }
 
@@ -74,7 +74,7 @@ class FarmService {
     if (farm.ownerId !== args.session.id && args.session.role !== "ADMIN") {
       throw new TRPCError({
         message: "You don't have permission to view this farm.",
-        code: "FORBIDDEN",
+        code: "FOROFFERDEN",
       })
     }
 
@@ -93,7 +93,7 @@ class FarmService {
     if (args.session.role !== "SELLER" && args.session.role !== "ADMIN") {
       throw new TRPCError({
         message: "Only sellers can view their farms.",
-        code: "FORBIDDEN",
+        code: "FOROFFERDEN",
       })
     }
 
@@ -117,7 +117,7 @@ class FarmService {
     if (args.session.role !== "SELLER" && args.session.role !== "ADMIN") {
       throw new TRPCError({
         message: "Only sellers can update farms.",
-        code: "FORBIDDEN",
+        code: "FOROFFERDEN",
       })
     }
 
@@ -130,7 +130,7 @@ class FarmService {
       if (!isOwner) {
         throw new TRPCError({
           message: "You don't have permission to update this farm.",
-          code: "FORBIDDEN",
+          code: "FOROFFERDEN",
         })
       }
     }
@@ -178,7 +178,7 @@ class FarmService {
           throw new TRPCError({
             message:
               "Farm address (location, province, district, tehsil) can only be updated once every 30 days. Please wait before making another address change.",
-            code: "FORBIDDEN",
+            code: "FOROFFERDEN",
           })
         }
       }
@@ -205,7 +205,7 @@ class FarmService {
     if (args.session.role !== "SELLER" && args.session.role !== "ADMIN") {
       throw new TRPCError({
         message: "Only sellers can delete farms.",
-        code: "FORBIDDEN",
+        code: "FOROFFERDEN",
       })
     }
 
@@ -218,7 +218,7 @@ class FarmService {
       if (!isOwner) {
         throw new TRPCError({
           message: "You don't have permission to delete this farm.",
-          code: "FORBIDDEN",
+          code: "FOROFFERDEN",
         })
       }
     }
@@ -286,7 +286,7 @@ class FarmService {
     if (errorMessages.length > 0) {
       throw new TRPCError({
         message: `Cannot delete farm: ${errorMessages.join(" ")}`,
-        code: "FORBIDDEN",
+        code: "FOROFFERDEN",
       })
     }
 
@@ -314,7 +314,7 @@ class FarmService {
       if (!isOwner) {
         throw new TRPCError({
           message: "You don't have permission to view this farm's statistics.",
-          code: "FORBIDDEN",
+          code: "FOROFFERDEN",
         })
       }
     }
@@ -340,7 +340,7 @@ class FarmService {
       if (!isOwner) {
         throw new TRPCError({
           message: "You don't have permission to view this farm's details.",
-          code: "FORBIDDEN",
+          code: "FOROFFERDEN",
         })
       }
     }
@@ -369,7 +369,7 @@ class FarmService {
         throw new TRPCError({
           message:
             "You don't have permission to view this farm's performance metrics.",
-          code: "FORBIDDEN",
+          code: "FOROFFERDEN",
         })
       }
     }
@@ -400,7 +400,7 @@ class FarmService {
         throw new TRPCError({
           message:
             "You don't have permission to view this farm's capacity data.",
-          code: "FORBIDDEN",
+          code: "FOROFFERDEN",
         })
       }
     }
@@ -430,7 +430,7 @@ class FarmService {
         throw new TRPCError({
           message:
             "You don't have permission to view this farm's capacity history.",
-          code: "FORBIDDEN",
+          code: "FOROFFERDEN",
         })
       }
     }

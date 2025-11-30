@@ -93,14 +93,14 @@ function formatActivityDetails(
     return details
   }
 
-  // Add status value (without "Status:" label) for bid activities
+  // Add status value (without "Status:" label) for offer activities
   if (
-    activityType.includes("BID_SUBMITTED") ||
-    activityType.includes("BID_SENT")
+    activityType.includes("OFFER_SUBMITTED") ||
+    activityType.includes("OFFER_SENT")
   ) {
-    details.push({ key: "", value: "Bid Received" })
-  } else if (activityType.includes("BID_ACCEPTED")) {
-    const description = activity.lastUpdate || "Bid Accepted"
+    details.push({ key: "", value: "Offer Received" })
+  } else if (activityType.includes("OFFER_ACCEPTED")) {
+    const description = activity.lastUpdate || "Offer Accepted"
     details.push({ key: "", value: transformBuyerDescription(description) })
   } else if (activity.lastUpdate) {
     details.push({
@@ -109,11 +109,11 @@ function formatActivityDetails(
     })
   }
 
-  // Add price information for bid activities (submitted or accepted)
+  // Add price information for offer activities (submitted or accepted)
   if (
-    (activityType.includes("BID_SUBMITTED") ||
-      activityType.includes("BID_SENT") ||
-      activityType.includes("BID_ACCEPTED")) &&
+    (activityType.includes("OFFER_SUBMITTED") ||
+      activityType.includes("OFFER_SENT") ||
+      activityType.includes("OFFER_ACCEPTED")) &&
     activity.metadata &&
     typeof activity.metadata === "object"
   ) {
@@ -236,9 +236,9 @@ export function OrderActivities() {
   }
 
   // All filtering is now done on the backend
-  // BID_ACCEPTED activities are already filtered:
+  // OFFER_ACCEPTED activities are already filtered:
   // - Only shown if seller accepted buyer's counter offer (isCounterOffer === true)
-  // - Excluded if buyer accepted seller's bid directly (isCounterOffer !== true)
+  // - Excluded if buyer accepted seller's offer directly (isCounterOffer !== true)
   const visibleActivities = allActivities
 
   // Helper: only use order badge class when status is a known order status
@@ -285,7 +285,7 @@ export function OrderActivities() {
             type="button"
             onClick={() => {
               const t = String(track.type || "")
-              if (t.includes("BID_SUBMITTED")) {
+              if (t.includes("OFFER_SUBMITTED")) {
                 router.push(
                   `/${locale}/client/orders/${track.orderId}/negotiate`
                 )
@@ -327,20 +327,20 @@ export function OrderActivities() {
                           )
                         }
                         if (
-                          t.includes("BID_SUBMITTED") ||
-                          t.includes("BID_SENT")
+                          t.includes("OFFER_SUBMITTED") ||
+                          t.includes("OFFER_SENT")
                         ) {
-                          // Show bid count UI with green background (consistent with ContractActivityCard)
-                          // Note: OrderActivities doesn't have metadata.bidsCount, so default to 1
+                          // Show offer count UI with green background (consistent with ContractActivityCard)
+                          // Note: OrderActivities doesn't have metadata.offersCount, so default to 1
                           return (
                             <span className="inline-flex items-center gap-1.5 rounded bg-green-200 px-2.5 py-0.5 text-[12px] font-semibold text-green-900 ring-1 ring-green-300">
-                              <Bell className="size-3" />1 Bid
+                              <Bell className="size-3" />1 Offer
                             </span>
                           )
                         }
-                        // BID_ACCEPTED: Backend only returns BID_ACCEPTED where seller accepted buyer's counter
+                        // OFFER_ACCEPTED: Backend only returns OFFER_ACCEPTED where seller accepted buyer's counter
                         // (isCounterOffer === true), so performedById will always be seller, not buyer
-                        if (t.includes("BID_ACCEPTED")) {
+                        if (t.includes("OFFER_ACCEPTED")) {
                           return (
                             <Badge
                               className={`bg-green-100 text-xs text-green-800`}
@@ -350,7 +350,7 @@ export function OrderActivities() {
                           )
                         }
                         // Seller-notified only events should not render special buyer-side tags
-                        if (t.includes("BID_COUNTERED")) {
+                        if (t.includes("OFFER_COUNTERED")) {
                           return (
                             <Badge
                               className={`text-xs ${getSafeOrderBadgeClass(String(track.status))}`}

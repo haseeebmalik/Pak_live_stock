@@ -30,15 +30,15 @@ type UrgencyData = {
   warningMessage?: string
 }
 
-type BidAnalyticsCardProps = {
+type OfferAnalyticsCardProps = {
   profitability: ProfitabilityData
   urgency: UrgencyData
 }
 
-export function BidAnalyticsCard({
+export function OfferAnalyticsCard({
   profitability,
   urgency,
-}: BidAnalyticsCardProps) {
+}: OfferAnalyticsCardProps) {
   const getProfitabilityColor = () => {
     switch (profitability.profitabilityRating) {
       case "EXCELLENT":
@@ -198,7 +198,7 @@ export function BidAnalyticsCard({
           </Label>
           <div className="mt-2 space-y-1 text-xs text-gray-600">
             {profitability.profitMargin > 20 && (
-              <p>✅ Excellent profit margin - very competitive bid</p>
+              <p>✅ Excellent profit margin - very competitive offer</p>
             )}
             {profitability.profitMargin < 10 &&
               profitability.profitMargin > 5 && (

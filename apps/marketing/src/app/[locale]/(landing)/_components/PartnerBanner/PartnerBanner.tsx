@@ -23,7 +23,7 @@ export function PartnerBanner({ onClick }: PartnerBannerProps) {
         <div className="flex items-center gap-2 text-center sm:text-left">
           <p className="text-sm font-semibold sm:text-base">
             <span className="mr-1 align-[-2px] text-xl sm:text-2xl">💰</span>
-            Partner with us and <span>earn commission on every order</span>.
+            Partner with us and <span>earn money on every order</span>.
           </p>
         </div>
         <Button

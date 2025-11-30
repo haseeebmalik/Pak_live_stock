@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from "react"
 
 import { Button } from "@package/ui/button"
-import { Clock, Zap } from "lucide-react"
+import { Clock, Sparkles, Zap } from "lucide-react"
 import { usePathname } from "next/navigation"
 
 type OrdersLaunchTimerProps = {
@@ -16,14 +16,14 @@ function TimeUnit({ value, label }: { value: string; label: string }) {
   return (
     <div className="flex flex-col items-center">
       <div className="relative">
-        <div className="absolute inset-0 rounded-lg bg-gradient-to-br from-orange-400/30 to-orange-600/30 blur-md" />
-        <div className="relative flex size-16 items-center justify-center rounded-lg bg-gradient-to-br from-white to-orange-50 shadow-lg ring-2 ring-orange-200/50 sm:size-20">
-          <span className="text-2xl font-extrabold text-orange-600 sm:text-3xl">
+        <div className="absolute inset-0 rounded-lg bg-white/40 blur-md" />
+        <div className="relative flex size-12 items-center justify-center rounded-lg bg-white/80 shadow-lg ring-2 ring-white/50 sm:size-14">
+          <span className="text-lg font-extrabold text-slate-900 sm:text-xl">
             {value}
           </span>
         </div>
       </div>
-      <span className="mt-2 text-xs font-semibold uppercase tracking-wider text-slate-600 sm:text-sm">
+      <span className="mt-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-700 sm:text-xs">
         {label}
       </span>
     </div>
@@ -44,6 +44,7 @@ export function OrdersLaunchTimer({
     days: "00",
     hours: "00",
     minutes: "00",
+    seconds: "00",
   })
   const [isExpired, setIsExpired] = useState(false)
 
@@ -59,6 +60,7 @@ export function OrdersLaunchTimer({
           days: "00",
           hours: "00",
           minutes: "00",
+          seconds: "00",
         }
       }
 
@@ -67,11 +69,13 @@ export function OrdersLaunchTimer({
         (difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)
       )
       const minutes = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60))
+      const seconds = Math.floor((difference % (1000 * 60)) / 1000)
 
       return {
         days: String(days).padStart(2, "0"),
         hours: String(hours).padStart(2, "0"),
         minutes: String(minutes).padStart(2, "0"),
+        seconds: String(seconds).padStart(2, "0"),
       }
     }
 
@@ -100,101 +104,118 @@ export function OrdersLaunchTimer({
   }
 
   return (
-    <section className="relative rounded-2xl border border-orange-100 bg-white p-6 shadow-xl sm:p-8">
-      {/* Decorative pattern */}
-      <div
-        className="absolute inset-0 opacity-5"
-        style={{
-          backgroundImage:
-            "url(\"data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ea580c' fill-opacity='0.4'%3E%3Cpath d='M20 20.5V18H0v-2h20v-2H0v-2h20v-2H0V8h20V6H0V4h20V2H0V0h22v20h18v-2h-20v2h20v-2h-20v2h20v-2h-20v2h20v-2h-20v2h20v-2h-20v2h20v-2h-20v2h20v-2h-20z'/%3E%3C/g%3E%3C/svg%3E\")",
-        }}
-      />
+    <>
+      <style jsx>{`
+        @keyframes float {
+          0%,
+          100% {
+            transform: translateY(0px);
+          }
+          50% {
+            transform: translateY(-10px);
+          }
+        }
+        .float {
+          animation: float 3s ease-in-out infinite;
+        }
+      `}</style>
+      <section className="relative overflow-hidden rounded-xl border border-yellow-200/60 bg-gradient-to-r from-yellow-300 via-amber-300 to-orange-300 p-6 text-slate-900 shadow-[0_8px_24px_rgba(234,179,8,0.25)] sm:p-8">
+        {/* Static background elements */}
+        <div className="absolute -right-6 -top-6 size-20 rotate-12 rounded-full bg-white/30 blur-2xl" />
+        <div className="absolute -bottom-8 -left-6 size-24 rounded-full bg-white/30 blur-2xl" />
 
-      <div className="relative z-10">
-        {/* Header */}
-        <div className="mb-6 text-center">
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white px-4 py-2 text-sm font-bold text-orange-600 shadow">
-            <Clock className="size-4 text-orange-500" />
-            <span>Orders Launch Countdown</span>
-          </div>
-          <h2 className="mb-2 text-2xl font-extrabold text-slate-900 sm:text-3xl">
-            {isExpired ? (
-              "Orders Are Live! 🎉"
-            ) : (
-              <>
-                Sign Up Now &{" "}
-                <span className="bg-gradient-to-r from-orange-600 to-amber-600 bg-clip-text text-transparent">
-                  Get Ready
+        <div className="relative z-10">
+          {/* Header */}
+          <div className="mb-6 text-center">
+            <div className="mb-4 flex items-center justify-center gap-2">
+              <span className="float text-3xl sm:text-4xl">🎉</span>
+              <div className="flex items-center gap-2 rounded-full border-2 border-white/30 bg-white/20 px-4 py-2 shadow-lg backdrop-blur-sm">
+                <Sparkles className="size-4 text-slate-900 sm:size-5" />
+                <span className="text-xs font-extrabold uppercase tracking-wider text-slate-900 sm:text-sm">
+                  New Year 2026
                 </span>
-              </>
-            )}
-          </h2>
-          <p className="mx-auto max-w-md text-sm text-slate-600 sm:text-base">
-            {isExpired
-              ? "Start placing your orders now!"
-              : "Secure your spot before orders go live. Early registrants get priority access and exclusive benefits!"}
-          </p>
-        </div>
-
-        {/* Countdown Timer */}
-        {!isExpired && (
-          <>
-            <div className="mb-3 flex flex-wrap items-center justify-center gap-4 sm:flex-nowrap sm:gap-6">
-              <TimeUnit label="Days" value={timeLeft.days} />
+                <Clock className="size-4 text-slate-900 sm:size-5" />
+              </div>
               <span
-                aria-hidden
-                className="text-2xl font-bold text-orange-400 sm:text-3xl"
+                className="float text-3xl sm:text-4xl"
+                style={{ animationDelay: "1s" }}
               >
-                :
+                ✨
               </span>
-              <TimeUnit label="Hours" value={timeLeft.hours} />
-              <span
-                aria-hidden
-                className="text-2xl font-bold text-orange-400 sm:text-3xl"
-              >
-                :
-              </span>
-              <TimeUnit label="Minutes" value={timeLeft.minutes} />
             </div>
-            <p className="mb-6 text-center text-xs font-semibold uppercase tracking-wide text-slate-500 sm:text-sm">
-              Time remaining until orders go live
-            </p>
-          </>
-        )}
 
-        {/* Urgency Message */}
-        {!isExpired && (
-          <div className="mb-6 rounded-lg bg-gradient-to-r from-red-50 to-orange-50 p-4 text-center ring-2 ring-orange-200/50">
-            <p className="text-sm font-semibold text-slate-800 sm:text-base">
-              ⚡ <span className="text-red-600">Limited Time:</span> Sign up now
-              to ensure you're first to know when orders start!
+            {/* Main Heading */}
+            <h1 className="mb-3 text-2xl font-black leading-tight text-slate-900 drop-shadow-lg sm:text-3xl lg:text-4xl">
+              <span className="block">Registration is OPEN NOW!</span>
+              <span className="block text-slate-800">
+                Orders Launch January 1, 2026
+              </span>
+            </h1>
+
+            {/* Subheading */}
+            <p className="mx-auto max-w-2xl text-sm font-semibold text-slate-800 sm:text-base">
+              🎯 Sign up today to secure your spot! Register now for early
+              access. Orders go live on{" "}
+              <span className="font-bold decoration-2 ">January 1, 2026</span> —
+              Don't miss out on the best Poultry Marketplace out there!
             </p>
           </div>
-        )}
 
-        {/* CTA Button */}
-        <div className="flex justify-center">
-          <Button
-            className="group relative overflow-hidden bg-orange-600 text-base font-semibold text-white shadow-lg transition-all hover:scale-105 hover:bg-orange-700 hover:shadow-xl sm:text-lg"
-            size="lg"
-            onClick={onRegisterClick ?? defaultRedirectToSignup}
-          >
-            <span className="relative z-10 flex items-center gap-2">
-              <Zap className="size-5" />
-              {isExpired ? "Start Ordering Now" : "Sign Up Now - It's Free!"}
-            </span>
-            <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-white/0 via-white/20 to-white/0 transition-transform duration-1000 group-hover:translate-x-full" />
-          </Button>
+          {/* Countdown Timer */}
+          {!isExpired && (
+            <>
+              <div className="mb-4 flex flex-wrap items-center justify-center gap-2 sm:flex-nowrap sm:gap-3">
+                <TimeUnit label="Days" value={timeLeft.days} />
+                <span
+                  aria-hidden
+                  className="text-lg font-bold text-slate-700 sm:text-xl"
+                >
+                  :
+                </span>
+                <TimeUnit label="Hours" value={timeLeft.hours} />
+                <span
+                  aria-hidden
+                  className="text-lg font-bold text-slate-700 sm:text-xl"
+                >
+                  :
+                </span>
+                <TimeUnit label="Minutes" value={timeLeft.minutes} />
+                <span
+                  aria-hidden
+                  className="text-lg font-bold text-slate-700 sm:text-xl"
+                >
+                  :
+                </span>
+                <TimeUnit label="Seconds" value={timeLeft.seconds} />
+              </div>
+              <p className="mb-4 text-center text-xs font-semibold uppercase tracking-wide text-slate-700 sm:text-sm">
+                Time remaining until orders go live
+              </p>
+            </>
+          )}
+
+          {/* CTA Button */}
+          <div className="flex justify-center">
+            <Button
+              className="group relative overflow-hidden border border-yellow-600 bg-yellow-500 text-base font-extrabold text-slate-900 shadow-lg transition-all hover:bg-yellow-400 hover:shadow-xl sm:text-lg"
+              size="lg"
+              onClick={onRegisterClick ?? defaultRedirectToSignup}
+            >
+              <span className="relative z-10 flex items-center gap-2">
+                <Zap className="size-5" />
+                {isExpired ? "Start Ordering Now" : "Sign Up Now - It's Free!"}
+              </span>
+            </Button>
+          </div>
+
+          {/* Additional benefit text */}
+          {!isExpired && (
+            <p className="mt-4 text-center text-xs text-slate-700 sm:text-sm">
+              ✨ Early registrants get priority support and exclusive benefits
+            </p>
+          )}
         </div>
-
-        {/* Additional benefit text */}
-        {!isExpired && (
-          <p className="mt-4 text-center text-xs text-slate-500 sm:text-sm">
-            ✨ Early registrants get priority support and exclusive early-bird
-            pricing
-          </p>
-        )}
-      </div>
-    </section>
+      </section>
+    </>
   )
 }

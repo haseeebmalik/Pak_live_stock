@@ -5,7 +5,7 @@ import { Badge } from "@package/ui/badge"
 import { Card, CardContent } from "@package/ui/card"
 import { Award } from "lucide-react"
 
-import { getBidExpirationBanner } from "@/lib/buyerStatusAndDateUtils"
+import { getOfferExpirationBanner } from "@/lib/buyerStatusAndDateUtils"
 import {
   formatSellerLevel,
   getSellerLevelStyle,
@@ -13,7 +13,7 @@ import {
 
 // Using native locale formatting for currency; central currency util not required
 
-type Bid = {
+type Offer = {
   id: string
   orderId: string
   farmId: string
@@ -22,8 +22,8 @@ type Bid = {
   pricePerUnit: number
   totalAmount: number
   offersTransport: boolean
-  status: $Enums.BidStatus
-  bidAttemptNumber: number
+  status: $Enums.OfferStatus
+  offerAttemptNumber: number
   createdAt: string
   expiresAt: string
   sellerName: string
@@ -33,19 +33,19 @@ type Bid = {
   hasCounterOffer?: boolean
 }
 
-type BidCardProps = {
-  bid: Bid
+type OfferCardProps = {
+  offer: Offer
   isSelected: boolean
-  onSelect: (bid: Bid) => void
+  onSelect: (offer: Offer) => void
   unitLabel?: string
 }
 
-export function BidCard({
-  bid,
+export function OfferCard({
+  offer,
   isSelected,
   onSelect,
   unitLabel = "unit",
-}: BidCardProps) {
+}: OfferCardProps) {
   type SellerOfferProps = { pricePerUnit: number; unitLabel: string }
   function SellerOffer({ pricePerUnit, unitLabel }: SellerOfferProps) {
     return (
@@ -56,7 +56,7 @@ export function BidCard({
       </div>
     )
   }
-  type BidHeaderProps = {
+  type OfferHeaderProps = {
     farmName: string
     sellerName: string
     sellerLevel: string
@@ -64,14 +64,14 @@ export function BidCard({
     sellerReviewCount?: number
     hasCounterOffer?: boolean
   }
-  function BidHeader({
+  function OfferHeader({
     farmName,
     sellerName,
     sellerLevel,
     sellerRating,
     sellerReviewCount,
     hasCounterOffer,
-  }: BidHeaderProps) {
+  }: OfferHeaderProps) {
     return (
       <div className="mb-3 flex items-start justify-between">
         <div className="flex-1">
@@ -132,36 +132,36 @@ export function BidCard({
       className={`cursor-pointer transition-colors ${
         isSelected ? "border-primary" : ""
       }`}
-      onClick={() => onSelect(bid)}
+      onClick={() => onSelect(offer)}
     >
       <CardContent className="p-4">
-        <BidHeader
-          farmName={bid.farmName}
-          hasCounterOffer={bid.hasCounterOffer}
-          sellerLevel={bid.sellerLevel}
-          sellerName={bid.sellerName}
-          sellerRating={bid.sellerRating}
-          sellerReviewCount={bid.sellerReviewCount}
+        <OfferHeader
+          farmName={offer.farmName}
+          hasCounterOffer={offer.hasCounterOffer}
+          sellerLevel={offer.sellerLevel}
+          sellerName={offer.sellerName}
+          sellerRating={offer.sellerRating}
+          sellerReviewCount={offer.sellerReviewCount}
         />
 
         <div className="space-y-2">
           {/* Seller Offer */}
-          {typeof bid.pricePerUnit === "number" &&
-            Number.isFinite(bid.pricePerUnit) && (
+          {typeof offer.pricePerUnit === "number" &&
+            Number.isFinite(offer.pricePerUnit) && (
               <SellerOffer
-                pricePerUnit={bid.pricePerUnit}
+                pricePerUnit={offer.pricePerUnit}
                 unitLabel={unitLabel}
               />
             )}
 
           {/* Other Details */}
           <div className="space-y-1 border-t pt-2 text-sm text-muted-foreground">
-            {typeof bid.totalAmount === "number" &&
-              Number.isFinite(bid.totalAmount) && (
+            {typeof offer.totalAmount === "number" &&
+              Number.isFinite(offer.totalAmount) && (
                 <div className="flex justify-between">
                   <span>Total Amount:</span>
                   <span className="font-medium text-gray-900">
-                    PKR {bid.totalAmount.toLocaleString()}
+                    PKR {offer.totalAmount.toLocaleString()}
                   </span>
                 </div>
               )}
@@ -169,12 +169,16 @@ export function BidCard({
           </div>
         </div>
       </CardContent>
-      {bid.status === $Enums.BidStatus.BID_PENDING &&
+      {offer.status === $Enums.OfferStatus.OFFER_PENDING &&
         (() => {
-          const banner = getBidExpirationBanner(bid.status, bid.expiresAt, {
-            expiresAtIso: bid.expiresAt,
-            createdAtIso: bid.createdAt,
-          })
+          const banner = getOfferExpirationBanner(
+            offer.status,
+            offer.expiresAt,
+            {
+              expiresAtIso: offer.expiresAt,
+              createdAtIso: offer.createdAt,
+            }
+          )
           if (!banner) return null
           return (
             <div className="px-4 pb-3">

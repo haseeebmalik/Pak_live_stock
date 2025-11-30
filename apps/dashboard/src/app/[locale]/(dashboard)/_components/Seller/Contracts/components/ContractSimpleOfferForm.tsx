@@ -77,7 +77,7 @@ function TransportServiceToggle({
           <div>
             <p className="font-medium">Offer Transport Service</p>
             <p className="text-sm text-muted-foreground">
-              Include delivery in your bid
+              Include delivery in your offer
             </p>
           </div>
         </div>
@@ -87,14 +87,14 @@ function TransportServiceToggle({
   )
 }
 
-type ContractSimpleBidFormProps = {
+type ContractSimpleOfferFormProps = {
   contract: ContractContext
   unitLabel: string
   isSubmitting: boolean
   onSubmit: (data: { pricePerUnit: number; offersTransport: boolean }) => void
 }
 
-type BidFormCardProps = {
+type OfferFormCardProps = {
   unitLabel: string
   pricePerUnit: string
   offersTransport: boolean
@@ -104,7 +104,7 @@ type BidFormCardProps = {
   onSubmit: (e: React.FormEvent) => void
 }
 
-function BidFormCard({
+function OfferFormCard({
   unitLabel,
   pricePerUnit,
   offersTransport,
@@ -112,7 +112,7 @@ function BidFormCard({
   onPriceChange,
   onTransportToggle,
   onSubmit,
-}: BidFormCardProps) {
+}: OfferFormCardProps) {
   const isSubmitDisabled =
     isSubmitting || !pricePerUnit || isNaN(parseFloat(pricePerUnit))
 
@@ -146,7 +146,7 @@ function BidFormCard({
             size="lg"
             type="submit"
           >
-            {isSubmitting ? "Submitting Offer..." : "Submit Bid"}
+            {isSubmitting ? "Submitting Offer..." : "Submit Offer"}
           </Button>
         </form>
       </CardContent>
@@ -154,12 +154,12 @@ function BidFormCard({
   )
 }
 
-export function ContractSimpleBidForm({
+export function ContractSimpleOfferForm({
   contract,
   unitLabel,
   isSubmitting,
   onSubmit,
-}: ContractSimpleBidFormProps) {
+}: ContractSimpleOfferFormProps) {
   const [pricePerUnit, setPricePerUnit] = useState<string>("")
   const [offersTransport, setOffersTransport] = useState<boolean>(false)
 
@@ -187,7 +187,7 @@ export function ContractSimpleBidForm({
         }}
       />
 
-      <BidFormCard
+      <OfferFormCard
         isSubmitting={isSubmitting}
         offersTransport={offersTransport}
         pricePerUnit={pricePerUnit}

@@ -1,6 +1,6 @@
 import type {
-  AcceptRejectBidArgs,
-  AcceptRejectBidResponse,
+  AcceptRejectOfferArgs,
+  AcceptRejectOfferResponse,
   BuyerAnalytics,
   CreateReviewArgs,
   CreateReviewResponse,
@@ -13,8 +13,8 @@ import type {
   GetOrderDetailArgs,
   GetReferralTransactionsArgs,
   GetReferralTransactionsResponse,
-  NegotiationBid,
   NegotiationData,
+  NegotiationOffer,
   OrderDetail,
   RecentOrder,
   ReferralTransaction,
@@ -111,8 +111,8 @@ class BuyerService {
       isRecurringOrder: order.isRecurringOrder,
       // Optional fields for status calculation
       autoConfirmAtIso: order.autoConfirmAt,
-      // Bid information for UI calculations
-      activeBidsCount: order.activeBidsCount,
+      // Offer information for UI calculations
+      activeOffersCount: order.activeOffersCount,
       // Delivery address information (only province/district/tehsil are used in component)
       deliveryProvince: order.deliveryProvince,
       deliveryDistrict: order.deliveryDistrict,
@@ -214,8 +214,8 @@ class BuyerService {
       cancelledBy: orderData.cancelledBy,
       cancelledAtStage: orderData.cancelledAtStage,
 
-      // Bid information
-      activeBidsCount: orderData.activeBidsCount,
+      // Offer information
+      activeOffersCount: orderData.activeOffersCount,
 
       // Contract information
       contractId: orderData.contractId,
@@ -301,40 +301,40 @@ class BuyerService {
             eggCategory: data.order.eggCategory as EggCategory | undefined,
           }
         : null,
-      bids: data.bids as NegotiationBid[],
+      offers: data.offers as NegotiationOffer[],
     }
   }
 
   public async sendCounterOffer({
     userId,
-    bidId,
+    offerId,
     counterPricePerUnit,
     counterTransportOffer,
   }: SendCounterOfferArgs): Promise<SendCounterOfferResponse> {
     const result = await buyerRepository.createCounterOffer({
       buyerId: userId,
-      bidId,
+      offerId,
       counterPricePerUnit,
       counterTransportOffer: counterTransportOffer ?? false,
     })
     return {
-      bidResponseId: result.bidResponseId,
+      offerResponseId: result.offerResponseId,
     }
   }
 
-  public async acceptBid({
+  public async acceptOffer({
     userId,
-    bidId,
-  }: AcceptRejectBidArgs): Promise<AcceptRejectBidResponse> {
-    await buyerRepository.acceptBid({ buyerId: userId, bidId })
+    offerId,
+  }: AcceptRejectOfferArgs): Promise<AcceptRejectOfferResponse> {
+    await buyerRepository.acceptOffer({ buyerId: userId, offerId })
     return { success: true }
   }
 
-  public async rejectBid({
+  public async rejectOffer({
     userId,
-    bidId,
-  }: AcceptRejectBidArgs): Promise<AcceptRejectBidResponse> {
-    await buyerRepository.rejectBid({ buyerId: userId, bidId })
+    offerId,
+  }: AcceptRejectOfferArgs): Promise<AcceptRejectOfferResponse> {
+    await buyerRepository.rejectOffer({ buyerId: userId, offerId })
     return { success: true }
   }
 

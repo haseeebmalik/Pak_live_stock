@@ -19,7 +19,7 @@ export function getAppBaseUrl(): string {
  */
 export function redirectToOrderSignin(
   orderId: string,
-  action: "bid" | "details"
+  action: "offer" | "details"
 ): void {
   const base = getAppBaseUrl()
   // Use URL path segments instead of query params for better browser compatibility

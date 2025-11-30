@@ -4,8 +4,8 @@ import {
   type $Enums,
   ActivitySubjectType,
   ActivityType,
-  BidStatus,
   db,
+  OfferStatus,
   OrderStatus,
   type Prisma,
   ReferralEarningStatus,
@@ -291,11 +291,11 @@ class BuyerRepository {
     const orders = await db.order.findMany({
       where: orderWhereClause,
       include: {
-        // Include bids for counting active bids
-        bids: {
+        // Include offers for counting active offers
+        offers: {
           where: {
             status: {
-              in: [BidStatus.BID_PENDING, BidStatus.BID_COUNTERED],
+              in: [OfferStatus.OFFER_PENDING, OfferStatus.OFFER_COUNTERED],
             },
             expiresAt: { gt: now },
           },
@@ -338,7 +338,7 @@ class BuyerRepository {
       expiresAt: order.expiresAt?.toISOString(),
       isRecurringOrder: order.isRecurringOrder,
       autoConfirmAt: order.autoConfirmAt?.toISOString(),
-      activeBidsCount: order.bids.length,
+      activeOffersCount: order.offers.length,
       deliveryProvince: order.deliveryProvince,
       deliveryDistrict: order.deliveryDistrict,
       deliveryTehsil: order.deliveryTehsil,
@@ -531,11 +531,11 @@ class BuyerRepository {
             createdAt: true,
           },
         },
-        // Include bids for counting active bids
-        bids: {
+        // Include offers for counting active offers
+        offers: {
           where: {
             status: {
-              in: [BidStatus.BID_PENDING, BidStatus.BID_COUNTERED],
+              in: [OfferStatus.OFFER_PENDING, OfferStatus.OFFER_COUNTERED],
             },
             expiresAt: { gt: now },
           },
@@ -565,8 +565,8 @@ class BuyerRepository {
       return null
     }
 
-    // Count active bids
-    const activeBidsCount = order.bids.length
+    // Count active offers
+    const activeOffersCount = order.offers.length
 
     // Determine seller info (only when order is confirmed or later)
     let sellerInfo: OrderDetailData["sellerInfo"] = undefined
@@ -664,8 +664,8 @@ class BuyerRepository {
 
     for (const activity of order.activities) {
       switch (activity.activityType) {
-        case ActivityType.BID_ACCEPTED:
-          // Treat bid accepted as the order being confirmed
+        case ActivityType.OFFER_ACCEPTED:
+          // Treat offer accepted as the order being confirmed
           if (!timeline.confirmedAt) {
             timeline.confirmedAt = activity.createdAt
           }
@@ -776,8 +776,8 @@ class BuyerRepository {
       cancelledBy,
       cancelledAtStage,
 
-      // Bid information
-      activeBidsCount,
+      // Offer information
+      activeOffersCount,
 
       // Contract information
       contractId: order.contractId || undefined,
@@ -832,8 +832,8 @@ class BuyerRepository {
 
     const orderIds = buyerOrders.map((order) => order.id)
 
-    // Get all bids for buyer's orders to check bid validity
-    const allBidsForBuyerOrders = await db.bid.findMany({
+    // Get all offers for buyer's orders to check offer validity
+    const allOffersForBuyerOrders = await db.offer.findMany({
       where: {
         orderId: { in: orderIds },
       },
@@ -854,34 +854,34 @@ class BuyerRepository {
       },
     })
 
-    // Create a map of orderId -> valid bids for that order
-    const orderBidMap = new Map<
+    // Create a map of orderId -> valid offers for that order
+    const orderOfferMap = new Map<
       string,
       Array<{
-        bidId: string
-        status: BidStatus
+        offerId: string
+        status: OfferStatus
         expiresAt: Date
         farmId: string
       }>
     >()
 
-    for (const bid of allBidsForBuyerOrders) {
-      // Exclude expired, rejected, or withdrawn bids
-      // IMPORTANT: BID_ACCEPTED bids should always be included regardless of expiresAt
+    for (const offer of allOffersForBuyerOrders) {
+      // Exclude expired, rejected, or withdrawn offers
+      // IMPORTANT: OFFER_ACCEPTED offers should always be included regardless of expiresAt
       // because once accepted, they are valid even if the original expiration date passed
-      const isBidExpired =
-        bid.status !== BidStatus.BID_ACCEPTED && bid.expiresAt <= now
-      const isBidInvalid =
-        bid.status === BidStatus.BID_EXPIRED ||
-        bid.status === BidStatus.BID_REJECTED ||
-        bid.status === BidStatus.BID_WITHDRAWN
+      const isOfferExpired =
+        offer.status !== OfferStatus.OFFER_ACCEPTED && offer.expiresAt <= now
+      const isOfferInvalid =
+        offer.status === OfferStatus.OFFER_EXPIRED ||
+        offer.status === OfferStatus.OFFER_REJECTED ||
+        offer.status === OfferStatus.OFFER_WITHDRAWN
 
-      if (isBidExpired || isBidInvalid) {
+      if (isOfferExpired || isOfferInvalid) {
         continue
       }
 
       // Exclude if order is expired or cancelled
-      const order = bid.order
+      const order = offer.order
       const isOrderExpired =
         order.status === OrderStatus.ORDER_EXPIRED ||
         order.status === OrderStatus.ORDER_CANCELLED ||
@@ -893,46 +893,46 @@ class BuyerRepository {
         continue
       }
 
-      if (!orderBidMap.has(bid.orderId)) {
-        orderBidMap.set(bid.orderId, [])
+      if (!orderOfferMap.has(offer.orderId)) {
+        orderOfferMap.set(offer.orderId, [])
       }
-      orderBidMap.get(bid.orderId)!.push({
-        bidId: bid.id,
-        status: bid.status,
-        expiresAt: bid.expiresAt,
-        farmId: bid.farmId,
+      orderOfferMap.get(offer.orderId)!.push({
+        offerId: offer.id,
+        status: offer.status,
+        expiresAt: offer.expiresAt,
+        farmId: offer.farmId,
       })
     }
 
-    const validOrderIds = Array.from(orderBidMap.keys())
+    const validOrderIds = Array.from(orderOfferMap.keys())
 
     if (validOrderIds.length === 0) {
       return { activities: [], totalCount: 0 }
     }
 
-    // Get all valid bid IDs for filtering
-    const validBidIds = new Set<string>()
-    for (const bids of orderBidMap.values()) {
-      for (const bid of bids) {
-        validBidIds.add(bid.bidId)
+    // Get all valid offer IDs for filtering
+    const validOfferIds = new Set<string>()
+    for (const offers of orderOfferMap.values()) {
+      for (const offer of offers) {
+        validOfferIds.add(offer.offerId)
       }
     }
 
     // Get all rejected counter offers for buyer's orders (to exclude them from activities)
-    const rejectedCounterOffers = await db.bidResponse.findMany({
+    const rejectedCounterOffers = await db.offerResponse.findMany({
       where: {
         action: "COUNTER",
         counterOfferRejected: true,
-        bid: {
+        offer: {
           orderId: { in: validOrderIds },
         },
       },
       select: {
-        bidId: true,
+        offerId: true,
       },
     })
-    const rejectedCounterOfferBidIds = new Set(
-      rejectedCounterOffers.map((co) => co.bidId)
+    const rejectedCounterOfferOfferIds = new Set(
+      rejectedCounterOffers.map((co) => co.offerId)
     )
 
     // Only use activity types from environment variable - no defaults
@@ -969,7 +969,7 @@ class BuyerRepository {
             status: true,
             expiresAt: true,
             buyerId: true, // Need buyerId to verify performedById is not buyer
-            farmId: true, // Need farmId to check if bid was accepted
+            farmId: true, // Need farmId to check if offer was accepted
           },
         },
       },
@@ -985,7 +985,7 @@ class BuyerRepository {
       const order = activity.order
       if (!order) continue
 
-      // Check if order is expired or cancelled (only relevant for bid activities before acceptance)
+      // Check if order is expired or cancelled (only relevant for offer activities before acceptance)
       // Post-acceptance activities (BUYER_ON_WAY, BUYER_ARRIVED, ORDER_ARRIVED, ORDER_DELIVERED, etc.)
       // should NOT be filtered by expiration since they only happen after order is accepted
       const isOrderExpired =
@@ -996,72 +996,75 @@ class BuyerRepository {
           order.expiresAt <= now)
 
       // Handle different activity types
-      if (activity.activityType === ActivityType.BID_SUBMITTED) {
-        // CRITICAL FILTERING RULE: Exclude bid activities if order is expired or cancelled
+      if (activity.activityType === ActivityType.OFFER_SUBMITTED) {
+        // CRITICAL FILTERING RULE: Exclude offer activities if order is expired or cancelled
         if (isOrderExpired) {
           continue
         }
 
-        // CRITICAL FILTERING RULE: Exclude bid received activities if order is confirmed and beyond
-        // Once order is confirmed (has farmId), showing new bid submissions would be confusing
-        // because the order is already accepted and new bids are not relevant
+        // CRITICAL FILTERING RULE: Exclude offer received activities if order is confirmed and beyond
+        // Once order is confirmed (has farmId), showing new offer submissions would be confusing
+        // because the order is already accepted and new offers are not relevant
         if (order.farmId) {
-          continue // Exclude if order is confirmed (has farmId means bid was accepted)
+          continue // Exclude if order is confirmed (has farmId means offer was accepted)
         }
 
-        // Only show BID_SUBMITTED if:
-        // 1. Seller submitted bid (performedById is seller, not buyer)
-        // 2. Buyer doesn't need to see their own bid submissions
+        // Only show OFFER_SUBMITTED if:
+        // 1. Seller submitted offer (performedById is seller, not buyer)
+        // 2. Buyer doesn't need to see their own offer submissions
         if (activity.performedById === userId) {
-          continue // Exclude if buyer performed the action (buyer's own bid submission)
+          continue // Exclude if buyer performed the action (buyer's own offer submission)
         }
 
-        // Verify the bid is still valid
-        const bidsForOrder = orderBidMap.get(orderId) || []
-        const bidStillValid = bidsForOrder.some(
+        // Verify the offer is still valid
+        const offersForOrder = orderOfferMap.get(orderId) || []
+        const offerStillValid = offersForOrder.some(
           (b) =>
-            b.status !== BidStatus.BID_EXPIRED &&
-            b.status !== BidStatus.BID_REJECTED &&
-            b.status !== BidStatus.BID_WITHDRAWN
+            b.status !== OfferStatus.OFFER_EXPIRED &&
+            b.status !== OfferStatus.OFFER_REJECTED &&
+            b.status !== OfferStatus.OFFER_WITHDRAWN
         )
 
-        if (!bidStillValid) {
+        if (!offerStillValid) {
           continue
         }
 
         // CRITICAL FILTERING RULE: Exclude if counter offer was rejected
-        const metadata = activity.metadata as { bidId?: string } | null
-        if (metadata?.bidId && rejectedCounterOfferBidIds.has(metadata.bidId)) {
+        const metadata = activity.metadata as { offerId?: string } | null
+        if (
+          metadata?.offerId &&
+          rejectedCounterOfferOfferIds.has(metadata.offerId)
+        ) {
           continue
         }
 
         filteredActivities.push(activity)
-      } else if (activity.activityType === ActivityType.BID_ACCEPTED) {
-        // CRITICAL FILTERING RULE: Exclude bid activities if order is expired or cancelled
+      } else if (activity.activityType === ActivityType.OFFER_ACCEPTED) {
+        // CRITICAL FILTERING RULE: Exclude offer activities if order is expired or cancelled
         if (isOrderExpired) {
           continue
         }
 
-        // Only show BID_ACCEPTED if:
+        // Only show OFFER_ACCEPTED if:
         // 1. Seller accepted buyer's counter (performedById is seller, not buyer)
-        // 2. Buyer doesn't need to see when they accept seller's bid (that's their own action)
+        // 2. Buyer doesn't need to see when they accept seller's offer (that's their own action)
         const metadata = activity.metadata as {
           farmId?: string
           isCounterOffer?: boolean
-          bidId?: string
+          offerId?: string
         } | null
 
         // Only show if seller accepted buyer's counter offer
         // If isCounterOffer is true and performedById is seller, it means seller accepted buyer's counter
         if (metadata?.isCounterOffer !== true) {
-          continue // Only show counter offer acceptances, not regular bid acceptances
+          continue // Only show counter offer acceptances, not regular offer acceptances
         }
 
         // Additional safeguard: Verify performedById is NOT the buyer
-        // When buyer accepts seller's bid, performedById = buyerId (exclude this)
+        // When buyer accepts seller's offer, performedById = buyerId (exclude this)
         // When seller accepts buyer's counter, performedById = sellerId (include this)
         if (activity.performedById === userId) {
-          continue // Exclude if buyer performed the action (buyer accepting seller's bid)
+          continue // Exclude if buyer performed the action (buyer accepting seller's offer)
         }
 
         // Verify performedById is NOT the order's buyerId
@@ -1069,21 +1072,24 @@ class BuyerRepository {
           continue // Exclude if performedById is the buyer
         }
 
-        // CRITICAL FILTERING RULE: Verify the bid is still valid
-        const bidsForOrder = orderBidMap.get(orderId) || []
-        const bidStillValid = bidsForOrder.some(
+        // CRITICAL FILTERING RULE: Verify the offer is still valid
+        const offersForOrder = orderOfferMap.get(orderId) || []
+        const offerStillValid = offersForOrder.some(
           (b) =>
-            b.status !== BidStatus.BID_EXPIRED &&
-            b.status !== BidStatus.BID_REJECTED &&
-            b.status !== BidStatus.BID_WITHDRAWN
+            b.status !== OfferStatus.OFFER_EXPIRED &&
+            b.status !== OfferStatus.OFFER_REJECTED &&
+            b.status !== OfferStatus.OFFER_WITHDRAWN
         )
 
-        if (!bidStillValid) {
+        if (!offerStillValid) {
           continue
         }
 
         // CRITICAL FILTERING RULE: Exclude if counter offer was rejected
-        if (metadata.bidId && rejectedCounterOfferBidIds.has(metadata.bidId)) {
+        if (
+          metadata.offerId &&
+          rejectedCounterOfferOfferIds.has(metadata.offerId)
+        ) {
           continue
         }
 
@@ -1094,11 +1100,11 @@ class BuyerRepository {
         activity.activityType === ActivityType.ORDER_DELIVERED
       ) {
         // For ORDER_DISPATCHED, ORDER_ARRIVED and ORDER_DELIVERED, only show if:
-        // 1. Order has valid bids (buyer was involved)
-        // 2. Order has a farmId (meaning a bid was accepted and order is confirmed)
+        // 1. Order has valid offers (buyer was involved)
+        // 2. Order has a farmId (meaning a offer was accepted and order is confirmed)
         // Note: We don't filter by expiration since these activities only happen after order is accepted
-        if (orderBidMap.has(orderId)) {
-          // Check if order has a farmId (bid was accepted)
+        if (orderOfferMap.has(orderId)) {
+          // Check if order has a farmId (offer was accepted)
           if (order.farmId) {
             filteredActivities.push(activity)
           }
@@ -1108,11 +1114,11 @@ class BuyerRepository {
         activity.activityType === ActivityType.BUYER_ARRIVED
       ) {
         // For BUYER_ON_WAY and BUYER_ARRIVED, only show if:
-        // 1. Order has valid bids (buyer was involved)
-        // 2. Order has a farmId (meaning a bid was accepted and order is confirmed)
+        // 1. Order has valid offers (buyer was involved)
+        // 2. Order has a farmId (meaning a offer was accepted and order is confirmed)
         // Note: We don't filter by expiration since these activities only happen after order is accepted
-        if (orderBidMap.has(orderId)) {
-          // Check if order has a farmId (bid was accepted)
+        if (orderOfferMap.has(orderId)) {
+          // Check if order has a farmId (offer was accepted)
           if (order.farmId) {
             filteredActivities.push(activity)
           }
@@ -1195,7 +1201,7 @@ class BuyerRepository {
       eggCategory?: string
       pricePerUnit?: number
     } | null
-    bids: unknown[]
+    offers: unknown[]
   }> {
     const { buyerId, orderId } = options
     const now = new Date()
@@ -1224,16 +1230,16 @@ class BuyerRepository {
     })
 
     if (!order) {
-      return { order: null, bids: [] }
+      return { order: null, offers: [] }
     }
 
-    // Fetch all bids for this order with farm and seller information
-    const bids = await db.bid.findMany({
+    // Fetch all offers for this order with farm and seller information
+    const offers = await db.offer.findMany({
       where: {
         orderId,
-        // Only show pending or countered bids that haven't expired
+        // Only show pending or countered offers that haven't expired
         status: {
-          in: [BidStatus.BID_PENDING, BidStatus.BID_COUNTERED],
+          in: [OfferStatus.OFFER_PENDING, OfferStatus.OFFER_COUNTERED],
         },
         expiresAt: { gt: now },
       },
@@ -1255,7 +1261,7 @@ class BuyerRepository {
             },
           },
         },
-        bidResponses: {
+        offerResponses: {
           where: {
             buyerId,
             action: "COUNTER",
@@ -1278,10 +1284,10 @@ class BuyerRepository {
       },
     })
 
-    // Process bids with seller ratings and counter offer info
-    const processedBids = await Promise.all(
-      bids.map(async (bid) => {
-        const sellerId = bid.farm.owner.id
+    // Process offers with seller ratings and counter offer info
+    const processedOffers = await Promise.all(
+      offers.map(async (offer) => {
+        const sellerId = offer.farm.owner.id
 
         // Get seller rating and review count
         const [ratingResult, reviewCount] = await Promise.all([
@@ -1294,27 +1300,27 @@ class BuyerRepository {
           }),
         ])
 
-        const latestCounterOffer = bid.bidResponses[0]
+        const latestCounterOffer = offer.offerResponses[0]
 
         return {
-          id: bid.id,
-          orderId: bid.orderId,
-          farmId: bid.farmId,
-          farmName: bid.farm.name,
-          farmLocation: bid.farm.location,
-          farmProvince: bid.farm.province,
-          farmDistrict: bid.farm.district,
-          farmTehsil: bid.farm.tehsil,
+          id: offer.id,
+          orderId: offer.orderId,
+          farmId: offer.farmId,
+          farmName: offer.farm.name,
+          farmLocation: offer.farm.location,
+          farmProvince: offer.farm.province,
+          farmDistrict: offer.farm.district,
+          farmTehsil: offer.farm.tehsil,
           farmRating: 0, // Farm rating not available in schema
-          pricePerUnit: Number(bid.pricePerUnit),
-          totalAmount: Number(bid.totalAmount),
-          offersTransport: bid.offersTransport,
-          status: bid.status,
-          bidAttemptNumber: bid.bidAttemptNumber,
-          createdAt: bid.createdAt.toISOString(),
-          expiresAt: bid.expiresAt.toISOString(),
-          sellerName: bid.farm.owner.name || "Unknown",
-          sellerLevel: bid.farm.owner.sellerLevel || "BASIC",
+          pricePerUnit: Number(offer.pricePerUnit),
+          totalAmount: Number(offer.totalAmount),
+          offersTransport: offer.offersTransport,
+          status: offer.status,
+          offerAttemptNumber: offer.offerAttemptNumber,
+          createdAt: offer.createdAt.toISOString(),
+          expiresAt: offer.expiresAt.toISOString(),
+          sellerName: offer.farm.owner.name || "Unknown",
+          sellerLevel: offer.farm.owner.sellerLevel || "BASIC",
           sellerRating: ratingResult._avg.rating
             ? Number(ratingResult._avg.rating)
             : null,
@@ -1351,22 +1357,22 @@ class BuyerRepository {
           ? Number(order.pricePerUnit)
           : undefined,
       },
-      bids: processedBids,
+      offers: processedOffers,
     }
   }
 
   public async createCounterOffer(options: {
     buyerId: string
-    bidId: string
+    offerId: string
     counterPricePerUnit: number
     counterTransportOffer: boolean
-  }): Promise<{ bidResponseId: string }> {
-    const { buyerId, bidId, counterPricePerUnit, counterTransportOffer } =
+  }): Promise<{ offerResponseId: string }> {
+    const { buyerId, offerId, counterPricePerUnit, counterTransportOffer } =
       options
 
     // Pre-validation outside transaction for better performance and early error detection
-    const bid = await db.bid.findUnique({
-      where: { id: bidId },
+    const offer = await db.offer.findUnique({
+      where: { id: offerId },
       include: {
         order: {
           select: {
@@ -1378,39 +1384,39 @@ class BuyerRepository {
       },
     })
 
-    if (!bid) {
-      throw new Error("Bid not found")
+    if (!offer) {
+      throw new Error("Offer not found")
     }
 
     // Verify the order belongs to this buyer
-    if (bid.order.buyerId !== buyerId) {
+    if (offer.order.buyerId !== buyerId) {
       throw new Error("You can only send counter offers for your own orders")
     }
 
     // Verify the order is still pending
-    if (bid.order.status !== OrderStatus.ORDER_PENDING) {
+    if (offer.order.status !== OrderStatus.ORDER_PENDING) {
       throw new Error("Cannot send counter offer. Order is no longer pending.")
     }
 
-    // Verify the bid is still pending or countered (not expired, accepted, or rejected)
+    // Verify the offer is still pending or countered (not expired, accepted, or rejected)
     const now = new Date()
     if (
-      bid.status !== BidStatus.BID_PENDING &&
-      bid.status !== BidStatus.BID_COUNTERED
+      offer.status !== OfferStatus.OFFER_PENDING &&
+      offer.status !== OfferStatus.OFFER_COUNTERED
     ) {
-      throw new Error("Bid is not in a valid state for counter offer")
+      throw new Error("Offer is not in a valid state for counter offer")
     }
 
-    if (bid.expiresAt <= now) {
-      throw new Error("Bid has expired")
+    if (offer.expiresAt <= now) {
+      throw new Error("Offer has expired")
     }
 
-    // Use transaction to ensure atomicity of duplicate check, BidResponse creation, bid status update, and activity creation
+    // Use transaction to ensure atomicity of duplicate check, OfferResponse creation, offer status update, and activity creation
     return await db.$transaction(
       async (tx) => {
-        // Re-check bid status and fetch related data inside transaction to handle race conditions
-        const currentBid = await tx.bid.findUnique({
-          where: { id: bidId },
+        // Re-check offer status and fetch related data inside transaction to handle race conditions
+        const currentOffer = await tx.offer.findUnique({
+          where: { id: offerId },
           include: {
             farm: {
               select: {
@@ -1427,27 +1433,27 @@ class BuyerRepository {
           },
         })
 
-        if (!currentBid) {
-          throw new Error("Bid not found")
+        if (!currentOffer) {
+          throw new Error("Offer not found")
         }
 
-        // Re-validate bid status inside transaction (may have changed since initial check)
+        // Re-validate offer status inside transaction (may have changed since initial check)
         if (
-          currentBid.status !== BidStatus.BID_PENDING &&
-          currentBid.status !== BidStatus.BID_COUNTERED
+          currentOffer.status !== OfferStatus.OFFER_PENDING &&
+          currentOffer.status !== OfferStatus.OFFER_COUNTERED
         ) {
-          throw new Error("Bid is not in a valid state for counter offer")
+          throw new Error("Offer is not in a valid state for counter offer")
         }
 
-        if (currentBid.expiresAt <= now) {
-          throw new Error("Bid has expired")
+        if (currentOffer.expiresAt <= now) {
+          throw new Error("Offer has expired")
         }
 
-        // Check if there's already an active counter offer from this buyer for this bid
+        // Check if there's already an active counter offer from this buyer for this offer
         // This check inside transaction prevents race conditions
-        const existingCounterOffer = await tx.bidResponse.findFirst({
+        const existingCounterOffer = await tx.offerResponse.findFirst({
           where: {
-            bidId,
+            offerId,
             buyerId,
             action: "COUNTER",
             counterOfferAccepted: false,
@@ -1460,16 +1466,16 @@ class BuyerRepository {
 
         if (existingCounterOffer) {
           throw new Error(
-            "You already have an active counter offer for this bid. Please wait for the seller's response."
+            "You already have an active counter offer for this offer. Please wait for the seller's response."
           )
         }
 
-        // Create the counter offer (BidResponse) and activity in parallel
-        const [bidResponse] = await Promise.all([
-          // Create the counter offer (BidResponse)
-          tx.bidResponse.create({
+        // Create the counter offer (OfferResponse) and activity in parallel
+        const [offerResponse] = await Promise.all([
+          // Create the counter offer (OfferResponse)
+          tx.offerResponse.create({
             data: {
-              bidId,
+              offerId,
               buyerId,
               action: "COUNTER",
               counterPricePerUnit,
@@ -1483,33 +1489,33 @@ class BuyerRepository {
           tx.activity.create({
             data: {
               subjectType: ActivitySubjectType.ORDER,
-              orderId: currentBid.orderId,
+              orderId: currentOffer.orderId,
               performedById: buyerId,
-              activityType: ActivityType.BID_COUNTERED,
+              activityType: ActivityType.OFFER_COUNTERED,
               description: "Counter Offer Sent by Buyer",
               metadata: {
-                bidId: currentBid.id,
-                farmId: currentBid.farmId,
-                farmName: currentBid.farm.name,
+                offerId: currentOffer.id,
+                farmId: currentOffer.farmId,
+                farmName: currentOffer.farm.name,
                 counterPricePerUnit,
                 counterTransportOffer,
-                originalPricePerUnit: Number(currentBid.pricePerUnit),
-                productType: currentBid.order.productType,
+                originalPricePerUnit: Number(currentOffer.pricePerUnit),
+                productType: currentOffer.order.productType,
               },
             },
           }),
         ])
 
-        // Update the bid status to BID_COUNTERED if it's currently BID_PENDING
-        // This is atomic with the BidResponse creation above
-        if (currentBid.status === BidStatus.BID_PENDING) {
-          await tx.bid.update({
-            where: { id: bidId },
-            data: { status: BidStatus.BID_COUNTERED },
+        // Update the offer status to OFFER_COUNTERED if it's currently OFFER_PENDING
+        // This is atomic with the OfferResponse creation above
+        if (currentOffer.status === OfferStatus.OFFER_PENDING) {
+          await tx.offer.update({
+            where: { id: offerId },
+            data: { status: OfferStatus.OFFER_COUNTERED },
           })
         }
 
-        return { bidResponseId: bidResponse.id }
+        return { offerResponseId: offerResponse.id }
       },
       {
         maxWait: 10000, // Maximum time to wait for a transaction slot (10 seconds)
@@ -1518,15 +1524,15 @@ class BuyerRepository {
     )
   }
 
-  public async acceptBid(options: {
+  public async acceptOffer(options: {
     buyerId: string
-    bidId: string
+    offerId: string
   }): Promise<void> {
-    const { buyerId, bidId } = options
+    const { buyerId, offerId } = options
 
-    // Get the bid with order and farm details
-    const bid = await db.bid.findUnique({
-      where: { id: bidId },
+    // Get the offer with order and farm details
+    const offer = await db.offer.findUnique({
+      where: { id: offerId },
       include: {
         order: {
           select: {
@@ -1544,70 +1550,70 @@ class BuyerRepository {
       },
     })
 
-    if (!bid) {
-      throw new Error("Bid not found")
+    if (!offer) {
+      throw new Error("Offer not found")
     }
 
     // Validate buyer owns the order
-    if (bid.order.buyerId !== buyerId) {
-      throw new Error("This bid does not belong to your order")
+    if (offer.order.buyerId !== buyerId) {
+      throw new Error("This offer does not belong to your order")
     }
 
     // Validate order is still pending
-    if (bid.order.status !== OrderStatus.ORDER_PENDING) {
+    if (offer.order.status !== OrderStatus.ORDER_PENDING) {
       throw new Error("Cannot accept offer. Order is no longer pending.")
     }
 
-    // Validate bid is in a valid state for acceptance
+    // Validate offer is in a valid state for acceptance
     if (
-      bid.status !== BidStatus.BID_PENDING &&
-      bid.status !== BidStatus.BID_COUNTERED
+      offer.status !== OfferStatus.OFFER_PENDING &&
+      offer.status !== OfferStatus.OFFER_COUNTERED
     ) {
-      throw new Error("Bid is not in a valid state for acceptance")
+      throw new Error("Offer is not in a valid state for acceptance")
     }
 
-    // Check if bid has expired
-    if (bid.expiresAt <= new Date()) {
-      throw new Error("Bid has expired")
+    // Check if offer has expired
+    if (offer.expiresAt <= new Date()) {
+      throw new Error("Offer has expired")
     }
 
     // Parse order quantity
-    const orderQuantity = parseOrderQuantity(bid.order.quantity)
+    const orderQuantity = parseOrderQuantity(offer.order.quantity)
 
     if (orderQuantity === 0) {
       throw new Error("Invalid order quantity")
     }
 
-    // Get bid price
-    const pricePerUnit = Number(bid.pricePerUnit)
-    const totalAmount = Number(bid.totalAmount)
+    // Get offer price
+    const pricePerUnit = Number(offer.pricePerUnit)
+    const totalAmount = Number(offer.totalAmount)
 
     if (!pricePerUnit || pricePerUnit <= 0) {
-      throw new Error("Invalid bid price")
+      throw new Error("Invalid offer price")
     }
 
-    // Call safelyAcceptBid to handle the acceptance atomically
-    await orderRepository.safelyAcceptBid({
-      orderId: bid.orderId,
-      bidId: bid.id,
-      farmId: bid.farmId,
+    // Call safelyAcceptOffer to handle the acceptance atomically
+    await orderRepository.safelyAcceptOffer({
+      orderId: offer.orderId,
+      offerId: offer.id,
+      farmId: offer.farmId,
       pricePerUnit,
       totalAmount,
       performedById: buyerId,
-      isCounterOffer: false, // Buyer accepting regular bid, not a counter offer
+      isCounterOffer: false, // Buyer accepting regular offer, not a counter offer
       orderQuantity,
     })
   }
 
-  public async rejectBid(options: {
+  public async rejectOffer(options: {
     buyerId: string
-    bidId: string
+    offerId: string
   }): Promise<void> {
-    const { buyerId, bidId } = options
+    const { buyerId, offerId } = options
 
-    // Get the bid with order details
-    const bid = await db.bid.findUnique({
-      where: { id: bidId },
+    // Get the offer with order details
+    const offer = await db.offer.findUnique({
+      where: { id: offerId },
       include: {
         order: {
           select: {
@@ -1619,32 +1625,32 @@ class BuyerRepository {
       },
     })
 
-    if (!bid) {
-      throw new Error("Bid not found")
+    if (!offer) {
+      throw new Error("Offer not found")
     }
 
     // Validate buyer owns the order
-    if (bid.order.buyerId !== buyerId) {
-      throw new Error("This bid does not belong to your order")
+    if (offer.order.buyerId !== buyerId) {
+      throw new Error("This offer does not belong to your order")
     }
 
     // Validate order is still pending
-    if (bid.order.status !== OrderStatus.ORDER_PENDING) {
+    if (offer.order.status !== OrderStatus.ORDER_PENDING) {
       throw new Error("Cannot reject offer. Order is no longer pending.")
     }
 
-    // Validate bid is in a valid state for rejection
+    // Validate offer is in a valid state for rejection
     if (
-      bid.status !== BidStatus.BID_PENDING &&
-      bid.status !== BidStatus.BID_COUNTERED
+      offer.status !== OfferStatus.OFFER_PENDING &&
+      offer.status !== OfferStatus.OFFER_COUNTERED
     ) {
-      throw new Error("Bid is not in a valid state for rejection")
+      throw new Error("Offer is not in a valid state for rejection")
     }
 
-    // Update bid status to rejected
-    await db.bid.update({
-      where: { id: bidId },
-      data: { status: BidStatus.BID_REJECTED },
+    // Update offer status to rejected
+    await db.offer.update({
+      where: { id: offerId },
+      data: { status: OfferStatus.OFFER_REJECTED },
     })
   }
 

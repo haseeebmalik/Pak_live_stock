@@ -89,7 +89,7 @@ Key metrics:
 - Average rating
 - Order completion rate
 
-- Response rate (for bids/messages)
+- Response rate (for offers/messages)
 - Warning count (last 30 days)
 
 ### SellerLevelHistory Model

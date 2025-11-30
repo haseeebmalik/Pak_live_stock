@@ -8,11 +8,11 @@ import { Switch } from "@package/ui/switch"
 import { MessageSquare } from "lucide-react"
 
 import type {
-  SellerBidData,
   SellerNegotiationContext,
+  SellerOfferData,
 } from "@/lib/sellerStatusAndDateUtils/negotiationUtils"
 
-import { calculateBidProfitability } from "@/lib/sellerStatusAndDateUtils/negotiationUtils"
+import { calculateOfferProfitability } from "@/lib/sellerStatusAndDateUtils/negotiationUtils"
 
 import { PriceComparisonOverview } from "./PriceComparisonOverview"
 import { PriceImpactAnalysis } from "./PriceImpactAnalysis"
@@ -24,20 +24,20 @@ function TransportTip() {
   return (
     <div className="mt-3 rounded border border-blue-200 bg-blue-50 p-2">
       <p className="text-xs text-blue-700">
-        💡 Offering transport can increase your bid&apos;s competitiveness since
-        buyer needs transport service.
+        💡 Offering transport can increase your offer&apos;s competitiveness
+        since buyer needs transport service.
       </p>
     </div>
   )
 }
 
 function TransportOptionSection({
-  bid,
+  offer,
   orderContext,
   counterTransport,
   onTransportChange,
 }: {
-  bid: SellerBidData
+  offer: SellerOfferData
   orderContext: SellerNegotiationContext
   counterTransport: boolean
   onTransportChange: (value: boolean) => void
@@ -83,7 +83,9 @@ function TransportOptionSection({
             </Label>
             <p className="text-xs text-muted-foreground">
               Current buyer request:{" "}
-              {bid.counterTransportOffer ? "Transport needed" : "No transport"}
+              {offer.counterTransportOffer
+                ? "Transport needed"
+                : "No transport"}
             </p>
           </div>
           <Switch
@@ -100,7 +102,7 @@ function TransportOptionSection({
 }
 
 type CounterOfferResponsePanelProps = {
-  bid: SellerBidData
+  offer: SellerOfferData
   orderContext: SellerNegotiationContext
   counterPrice: number[]
   counterTransport: boolean
@@ -111,7 +113,7 @@ type CounterOfferResponsePanelProps = {
 }
 
 export function CounterOfferResponsePanel({
-  bid,
+  offer,
   orderContext,
   counterPrice,
   counterTransport,
@@ -122,7 +124,7 @@ export function CounterOfferResponsePanel({
 }: CounterOfferResponsePanelProps) {
   // Calculate price range for counter-offer (±20% from buyer&apos;s counter offer)
   const getPriceRange = () => {
-    const buyerPrice = bid.counterPricePerUnit || bid.pricePerUnit
+    const buyerPrice = offer.counterPricePerUnit || offer.pricePerUnit
     return {
       min: Math.floor(buyerPrice * 0.8),
       max: Math.floor(buyerPrice * 1.2),
@@ -132,16 +134,16 @@ export function CounterOfferResponsePanel({
 
   const priceRange = getPriceRange()
   const currentPrice = counterPrice[0]
-  const buyerCounterPrice = bid.counterPricePerUnit || 0
-  const originalBidPrice = bid.pricePerUnit
+  const buyerCounterPrice = offer.counterPricePerUnit || 0
+  const originalOfferPrice = offer.pricePerUnit
 
   // Calculate price comparisons
   const getPriceComparison = () => {
     const vsBuyerDiff = currentPrice - buyerCounterPrice
     const vsBuyerPercent = (vsBuyerDiff / buyerCounterPrice) * 100
 
-    const vsOriginalDiff = currentPrice - originalBidPrice
-    const vsOriginalPercent = (vsOriginalDiff / originalBidPrice) * 100
+    const vsOriginalDiff = currentPrice - originalOfferPrice
+    const vsOriginalPercent = (vsOriginalDiff / originalOfferPrice) * 100
 
     return {
       vsBuyerDiff,
@@ -154,7 +156,7 @@ export function CounterOfferResponsePanel({
   const priceComparison = getPriceComparison()
 
   // Calculate profitability for current counter price
-  const profitability = calculateBidProfitability({
+  const profitability = calculateOfferProfitability({
     pricePerUnit: currentPrice,
     quantity: orderContext.quantity,
     productType: orderContext.productType,
@@ -193,7 +195,7 @@ export function CounterOfferResponsePanel({
         <PriceComparisonOverview
           buyerCounterPrice={buyerCounterPrice}
           currentPrice={currentPrice}
-          originalBidPrice={originalBidPrice}
+          originalOfferPrice={originalOfferPrice}
           unit={orderContext.unit}
         />
 
@@ -224,8 +226,8 @@ export function CounterOfferResponsePanel({
 
         {/* Transport Option */}
         <TransportOptionSection
-          bid={bid}
           counterTransport={counterTransport}
+          offer={offer}
           orderContext={orderContext}
           onTransportChange={onTransportChange}
         />

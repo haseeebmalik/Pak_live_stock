@@ -37,9 +37,9 @@ interface SellerOrderListItemProps {
   deliveryDistrict?: string
   deliveryProvince?: string
 
-  // Bid-related props for seller experience
-  myBidStatus?: string
-  bidExpiresAt?: string
+  // Offer-related props for seller experience
+  myOfferStatus?: string
+  offerExpiresAt?: string
   expiresAt?: string
 
   // Transport information
@@ -60,8 +60,8 @@ export function SellerOrderListItem({
   deliveryTehsil,
   deliveryDistrict,
   deliveryProvince,
-  myBidStatus = "NO_BID",
-  bidExpiresAt,
+  myOfferStatus = "NO_OFFER",
+  offerExpiresAt,
   expiresAt,
 }: SellerOrderListItemProps) {
   const router = useRouter()
@@ -115,24 +115,24 @@ export function SellerOrderListItem({
     return null
   }
 
-  // Get the bid-aware status for display using the new comprehensive function
+  // Get the offer-aware status for display using the new comprehensive function
   const getDisplayStatus = () => {
     // Create a mock order object for the new display status function
     const orderForStatus = {
       id,
       status,
       hasOwnVehicle,
-      myBidStatus: myBidStatus as
-        | "NO_BID"
-        | "BID_SENT"
-        | "BID_PENDING"
-        | "BID_ACCEPTED"
-        | "BID_REJECTED"
-        | "BID_COUNTERED"
-        | "BID_EXPIRED"
-        | "BID_WITHDRAWN",
+      myOfferStatus: myOfferStatus as
+        | "NO_OFFER"
+        | "OFFER_SENT"
+        | "OFFER_PENDING"
+        | "OFFER_ACCEPTED"
+        | "OFFER_REJECTED"
+        | "OFFER_COUNTERED"
+        | "OFFER_EXPIRED"
+        | "OFFER_WITHDRAWN",
 
-      bidExpiresAt,
+      offerExpiresAt,
       expiresAt,
       createdAt: new Date().toISOString(), // Mock creation date
     }

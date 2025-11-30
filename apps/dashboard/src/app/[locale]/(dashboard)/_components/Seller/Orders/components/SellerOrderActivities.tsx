@@ -13,14 +13,14 @@ import { useRouter } from "next/navigation"
 
 import { useLocale } from "@/hooks/useLocale"
 import {
-  getSellerBidBadgeClass,
-  getSellerBidStatusText,
-  SellerBidStatus,
-} from "@/lib/sellerStatusAndDateUtils/bidUtils"
-import {
   formatDateTimeConsistent,
   formatRelativeTimeSeller,
 } from "@/lib/sellerStatusAndDateUtils/dateUtils"
+import {
+  getSellerOfferBadgeClass,
+  getSellerOfferStatusText,
+  SellerOfferStatus,
+} from "@/lib/sellerStatusAndDateUtils/offerUtils"
 import {
   getSellerOrderBadgeClass,
   SellerOrderStatus,
@@ -60,10 +60,12 @@ function getActivityBadgeInfo(activityType: string): {
 } {
   const type = String(activityType).toUpperCase()
 
-  // Use global utils for BID_ACCEPTED (order bid status, not contract)
-  if (type.includes("BID_ACCEPTED")) {
-    const badgeClass = getSellerBidBadgeClass(SellerBidStatus.BID_ACCEPTED)
-    const label = getSellerBidStatusText(SellerBidStatus.BID_ACCEPTED)
+  // Use global utils for OFFER_ACCEPTED (order offer status, not contract)
+  if (type.includes("OFFER_ACCEPTED")) {
+    const badgeClass = getSellerOfferBadgeClass(
+      SellerOfferStatus.OFFER_ACCEPTED
+    )
+    const label = getSellerOfferStatusText(SellerOfferStatus.OFFER_ACCEPTED)
     return {
       badgeClass: `${badgeClass} text-xs`, // "bg-green-100 text-green-800" from global utils
       label: label, // "Confirmed" from global utils (for order context)
@@ -71,10 +73,12 @@ function getActivityBadgeInfo(activityType: string): {
     }
   }
 
-  // Use global utils for BID_COUNTERED (order bid status, not contract)
-  if (type.includes("BID_COUNTERED")) {
-    const badgeClass = getSellerBidBadgeClass(SellerBidStatus.BID_COUNTERED)
-    const label = getSellerBidStatusText(SellerBidStatus.BID_COUNTERED)
+  // Use global utils for OFFER_COUNTERED (order offer status, not contract)
+  if (type.includes("OFFER_COUNTERED")) {
+    const badgeClass = getSellerOfferBadgeClass(
+      SellerOfferStatus.OFFER_COUNTERED
+    )
+    const label = getSellerOfferStatusText(SellerOfferStatus.OFFER_COUNTERED)
     return {
       badgeClass: `${badgeClass} text-xs`, // "bg-green-100 text-green-800 ring-2 ring-green-300 font-semibold" from global utils
       label: label, // "🔥 Buyer's Counter Offer" from global utils
@@ -299,8 +303,8 @@ export function SellerOrderActivities() {
                   const activityType = String(
                     activity.activityType
                   ).toUpperCase()
-                  // Navigate to negotiation page for BID_COUNTERED activities
-                  if (activityType.includes("BID_COUNTERED")) {
+                  // Navigate to negotiation page for OFFER_COUNTERED activities
+                  if (activityType.includes("OFFER_COUNTERED")) {
                     router.push(
                       `/${locale}/seller/orders/${activity.orderId}/negotiate`
                     )

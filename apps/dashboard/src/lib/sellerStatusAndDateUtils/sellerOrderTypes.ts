@@ -54,28 +54,28 @@ export type SellerOrderListItem = {
   }
 
   // Calculated fields for UI
-  bidsCount: number
+  offersCount: number
   potentialEarnings: string // Formatted string for display
   totalAmountFormatted: string // Formatted string for display
 
-  // Bid-related fields for seller experience
-  hasMyBid: boolean
-  myBidStatus:
-    | "NO_BID"
-    | "BID_SENT"
-    | "BID_PENDING"
-    | "BID_ACCEPTED"
-    | "BID_REJECTED"
-    | "BID_COUNTERED"
-    | "BID_EXPIRED"
-    | "BID_WITHDRAWN"
-  myBidAmount?: number
-  myBidPricePerUnit?: number
+  // Offer-related fields for seller experience
+  hasMyOffer: boolean
+  myOfferStatus:
+    | "NO_OFFER"
+    | "OFFER_SENT"
+    | "OFFER_PENDING"
+    | "OFFER_ACCEPTED"
+    | "OFFER_REJECTED"
+    | "OFFER_COUNTERED"
+    | "OFFER_EXPIRED"
+    | "OFFER_WITHDRAWN"
+  myOfferAmount?: number
+  myOfferPricePerUnit?: number
   hasCounterOffer: boolean
   counterOfferAmount?: number
   counterOfferPricePerUnit?: number
-  bidExpiresAt?: string
-  isBidUrgent: boolean
+  offerExpiresAt?: string
+  isOfferUrgent: boolean
 
   // UI-specific fields (derived from related data)
   buyerName: string // From buyer.name
@@ -89,7 +89,7 @@ export type SellerOrderListItem = {
   driverName?: string
   driverPhone?: string
   vehicleNumber?: string
-  // Derived list tag fields (bid-aware)
+  // Derived list tag fields (offer-aware)
   listTagLabel?: string
   listTagClass?: string
   listTagHint?: string
@@ -98,18 +98,18 @@ export type SellerOrderListItem = {
 export type SellerOrderDisplayInput = {
   id: string
   status: SellerOrderStatus | $Enums.OrderStatus
-  myBidStatus:
-    | SellerOrderListItem["myBidStatus"]
-    | "NO_BID"
-    | "BID_SENT"
-    | "BID_PENDING"
-    | "BID_ACCEPTED"
-    | "BID_REJECTED"
-    | "BID_COUNTERED"
-    | "BID_EXPIRED"
-    | "BID_WITHDRAWN"
+  myOfferStatus:
+    | SellerOrderListItem["myOfferStatus"]
+    | "NO_OFFER"
+    | "OFFER_SENT"
+    | "OFFER_PENDING"
+    | "OFFER_ACCEPTED"
+    | "OFFER_REJECTED"
+    | "OFFER_COUNTERED"
+    | "OFFER_EXPIRED"
+    | "OFFER_WITHDRAWN"
 
-  bidExpiresAt?: string
+  offerExpiresAt?: string
   expiresAt?: string
   createdAt: string
   hasOwnVehicle?: boolean
@@ -128,9 +128,9 @@ export const SELLER_ORDER_STATUS_FILTER_OPTIONS = [
 // Status filter options for seller contracts
 export const SELLER_CONTRACT_STATUS_FILTER_OPTIONS = [
   { value: "all", label: "All Contracts" },
-  { value: "BID_SENT", label: "Bid Sent" },
+  { value: "OFFER_SENT", label: "Offer Sent" },
   { value: "BUYER_COUNTER", label: "Buyer's Counter" },
-  { value: "BID_ACCEPTED", label: "Confirmed" },
+  { value: "OFFER_ACCEPTED", label: "Confirmed" },
   { value: "ACTIVE", label: "Active" },
   { value: "PAUSED", label: "Paused" },
   { value: "CANCELLED", label: "Cancelled" },

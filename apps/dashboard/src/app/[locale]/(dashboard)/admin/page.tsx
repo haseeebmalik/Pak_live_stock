@@ -23,7 +23,7 @@ export default async function OverviewPage() {
   return (
     <Authorization
       allowedRoles={["ADMIN"]}
-      forbiddenFallback={<AccessDenied />}
+      forofferdenFallback={<AccessDenied />}
     >
       <AdminContent
         initialData={{

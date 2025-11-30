@@ -25,8 +25,8 @@ export const metadata: Metadata = {
 }
 
 export default function LandingPage() {
-  // Orders launch date: December 1, 2025 at 12:00 AM
-  const launchDate = new Date("2025-12-01T00:00:00")
+  // Orders launch date: January 1, 2026 at 12:00 AM
+  const launchDate = new Date("2026-01-01T00:00:00")
 
   return (
     <>

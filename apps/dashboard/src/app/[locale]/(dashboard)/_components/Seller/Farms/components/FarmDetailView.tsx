@@ -331,7 +331,7 @@ export function FarmDetailView({
           </div>
         </div>
 
-        {/* CTA: Start Placing Bids */}
+        {/* CTA: Start Placing Offers */}
         <div className="rounded-2xl border border-orange-200/60 bg-gradient-to-br from-orange-50 to-amber-50 p-4 shadow-sm sm:p-6">
           <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
             <div className="max-w-2xl">

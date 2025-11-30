@@ -1,6 +1,6 @@
-# Order & Status Management System - Orders, Contracts & Bids Guide
+# Order & Status Management System - Orders, Contracts & Offers Guide
 
-This document provides a comprehensive guide to the centralized status management system for Orders, Contracts, Order Bids, Contract Bids, and Contract Extensions in the Pakistan Livestock application.
+This document provides a comprehensive guide to the centralized status management system for Orders, Contracts, Order Offers, Contract Offers, and Contract Extensions in the Pakistan Livestock application.
 
 ## 📋 Table of Contents
 
@@ -28,13 +28,13 @@ The centralized status management system ensures consistency across all order-re
 - **Single Source of Truth**: All status configurations in one location
 - **Consistent Time Display**: Unified date/time formatting across all components
 
-## 🏗️ System Architecture (Orders, Contracts & Bids)
+## 🏗️ System Architecture (Orders, Contracts & Offers)
 
 ```
 ┌─────────────────────────────────────┐
 │           Database Schema           │
-│ (OrderStatus, BidStatus, Contract*, │
-│  ContractBid*, ReportStatus, etc.)  │
+│ (OrderStatus, OfferStatus, Contract*, │
+│  ContractOffer*, ReportStatus, etc.)  │
 └─────────────────┬───────────────────┘
                   │
 ┌─────────────────▼───────────────────┐
@@ -50,14 +50,14 @@ The centralized status management system ensures consistency across all order-re
                   │
 ┌─────────────────▼───────────────────┐
 │   Feature Components (UI)           │
-│ • Orders, Bids, Contracts, etc.     │
+│ • Orders, Offers, Contracts, etc.     │
 └─────────────────────────────────────┘
 ```
 
 ### Status Types (Added Contracts)
 
 - Contract Status (`ContractStatus`): `CONTRACT_PENDING`, `CONTRACT_CONFIRMED`, `CONTRACT_ACTIVE`, `CONTRACT_PAUSED`, `CONTRACT_EXPIRED`, `CONTRACT_CANCELLED`, `CONTRACT_TERMINATED`, `CONTRACT_ENDED`
-- Contract Bid Status (`ContractBidStatus`): `CONTRACT_BID_PENDING`, `CONTRACT_BID_ACCEPTED`, `CONTRACT_BID_REJECTED`, `CONTRACT_BID_COUNTERED`, `CONTRACT_BID_WITHDRAWN`, `CONTRACT_BID_EXPIRED`
+- Contract Offer Status (`ContractOfferStatus`): `CONTRACT_OFFER_PENDING`, `CONTRACT_OFFER_ACCEPTED`, `CONTRACT_OFFER_REJECTED`, `CONTRACT_OFFER_COUNTERED`, `CONTRACT_OFFER_WITHDRAWN`, `CONTRACT_OFFER_EXPIRED`
 - Contract Extension Status (`ContractExtensionStatus`): `CONTRACT_EXTENSION_REQUESTED`, `CONTRACT_EXTENSION_ACCEPTED`, `CONTRACT_EXTENSION_REJECTED`, `CONTRACT_EXTENSION_REQUEST_EXPIRED`, `CONTRACT_EXTENSION_REQUEST_WITHDRAWN`
 
 ## 🎨 Status Colors & Icons
@@ -65,7 +65,7 @@ The centralized status management system ensures consistency across all order-re
 ### Order Status Colors & Icons
 | Status | Color | Icon | Description |
 |--------|-------|------|-------------|
-| PENDING | Orange | Clock | Order placed, awaiting bids |
+| PENDING | Orange | Clock | Order placed, awaiting offers |
 | EXPIRED | Gray | Timer | Order expired without confirmation |
 | CONFIRMED | Blue | CheckCircle | Order confirmed, preparing dispatch |
 | DISPATCHED | Indigo | Truck | Order dispatched for delivery |
@@ -74,15 +74,15 @@ The centralized status management system ensures consistency across all order-re
 | CANCELLED | Red | XCircle | Order cancelled |
 | SCHEDULED | Blue | Calendar | Order scheduled for delivery |
 
-### Bid Status Colors & Icons
+### Offer Status Colors & Icons
 | Status | Color | Icon | Description |
 |--------|-------|------|-------------|
-| PENDING | Orange | Clock | Bid submitted, awaiting response |
-| ACCEPTED | Green | CheckCircle | Bid accepted by buyer |
-| REJECTED | Red | XCircle | Bid rejected by buyer |
+| PENDING | Orange | Clock | Offer submitted, awaiting response |
+| ACCEPTED | Green | CheckCircle | Offer accepted by buyer |
+| REJECTED | Red | XCircle | Offer rejected by buyer |
 | COUNTERED | Blue | MessageSquare | Buyer sent counter offer |
-| WITHDRAWN | Gray | Ban | Bid withdrawn by seller |
-| EXPIRED | Gray | Timer | Bid expired without response |
+| WITHDRAWN | Gray | Ban | Offer withdrawn by seller |
+| EXPIRED | Gray | Timer | Offer expired without response |
 
 ### Color Palette System
 - **Pending/Waiting**: Orange (`bg-orange-100 text-orange-800`)
@@ -102,12 +102,12 @@ Location: `apps/dashboard/src/lib/buyerStatusAndDateUtils` (import via barrel):
 import {
   // Orders
   getOrderStatusText, getOrderBadgeClass, getEffectiveOrderStatus, getOrderExpirationBanner,
-  // Bids
-  getBidStatusText, getBidBadgeClass, getEffectiveBidStatus, getBidExpirationBanner,
+  // Offers
+  getOfferStatusText, getOfferBadgeClass, getEffectiveOfferStatus, getOfferExpirationBanner,
   // Contracts
   getContractStatusText, getContractBadgeClass, getEffectiveContractStatus, getContractExpirationBanner,
-  // Contract Bids
-  getContractBidStatusText, getContractBidBadgeClass, getEffectiveContractBidStatus, getContractBidExpirationBanner,
+  // Contract Offers
+  getContractOfferStatusText, getContractOfferBadgeClass, getEffectiveContractOfferStatus, getContractOfferExpirationBanner,
   // Contract Extensions
   getContractExtensionStatusText, getContractExtensionBadgeClass, getEffectiveContractExtensionStatus, getContractExtensionExpirationBanner,
   // Extension request helpers
@@ -122,9 +122,9 @@ import {
 ```
 
 ### Directory Reference (Updated)
-- `index.ts` – Barrel; exports Orders, Bids, Contracts, Contract Bids, Extensions, and Time utilities
+- `index.ts` – Barrel; exports Orders, Offers, Contracts, Contract Offers, Extensions, and Time utilities
 - `orderUtils.ts` – Order config + enhanced helpers
-- `bidUtils.ts` – Bid + Contract Bid config + enhanced helpers
+- `offerUtils.ts` – Offer + Contract Offer config + enhanced helpers
 - `contractUtils.ts` – Contract + Contract Extension config + enhanced helpers
 - `dateTimeUtils.ts` – Centralized date/time helpers (adds `formatTimeSlotString`, `formatPeriodRangeString`)
 
@@ -154,13 +154,13 @@ const banner = getContractExpirationBanner(c.status, c.expiresAt, c.expiresAtIso
 ```
 
 ```typescript
-import { getContractBidBadgeClass, getContractBidStatusText, getContractBidExpirationBanner } from "@/lib/buyerStatusAndDateUtils"
+import { getContractOfferBadgeClass, getContractOfferStatusText, getContractOfferExpirationBanner } from "@/lib/buyerStatusAndDateUtils"
 
-<Badge className={getContractBidBadgeClass(bid.status)}>
-  {getContractBidStatusText(bid.status)}
+<Badge className={getContractOfferBadgeClass(offer.status)}>
+  {getContractOfferStatusText(offer.status)}
 </Badge>
 {(() => {
-  const banner = getContractBidExpirationBanner(bid.status, bid.expiresAt, bid.createdAt)
+  const banner = getContractOfferExpirationBanner(offer.status, offer.expiresAt, offer.createdAt)
   if (!banner) return null
   return <div className={`rounded-md border px-3 py-2 text-xs ${banner.bannerClass}`}>{banner.label} {banner.timeText}</div>
 })()}
@@ -191,7 +191,7 @@ These are used across `ContractList.tsx`, `ContractListItem.tsx`, and `ContractN
 
 ## ✅ Implementation Summary (Contracts)
 
-- Contracts, Contract Bids, and Contract Extensions use centralized status utilities for text, colors, effective status, and expiration banners.
+- Contracts, Contract Offers, and Contract Extensions use centralized status utilities for text, colors, effective status, and expiration banners.
 - Contract components use `formatTimeSlotString` and `formatPeriodRangeString` for consistent time display.
 - All imports unified to the barrel `@/lib/buyerStatusAndDateUtils`.
 
@@ -257,7 +257,7 @@ function StatusFilter({ onStatusChange }) {
 ### Enhanced Order Status with Expiration Logic
 ```typescript
 import { OrderStatusDisplay } from "@/components/StatusComponents"
-import { getBidsForOrder } from "@/lib/mock/orders"
+import { getOffersForOrder } from "@/lib/mock/orders"
 
 function OrderCard({ order }) {
   return (
@@ -268,8 +268,8 @@ function OrderCard({ order }) {
         expiresAt={order.expiresAt}
         expiresAtIso={order.expiresAtIso}
         orderId={order.id}
-        getBidsForOrderFn={getBidsForOrder}
-        showBidsIndicator={true}
+        getOffersForOrderFn={getOffersForOrder}
+        showOffersIndicator={true}
         showExpirationBanner={true}
       />
     </div>
@@ -279,7 +279,7 @@ function OrderCard({ order }) {
 
 ### Centralized Status Resolution
 ```typescript
-import { getEffectiveOrderStatus, getActiveBidsCount } from "@buyerStatusAndDateUtils"
+import { getEffectiveOrderStatus, getActiveOffersCount } from "@buyerStatusAndDateUtils"
 
 function OrderListItem({ order }) {
   // Automatically handles expiration logic and auto-confirm for recurring scheduled orders
@@ -288,13 +288,13 @@ function OrderListItem({ order }) {
     autoConfirmAtIso: order.autoConfirmAt,
   })
   
-  // Centralized bid counting with expiration handling
-  const activeBidsCount = getActiveBidsCount(order.id, order.expiresAtIso, getBidsForOrder)
+  // Centralized offer counting with expiration handling
+  const activeOffersCount = getActiveOffersCount(order.id, order.expiresAtIso, getOffersForOrder)
   
   return (
     <div>
       <span>Status: {effectiveStatus}</span>
-      <span>Active Bids: {activeBidsCount}</span>
+      <span>Active Offers: {activeOffersCount}</span>
     </div>
   )
 }
@@ -412,7 +412,7 @@ const statusText = getOrderStatusText(status)
 
 **After:**
 ```typescript
-import { OrderStatusDisplay, BidStatusDisplay } from "@/components/StatusComponents"
+import { OrderStatusDisplay, OfferStatusDisplay } from "@/components/StatusComponents"
 
 // For orders with full functionality
 <OrderStatusDisplay 
@@ -420,8 +420,8 @@ import { OrderStatusDisplay, BidStatusDisplay } from "@/components/StatusCompone
   expiresAt={expiresAt}
   expiresAtIso={expiresAtIso}
   orderId={orderId}
-  getBidsForOrderFn={getBidsForOrder}
-  showBidsIndicator={true}
+  getOffersForOrderFn={getOffersForOrder}
+  showOffersIndicator={true}
   showExpirationBanner={true}
 />
 
@@ -524,13 +524,13 @@ Use consistent prop names across components:
 
 ### 5. Component Selection ⭐ **UPDATED**
 - Use `StatusBadge` for simple status displays without expiration logic
-- Use `OrderStatusDisplay` for ALL order status displays (includes expiration, bid counting, banners)
-- Use `BidStatusDisplay` for ALL bid status displays (includes expiration logic and banners)
+- Use `OrderStatusDisplay` for ALL order status displays (includes expiration, offer counting, banners)
+- Use `OfferStatusDisplay` for ALL offer status displays (includes expiration logic and banners)
 - Use `ContractStatusDisplay` for contract status displays (icons disabled by default for consistency)
-- Use `ContractBidStatusDisplay` for contract bid status displays (icons disabled by default for consistency)
+- Use `ContractOfferStatusDisplay` for contract offer status displays (icons disabled by default for consistency)
 - Use `ActivityPill` for timelines and activity feeds
 
-### 6. **CRITICAL: Always Use Enhanced Components for Orders & Bids**
+### 6. **CRITICAL: Always Use Enhanced Components for Orders & Offers**
 ```typescript
 // ✅ CORRECT - Use main components with full functionality
 <OrderStatusDisplay 
@@ -538,17 +538,17 @@ Use consistent prop names across components:
   expiresAt={order.expiresAt}
   expiresAtIso={order.expiresAtIso}
   orderId={order.id}
-  getBidsForOrderFn={getBidsForOrder}
+  getOffersForOrderFn={getOffersForOrder}
 />
 
-<BidStatusDisplay 
-  status={bid.status}
-  expiresAt={bid.expiresAt}
-  expiresAtIso={bid.expiresAt}
-  createdAtIso={bid.createdAt}
+<OfferStatusDisplay 
+  status={offer.status}
+  expiresAt={offer.expiresAt}
+  expiresAtIso={offer.expiresAt}
+  createdAtIso={offer.createdAt}
 />
 
-// ❌ WRONG - Don't use basic StatusBadge for orders/bids
+// ❌ WRONG - Don't use basic StatusBadge for orders/offers
 <StatusBadge status={order.status} />
 ```
 
@@ -604,7 +604,7 @@ function OrdersList() {
         <OrderStatusDisplay 
           key={order.id}
           status={order.status}
-          bidsCount={order.activeBidsCount}
+          offersCount={order.activeOffersCount}
         />
       ))}
     </div>
@@ -656,16 +656,16 @@ export const ORDER_STATUS_FILTER_OPTIONS = [
 ```
 
 ### 4. Update Helper Functions (if needed)
-Update category functions like `isBidStatusActive()` if the new status belongs to a specific category.
+Update category functions like `isOfferStatusActive()` if the new status belongs to a specific category.
 
 ## ✅ What We've Accomplished
 
 ### 1. **Centralized Status System** (`/lib/statusUtils.ts`)
 - ✅ Created comprehensive status configurations for all types:
   - Order Status (8 statuses)
-  - Bid Status (6 statuses) 
+  - Offer Status (6 statuses) 
   - Contract Status (8 statuses)
-  - Contract Bid Status (6 statuses)
+  - Contract Offer Status (6 statuses)
   - Report Status (10 statuses)
 - ✅ Each status includes: colors, icons, descriptions, priority, and display text
 - ✅ 40+ utility functions for consistent status handling
@@ -677,20 +677,20 @@ Update category functions like `isBidStatusActive()` if the new status belongs t
 - ✅ `StatusBadge` - Basic status badge with consistent styling
 - ✅ `StatusIcon` - Status icon with optional background
 - ✅ `ActivityPill` - Colored pill for activity feeds and timelines
-- ✅ `OrderStatusDisplay` - Specialized component for orders with bid indicators
-- ✅ `BidStatusDisplay` - Specialized component for bids with descriptions
+- ✅ `OrderStatusDisplay` - Specialized component for orders with offer indicators
+- ✅ `OfferStatusDisplay` - Specialized component for offers with descriptions
 - ✅ **NEW**: `EnhancedOrderStatusDisplay` - Advanced order status with expiration handling
-- ✅ **NEW**: `EnhancedBidStatusDisplay` - Advanced bid status with expiration handling
+- ✅ **NEW**: `EnhancedOfferStatusDisplay` - Advanced offer status with expiration handling
 - ✅ **NEW**: `TimeDisplay` - Universal time formatting component
 - ✅ **NEW**: `DeliveryScheduleDisplay` - Specialized delivery date/time component
 - ✅ **NEW**: `TimeRemainingDisplay` - Countdown and expiration display
 - ✅ **NEW**: `TimelineStamp` - Timeline and activity feed timestamps
 
 ### 3. **Enhanced Status Logic** 🆕
-- ✅ **Centralized Expiration Logic**: `getEffectiveOrderStatus()` and `getEffectiveBidStatus()`
-- ✅ **Unified Bid Count Logic**: `getActiveBidsCount()` replaces scattered calculations
+- ✅ **Centralized Expiration Logic**: `getEffectiveOrderStatus()` and `getEffectiveOfferStatus()`
+- ✅ **Unified Offer Count Logic**: `getActiveOffersCount()` replaces scattered calculations
 - ✅ **Enhanced Badge Classes**: `getEnhancedOrderBadgeClass()` with context-aware colors
-- ✅ **Expiration Banner Utilities**: `getOrderExpirationBanner()` and `getBidExpirationBanner()`
+- ✅ **Expiration Banner Utilities**: `getOrderExpirationBanner()` and `getOfferExpirationBanner()`
 - ✅ **Time-based Status Resolution**: Automatic status conversion based on timestamps
 - ✅ **NEW**: Centralized Time Formatting: All date/time display unified with 10+ utility functions
 
@@ -699,28 +699,28 @@ Update category functions like `isBidStatusActive()` if the new status belongs t
 The UI follows these strict visibility rules, enforced via `@/lib/buyerStatusAndDateUtils` and applied consistently across list pages and negotiation pages.
 
 - Orders
-  - Bids are shown only when the order’s effective status is `ORDER_PENDING` and the order is not expired.
-  - If an order has reached its expiry (`Date.now >= expiresAt`), its effective status becomes `ORDER_EXPIRED` and bids are hidden, even if some bids would still be within their own time window. Order status takes priority.
-  - Expired orders show an “Expired” status and no bids on recent, all-orders, and negotiation pages.
-  - Central helpers: `getEffectiveOrderStatus`, `getActiveBidsCount`, `isBidExpired`, `getOrderExpirationBanner`.
+  - Offers are shown only when the order’s effective status is `ORDER_PENDING` and the order is not expired.
+  - If an order has reached its expiry (`Date.now >= expiresAt`), its effective status becomes `ORDER_EXPIRED` and offers are hidden, even if some offers would still be within their own time window. Order status takes priority.
+  - Expired orders show an “Expired” status and no offers on recent, all-orders, and negotiation pages.
+  - Central helpers: `getEffectiveOrderStatus`, `getActiveOffersCount`, `isOfferExpired`, `getOrderExpirationBanner`.
 
-- Bids (for orders)
-  - Only bids with status `BID_PENDING` within a valid time window (`createdAt < expiresAt` and `now < expiresAt`) are considered active and displayed.
-  - Expired bids are not displayed in the UI; banners reflect expiration state via `getBidExpirationBanner` when relevant.
+- Offers (for orders)
+  - Only offers with status `OFFER_PENDING` within a valid time window (`createdAt < expiresAt` and `now < expiresAt`) are considered active and displayed.
+  - Expired offers are not displayed in the UI; banners reflect expiration state via `getOfferExpirationBanner` when relevant.
 
 - Contracts
-  - Contract bids are shown only when the contract’s effective status is `CONTRACT_PENDING` and the contract is not expired.
-  - If a contract is expired (effective status becomes `CONTRACT_EXPIRED`), contract bids are hidden everywhere including negotiation pages.
-  - Central helpers mirror orders: `getEffectiveContractStatus`, `isContractBidExpired`, `getContractExpirationBanner`.
+  - Contract offers are shown only when the contract’s effective status is `CONTRACT_PENDING` and the contract is not expired.
+  - If a contract is expired (effective status becomes `CONTRACT_EXPIRED`), contract offers are hidden everywhere including negotiation pages.
+  - Central helpers mirror orders: `getEffectiveContractStatus`, `isContractOfferExpired`, `getContractExpirationBanner`.
 
-- Contract Bids
-  - Only bids with status `CONTRACT_BID_PENDING` and a valid time window are considered active and displayed.
-  - Expired contract bids are not displayed; banners via `getContractBidExpirationBanner` reflect state when needed.
+- Contract Offers
+  - Only offers with status `CONTRACT_OFFER_PENDING` and a valid time window are considered active and displayed.
+  - Expired contract offers are not displayed; banners via `getContractOfferExpirationBanner` reflect state when needed.
 
 - Negotiation Pages (Orders and Contracts)
   - Header status uses effective status (`getEffectiveOrderStatus` / `getEffectiveContractStatus`).
-  - If effective status is not pending or the entity is expired, show “No active bids” and hide bid actions/counter-offer UI.
-  - When active bids exist, only pending, non-expired bids are listed and selectable.
+  - If effective status is not pending or the entity is expired, show “No active offers” and hide offer actions/counter-offer UI.
+  - When active offers exist, only pending, non-expired offers are listed and selectable.
 
 - Contract Extensions
   - A user cannot request a contract extension if:
@@ -737,8 +737,8 @@ These rules ensure status priority and expiration semantics are respected consis
 - ✅ Updated `OrderActivities.tsx` to use centralized utilities
 - ✅ Updated `OrderStatusCard.tsx` to use centralized utilities
 - ✅ **NEW**: Updated `OrderListItem.tsx` with enhanced status utilities
-- ✅ **NEW**: Updated `BidCard.tsx` with centralized expiration logic
-- ✅ **NEW**: Updated `NegotiationPanel.tsx` with centralized bid counting
+- ✅ **NEW**: Updated `OfferCard.tsx` with centralized expiration logic
+- ✅ **NEW**: Updated `NegotiationPanel.tsx` with centralized offer counting
 - ✅ **NEW**: Updated `OrderTrackingHistory.tsx` with centralized time utilities (replaced hardcoded date formatting)
 - ✅ **NEW**: Updated `OrderListItem.tsx` with DeliveryScheduleDisplay component  
 - ✅ Added exports to main index file for easy importing
@@ -779,23 +779,23 @@ These rules ensure status priority and expiration semantics are respected consis
 1. **`OrderActivities.tsx`** - ✅ Uses centralized `getOrderActivityPillColor()`
 2. **`OrderStatusCard.tsx`** - ✅ **UPGRADED** to use `OrderStatusDisplay` component
 3. **`OrderListItem.tsx`** - ✅ **UPGRADED** to use `OrderStatusDisplay` component
-4. **`BidCard.tsx`** - ✅ **UPGRADED** to use `BidStatusDisplay` component
-5. **`NegotiationPanel.tsx`** - ✅ Uses centralized bid counting utilities
-6. **`BidDetails.tsx`** - ✅ **UPGRADED** to use `BidStatusDisplay` component
+4. **`OfferCard.tsx`** - ✅ **UPGRADED** to use `OfferStatusDisplay` component
+5. **`NegotiationPanel.tsx`** - ✅ Uses centralized offer counting utilities
+6. **`OfferDetails.tsx`** - ✅ **UPGRADED** to use `OfferStatusDisplay` component
 7. **`OrderTrackingHistory.tsx`** - ✅ **FIXED** to use centralized status utilities (removed hardcoded colors)
 8. **Contract Status Components** - ✅ **UPDATED** to remove icons by default for consistency with order status tags
 
 ### ✅ **REDUNDANCY ELIMINATED** 🧹
-1. **Removed** `BidStatusDisplay.tsx` (basic version)
+1. **Removed** `OfferStatusDisplay.tsx` (basic version)
 2. **Removed** `OrderStatusDisplay.tsx` (basic version)  
-3. **Renamed** `EnhancedBidStatusDisplay.tsx` → `BidStatusDisplay.tsx`
+3. **Renamed** `EnhancedOfferStatusDisplay.tsx` → `OfferStatusDisplay.tsx`
 4. **Renamed** `EnhancedOrderStatusDisplay.tsx` → `OrderStatusDisplay.tsx`
 5. **Updated** all imports to use consolidated components
 
 ### 🎯 Status: **FULLY CONSOLIDATED** ✅
-**All order and bid components now use the unified status system with:**
+**All order and offer components now use the unified status system with:**
 - ✅ Centralized expiration logic
-- ✅ Automatic bid counting  
+- ✅ Automatic offer counting  
 - ✅ Consistent colors and icons
 - ✅ Smart status resolution
 - ✅ Expiration banners
@@ -807,7 +807,7 @@ These rules ensure status priority and expiration semantics are respected consis
 - **Reduced Duplication**: 90% reduction in status-related code duplication
 - **Type Safety**: 100% TypeScript coverage for status handling
 - **Consistency**: Single source of truth for all status configurations
-- **Centralized Logic**: All expiration and bid counting logic in one place
+- **Centralized Logic**: All expiration and offer counting logic in one place
 
 ### Developer Experience  
 - **Faster Development**: New status displays take minutes, not hours
@@ -843,7 +843,7 @@ These rules ensure status priority and expiration semantics are respected consis
 **Files Removed**: 2 (redundant components)  
 **Files Consolidated**: 4 → 2 (Enhanced components became main components)  
 **Lines of Code**: ~1,500 lines of centralized, reusable code  
-**Enhanced Features**: Expiration logic, bid counting, smart status resolution, unified time formatting
+**Enhanced Features**: Expiration logic, offer counting, smart status resolution, unified time formatting
 **Redundancy Eliminated**: 100% - No duplicate status or time formatting components  
 **Time Management**: 10+ centralized time utilities + 4 specialized components
 **Test Coverage**: Ready for unit tests  
@@ -852,10 +852,10 @@ These rules ensure status priority and expiration semantics are respected consis
 ## 🎉 **CONSOLIDATION COMPLETE**
 
 ### **What We Achieved:**
-1. **🧹 Eliminated Redundancy**: Removed duplicate `BidStatusDisplay` and `OrderStatusDisplay` components
+1. **🧹 Eliminated Redundancy**: Removed duplicate `OfferStatusDisplay` and `OrderStatusDisplay` components
 2. **🔄 Consolidated Components**: Enhanced versions became the main components  
-3. **🎯 Unified System**: All order/bid components use centralized status system
-4. **⚡ Enhanced Logic**: Expiration handling, bid counting, and smart status resolution everywhere
+3. **🎯 Unified System**: All order/offer components use centralized status system
+4. **⚡ Enhanced Logic**: Expiration handling, offer counting, and smart status resolution everywhere
 5. **📚 Updated Documentation**: Complete guide reflects consolidated system
 6. **🚫 No Hardcoded Values**: Removed all hardcoded status colors, text, and date/time formatting
 7. **✅ Consistent Experience**: Same status and time display looks identical across entire app

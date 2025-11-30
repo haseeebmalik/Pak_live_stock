@@ -1,11 +1,11 @@
 import {
   acceptCounterOfferSchema,
   orderIdSchema,
-  placeBidSchema,
+  placeOfferSchema,
   rejectCounterOfferSchema,
   sellerActivitiesPaginationSchema,
   sellerOrdersPaginationSchema,
-  withdrawBidSchema,
+  withdrawOfferSchema,
 } from "@package/validations"
 import { z } from "zod"
 
@@ -38,18 +38,18 @@ export const sellerRouter = createTRPCRouter({
         orderId: input.orderId,
       })
     }),
-  getMyBidForOrder: protectedProcedure
+  getMyOfferForOrder: protectedProcedure
     .input(orderIdSchema)
     .query(async ({ ctx, input }) => {
-      return sellerService.getMyBidForOrder({
+      return sellerService.getMyOfferForOrder({
         sellerId: ctx.session.user.id,
         orderId: input.orderId,
       })
     }),
-  placeBid: protectedProcedure
-    .input(placeBidSchema)
+  placeOffer: protectedProcedure
+    .input(placeOfferSchema)
     .mutation(async ({ ctx, input }) => {
-      return sellerService.placeBid({
+      return sellerService.placeOffer({
         sellerId: ctx.session.user.id,
         orderId: input.orderId,
         farmId: input.farmId,
@@ -58,12 +58,12 @@ export const sellerRouter = createTRPCRouter({
         offersTransport: input.offersTransport,
       })
     }),
-  withdrawBid: protectedProcedure
-    .input(withdrawBidSchema)
+  withdrawOffer: protectedProcedure
+    .input(withdrawOfferSchema)
     .mutation(async ({ ctx, input }) => {
-      return sellerService.withdrawBid({
+      return sellerService.withdrawOffer({
         sellerId: ctx.session.user.id,
-        bidId: input.bidId,
+        offerId: input.offerId,
       })
     }),
   getOrders: protectedProcedure
@@ -97,7 +97,7 @@ export const sellerRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       return sellerService.acceptCounterOffer({
         sellerId: ctx.session.user.id,
-        bidResponseId: input.bidResponseId,
+        offerResponseId: input.offerResponseId,
       })
     }),
 
@@ -107,7 +107,7 @@ export const sellerRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       return sellerService.rejectCounterOffer({
         sellerId: ctx.session.user.id,
-        bidResponseId: input.bidResponseId,
+        offerResponseId: input.offerResponseId,
       })
     }),
 

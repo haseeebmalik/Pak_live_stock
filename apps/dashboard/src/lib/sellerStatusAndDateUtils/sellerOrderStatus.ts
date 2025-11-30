@@ -149,10 +149,10 @@ export function getSellerOrderStatusText(status: SellerOrderStatus): string {
 
 export function getSellerOrderBadgeClass(
   status: SellerOrderStatus,
-  bidsCount?: number
+  offersCount?: number
 ): string {
   if (status === SellerOrderStatus.ORDER_PENDING) {
-    if (bidsCount && bidsCount > 0) {
+    if (offersCount && offersCount > 0) {
       return "bg-orange-100 text-orange-800"
     }
     return "bg-gray-100 text-gray-800"
@@ -242,16 +242,16 @@ export function getEffectiveSellerOrderStatus(
 export function getEnhancedSellerOrderBadgeClass(
   status: SellerOrderStatus,
   expiresAtIso?: string,
-  bidsCount?: number
+  offersCount?: number
 ): string {
   const effectiveStatus = getEffectiveSellerOrderStatus(status, expiresAtIso)
 
-  // Special handling for pending orders with bids
+  // Special handling for pending orders with offers
   if (effectiveStatus === SellerOrderStatus.ORDER_PENDING) {
-    if (bidsCount && bidsCount > 0) {
-      return "bg-orange-100 text-orange-800" // Has active bids
+    if (offersCount && offersCount > 0) {
+      return "bg-orange-100 text-orange-800" // Has active offers
     }
-    return "bg-gray-100 text-gray-800" // No bids yet
+    return "bg-gray-100 text-gray-800" // No offers yet
   }
 
   return getSellerOrderStatusConfig(effectiveStatus).badgeClass
@@ -288,14 +288,14 @@ export function isSellerOrderTrulyExpired(
   return false
 }
 
-export function isSellerOrderPendingWithBids(
+export function isSellerOrderPendingWithOffers(
   status: SellerOrderStatus,
-  bidsCount?: number
+  offersCount?: number
 ): boolean {
   return (
     status === SellerOrderStatus.ORDER_PENDING &&
-    typeof bidsCount === "number" &&
-    bidsCount > 0
+    typeof offersCount === "number" &&
+    offersCount > 0
   )
 }
 

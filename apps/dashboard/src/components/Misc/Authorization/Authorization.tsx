@@ -5,7 +5,7 @@ import { ROLES, type RoleTypes } from "@package/auth/types"
 import { useAuthorization } from "../../../hooks/useAuthorization"
 
 type AuthorizationProps = {
-  forbiddenFallback?: React.ReactNode
+  forofferdenFallback?: React.ReactNode
   children: React.ReactNode
 } & (
   | {
@@ -23,7 +23,7 @@ export const allRoles = Object.values(ROLES)
 export function Authorization({
   policyCheck,
   allowedRoles,
-  forbiddenFallback = null,
+  forofferdenFallback = null,
   children,
 }: AuthorizationProps) {
   const { checkAccess } = useAuthorization()
@@ -38,5 +38,5 @@ export function Authorization({
     canAccess = policyCheck
   }
 
-  return <>{canAccess ? children : forbiddenFallback}</>
+  return <>{canAccess ? children : forofferdenFallback}</>
 }

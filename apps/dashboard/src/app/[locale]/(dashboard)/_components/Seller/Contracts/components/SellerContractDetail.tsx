@@ -37,23 +37,23 @@ interface ContractActionButtonsProps {
   }
   showSchedule: boolean
   onToggleSchedule: () => void
-  onViewBid: () => void
+  onViewOffer: () => void
 }
 
 function ContractActionButtons({
   contract,
   showSchedule,
   onToggleSchedule,
-  onViewBid,
+  onViewOffer,
 }: ContractActionButtonsProps) {
   return (
     <div className="flex flex-wrap gap-2">
-      {(contract.status === "BID_SENT" ||
+      {(contract.status === "OFFER_SENT" ||
         contract.status === "BUYER_COUNTER") && (
         <Button
           className="relative border-green-600 bg-green-600 text-white hover:border-green-700 hover:bg-green-700"
           size="sm"
-          onClick={onViewBid}
+          onClick={onViewOffer}
         >
           {contract.status === "BUYER_COUNTER" && (
             <span className="absolute -right-1 -top-1 inline-flex size-3 items-center justify-center rounded-full bg-red-600">
@@ -164,8 +164,8 @@ export function SellerContractDetail() {
 
   const rawStatus = (contract as { status: string }).status
   const statusForDisplay = (
-    rawStatus === "PENDING_BID" || rawStatus === "BID_SUBMITTED"
-      ? "BID_SENT"
+    rawStatus === "PENDING_OFFER" || rawStatus === "OFFER_SUBMITTED"
+      ? "OFFER_SENT"
       : contract.status
   ) as Parameters<typeof getSellerContractStatusDisplay>[0]
 
@@ -211,7 +211,7 @@ export function SellerContractDetail() {
           contract={contract}
           showSchedule={showSchedule}
           onToggleSchedule={() => setShowSchedule(!showSchedule)}
-          onViewBid={() =>
+          onViewOffer={() =>
             router.push(`/${locale}/seller/contracts/${contract.id}/negotiate`)
           }
         />
@@ -234,7 +234,7 @@ export function SellerContractDetail() {
             displayQuantity={displayQuantity}
             formattedPeriod={formattedPeriod}
             nextDeliveryDisplay={nextDeliveryDisplay}
-            onViewBid={() =>
+            onViewOffer={() =>
               router.push(
                 `/${locale}/seller/contracts/${contract.id}/negotiate`
               )
@@ -289,7 +289,8 @@ export function SellerContractDetail() {
         />
       )}
 
-      {(contract.status === "ACTIVE" || contract.status === "BID_ACCEPTED") && (
+      {(contract.status === "ACTIVE" ||
+        contract.status === "OFFER_ACCEPTED") && (
         <SellerContractCancellationSection
           contractId={contract.id}
           status={(() => {

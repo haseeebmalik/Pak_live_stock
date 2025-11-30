@@ -1,6 +1,6 @@
 /**
  * Seller Negotiation Utilities
- * Comprehensive utilities for seller bid negotiation and counter-offer management
+ * Comprehensive utilities for seller offer negotiation and counter-offer management
  */
 
 import type { $Enums } from "@package/db"
@@ -48,15 +48,15 @@ export type SellerNegotiationContext = {
   sellerFarms: SellerFarmInfo[]
 }
 
-export type SellerBidData = {
+export type SellerOfferData = {
   id: string
   orderId: string
   farmId: string
   pricePerUnit: number
   totalAmount: number
   offersTransport: boolean
-  status: $Enums.BidStatus
-  bidAttemptNumber: number
+  status: $Enums.OfferStatus
+  offerAttemptNumber: number
   createdAt: string
   expiresAt: string
 
@@ -68,20 +68,20 @@ export type SellerBidData = {
   counterOfferCreatedAt?: string
   counterOfferExpiresAt?: string // When the counter offer expires
   counterOfferAccepted?: boolean
-  bidResponseId?: string // ID of the BidResponse for accepting/rejecting counter offers
+  offerResponseId?: string // ID of the OfferResponse for accepting/rejecting counter offers
 }
 
-export type BidActionType =
+export type OfferActionType =
   | "ACCEPT_COUNTER"
   | "REJECT_COUNTER"
   | "COUNTER_BACK"
-  | "WITHDRAW_BID"
+  | "WITHDRAW_OFFER"
 
 // ============================================
-// SELLER BID VALIDATION
+// SELLER OFFER VALIDATION
 // ============================================
 
-export function validateSellerBidPrice(
+export function validateSellerOfferPrice(
   pricePerUnit: number,
   orderContext: SellerNegotiationContext
 ): {
@@ -133,7 +133,7 @@ export function validateSellerBidPrice(
 // COUNTER OFFER ANALYSIS
 // ============================================
 
-export function analyzeCounterOffer(originalBid: SellerBidData): {
+export function analyzeCounterOffer(originalOffer: SellerOfferData): {
   priceDifference: number
   pricePercentageChange: number
   totalAmountDifference: number
@@ -142,18 +142,18 @@ export function analyzeCounterOffer(originalBid: SellerBidData): {
   reasoning: string
   suggestedCounterPrice?: number
 } {
-  if (!originalBid.hasCounterOffer || !originalBid.counterPricePerUnit) {
+  if (!originalOffer.hasCounterOffer || !originalOffer.counterPricePerUnit) {
     throw new Error("No counter offer to analyze")
   }
 
   const priceDifference =
-    originalBid.counterPricePerUnit - originalBid.pricePerUnit
+    originalOffer.counterPricePerUnit - originalOffer.pricePerUnit
   const pricePercentageChange =
-    (priceDifference / originalBid.pricePerUnit) * 100
+    (priceDifference / originalOffer.pricePerUnit) * 100
   const totalAmountDifference =
-    (originalBid.counterTotalAmount || 0) - originalBid.totalAmount
+    (originalOffer.counterTotalAmount || 0) - originalOffer.totalAmount
   const transportChanged =
-    originalBid.counterTransportOffer !== originalBid.offersTransport
+    originalOffer.counterTransportOffer !== originalOffer.offersTransport
 
   let recommendation: "ACCEPT" | "COUNTER" | "REJECT" = "COUNTER"
   let reasoning = ""
@@ -168,14 +168,14 @@ export function analyzeCounterOffer(originalBid: SellerBidData): {
     recommendation = "COUNTER"
     reasoning = "Price increase is reasonable but you can negotiate further."
     suggestedCounterPrice = Math.round(
-      originalBid.pricePerUnit + priceDifference * 0.7
+      originalOffer.pricePerUnit + priceDifference * 0.7
     )
   } else if (pricePercentageChange < -5 && pricePercentageChange >= -15) {
     recommendation = "COUNTER"
     reasoning =
       "Price reduction request is manageable. Consider meeting halfway."
     suggestedCounterPrice = Math.round(
-      originalBid.pricePerUnit + priceDifference * 0.5
+      originalOffer.pricePerUnit + priceDifference * 0.5
     )
   } else if (pricePercentageChange > 15) {
     recommendation = "REJECT"
@@ -190,8 +190,8 @@ export function analyzeCounterOffer(originalBid: SellerBidData): {
   // Adjust recommendation based on transport changes
   if (
     transportChanged &&
-    !originalBid.offersTransport &&
-    originalBid.counterTransportOffer
+    !originalOffer.offersTransport &&
+    originalOffer.counterTransportOffer
   ) {
     reasoning +=
       " Note: Buyer is requesting transport service - factor in transport costs."
@@ -209,30 +209,30 @@ export function analyzeCounterOffer(originalBid: SellerBidData): {
 }
 
 // ============================================
-// BID STRATEGY HELPERS
+// OFFER STRATEGY HELPERS
 // ============================================
 
-// Removed unused: calculateOptimalBidPrice
+// Removed unused: calculateOptimalOfferPrice
 
 // ============================================
-// BID TIMING UTILITIES
+// OFFER TIMING UTILITIES
 // ============================================
 
-// Removed unused: getBidUrgencyLevel
+// Removed unused: getOfferUrgencyLevel
 
 // ============================================
 // PROFIT CALCULATION
 // ============================================
 
-type CalculateBidProfitabilityOptions = {
+type CalculateOfferProfitabilityOptions = {
   pricePerUnit: number
   quantity: number
   productType: $Enums.FarmType
   offersTransport?: boolean
 }
 
-export function calculateBidProfitability(
-  options: CalculateBidProfitabilityOptions
+export function calculateOfferProfitability(
+  options: CalculateOfferProfitabilityOptions
 ): {
   revenue: number
   estimatedCosts: number
@@ -291,28 +291,28 @@ export function calculateBidProfitability(
 }
 
 // ============================================
-// BID RESPONSE FORMATTING
+// OFFER RESPONSE FORMATTING
 // ============================================
 
-type FormatBidResponseOptions = {
-  action: BidActionType
-  bidData: SellerBidData
+type FormatOfferResponseOptions = {
+  action: OfferActionType
+  offerData: SellerOfferData
   newPrice?: number
   newTransportOffer?: boolean
 }
 
-export function formatBidResponse(options: FormatBidResponseOptions): {
+export function formatOfferResponse(options: FormatOfferResponseOptions): {
   title: string
   message: string
   actionButtonText: string
   actionButtonClass: string
 } {
-  const { action, bidData, newPrice } = options
+  const { action, offerData, newPrice } = options
   switch (action) {
     case "ACCEPT_COUNTER":
       return {
         title: "Accept Counter Offer",
-        message: `Accept buyer's counter offer of PKR ${bidData.counterPricePerUnit}/${getUnitFromProductType()} and proceed with the order.`,
+        message: `Accept buyer's counter offer of PKR ${offerData.counterPricePerUnit}/${getUnitFromProductType()} and proceed with the order.`,
         actionButtonText: "Accept Counter Offer",
         actionButtonClass: "bg-green-600 hover:bg-green-700",
       }
@@ -321,7 +321,7 @@ export function formatBidResponse(options: FormatBidResponseOptions): {
       return {
         title: "Reject Counter Offer",
         message:
-          "Decline the buyer's counter offer. This will end the negotiation for this bid.",
+          "Decline the buyer's counter offer. This will end the negotiation for this offer.",
         actionButtonText: "Reject Counter Offer",
         actionButtonClass: "bg-red-600 hover:bg-red-700",
       }
@@ -334,7 +334,7 @@ export function formatBidResponse(options: FormatBidResponseOptions): {
         actionButtonClass: "bg-blue-600 hover:bg-blue-700",
       }
 
-    case "WITHDRAW_BID":
+    case "WITHDRAW_OFFER":
       return {
         title: "Withdraw Offer",
         message: "Remove your offer from this order.",
@@ -362,4 +362,4 @@ function getUnitFromProductType(): string {
   return "unit" // This should be replaced with actual unit from order context
 }
 
-// Removed unused: getBidStatusColor
+// Removed unused: getOfferStatusColor

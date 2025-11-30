@@ -38,10 +38,10 @@ Based on the current database schema, the valid activity types are:
 - `BUYER_ON_WAY` - Buyer is on the way with own vehicle
 - `BUYER_ARRIVED` - Buyer has arrived at seller/farm or pickup point
 
-**Bid Activities:**
-- `BID_SUBMITTED` (buyer side only)
-- `BID_ACCEPTED` (both sides)
-- `BID_COUNTERED` (seller side only)
+**Offer Activities:**
+- `OFFER_SUBMITTED` (buyer side only)
+- `OFFER_ACCEPTED` (both sides)
+- `OFFER_COUNTERED` (seller side only)
 
 `
 
@@ -75,19 +75,19 @@ Based on the current database schema, the valid activity types are:
 
 #### Buyer-Specific Features
 - **Security**: Only returns activities for orders belonging to the authenticated buyer
-- **BID_SUBMITTED Deduplication**: Shows only the latest BID_SUBMITTED per (orderId, performedById)
-- **Order Status Filtering**: Excludes BID_SUBMITTED for expired or non-pending orders
-- **BID_COUNTERED Exclusion**: BID_COUNTERED activities are excluded (seller-only activity)
+- **OFFER_SUBMITTED Deduplication**: Shows only the latest OFFER_SUBMITTED per (orderId, performedById)
+- **Order Status Filtering**: Excludes OFFER_SUBMITTED for expired or non-pending orders
+- **OFFER_COUNTERED Exclusion**: OFFER_COUNTERED activities are excluded (seller-only activity)
   - Buyers are the ones who send counter offers, so they don't need to see this activity
   - They already know they sent the counter offer
 
 #### Seller-Specific Features
-- **Bid Validation**: Only shows activities for orders where seller has placed bids
-- **Complex Bid Filtering**: Excludes bid activities if:
+- **Offer Validation**: Only shows activities for orders where seller has placed offers
+- **Complex Offer Filtering**: Excludes offer activities if:
   - Order is expired or cancelled
-  - Bid is expired, rejected, or withdrawn
+  - Offer is expired, rejected, or withdrawn
   - Counter offer was rejected
-- **Virtual Activities**: Creates BID_COUNTERED activities from BidResponse table if no Activity exists
+- **Virtual Activities**: Creates OFFER_COUNTERED activities from OfferResponse table if no Activity exists
 
 ## Usage
 
@@ -113,20 +113,20 @@ const { data: activitiesData, isLoading } = api.seller.getActivities.useQuery({
 
 Both APIs return activities that are already filtered based on the environment variables, so no additional filtering is needed on the frontend.
 
-## Bid Activity Filtering Rules
+## Offer Activity Filtering Rules
 
-**Critical Rule**: No bid activities (BID_ACCEPTED, BID_COUNTERED, BID_SUBMITTED) are shown if:
+**Critical Rule**: No offer activities (OFFER_ACCEPTED, OFFER_COUNTERED, OFFER_SUBMITTED) are shown if:
 
 1. **Order is expired or cancelled**
    - Order status is `ORDER_EXPIRED` or `ORDER_CANCELLED`
    - Order status is `ORDER_PENDING` but `expiresAt` has passed
 
-2. **Bid is invalid**
-   - Bid status is `BID_EXPIRED`
-   - Bid status is `BID_REJECTED`
-   - Bid status is `BID_WITHDRAWN`
+2. **Offer is invalid**
+   - Offer status is `OFFER_EXPIRED`
+   - Offer status is `OFFER_REJECTED`
+   - Offer status is `OFFER_WITHDRAWN`
 
 3. **Counter offer was rejected**
-   - If a counter offer on a bid was rejected, all bid-related activities for that bid are excluded
+   - If a counter offer on a offer was rejected, all offer-related activities for that offer are excluded
 
-These rules ensure that users only see relevant, actionable activities and are not confused by activities for invalid orders or bids.
+These rules ensure that users only see relevant, actionable activities and are not confused by activities for invalid orders or offers.

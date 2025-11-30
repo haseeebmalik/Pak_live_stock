@@ -8,8 +8,8 @@ import type {
   AcceptCounterOfferResponse,
   GetActivitiesArgs,
   GetActivitiesResponse,
-  GetMyBidForOrderArgs,
-  GetMyBidForOrderResponse,
+  GetMyOfferForOrderArgs,
+  GetMyOfferForOrderResponse,
   GetOrderDetailArgs,
   GetOrderDetailForNegotiationArgs,
   GetOrderDetailForNegotiationResponse,
@@ -21,8 +21,8 @@ import type {
   GetServiceFeeTransactionsResponse,
   MarkOrderDeliveredArgs,
   MarkOrderDeliveredResponse,
-  PlaceBidArgs,
-  PlaceBidResponse,
+  PlaceOfferArgs,
+  PlaceOfferResponse,
   ReferralTransaction,
   RejectCounterOfferArgs,
   RejectCounterOfferResponse,
@@ -30,15 +30,15 @@ import type {
   SellerOrderDetail,
   SellerRecentOrder,
   ServiceFeeTransaction,
-  WithdrawBidArgs,
-  WithdrawBidResponse,
+  WithdrawOfferArgs,
+  WithdrawOfferResponse,
 } from "./seller.service.types"
 
 import { sellerRepository } from "../repository/seller.repository"
 
 class SellerService {
   /**
-   * Get order detail for seller negotiation/bid placement
+   * Get order detail for seller negotiation/offer placement
    * Returns data formatted for SellerNegotiationContext
    */
   public async getOrderDetailForNegotiation({
@@ -84,72 +84,75 @@ class SellerService {
       response.eggCategory = orderData.eggCategory
     }
 
-    // Attach seller's bid if exists
+    // Attach seller's offer if exists
     try {
-      const myBid = await this.getMyBidForOrder({ sellerId, orderId })
-      response.myBid = myBid
+      const myOffer = await this.getMyOfferForOrder({ sellerId, orderId })
+      response.myOffer = myOffer
     } catch {
-      // best-effort; leave myBid undefined/null on error
-      response.myBid = null
+      // best-effort; leave myOffer undefined/null on error
+      response.myOffer = null
     }
 
     return response
   }
 
   /**
-   * Get seller's bid for a specific order
-   * Returns bid data formatted for SellerBidData type
+   * Get seller's offer for a specific order
+   * Returns offer data formatted for SellerOfferData type
    */
-  public async getMyBidForOrder({
+  public async getMyOfferForOrder({
     sellerId,
     orderId,
-  }: GetMyBidForOrderArgs): Promise<GetMyBidForOrderResponse | null> {
-    const bidData = await sellerRepository.getMyBidForOrder(sellerId, orderId)
+  }: GetMyOfferForOrderArgs): Promise<GetMyOfferForOrderResponse | null> {
+    const offerData = await sellerRepository.getMyOfferForOrder(
+      sellerId,
+      orderId
+    )
 
-    if (!bidData) {
+    if (!offerData) {
       return null
     }
 
     // If there's a counter offer, calculate counter total amount
     // We need to get order quantity to calculate this
     let counterTotalAmount: number | undefined = undefined
-    if (bidData.hasCounterOffer && bidData.counterPricePerUnit) {
+    if (offerData.hasCounterOffer && offerData.counterPricePerUnit) {
       const orderData = await sellerRepository.getOrderDetailForNegotiation(
         orderId,
         sellerId
       )
       if (orderData) {
-        counterTotalAmount = bidData.counterPricePerUnit * orderData.quantity
+        counterTotalAmount = offerData.counterPricePerUnit * orderData.quantity
       }
     }
 
     return {
-      id: bidData.id,
-      orderId: bidData.orderId,
-      farmId: bidData.farmId,
-      pricePerUnit: bidData.pricePerUnit,
-      totalAmount: bidData.totalAmount,
-      offersTransport: bidData.offersTransport,
-      status: bidData.status,
-      bidAttemptNumber: bidData.bidAttemptNumber,
-      createdAt: bidData.createdAt,
-      expiresAt: bidData.expiresAt,
-      hasCounterOffer: bidData.hasCounterOffer,
-      counterPricePerUnit: bidData.counterPricePerUnit,
-      counterTotalAmount: counterTotalAmount ?? bidData.counterTotalAmount,
-      counterTransportOffer: bidData.counterTransportOffer,
-      counterOfferCreatedAt: bidData.counterOfferCreatedAt,
-      counterOfferExpiresAt: bidData.counterOfferExpiresAt,
-      counterOfferAccepted: bidData.counterOfferAccepted,
-      bidResponseId: bidData.bidResponseId,
+      id: offerData.id,
+      orderId: offerData.orderId,
+      farmId: offerData.farmId,
+      pricePerUnit: offerData.pricePerUnit,
+      totalAmount: offerData.totalAmount,
+      offersTransport: offerData.offersTransport,
+      status: offerData.status,
+      offerAttemptNumber: offerData.offerAttemptNumber,
+      createdAt: offerData.createdAt,
+      expiresAt: offerData.expiresAt,
+      hasCounterOffer: offerData.hasCounterOffer,
+      counterPricePerUnit: offerData.counterPricePerUnit,
+      counterTotalAmount: counterTotalAmount ?? offerData.counterTotalAmount,
+      counterTransportOffer: offerData.counterTransportOffer,
+      counterOfferCreatedAt: offerData.counterOfferCreatedAt,
+      counterOfferExpiresAt: offerData.counterOfferExpiresAt,
+      counterOfferAccepted: offerData.counterOfferAccepted,
+      offerResponseId: offerData.offerResponseId,
     }
   }
 
   /**
-   * Place a bid on an order
+   * Place a offer on an order
    * Handles business logic validation and error handling
    */
-  public async placeBid(args: PlaceBidArgs): Promise<PlaceBidResponse> {
+  public async placeOffer(args: PlaceOfferArgs): Promise<PlaceOfferResponse> {
     // Validate input values
     if (args.pricePerUnit <= 0) {
       throw new TRPCError({
@@ -166,7 +169,7 @@ class SellerService {
     }
 
     try {
-      const bid = await sellerRepository.placeBid({
+      const offer = await sellerRepository.placeOffer({
         orderId: args.orderId,
         farmId: args.farmId,
         sellerId: args.sellerId,
@@ -176,16 +179,16 @@ class SellerService {
       })
 
       return {
-        id: bid.id,
-        orderId: bid.orderId,
-        farmId: bid.farmId,
-        pricePerUnit: bid.pricePerUnit,
-        totalAmount: bid.totalAmount,
-        offersTransport: bid.offersTransport,
-        status: bid.status,
-        bidAttemptNumber: bid.bidAttemptNumber,
-        expiresAt: bid.expiresAt.toISOString(),
-        createdAt: bid.createdAt.toISOString(),
+        id: offer.id,
+        orderId: offer.orderId,
+        farmId: offer.farmId,
+        pricePerUnit: offer.pricePerUnit,
+        totalAmount: offer.totalAmount,
+        offersTransport: offer.offersTransport,
+        status: offer.status,
+        offerAttemptNumber: offer.offerAttemptNumber,
+        expiresAt: offer.expiresAt.toISOString(),
+        createdAt: offer.createdAt.toISOString(),
       }
     } catch (error) {
       // Convert repository errors to TRPC errors
@@ -201,10 +204,10 @@ class SellerService {
         if (
           error.message.includes("do not own") ||
           error.message.includes("not active") ||
-          error.message.includes("Maximum bid attempts") ||
-          error.message.includes("already have an active bid") ||
-          error.message.includes("You already have an accepted bid") ||
-          error.message.includes("Cannot place bid") ||
+          error.message.includes("Maximum offer attempts") ||
+          error.message.includes("already have an active offer") ||
+          error.message.includes("You already have an accepted offer") ||
+          error.message.includes("Cannot place offer") ||
           error.message.includes("expired") ||
           error.message.includes("Insufficient capacity") ||
           error.message.includes("Order must be in ORDER_PENDING")
@@ -227,7 +230,7 @@ class SellerService {
         const prismaError = error as { code?: string; message?: string }
         if (prismaError.code === "P2002") {
           throw new TRPCError({
-            message: "A bid with these details already exists.",
+            message: "A offer with these details already exists.",
             code: "BAD_REQUEST",
           })
         }
@@ -266,7 +269,7 @@ class SellerService {
       const errorMessage =
         error instanceof Error
           ? error.message
-          : "Failed to place bid. Please try again."
+          : "Failed to place offer. Please try again."
 
       throw new TRPCError({
         message: errorMessage,
@@ -277,15 +280,15 @@ class SellerService {
   }
 
   /**
-   * Withdraw a bid by seller
+   * Withdraw a offer by seller
    */
-  public async withdrawBid(
-    args: WithdrawBidArgs
-  ): Promise<WithdrawBidResponse> {
+  public async withdrawOffer(
+    args: WithdrawOfferArgs
+  ): Promise<WithdrawOfferResponse> {
     try {
-      const result = await sellerRepository.withdrawBid({
+      const result = await sellerRepository.withdrawOffer({
         sellerId: args.sellerId,
-        bidId: args.bidId,
+        offerId: args.offerId,
       })
 
       return {
@@ -313,7 +316,7 @@ class SellerService {
       if (error instanceof TRPCError) throw error
 
       throw new TRPCError({
-        message: "Failed to withdraw bid. Please try again.",
+        message: "Failed to withdraw offer. Please try again.",
         code: "INTERNAL_SERVER_ERROR",
         cause: error,
       })
@@ -472,7 +475,7 @@ class SellerService {
 
   /**
    * Get orders for a seller
-   * Returns orders where seller has placed a bid, formatted for the frontend
+   * Returns orders where seller has placed a offer, formatted for the frontend
    * Supports pagination when page and limit are provided
    */
   public async getOrders({
@@ -537,9 +540,9 @@ class SellerService {
       deliveryTehsil: order.deliveryTehsil,
       deliveryDistrict: order.deliveryDistrict,
       deliveryProvince: order.deliveryProvince,
-      // Bid information for UI calculations (seller's own bid only)
-      myBidStatus: order.myBidStatus,
-      bidExpiresAt: order.bidExpiresAt,
+      // Offer information for UI calculations (seller's own offer only)
+      myOfferStatus: order.myOfferStatus,
+      offerExpiresAt: order.offerExpiresAt,
     }))
 
     // Calculate pagination metadata if pagination is used
@@ -567,7 +570,7 @@ class SellerService {
 
   /**
    * Get activities for a seller
-   * Returns activities for orders where seller has placed bids
+   * Returns activities for orders where seller has placed offers
    */
   public async getActivities({
     userId,
@@ -616,7 +619,7 @@ class SellerService {
     try {
       return await sellerRepository.acceptCounterOffer({
         sellerId: args.sellerId,
-        bidResponseId: args.bidResponseId,
+        offerResponseId: args.offerResponseId,
       })
     } catch (error) {
       if (error instanceof Error) {
@@ -652,7 +655,7 @@ class SellerService {
     try {
       return await sellerRepository.rejectCounterOffer({
         sellerId: args.sellerId,
-        bidResponseId: args.bidResponseId,
+        offerResponseId: args.offerResponseId,
       })
     } catch (error) {
       if (error instanceof Error) {
@@ -751,11 +754,11 @@ class SellerService {
       cancelledBy: orderData.cancelledBy,
       cancelledAtStage: orderData.cancelledAtStage,
 
-      // Bid information
-      activeBidsCount: orderData.activeBidsCount,
-      myBidStatus: orderData.myBidStatus,
-      bidExpiresAt: orderData.bidExpiresAt?.toISOString(),
-      hasMyBid: orderData.hasMyBid,
+      // Offer information
+      activeOffersCount: orderData.activeOffersCount,
+      myOfferStatus: orderData.myOfferStatus,
+      offerExpiresAt: orderData.offerExpiresAt?.toISOString(),
+      hasMyOffer: orderData.hasMyOffer,
       hasCounterOffer: orderData.hasCounterOffer,
 
       // Contract information
@@ -848,11 +851,11 @@ class SellerService {
         cancelledBy: orderData.cancelledBy,
         cancelledAtStage: orderData.cancelledAtStage,
 
-        // Bid information
-        activeBidsCount: orderData.activeBidsCount,
-        myBidStatus: orderData.myBidStatus,
-        bidExpiresAt: orderData.bidExpiresAt?.toISOString(),
-        hasMyBid: orderData.hasMyBid,
+        // Offer information
+        activeOffersCount: orderData.activeOffersCount,
+        myOfferStatus: orderData.myOfferStatus,
+        offerExpiresAt: orderData.offerExpiresAt?.toISOString(),
+        hasMyOffer: orderData.hasMyOffer,
         hasCounterOffer: orderData.hasCounterOffer,
 
         // Contract information

@@ -4,7 +4,7 @@ This guide explains the implementation of order action buttons on the marketing 
 
 ## Overview
 
-The marketing site supports "Post a Bid" and "View Details" buttons on order cards. Following the established pattern of existing signin buttons:
+The marketing site supports "Post a Offer" and "View Details" buttons on order cards. Following the established pattern of existing signin buttons:
 
 1. Marketing site redirects to dashboard with orderId in URL path (not query params)
 2. Dashboard public page receives orderId, stores in localStorage, and handles auth
@@ -15,7 +15,7 @@ The marketing site supports "Post a Bid" and "View Details" buttons on order car
 
 ### URL Pattern
 
-- **Post a Bid**: `/signin/orderId/[orderId]/bid`
+- **Post a Offer**: `/signin/orderId/[orderId]/offer`
 - **View Details**: `/signin/orderId/[orderId]/details`
 
 This uses URL path segments instead of query parameters for better browser compatibility.
@@ -68,7 +68,7 @@ User clicks button
 
 ### Step 1: Marketing Site Redirect
 
-When user clicks "Post a Bid" or "View Details":
+When user clicks "Post a Offer" or "View Details":
 - Marketing site redirects to: `${appBaseUrl}signin/orderId/${orderId}/${action}`
 - No localStorage operations on marketing site
 - No authentication checks on marketing site
@@ -88,13 +88,13 @@ The public page at `/signin/orderId/[orderId]/[action]`:
 After successful signin:
 - `PostSigninRedirect` component checks localStorage
 - If pending action found, redirects to:
-  - **Bid**: `/en/seller/orders/${orderId}/negotiate`
+  - **Offer**: `/en/seller/orders/${orderId}/negotiate`
   - **Details**: `/en/client/orders/${orderId}`
 - Clears localStorage after redirect
 
 ## Target Routes
 
-- **Post a Bid**: `/en/seller/orders/[orderId]/negotiate` (SellerNegotiationPanel with SimpleBidForm)
+- **Post a Offer**: `/en/seller/orders/[orderId]/negotiate` (SellerNegotiationPanel with SimpleOfferForm)
 - **View Details**: `/en/client/orders/[orderId]` (Client order details page)
 
 ## Middleware Configuration
@@ -104,7 +104,7 @@ The middleware has been updated to allow the public route:
 /^\/[^/]+\/signin\/orderId\/[^/]+\/[^/]+$/
 ```
 
-This matches patterns like `/en/signin/orderId/ORD_123/bid` or `/en/signin/orderId/ORD_123/details`.
+This matches patterns like `/en/signin/orderId/ORD_123/offer` or `/en/signin/orderId/ORD_123/details`.
 
 ## localStorage Structure
 
@@ -112,7 +112,7 @@ The localStorage stores data in this format:
 ```json
 {
   "orderId": "ORD_123",
-  "action": "bid" | "details",
+  "action": "offer" | "details",
   "timestamp": 1234567890
 }
 ```
@@ -133,8 +133,8 @@ The localStorage stores data in this format:
 
 Test these scenarios:
 
-1. **Unauthenticated user clicks "Post a Bid"**
-   - Should redirect to `/signin/orderId/[orderId]/bid`
+1. **Unauthenticated user clicks "Post a Offer"**
+   - Should redirect to `/signin/orderId/[orderId]/offer`
    - Should store in localStorage
    - Should redirect to `/signin`
    - After signin, should redirect to `/en/seller/orders/[orderId]/negotiate`

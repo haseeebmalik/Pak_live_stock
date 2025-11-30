@@ -20,7 +20,7 @@ type OrderDetailsHeaderProps = {
   rawStatus?: OrderStatus
   createdAt: string
   expiresAt?: string
-  activeBidsCount: number
+  activeOffersCount: number
   canReview: boolean
   onShowReviewModal: () => void
   onOpenSimpleReport: () => void
@@ -32,7 +32,7 @@ export function OrderDetailsHeader({
   rawStatus,
   createdAt,
   expiresAt,
-  activeBidsCount,
+  activeOffersCount,
   canReview,
   onShowReviewModal,
   onOpenSimpleReport,
@@ -68,7 +68,7 @@ export function OrderDetailsHeader({
       {/* Quick Actions */}
       <div className="flex gap-2">
         {(rawStatus ?? status) === "ORDER_PENDING" &&
-          activeBidsCount > 0 &&
+          activeOffersCount > 0 &&
           !isOrderTrulyExpired(rawStatus ?? status, expiresAt) && (
             <Button
               className="relative border-green-600 bg-green-600 text-white hover:border-green-700 hover:bg-green-700"
@@ -77,7 +77,7 @@ export function OrderDetailsHeader({
               <span className="relative mr-2 inline-flex">
                 <Bell className="size-4" />
                 <span className="absolute -right-2 -top-2 inline-flex items-center justify-center rounded-full bg-red-600 px-1.5 text-[10px] font-bold leading-4 text-white">
-                  {activeBidsCount}
+                  {activeOffersCount}
                 </span>
               </span>
               View all offers

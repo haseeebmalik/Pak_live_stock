@@ -21,7 +21,7 @@ export default function OrderSigninRedirectPage() {
   const { data: session, status } = useSession()
   const { locale } = useLocale()
   const orderId = params.orderId as string
-  const action = params.action as "bid" | "details" | undefined
+  const action = params.action as "offer" | "details" | undefined
 
   useEffect(() => {
     if (!orderId) {
@@ -33,7 +33,7 @@ export default function OrderSigninRedirectPage() {
     // Always store the action in localStorage (needed for both authenticated and unauthenticated flows)
     const actionData = {
       orderId,
-      action: action || "bid", // Default to bid if action not specified
+      action: action || "offer", // Default to offer if action not specified
       timestamp: Date.now(),
     }
 
@@ -49,7 +49,7 @@ export default function OrderSigninRedirectPage() {
 
     if (status === "authenticated") {
       // User is already authenticated, redirect directly to appropriate page
-      if (action === "bid") {
+      if (action === "offer") {
         router.push(`/${locale}/seller/orders/${orderId}/negotiate`)
       } else {
         // Default to order details (client view)

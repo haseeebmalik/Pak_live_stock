@@ -408,7 +408,7 @@ export default function AllOrdersPage() {
             {orders.map((order) => (
               <OrderListItem
                 key={order.id}
-                activeBidsCount={order.activeBidsCount}
+                activeOffersCount={order.activeOffersCount}
                 autoConfirmAtIso={order.autoConfirmAtIso}
                 deliveryDate={order.deliveryDate}
                 deliveryDistrict={order.deliveryDistrict}

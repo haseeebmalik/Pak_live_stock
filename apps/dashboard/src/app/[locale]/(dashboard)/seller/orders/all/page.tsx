@@ -401,7 +401,6 @@ export default function AllSellerOrdersPage() {
                 {orders.map((order) => (
                   <SellerOrderListItem
                     key={order.id}
-                    bidExpiresAt={order.bidExpiresAt}
                     buyerLocation={order.buyerLocation}
                     buyerName={order.buyerName}
                     deliveryDate={order.deliveryDate}
@@ -411,7 +410,8 @@ export default function AllSellerOrdersPage() {
                     deliveryTimeSlot={order.deliveryTimeSlot}
                     expiresAt={order.expiresAt}
                     id={order.id}
-                    myBidStatus={order.myBidStatus}
+                    myOfferStatus={order.myOfferStatus}
+                    offerExpiresAt={order.offerExpiresAt}
                     productType={order.productType}
                     quantity={order.quantity}
                     status={order.status}

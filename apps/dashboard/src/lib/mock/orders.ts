@@ -21,7 +21,7 @@ export type OrderListItem = {
   deliveryDate?: string
   deliveryTimeSlot?: { startTime: string; endTime: string; timezone: string }
   hasOwnVehicle?: boolean
-  bidsCount?: number
+  offersCount?: number
   expiresAt?: string
   // When true, this order is contract-generated and should be hidden from independent orders lists
   isRecurringOrder?: boolean
@@ -45,7 +45,7 @@ export type OrderDetails = OrderListItem & {
   specialRequirements?: string
   offersCount?: number
   negotiationsCount?: number
-  hasBids?: boolean
+  hasOffers?: boolean
   // Buyer info present in seed data
   buyerName?: string
   buyerPhone?: string
@@ -87,8 +87,8 @@ const seedOrders: OrderDetails[] = [
     deliveryDate: ymd(addDays(base, 2)),
     hasOwnVehicle: false,
     deliveryTimeSlot: { startTime: "08:00", endTime: "10:00", timezone: "PKT" },
-    bidsCount: 4,
-    hasBids: true,
+    offersCount: 4,
+    hasOffers: true,
     expiresAt: addDays(base, -1).toISOString().slice(0, 16) + ":00Z",
     deliveryLocation: "123 Main Street, Lahore, Punjab, Pakistan",
     deliveryProvince: "Punjab",
@@ -110,8 +110,8 @@ const seedOrders: OrderDetails[] = [
     deliveryDate: ymd(addDays(base, 1)),
     hasOwnVehicle: true,
     deliveryTimeSlot: { startTime: "09:00", endTime: "11:00", timezone: "PKT" },
-    bidsCount: 2,
-    hasBids: true,
+    offersCount: 2,
+    hasOffers: true,
     expiresAt: addDays(base, 2).toISOString().slice(0, 16) + ":00Z",
     deliveryLocation: "456 Business Ave, Karachi, Sindh, Pakistan",
     deliveryProvince: "Sindh",
@@ -133,7 +133,7 @@ const seedOrders: OrderDetails[] = [
     deliveryDate: ymd(addDays(base, 3)),
     hasOwnVehicle: false,
     deliveryTimeSlot: { startTime: "07:00", endTime: "09:00", timezone: "PKT" },
-    bidsCount: 1,
+    offersCount: 1,
     deliveryLocation: "456 Business Ave, Karachi, Sindh, Pakistan",
     deliveryProvince: "Sindh",
     deliveryDistrict: "Karachi",
@@ -239,7 +239,7 @@ const seedOrders: OrderDetails[] = [
     createdAt: addDays(base, -8).toISOString(),
     deliveryDate: ymd(addDays(base, -3)),
     hasOwnVehicle: false,
-    bidsCount: 0,
+    offersCount: 0,
     expiresAt: addDays(base, -7).toISOString(),
     deliveryLocation: "Lahore, Pakistan",
     weightRangeInKgPerUnit: "1-2",
@@ -256,7 +256,7 @@ const seedOrders: OrderDetails[] = [
     deliveryDate: ymd(addDays(base, 1)),
     hasOwnVehicle: true,
     deliveryTimeSlot: { startTime: "09:00", endTime: "11:00", timezone: "PKT" },
-    bidsCount: 3,
+    offersCount: 3,
     deliveryLocation: "Rawalpindi, Pakistan",
     weightRangeInKgPerUnit: "3-4",
     isRecurringOrder: true,
@@ -336,7 +336,7 @@ const generated: OrderDetails[] = Array.from({ length: 12 }, (_, i) => {
       timezone: "PKT",
     },
     hasOwnVehicle: i % 2 === 0,
-    bidsCount: i % 4,
+    offersCount: i % 4,
     expiresAt: addDays(created, 1).toISOString(),
     deliveryLocation: "Pakistan",
     isRecurringOrder: i % 5 === 0,
@@ -369,7 +369,7 @@ export function getAllOrders(): OrderListItem[] {
     deliveryTimeSlot: { startTime: "08:00", endTime: "10:00", timezone: "PKT" },
     createdAt: o.createdAt.slice(0, 10),
     hasOwnVehicle: o.hasOwnVehicle,
-    bidsCount: o.bidsCount,
+    offersCount: o.offersCount,
     expiresAt: o.expiresAt ? ymdHm(new Date(o.expiresAt)) : undefined,
     isRecurringOrder: o.isRecurringOrder,
     driverName: o.driverName,
@@ -397,8 +397,8 @@ export function getOrderById(orderId: string): OrderDetails | undefined {
   return orders.find((o) => o.id === orderId)
 }
 
-// Optional: mock bids and related entities (minimal surface for UI usage)
-export type Bid = {
+// Optional: mock offers and related entities (minimal surface for UI usage)
+export type Offer = {
   id: string
   orderId: string
   farmId: string
@@ -407,8 +407,8 @@ export type Bid = {
   pricePerUnit: number
   totalAmount: number
   offersTransport: boolean
-  status: $Enums.BidStatus
-  bidAttemptNumber: number
+  status: $Enums.OfferStatus
+  offerAttemptNumber: number
   createdAt: string
   expiresAt: string
   // Seller information
@@ -416,7 +416,7 @@ export type Bid = {
   sellerLevel: string
 }
 
-export function getBidsForOrder(orderId: string): Bid[] {
+export function getOffersForOrder(orderId: string): Offer[] {
   // Get the order to check its expiration
   const order = getOrderById(orderId)
   const orderExpiresAt = order?.expiresAt ? new Date(order.expiresAt) : null
@@ -466,24 +466,24 @@ export function getBidsForOrder(orderId: string): Bid[] {
       sellerLevel: "NEW_SELLER",
     },
   ]
-  const statuses: $Enums.BidStatus[] = [
-    "BID_PENDING",
-    "BID_ACCEPTED",
-    "BID_REJECTED",
-    "BID_COUNTERED",
-    "BID_WITHDRAWN",
-    "BID_EXPIRED",
+  const statuses: $Enums.OfferStatus[] = [
+    "OFFER_PENDING",
+    "OFFER_ACCEPTED",
+    "OFFER_REJECTED",
+    "OFFER_COUNTERED",
+    "OFFER_WITHDRAWN",
+    "OFFER_EXPIRED",
   ]
   return farms.map((f, i) => {
-    // Bid expires at the earlier of: bid natural expiry OR order expiry
-    const bidNaturalExpiry = baseExp
+    // Offer expires at the earlier of: offer natural expiry OR order expiry
+    const offerNaturalExpiry = baseExp
     const effectiveExpiry =
-      orderExpiresAt && orderExpiresAt < bidNaturalExpiry
+      orderExpiresAt && orderExpiresAt < offerNaturalExpiry
         ? orderExpiresAt
-        : bidNaturalExpiry
+        : offerNaturalExpiry
 
     return {
-      id: `BID-${orderId}-${i + 1}`,
+      id: `OFFER-${orderId}-${i + 1}`,
       orderId,
       farmId: f.id,
       farmName: f.name,
@@ -492,7 +492,7 @@ export function getBidsForOrder(orderId: string): Bid[] {
       totalAmount: 260000 + i * 12500,
       offersTransport: i % 2 === 0,
       status: statuses[i % statuses.length],
-      bidAttemptNumber: (i % 3) + 1,
+      offerAttemptNumber: (i % 3) + 1,
       createdAt: addDays(MOCK_ANCHOR_DATE, 0 - (i % 2)).toISOString(),
       expiresAt: effectiveExpiry.toISOString(),
       sellerName: f.sellerName,
@@ -609,7 +609,7 @@ export const MockOrders = {
   getAllOrders,
   getRecentOrders,
   getOrderById,
-  getBidsForOrder,
+  getOffersForOrder,
   getPaymentsForOrder,
   getActivitiesForOrder,
 }

@@ -35,8 +35,8 @@ export function PostSigninRedirect() {
         const { orderId, action } = pendingAction
 
         // Redirect to the stored action instead of default dashboard
-        if (action === "bid") {
-          // Redirect to bid form (seller route)
+        if (action === "offer") {
+          // Redirect to offer form (seller route)
           router.push(`/${locale}/seller/orders/${orderId}/negotiate`)
         } else {
           // Redirect to order details (client route by default)

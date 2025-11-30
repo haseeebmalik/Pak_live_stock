@@ -125,10 +125,10 @@ export function formatTimeSlot(timeSlot: {
 }
 
 // ============================================
-// BID TIMING UTILITIES
+// OFFER TIMING UTILITIES
 // ============================================
 
-// Removed unused: formatBidTimestamp
+// Removed unused: formatOfferTimestamp
 
 // ============================================
 // CURRENCY FORMATTING
@@ -240,14 +240,14 @@ export function formatTimeConsistent(dateString: string): string {
 // Removed unused: formatCurrencyShort
 
 // ============================================
-// SELLER BID EXPIRATION BANNER UTILITIES
+// SELLER OFFER EXPIRATION BANNER UTILITIES
 // ============================================
 
 /**
- * Get expiration banner text for seller bids
- * Shows notification about bid expiration and order removal
+ * Get expiration banner text for seller offers
+ * Shows notification about offer expiration and order removal
  */
-export function getSellerBidExpirationBannerText(
+export function getSellerOfferExpirationBannerText(
   isExpired: boolean,
   expiresAt?: string
 ): {
@@ -277,10 +277,10 @@ export function getSellerBidExpirationBannerText(
 }
 
 /**
- * Get expiration banner configuration for seller bids
+ * Get expiration banner configuration for seller offers
  * Similar to buyer-side implementation but with seller-specific messaging
  */
-export function getSellerBidExpirationBanner(expiresAt?: string): {
+export function getSellerOfferExpirationBanner(expiresAt?: string): {
   show: boolean
   isExpired: boolean
   bannerClass: string
@@ -292,10 +292,10 @@ export function getSellerBidExpirationBanner(expiresAt?: string): {
   }
 
   const now = new Date()
-  const bidExpiry = new Date(expiresAt)
-  const isExpired = now >= bidExpiry
+  const offerExpiry = new Date(expiresAt)
+  const isExpired = now >= offerExpiry
 
-  const bannerText = getSellerBidExpirationBannerText(isExpired, expiresAt)
+  const bannerText = getSellerOfferExpirationBannerText(isExpired, expiresAt)
 
   return {
     show: true,

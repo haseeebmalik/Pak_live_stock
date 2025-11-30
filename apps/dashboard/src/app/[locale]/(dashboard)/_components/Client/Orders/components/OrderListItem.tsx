@@ -21,7 +21,7 @@ import {
   getOrderBadgeClass,
   getOrderExpirationBanner,
   getOrderStatusText,
-  isOrderPendingWithBids,
+  isOrderPendingWithOffers,
   shouldShowPriceInfo,
 } from "@/lib/buyerStatusAndDateUtils"
 
@@ -43,8 +43,8 @@ export type OrderListItemProps = {
   driverName?: string
   driverPhone?: string
   vehicleNumber?: string
-  // Bid information from API
-  activeBidsCount?: number
+  // Offer information from API
+  activeOffersCount?: number
   // Delivery address information
   deliveryLocation?: string
   deliveryProvince?: string
@@ -64,7 +64,7 @@ export function OrderListItem({
   expiresAt,
   isRecurringOrder,
   autoConfirmAtIso,
-  activeBidsCount = 0,
+  activeOffersCount = 0,
   deliveryProvince,
   deliveryDistrict,
   deliveryTehsil,
@@ -81,8 +81,8 @@ export function OrderListItem({
     autoConfirmAtIso,
   })
 
-  // Use bids count from API
-  const effectiveActiveBidsCount = activeBidsCount
+  // Use offers count from API
+  const effectiveActiveOffersCount = activeOffersCount
 
   // Normalize quantity display to proper units
   const { value: qtyValue, unit: qtyUnit } = parseQuantity(quantity)
@@ -127,9 +127,9 @@ export function OrderListItem({
               </CardTitle>
               {!(
                 mounted &&
-                isOrderPendingWithBids(
+                isOrderPendingWithOffers(
                   effectiveStatus,
-                  effectiveActiveBidsCount
+                  effectiveActiveOffersCount
                 )
               ) && (
                 <Badge
@@ -179,14 +179,14 @@ export function OrderListItem({
           <div className="flex shrink-0 flex-col items-end gap-1">
             {renderTotalAmount()}
             {mounted &&
-              isOrderPendingWithBids(
+              isOrderPendingWithOffers(
                 effectiveStatus,
-                effectiveActiveBidsCount
+                effectiveActiveOffersCount
               ) && (
                 <span className="inline-flex items-center gap-1.5 rounded bg-green-200 px-2.5 py-0.5 text-[12px] font-semibold text-green-900 ring-1 ring-green-300">
                   <Bell className="size-3" />
-                  {effectiveActiveBidsCount} Offer
-                  {effectiveActiveBidsCount > 1 ? "s" : ""}
+                  {effectiveActiveOffersCount} Offer
+                  {effectiveActiveOffersCount > 1 ? "s" : ""}
                 </span>
               )}
           </div>

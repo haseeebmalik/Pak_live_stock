@@ -10,22 +10,22 @@ import { useToast } from "@package/ui/toast"
 import { useParams } from "next/navigation"
 
 import type {
-  SellerBidData,
   SellerNegotiationContext,
+  SellerOfferData,
 } from "@/lib/sellerStatusAndDateUtils/negotiationUtils"
 
 import { GovernmentPortals } from "@/app/[locale]/(dashboard)/_components/Client/components/GovernmentPortals"
 import { api } from "@/lib/trpc/react"
 
-import { BidSentDetails } from "./BidSentDetails"
-import { SimpleBidForm } from "./SimpleBidForm"
+import { OfferSentDetails } from "./OfferSentDetails"
 import { SimpleCounterResponse } from "./SimpleCounterResponse"
+import { SimpleOfferForm } from "./SimpleOfferForm"
 
 type OrderContext = SellerNegotiationContext
 
 function useSellerNegotiationContext(): {
   order: OrderContext | null
-  bid: SellerBidData | null
+  offer: SellerOfferData | null
   isLoading: boolean
 } {
   const params = useParams<{ orderId: string }>()
@@ -70,12 +70,12 @@ function useSellerNegotiationContext(): {
 
   // Return loading state
   if (isLoading) {
-    return { order: null, bid: null, isLoading: true }
+    return { order: null, offer: null, isLoading: true }
   }
 
   // Return error state (order not found)
   if (orderError || !orderData) {
-    return { order: null, bid: null, isLoading: false }
+    return { order: null, offer: null, isLoading: false }
   }
 
   // Transform order data to SellerNegotiationContext
@@ -101,36 +101,36 @@ function useSellerNegotiationContext(): {
     sellerFarms: orderData.sellerFarms || [],
   }
 
-  // Transform bid data to SellerBidData
-  const bid: SellerBidData | null = orderData?.myBid
+  // Transform offer data to SellerOfferData
+  const offer: SellerOfferData | null = orderData?.myOffer
     ? {
-        id: orderData.myBid.id,
-        orderId: orderData.myBid.orderId,
-        farmId: orderData.myBid.farmId,
-        pricePerUnit: orderData.myBid.pricePerUnit,
-        totalAmount: orderData.myBid.totalAmount,
-        offersTransport: orderData.myBid.offersTransport,
-        status: orderData.myBid.status,
-        bidAttemptNumber: orderData.myBid.bidAttemptNumber,
-        createdAt: orderData.myBid.createdAt,
-        expiresAt: orderData.myBid.expiresAt,
-        hasCounterOffer: orderData.myBid.hasCounterOffer,
-        counterPricePerUnit: orderData.myBid.counterPricePerUnit,
-        counterTotalAmount: orderData.myBid.counterTotalAmount,
-        counterTransportOffer: orderData.myBid.counterTransportOffer,
-        counterOfferCreatedAt: orderData.myBid.counterOfferCreatedAt,
-        counterOfferExpiresAt: orderData.myBid.counterOfferExpiresAt,
-        counterOfferAccepted: orderData.myBid.counterOfferAccepted,
-        bidResponseId: orderData.myBid.bidResponseId,
+        id: orderData.myOffer.id,
+        orderId: orderData.myOffer.orderId,
+        farmId: orderData.myOffer.farmId,
+        pricePerUnit: orderData.myOffer.pricePerUnit,
+        totalAmount: orderData.myOffer.totalAmount,
+        offersTransport: orderData.myOffer.offersTransport,
+        status: orderData.myOffer.status,
+        offerAttemptNumber: orderData.myOffer.offerAttemptNumber,
+        createdAt: orderData.myOffer.createdAt,
+        expiresAt: orderData.myOffer.expiresAt,
+        hasCounterOffer: orderData.myOffer.hasCounterOffer,
+        counterPricePerUnit: orderData.myOffer.counterPricePerUnit,
+        counterTotalAmount: orderData.myOffer.counterTotalAmount,
+        counterTransportOffer: orderData.myOffer.counterTransportOffer,
+        counterOfferCreatedAt: orderData.myOffer.counterOfferCreatedAt,
+        counterOfferExpiresAt: orderData.myOffer.counterOfferExpiresAt,
+        counterOfferAccepted: orderData.myOffer.counterOfferAccepted,
+        offerResponseId: orderData.myOffer.offerResponseId,
       }
     : null
 
-  return { order, bid, isLoading: false }
+  return { order, offer, isLoading: false }
 }
 
 export function SellerNegotiationPanel() {
   const { toast } = useToast()
-  const { order, bid, isLoading } = useSellerNegotiationContext()
+  const { order, offer, isLoading } = useSellerNegotiationContext()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const utils = api.useUtils()
   const params = useParams<{ orderId: string; locale?: string }>()
@@ -138,9 +138,9 @@ export function SellerNegotiationPanel() {
   const locale = params.locale
 
   // Initialize mutation hook - must be called unconditionally (Rules of Hooks)
-  const placeBidMutation = api.seller.placeBid.useMutation({
+  const placeOfferMutation = api.seller.placeOffer.useMutation({
     onSuccess: async () => {
-      // Refetch order and bid data
+      // Refetch order and offer data
       if (order) {
         await utils.seller.getOrderDetailForNegotiation.invalidate({
           orderId: order.orderId,
@@ -148,23 +148,23 @@ export function SellerNegotiationPanel() {
       }
       toast({
         variant: "success",
-        title: "Bid submitted successfully",
+        title: "Offer submitted successfully",
         description: "We'll notify you when the buyer responds.",
       })
     },
     onError: (error) => {
-      // console.error("Failed to place bid:", error)
+      // console.error("Failed to place offer:", error)
       toast({
         variant: "destructive",
-        title: "Failed to Place Bid",
+        title: "Failed to Place Offer",
         description:
           error.message ||
-          "An error occurred while placing your bid. Please try again.",
+          "An error occurred while placing your offer. Please try again.",
       })
     },
   })
 
-  const withdrawBidMutation = api.seller.withdrawBid.useMutation({
+  const withdrawOfferMutation = api.seller.withdrawOffer.useMutation({
     onSuccess: async () => {
       if (order) {
         await utils.seller.getOrderDetailForNegotiation.invalidate({
@@ -173,14 +173,14 @@ export function SellerNegotiationPanel() {
       }
       toast({
         variant: "success",
-        title: "Bid withdrawn",
-        description: "Your bid has been withdrawn successfully.",
+        title: "Offer withdrawn",
+        description: "Your Offer has been withdrawn successfully.",
       })
     },
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to withdraw bid",
+        title: "Failed to withdraw Offer",
         description: error.message || "Please try again.",
       })
     },
@@ -189,7 +189,7 @@ export function SellerNegotiationPanel() {
   // Initialize mutations for counter offer actions - must be called before any early returns
   const acceptCounterOfferMutation = api.seller.acceptCounterOffer.useMutation({
     onSuccess: async () => {
-      // Refetch order and bid data
+      // Refetch order and offer data
       if (order) {
         await utils.seller.getOrderDetailForNegotiation.invalidate({
           orderId: order.orderId,
@@ -216,7 +216,7 @@ export function SellerNegotiationPanel() {
 
   const rejectCounterOfferMutation = api.seller.rejectCounterOffer.useMutation({
     onSuccess: async () => {
-      // Refetch order and bid data
+      // Refetch order and offer data
       if (order) {
         await utils.seller.getOrderDetailForNegotiation.invalidate({
           orderId: order.orderId,
@@ -277,8 +277,8 @@ export function SellerNegotiationPanel() {
     )
   }
 
-  // Handle bid submission
-  const handleBidSubmit = async (bidData: {
+  // Handle offer submission
+  const handleOfferSubmit = async (offerData: {
     farmId: string
     pricePerUnit: number
     offersTransport: boolean
@@ -288,18 +288,18 @@ export function SellerNegotiationPanel() {
     setIsSubmitting(true)
 
     try {
-      const totalAmount = bidData.pricePerUnit * order.quantity
+      const totalAmount = offerData.pricePerUnit * order.quantity
 
-      await placeBidMutation.mutateAsync({
+      await placeOfferMutation.mutateAsync({
         orderId: order.orderId,
-        farmId: bidData.farmId,
-        pricePerUnit: bidData.pricePerUnit,
+        farmId: offerData.farmId,
+        pricePerUnit: offerData.pricePerUnit,
         totalAmount,
-        offersTransport: bidData.offersTransport,
+        offersTransport: offerData.offersTransport,
       })
     } catch (error) {
       // Error is handled by mutation onError
-      // console.error("Bid submission error:", error)
+      // console.error("Offer submission error:", error)
     } finally {
       setIsSubmitting(false)
     }
@@ -307,7 +307,7 @@ export function SellerNegotiationPanel() {
 
   // Handle counter offer response
   const handleCounterResponse = async (action: "ACCEPT" | "REJECT") => {
-    if (!bid || !bid.bidResponseId) {
+    if (!offer || !offer.offerResponseId) {
       toast({
         variant: "destructive",
         title: "Error",
@@ -321,11 +321,11 @@ export function SellerNegotiationPanel() {
     try {
       if (action === "ACCEPT") {
         await acceptCounterOfferMutation.mutateAsync({
-          bidResponseId: bid.bidResponseId,
+          offerResponseId: offer.offerResponseId,
         })
       } else {
         await rejectCounterOfferMutation.mutateAsync({
-          bidResponseId: bid.bidResponseId,
+          offerResponseId: offer.offerResponseId,
         })
       }
     } catch (error) {
@@ -335,12 +335,12 @@ export function SellerNegotiationPanel() {
     }
   }
 
-  // Handle bid withdrawal
+  // Handle offer withdrawal
   const handleWithdraw = async () => {
-    if (!bid) return
+    if (!offer) return
     setIsSubmitting(true)
     try {
-      await withdrawBidMutation.mutateAsync({ bidId: bid.id })
+      await withdrawOfferMutation.mutateAsync({ offerId: offer.id })
     } finally {
       setIsSubmitting(false)
     }
@@ -355,7 +355,7 @@ export function SellerNegotiationPanel() {
       {/* Government Portals - Always visible at the top */}
       <GovernmentPortals closable />
 
-      {/* <SimpleNegotiationHeader order={order} bid={bid} /> */}
+      {/* <SimpleNegotiationHeader order={order} offer={offer} /> */}
 
       {isOrderConfirmed && (
         <Card className="border-green-200 bg-green-50">
@@ -378,12 +378,12 @@ export function SellerNegotiationPanel() {
               </div>
               <div className="flex-1">
                 <h3 className="text-lg font-semibold text-green-900">
-                  Bid Confirmed
+                  Offer Confirmed
                 </h3>
                 <p className="mt-1 text-sm text-green-800">
-                  Your bid has been accepted and the order is now confirmed. You
-                  can view the order details to track its progress and manage
-                  delivery.
+                  Your Offer has been accepted and the order is now confirmed.
+                  You can view the order details to track its progress and
+                  manage delivery.
                 </p>
                 <div className="mt-4">
                   <Button
@@ -402,36 +402,36 @@ export function SellerNegotiationPanel() {
       )}
 
       {(() => {
-        if (!bid) {
-          // State 1: No bid yet - show bid placement form
+        if (!offer) {
+          // State 1: No offer yet - show offer placement form
           return (
-            <SimpleBidForm
+            <SimpleOfferForm
               isSubmitting={isSubmitting}
               order={order}
               orderId={order.orderId}
-              onSubmit={handleBidSubmit}
+              onSubmit={handleOfferSubmit}
             />
           )
         }
 
-        if (bid.hasCounterOffer && !bid.counterOfferAccepted) {
+        if (offer.hasCounterOffer && !offer.counterOfferAccepted) {
           // State 2: Buyer's counter offer - show accept/reject
           // Check both hasCounterOffer flag and ensure it hasn't been accepted yet
           return (
             <SimpleCounterResponse
-              bid={bid}
               isSubmitting={isSubmitting}
+              offer={offer}
               order={order}
               onResponse={handleCounterResponse}
             />
           )
         }
 
-        // State 3: Bid sent - show bid details with built-in confirm dialog
+        // State 3: Offer sent - show offer details with built-in confirm dialog
         return (
-          <BidSentDetails
-            bid={bid}
+          <OfferSentDetails
             isWithdrawing={isSubmitting}
+            offer={offer}
             order={order}
             onWithdraw={handleWithdraw}
           />
@@ -441,17 +441,17 @@ export function SellerNegotiationPanel() {
   )
 }
 
-// function SimpleNegotiationHeader({ order, bid }: SimpleNegotiationHeaderProps) {
+// function SimpleNegotiationHeader({ order, offer }: SimpleNegotiationHeaderProps) {
 
 //   const getStatusInfo = () => {
-//     if (!bid) {
+//     if (!offer) {
 //       return {
-//         label: "Place Bid",
+//         label: "Place Offer",
 //         color: "bg-gray-100 text-gray-800"
 //       }
 //     }
 
-//     if (bid.hasCounterOffer && bid.status === "BID_COUNTERED") {
+//     if (offer.hasCounterOffer && offer.status === "OFFER_COUNTERED") {
 //       return {
 //         label: "Buyer's Counter Offer",
 //         color: "bg-blue-100 text-blue-800"
@@ -459,7 +459,7 @@ export function SellerNegotiationPanel() {
 //     }
 
 //     return {
-//       label: "Bid Sent",
+//       label: "Offer Sent",
 //       color: "bg-yellow-100 text-yellow-800"
 //     }
 //   }

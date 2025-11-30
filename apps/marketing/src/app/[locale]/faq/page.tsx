@@ -64,10 +64,10 @@ export default function FAQPage() {
               </AccordionContent>
             </AccordionItem>
 
-            {/* Bidding */}
+            {/* Offerding */}
             <AccordionItem
               className="rounded-lg border border-slate-200 bg-white shadow-sm transition-shadow duration-200 hover:shadow-md"
-              value="bidding"
+              value="offerding"
             >
               <AccordionTrigger className="px-6 py-5 text-left font-semibold text-slate-900 hover:text-slate-700 hover:no-underline">
                 How do offers and counter-offers work?
@@ -87,10 +87,10 @@ export default function FAQPage() {
               </AccordionContent>
             </AccordionItem>
 
-            {/* Bids limit */}
+            {/* Offers limit */}
             <AccordionItem
               className="rounded-lg border border-slate-200 bg-white shadow-sm transition-shadow duration-200 hover:shadow-md"
-              value="bids-limit"
+              value="offers-limit"
             >
               <AccordionTrigger className="px-6 py-5 text-left font-semibold text-slate-900 hover:text-slate-700 hover:no-underline">
                 How many offers are allowed per order?
@@ -195,7 +195,7 @@ export default function FAQPage() {
                       Flexible Transport Options:
                     </strong>{" "}
                     Both buyers and sellers can offer transport services.
-                    Transport arrangements are negotiated during the bidding
+                    Transport arrangements are negotiated during the negociation
                     process and must be agreed upon before order confirmation.
                   </Typography>
                   <Typography

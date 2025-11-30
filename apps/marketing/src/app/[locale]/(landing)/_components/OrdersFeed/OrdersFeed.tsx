@@ -31,14 +31,14 @@ import { parseQuantity, parseWeightRange } from "./utils"
 // Types moved to ./types
 
 type OrdersFeedProps = {
-  onPostBid?: (orderId: string) => void
+  onPostOffer?: (orderId: string) => void
   onViewDetails?: (orderId: string) => void
   // If true, show a manual Load More button instead of auto-infinite scroll
   manualLoadMore?: boolean
 }
 
 export function OrdersFeed({
-  onPostBid,
+  onPostOffer,
   onViewDetails,
   manualLoadMore = false,
 }: OrdersFeedProps) {
@@ -564,7 +564,7 @@ export function OrdersFeed({
               <OrderCard
                 key={o.id}
                 order={o}
-                onPostBid={onPostBid}
+                onPostOffer={onPostOffer}
                 onViewDetails={onViewDetails}
               />
             ))}

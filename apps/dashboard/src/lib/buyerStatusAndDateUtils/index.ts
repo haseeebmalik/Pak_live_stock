@@ -1,21 +1,24 @@
-import { BidStatus, ContractBidStatus, ContractStatus } from "@package/db"
+import { ContractOfferStatus, ContractStatus, OfferStatus } from "@package/db"
 import { HelpCircle, type LucideIcon } from "lucide-react"
 
 import type { OrderStatus, ReportStatus } from "@package/db"
 
 // Import only what's needed for the generic functions
-import { getBidStatusConfig, getContractBidStatusConfig } from "./bidUtils"
 import { getContractStatusConfig } from "./contractUtils"
+import {
+  getContractOfferStatusConfig,
+  getOfferStatusConfig,
+} from "./offerUtils"
 import { getOrderStatusConfig, ORDER_STATUS_CONFIG } from "./orderUtils"
 import { getReportStatusConfig, REPORT_STATUS_CONFIG } from "./reportUtils"
 
-// Shared status utility functions for consistent UI across orders, contracts, bids, and reports
+// Shared status utility functions for consistent UI across orders, contracts, offers, and reports
 
 export type StatusType =
   | OrderStatus
   | ContractStatus
-  | BidStatus
-  | ContractBidStatus
+  | OfferStatus
+  | ContractOfferStatus
   | ReportStatus
 
 export interface StatusConfig {
@@ -45,35 +48,35 @@ export {
   getOrderExpirationBanner,
   isOrderCancellable,
   shouldShowPriceInfo,
-  isOrderPendingWithBids,
+  isOrderPendingWithOffers,
 } from "./orderUtils"
 
 export {
-  // Bid utilities
-  getBidStatusConfig,
-  getContractBidStatusConfig,
-  getBidStatusText,
-  getContractBidStatusText,
-  getBidBadgeClass,
-  getContractBidBadgeClass,
-  getBidStatusIcon,
-  getContractBidStatusIcon,
-  getBidStatusDescription,
-  getContractBidStatusDescription,
-  BID_STATUS_FILTER_OPTIONS,
-  CONTRACT_BID_STATUS_FILTER_OPTIONS,
-  isBidStatusActive,
-  isBidStatusCompleted,
-  isContractBidStatusActive,
-  isContractBidStatusCompleted,
-  getEffectiveBidStatus,
-  getEffectiveContractBidStatus,
-  getActiveBidsCount,
-  isBidExpired,
-  isContractBidExpired,
-  getBidExpirationBanner,
-  getContractBidExpirationBanner,
-} from "./bidUtils"
+  // Offer utilities
+  getOfferStatusConfig,
+  getContractOfferStatusConfig,
+  getOfferStatusText,
+  getContractOfferStatusText,
+  getOfferBadgeClass,
+  getContractOfferBadgeClass,
+  getOfferStatusIcon,
+  getContractOfferStatusIcon,
+  getOfferStatusDescription,
+  getContractOfferStatusDescription,
+  OFFER_STATUS_FILTER_OPTIONS,
+  CONTRACT_OFFER_STATUS_FILTER_OPTIONS,
+  isOfferStatusActive,
+  isOfferStatusCompleted,
+  isContractOfferStatusActive,
+  isContractOfferStatusCompleted,
+  getEffectiveOfferStatus,
+  getEffectiveContractOfferStatus,
+  getActiveOffersCount,
+  isOfferExpired,
+  isContractOfferExpired,
+  getOfferExpirationBanner,
+  getContractOfferExpirationBanner,
+} from "./offerUtils"
 
 export {
   // Report utilities
@@ -144,13 +147,15 @@ export function getStatusConfig(status: StatusType): StatusConfig {
   if (Object.values(ContractStatus).includes(status as ContractStatus)) {
     return getContractStatusConfig(status as ContractStatus)
   }
-  // Check if it's a BidStatus
-  if (Object.values(BidStatus).includes(status as BidStatus)) {
-    return getBidStatusConfig(status as BidStatus)
+  // Check if it's a OfferStatus
+  if (Object.values(OfferStatus).includes(status as OfferStatus)) {
+    return getOfferStatusConfig(status as OfferStatus)
   }
-  // Check if it's a ContractBidStatus
-  if (Object.values(ContractBidStatus).includes(status as ContractBidStatus)) {
-    return getContractBidStatusConfig(status as ContractBidStatus)
+  // Check if it's a ContractOfferStatus
+  if (
+    Object.values(ContractOfferStatus).includes(status as ContractOfferStatus)
+  ) {
+    return getContractOfferStatusConfig(status as ContractOfferStatus)
   }
   // Check if it's a ReportStatus
   if (status in REPORT_STATUS_CONFIG) {

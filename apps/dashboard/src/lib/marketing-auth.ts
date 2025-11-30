@@ -11,7 +11,7 @@ const PARENT_REF_STORAGE_KEY = "parentRef"
  */
 export function getAndClearOrderAction(): {
   orderId: string
-  action: "bid" | "details"
+  action: "offer" | "details"
 } | null {
   if (typeof window === "undefined") return null
 

@@ -46,15 +46,15 @@ export type SellerOrderDetailForNegotiationData = {
   sellerFarms: SellerFarmInfo[]
 }
 
-export type SellerBidData = {
+export type SellerOfferData = {
   id: string
   orderId: string
   farmId: string
   pricePerUnit: number
   totalAmount: number
   offersTransport: boolean
-  status: $Enums.BidStatus
-  bidAttemptNumber: number
+  status: $Enums.OfferStatus
+  offerAttemptNumber: number
   createdAt: string
   expiresAt: string
 
@@ -66,10 +66,10 @@ export type SellerBidData = {
   counterOfferCreatedAt?: string
   counterOfferExpiresAt?: string
   counterOfferAccepted?: boolean
-  bidResponseId?: string // ID of the BidResponse for accepting/rejecting counter offers
+  offerResponseId?: string // ID of the OfferResponse for accepting/rejecting counter offers
 }
 
-export type PlaceBidData = {
+export type PlaceOfferData = {
   orderId: string
   farmId: string
   sellerId: string
@@ -78,27 +78,27 @@ export type PlaceBidData = {
   offersTransport: boolean
 }
 
-export type PlaceBidResponse = {
+export type PlaceOfferResponse = {
   id: string
   orderId: string
   farmId: string
   pricePerUnit: number
   totalAmount: number
   offersTransport: boolean
-  status: $Enums.BidStatus
-  bidAttemptNumber: number
+  status: $Enums.OfferStatus
+  offerAttemptNumber: number
   expiresAt: Date
   createdAt: Date
 }
 
-export type WithdrawBidData = {
+export type WithdrawOfferData = {
   sellerId: string
-  bidId: string
+  offerId: string
 }
 
-export type WithdrawBidResponse = {
+export type WithdrawOfferResponse = {
   id: string
-  status: $Enums.BidStatus
+  status: $Enums.OfferStatus
   updatedAt: Date
 }
 
@@ -126,17 +126,17 @@ export type SellerRecentOrderData = {
   deliveryDistrict: string
   deliveryProvince: string
 
-  // Bid information (seller's own bid only)
-  myBidStatus:
-    | "NO_BID"
-    | "BID_SENT"
-    | "BID_PENDING"
-    | "BID_ACCEPTED"
-    | "BID_REJECTED"
-    | "BID_COUNTERED"
-    | "BID_EXPIRED"
-    | "BID_WITHDRAWN"
-  bidExpiresAt?: string
+  // Offer information (seller's own offer only)
+  myOfferStatus:
+    | "NO_OFFER"
+    | "OFFER_SENT"
+    | "OFFER_PENDING"
+    | "OFFER_ACCEPTED"
+    | "OFFER_REJECTED"
+    | "OFFER_COUNTERED"
+    | "OFFER_EXPIRED"
+    | "OFFER_WITHDRAWN"
+  offerExpiresAt?: string
 }
 
 export type SellerOrderDetailData = {
@@ -204,19 +204,19 @@ export type SellerOrderDetailData = {
   cancelledBy?: "BUYER" | "SELLER" | "SYSTEM"
   cancelledAtStage?: $Enums.OrderStatus
 
-  // Bid information
-  activeBidsCount: number
-  myBidStatus:
-    | "NO_BID"
-    | "BID_SENT"
-    | "BID_PENDING"
-    | "BID_ACCEPTED"
-    | "BID_REJECTED"
-    | "BID_COUNTERED"
-    | "BID_EXPIRED"
-    | "BID_WITHDRAWN"
-  bidExpiresAt?: Date
-  hasMyBid: boolean
+  // Offer information
+  activeOffersCount: number
+  myOfferStatus:
+    | "NO_OFFER"
+    | "OFFER_SENT"
+    | "OFFER_PENDING"
+    | "OFFER_ACCEPTED"
+    | "OFFER_REJECTED"
+    | "OFFER_COUNTERED"
+    | "OFFER_EXPIRED"
+    | "OFFER_WITHDRAWN"
+  offerExpiresAt?: Date
+  hasMyOffer: boolean
   hasCounterOffer: boolean
 
   // Contract information

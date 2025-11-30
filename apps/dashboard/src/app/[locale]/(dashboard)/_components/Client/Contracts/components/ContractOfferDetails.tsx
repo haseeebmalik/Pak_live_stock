@@ -7,10 +7,10 @@ import { Label } from "@package/ui/label"
 import { Separator } from "@package/ui/separator"
 import { Award, CheckCircle, XCircle } from "lucide-react"
 
-import type { ContractBid as MockContractBid } from "@/lib/mock/contracts"
+import type { ContractOffer as MockContractOffer } from "@/lib/mock/contracts"
 import type { $Enums } from "@package/db"
 
-import { getContractBidExpirationBanner } from "@/lib/buyerStatusAndDateUtils"
+import { getContractOfferExpirationBanner } from "@/lib/buyerStatusAndDateUtils"
 import {
   formatSellerLevel,
   getSellerLevelStyle,
@@ -18,7 +18,7 @@ import {
 
 // Fuel negotiation removed from schema – UI simplified
 
-type ContractBid = MockContractBid
+type ContractOffer = MockContractOffer
 
 type ContractContext = {
   id: string
@@ -26,19 +26,19 @@ type ContractContext = {
   quantityText: string
 }
 
-type ContractBidDetailsProps = {
-  bid: ContractBid
+type ContractOfferDetailsProps = {
+  offer: ContractOffer
   contractContext: ContractContext
   isSubmitting: boolean
-  onBidAction: (action: "ACCEPT" | "REJECT") => void
+  onOfferAction: (action: "ACCEPT" | "REJECT") => void
 }
 
-export function ContractBidDetails({
-  bid,
+export function ContractOfferDetails({
+  offer,
   contractContext,
   isSubmitting,
-  onBidAction,
-}: ContractBidDetailsProps) {
+  onOfferAction,
+}: ContractOfferDetailsProps) {
   const getTransportDisplay = (offersTransport: boolean) => {
     return offersTransport
       ? "Seller Provides Transport"
@@ -56,17 +56,17 @@ export function ContractBidDetails({
         <CardTitle>
           <div className="mb-2">
             <h3 className="mb-2 text-xl font-bold text-gray-900">
-              {bid.farmName}
+              {offer.farmName}
             </h3>
             <div className="flex items-center gap-3">
               <span className="text-sm font-semibold text-gray-600">
-                {bid.sellerName}
+                {offer.sellerName}
               </span>
               <Badge
-                className={`${getSellerLevelColor(bid.sellerLevel)} rounded-full border-0 px-3 py-1.5 text-xs font-bold shadow-md`}
+                className={`${getSellerLevelColor(offer.sellerLevel)} rounded-full border-0 px-3 py-1.5 text-xs font-bold shadow-md`}
               >
                 <Award className="mr-1.5 size-3" />
-                {formatSellerLevelLocal(bid.sellerLevel)}
+                {formatSellerLevelLocal(offer.sellerLevel)}
               </Badge>
             </div>
           </div>
@@ -79,11 +79,11 @@ export function ContractBidDetails({
             <Label className="text-xs uppercase tracking-wide text-muted-foreground">
               Seller&apos;s Offer
             </Label>
-            {typeof bid.pricePerUnit === "number" &&
-            Number.isFinite(bid.pricePerUnit) ? (
+            {typeof offer.pricePerUnit === "number" &&
+            Number.isFinite(offer.pricePerUnit) ? (
               <div className="mt-1">
                 <p className="text-2xl font-bold text-blue-600">
-                  PKR {bid.pricePerUnit}
+                  PKR {offer.pricePerUnit}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {(() => {
@@ -118,8 +118,8 @@ export function ContractBidDetails({
           const orderValue =
             typeof quantity === "number" &&
             Number.isFinite(quantity) &&
-            typeof bid.pricePerUnit === "number"
-              ? Math.round(quantity * bid.pricePerUnit)
+            typeof offer.pricePerUnit === "number"
+              ? Math.round(quantity * offer.pricePerUnit)
               : undefined
           return (
             <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
@@ -145,24 +145,24 @@ export function ContractBidDetails({
           <div>
             <Label className="text-sm text-muted-foreground">Transport</Label>
             <p className="font-medium">
-              {getTransportDisplay(bid.offersTransport)}
+              {getTransportDisplay(offer.offersTransport)}
             </p>
           </div>
 
           {/* <div>
             <Label className="text-sm text-muted-foreground">Farm Rating</Label>
-            <p className="font-medium">⭐ {bid.farmRating}/5</p>
+            <p className="font-medium">⭐ {offer.farmRating}/5</p>
           </div> */}
         </div>
 
         <Separator />
 
-        {bid.status === "CONTRACT_BID_PENDING" && (
+        {offer.status === "CONTRACT_OFFER_PENDING" && (
           <div className="flex gap-2">
             <Button
               className="flex-1 bg-green-600 hover:bg-green-700"
               disabled={isSubmitting}
-              onClick={() => onBidAction("ACCEPT")}
+              onClick={() => onOfferAction("ACCEPT")}
             >
               <CheckCircle className="mr-2 size-4" />
               Accept Offer
@@ -171,7 +171,7 @@ export function ContractBidDetails({
               className="flex-1"
               disabled={isSubmitting}
               variant="destructive"
-              onClick={() => onBidAction("REJECT")}
+              onClick={() => onOfferAction("REJECT")}
             >
               <XCircle className="mr-2 size-4" />
               Reject Offer
@@ -180,12 +180,12 @@ export function ContractBidDetails({
         )}
 
         {/* Expiration banner moved below buttons */}
-        {bid.status === "CONTRACT_BID_PENDING" &&
+        {offer.status === "CONTRACT_OFFER_PENDING" &&
           (() => {
-            const banner = getContractBidExpirationBanner(
-              bid.status,
-              bid.expiresAt,
-              { expiresAtIso: bid.expiresAt, createdAtIso: bid.createdAt }
+            const banner = getContractOfferExpirationBanner(
+              offer.status,
+              offer.expiresAt,
+              { expiresAtIso: offer.expiresAt, createdAtIso: offer.createdAt }
             )
             if (!banner) return null
             return (

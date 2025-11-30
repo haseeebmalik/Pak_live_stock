@@ -123,11 +123,11 @@ export function SellerContractActivities({
 
   const getActivityIcon = (type: SellerContractActivityType): JSX.Element => {
     const t = String(type)
-    if (t.includes("BID_ACCEPTED"))
+    if (t.includes("OFFER_ACCEPTED"))
       return <FileText className="size-4 text-white" />
-    if (t.includes("BID_COUNTERED") || t.includes("BUYER_COUNTER"))
+    if (t.includes("OFFER_COUNTERED") || t.includes("BUYER_COUNTER"))
       return <TrendingUp className="size-4 text-white" />
-    if (t.includes("BID_SUBMITTED") || t.includes("BID_SENT"))
+    if (t.includes("OFFER_SUBMITTED") || t.includes("OFFER_SENT"))
       return <Clock className="size-4 text-white" />
     if (t.includes("PAUSED")) return <Clock className="size-4 text-white" />
     if (t.includes("CANCELLED") || t.includes("EXPIRED"))
@@ -147,14 +147,14 @@ export function SellerContractActivities({
       return "bg-red-500"
     if (t.includes("PAUSED")) return "bg-yellow-500"
     if (
-      t.includes("BID_ACCEPTED") ||
+      t.includes("OFFER_ACCEPTED") ||
       t.includes("CONFIRMED") ||
       t.includes("ACTIVE")
     )
       return "bg-green-500"
-    if (t.includes("BID_COUNTERED") || t.includes("BUYER_COUNTER"))
+    if (t.includes("OFFER_COUNTERED") || t.includes("BUYER_COUNTER"))
       return "bg-emerald-500"
-    if (t.includes("BID_SUBMITTED") || t.includes("BID_SENT"))
+    if (t.includes("OFFER_SUBMITTED") || t.includes("OFFER_SENT"))
       return "bg-blue-500"
     return "bg-gray-500"
   }
@@ -164,9 +164,9 @@ export function SellerContractActivities({
       (a) =>
         (ALLOWED_CONTRACT_ACTIVITY_TYPES.length === 0 ||
           ALLOWED_CONTRACT_ACTIVITY_TYPES.includes(a.type)) &&
-        // Do not show seller-side activities for BID_SUBMITTED/SENT
-        !String(a.type).includes("BID_SUBMITTED") &&
-        !String(a.type).includes("BID_SENT")
+        // Do not show seller-side activities for OFFER_SUBMITTED/SENT
+        !String(a.type).includes("OFFER_SUBMITTED") &&
+        !String(a.type).includes("OFFER_SENT")
     )
     .slice(0, visibleCount)
 
@@ -176,14 +176,14 @@ export function SellerContractActivities({
     if (t.includes("ACTIVE")) return "ACTIVE"
     if (t.includes("PAUSED")) return "PAUSED"
     if (t.includes("CANCELLED")) return "CANCELLED"
-    if (t.includes("CONFIRMED")) return "BID_ACCEPTED"
+    if (t.includes("CONFIRMED")) return "OFFER_ACCEPTED"
     if (
       t.includes("TERMINATED") ||
       t.includes("ENDED") ||
       t.includes("EXPIRED")
     )
       return "COMPLETED"
-    return "PENDING_BID"
+    return "PENDING_OFFER"
   }
 
   const handleViewContract = (contractId: string): void => {
@@ -204,7 +204,7 @@ export function SellerContractActivities({
         </CardTitle>
         <p className="mt-1 text-xs text-muted-foreground">
           Includes both contract events and their generated order activities.
-          Contract orders are auto-created after a bid is accepted with status
+          Contract orders are auto-created after a offer is accepted with status
           Scheduled, and auto-confirmed 24 hours before delivery unless
           cancelled.
         </p>
@@ -256,8 +256,8 @@ export function SellerContractActivities({
                         {(() => {
                           const t = String(activity.type)
                           if (
-                            t.includes("BID_SUBMITTED") ||
-                            t.includes("BID_SENT")
+                            t.includes("OFFER_SUBMITTED") ||
+                            t.includes("OFFER_SENT")
                           ) {
                             return (
                               <Badge className="bg-blue-100 text-xs text-blue-800">
@@ -265,7 +265,7 @@ export function SellerContractActivities({
                               </Badge>
                             )
                           }
-                          if (t.includes("BID_ACCEPTED")) {
+                          if (t.includes("OFFER_ACCEPTED")) {
                             return (
                               <Badge className="bg-green-100 text-xs text-green-800">
                                 Offer Accepted
@@ -273,7 +273,7 @@ export function SellerContractActivities({
                             )
                           }
                           if (
-                            t.includes("BID_COUNTERED") ||
+                            t.includes("OFFER_COUNTERED") ||
                             t.includes("BUYER_COUNTER")
                           ) {
                             return (

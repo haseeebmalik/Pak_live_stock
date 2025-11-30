@@ -9,7 +9,7 @@ import { CheckCircle, Clock, DollarSign, Truck, X } from "lucide-react"
 import {
   formatCurrency,
   formatDateTimeConsistent,
-  getSellerBidExpirationBanner,
+  getSellerOfferExpirationBanner,
 } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 
 import { ContractDetailsCard } from "./ContractDetailsCard"
@@ -26,9 +26,9 @@ type ContractContext = {
   transportNeeded?: boolean
 }
 
-type ContractBidSentDetailsProps = {
+type ContractOfferSentDetailsProps = {
   contract: ContractContext
-  bid: {
+  offer: {
     pricePerUnit: number
     totalAmount?: number
     offersTransport: boolean
@@ -39,12 +39,12 @@ type ContractBidSentDetailsProps = {
   isWithdrawing?: boolean
 }
 
-export function ContractBidSentDetails({
+export function ContractOfferSentDetails({
   contract,
-  bid,
+  offer,
   onWithdraw,
   isWithdrawing = false,
-}: ContractBidSentDetailsProps) {
+}: ContractOfferSentDetailsProps) {
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <ContractDetailsCard
@@ -60,7 +60,7 @@ export function ContractBidSentDetails({
         }}
       />
 
-      {/* Your Bid Details */}
+      {/* Your Offer Details */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -80,7 +80,7 @@ export function ContractBidSentDetails({
             <div className="mt-2 grid grid-cols-2 gap-4">
               <div>
                 <p className="text-2xl font-bold text-blue-900">
-                  {formatCurrency(bid.pricePerUnit)}
+                  {formatCurrency(offer.pricePerUnit)}
                 </p>
                 <p className="text-xs text-blue-600">
                   per {contract.unitLabel}
@@ -93,7 +93,7 @@ export function ContractBidSentDetails({
                   : undefined
                 const perOrder =
                   typeof qty === "number" && Number.isFinite(qty)
-                    ? bid.pricePerUnit * qty
+                    ? offer.pricePerUnit * qty
                     : undefined
                 return (
                   <div className="text-right">
@@ -111,7 +111,7 @@ export function ContractBidSentDetails({
             </div>
           </div>
 
-          {/* Bid Details */}
+          {/* Offer Details */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -119,33 +119,33 @@ export function ContractBidSentDetails({
                 <span className="text-sm font-medium">Transport Service:</span>
               </div>
               <div className="flex items-center gap-2">
-                {bid.offersTransport && (
+                {offer.offersTransport && (
                   <CheckCircle className="size-4 text-green-600" />
                 )}
                 <span
-                  className={`text-sm font-medium ${bid.offersTransport ? "text-green-600" : "text-gray-600"}`}
+                  className={`text-sm font-medium ${offer.offersTransport ? "text-green-600" : "text-gray-600"}`}
                 >
-                  {bid.offersTransport ? "Included" : "Not Included"}
+                  {offer.offersTransport ? "Included" : "Not Included"}
                 </span>
               </div>
             </div>
 
-            {bid.createdAt && (
+            {offer.createdAt && (
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Clock className="size-4 text-muted-foreground" />
                   <span className="text-sm font-medium">Offer Created:</span>
                 </div>
                 <span className="text-sm font-medium">
-                  {formatDateTimeConsistent(bid.createdAt)}
+                  {formatDateTimeConsistent(offer.createdAt)}
                 </span>
               </div>
             )}
           </div>
 
-          {/* Bid Expiration Notification */}
+          {/* Offer Expiration Notification */}
           {(() => {
-            const banner = getSellerBidExpirationBanner(bid.expiresAt)
+            const banner = getSellerOfferExpirationBanner(offer.expiresAt)
             if (!banner) return null
 
             return (

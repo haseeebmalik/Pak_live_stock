@@ -4,12 +4,12 @@ import { Card, CardHeader, CardTitle } from "@package/ui/card"
 
 import type { $Enums } from "@package/db"
 
-type Bid = {
+type Offer = {
   id: string
   pricePerUnit: number
   totalAmount: number
   offersTransport: boolean
-  status: $Enums.BidStatus
+  status: $Enums.OfferStatus
   hasCounterOffer?: boolean
   counterPricePerUnit?: number
   counterTransportOffer?: boolean
@@ -21,22 +21,22 @@ type OrderContext = {
 }
 
 type CounterOfferCardProps = {
-  bid: Bid
+  offer: Offer
   orderContext: OrderContext
   lastCounter: { price: number; transport: boolean } | null
 }
 
 export function CounterOfferCard({
-  bid,
+  offer,
   orderContext,
   lastCounter,
 }: CounterOfferCardProps) {
   const counterPrice =
-    lastCounter?.price ?? bid.counterPricePerUnit ?? bid.pricePerUnit
+    lastCounter?.price ?? offer.counterPricePerUnit ?? offer.pricePerUnit
   const counterTransport =
-    lastCounter?.transport ?? bid.counterTransportOffer ?? false
+    lastCounter?.transport ?? offer.counterTransportOffer ?? false
 
-  const diffPerUnit = counterPrice - bid.pricePerUnit
+  const diffPerUnit = counterPrice - offer.pricePerUnit
   const totalDiff = Math.round(diffPerUnit * orderContext.quantity * 100) / 100
   const isSaving = totalDiff < 0
   const color = isSaving ? "text-green-700" : "text-red-700"
@@ -66,7 +66,7 @@ export function CounterOfferCard({
               Seller&apos;s Offer
             </div>
             <div className="mt-1 text-2xl font-extrabold text-blue-800">
-              PKR {bid.pricePerUnit}{" "}
+              PKR {offer.pricePerUnit}{" "}
               <span className="text-sm font-semibold text-blue-600">
                 / {orderContext.unit}
               </span>
@@ -77,13 +77,13 @@ export function CounterOfferCard({
                   Total Order Value
                 </span>
                 <span className="text-sm font-bold text-blue-900">
-                  PKR {bid.totalAmount.toLocaleString()}
+                  PKR {offer.totalAmount.toLocaleString()}
                 </span>
               </div>
             </div>
             <div className="mt-1 text-xs text-blue-700">
               Transport:{" "}
-              {bid.offersTransport
+              {offer.offersTransport
                 ? "Seller provides transport"
                 : "Buyer provides transport"}
             </div>

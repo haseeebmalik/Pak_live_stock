@@ -39,11 +39,11 @@ function ProductIcon({ productType }: { productType: FarmProductType }) {
 
 type Props = {
   order: OrderListItem
-  onPostBid?: (orderId: string) => void
+  onPostOffer?: (orderId: string) => void
   onViewDetails?: (orderId: string) => void
 }
 
-export function OrderCard({ order: o, onPostBid, onViewDetails }: Props) {
+export function OrderCard({ order: o, onPostOffer, onViewDetails }: Props) {
   return (
     <Card
       key={o.id}
@@ -166,7 +166,7 @@ export function OrderCard({ order: o, onPostBid, onViewDetails }: Props) {
           <Button
             className="flex-1 border-orange-200 bg-orange-50 font-medium text-orange-700 shadow-sm transition-all duration-200 hover:border-orange-300 hover:bg-orange-100 hover:text-orange-800"
             variant="outline"
-            onClick={() => onPostBid?.(o.id)}
+            onClick={() => onPostOffer?.(o.id)}
           >
             <Send className="mr-2 size-4" />
             Send Offer

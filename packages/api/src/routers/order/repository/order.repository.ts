@@ -2,8 +2,8 @@
 import {
   ActivitySubjectType,
   ActivityType,
-  BidStatus,
   db,
+  OfferStatus,
   OrderStatus,
 } from "@package/db"
 
@@ -163,11 +163,11 @@ class OrderRepository {
   }
 
   /**
-   * Safely accept a bid with PostgreSQL row-level locking (SELECT FOR UPDATE)
+   * Safely accept a offer with PostgreSQL row-level locking (SELECT FOR UPDATE)
    * to prevent race conditions even when two acceptances happen at the exact same millisecond.
    *
    * This ensures:
-   * 1. Only one bid can be accepted per order (even with concurrent requests)
+   * 1. Only one offer can be accepted per order (even with concurrent requests)
    * 2. Farm capacity is checked and decreased atomically (prevents over-selling)
    * 3. Only one counter offer acceptance per order (even with concurrent seller acceptances)
    *
@@ -176,33 +176,33 @@ class OrderRepository {
    *
    * CONCURRENCY SCENARIOS HANDLED:
    *
-   * Scenario 1: Seller has bids on two different orders, both buyers accept simultaneously
+   * Scenario 1: Seller has offers on two different orders, both buyers accept simultaneously
    * - Order 1: Locks Order1 → Locks Farm → Checks capacity (100) → Updates capacity (90) → Commits
    * - Order 2: Waits for Farm lock → Locks Farm → Checks capacity (90) → Updates capacity (80) → Commits
    * Protection: Farm row locking + atomic capacity update with WHERE clause ensures capacity is
    *            checked and decreased correctly even if both transactions read capacity simultaneously.
    *
    * Scenario 2: Buyer sends counter offers to two sellers on same order, both sellers accept simultaneously
-   * - Seller A: Locks Order → Locks BidResponseA → Updates BidResponseA → Updates Order (farmId = FarmA) → Commits
-   * - Seller B: Waits for Order lock → Locks Order → Locks BidResponseB → Updates BidResponseB →
+   * - Seller A: Locks Order → Locks OfferResponseA → Updates OfferResponseA → Updates Order (farmId = FarmA) → Commits
+   * - Seller B: Waits for Order lock → Locks Order → Locks OfferResponseB → Updates OfferResponseB →
    *             Tries to update Order but farmId is now FarmA → updateMany returns 0 rows → Fails
    * Protection: Order row locking + atomic Order update with WHERE clause (farmId = null) ensures
    *            only the first seller's acceptance succeeds.
    *
-   * @param data - Bid acceptance data
+   * @param data - Offer acceptance data
    * @param orderQuantity - Order quantity (needed for capacity check)
-   * @returns Updated order and bid
-   * @throws Error if order already has accepted bid or farm capacity is insufficient
+   * @returns Updated order and offer
+   * @throws Error if order already has accepted offer or farm capacity is insufficient
    */
-  public async safelyAcceptBid(data: {
+  public async safelyAcceptOffer(data: {
     orderId: string
-    bidId: string
+    offerId: string
     farmId: string
     pricePerUnit: number
     totalAmount: number
     performedById: string // User ID who is accepting (buyer or seller)
     isCounterOffer?: boolean // Whether this is accepting a counter offer
-    bidResponseId?: string // BidResponse ID if accepting counter offer
+    offerResponseId?: string // OfferResponse ID if accepting counter offer
     orderQuantity: number // Order quantity for capacity validation
   }) {
     return db.$transaction(
@@ -229,9 +229,9 @@ class OrderRepository {
           throw new Error("Farm not found")
         }
 
-        // Step 2: Validate bid exists and is in a valid state for acceptance
-        const bid = await tx.bid.findUnique({
-          where: { id: data.bidId },
+        // Step 2: Validate offer exists and is in a valid state for acceptance
+        const offer = await tx.offer.findUnique({
+          where: { id: data.offerId },
           select: {
             id: true,
             orderId: true,
@@ -249,45 +249,45 @@ class OrderRepository {
           },
         })
 
-        if (!bid) {
-          throw new Error("Bid not found")
+        if (!offer) {
+          throw new Error("Offer not found")
         }
 
-        // Verify the bid is for this order
-        if (bid.orderId !== data.orderId) {
-          throw new Error("Bid does not belong to this order")
+        // Verify the offer is for this order
+        if (offer.orderId !== data.orderId) {
+          throw new Error("Offer does not belong to this order")
         }
 
-        // Verify bid farm matches
-        if (bid.farmId !== data.farmId) {
-          throw new Error("Bid farm does not match provided farm")
+        // Verify offer farm matches
+        if (offer.farmId !== data.farmId) {
+          throw new Error("Offer farm does not match provided farm")
         }
 
-        // Step 3: If accepting a counter offer, verify the BidResponse exists and is valid using atomic guard
+        // Step 3: If accepting a counter offer, verify the OfferResponse exists and is valid using atomic guard
         let counterTransportOffer: boolean | null = null
-        if (data.isCounterOffer && data.bidResponseId) {
+        if (data.isCounterOffer && data.offerResponseId) {
           // Validate existence and association (read-only)
-          const br = await tx.bidResponse.findUnique({
-            where: { id: data.bidResponseId },
+          const br = await tx.offerResponse.findUnique({
+            where: { id: data.offerResponseId },
             select: {
               id: true,
-              bidId: true,
+              offerId: true,
               action: true,
               counterTransportOffer: true,
             },
           })
-          if (!br) throw new Error("Counter offer (BidResponse) not found")
-          if (br.bidId !== data.bidId)
-            throw new Error("Counter offer does not belong to this bid")
+          if (!br) throw new Error("Counter offer (OfferResponse) not found")
+          if (br.offerId !== data.offerId)
+            throw new Error("Counter offer does not belong to this offer")
           if (br.action !== "COUNTER")
-            throw new Error("BidResponse is not a counter offer")
+            throw new Error("OfferResponse is not a counter offer")
           counterTransportOffer = br.counterTransportOffer
 
-          // Update the BidResponse atomically with WHERE clause to ensure only one acceptance succeeds
+          // Update the OfferResponse atomically with WHERE clause to ensure only one acceptance succeeds
           // This provides double protection against race conditions
-          const bidResponseUpdateResult = await tx.bidResponse.updateMany({
+          const offerResponseUpdateResult = await tx.offerResponse.updateMany({
             where: {
-              id: data.bidResponseId,
+              id: data.offerResponseId,
               counterOfferAccepted: false,
               counterOfferRejected: false,
             },
@@ -298,7 +298,7 @@ class OrderRepository {
           })
 
           // If no rows were updated, another transaction already accepted/rejected this counter offer
-          if (bidResponseUpdateResult.count === 0) {
+          if (offerResponseUpdateResult.count === 0) {
             throw new Error(
               "Unable to accept counter offer. It may have already been accepted or rejected by another transaction."
             )
@@ -336,26 +336,26 @@ class OrderRepository {
         }
 
         // Step 4: Compute final pricing and order flags
-        // Use the counter offer price if accepting counter, otherwise use bid price
+        // Use the counter offer price if accepting counter, otherwise use offer price
         const finalPricePerUnit = data.isCounterOffer
           ? data.pricePerUnit
-          : Number(bid.pricePerUnit)
+          : Number(offer.pricePerUnit)
         const finalTotalAmount = data.isCounterOffer
           ? data.totalAmount
-          : Number(bid.totalAmount)
+          : Number(offer.totalAmount)
 
         // Compute hasOwnVehicle and seller info for order
         // Transport logic:
         // 1. If buyer originally set hasOwnVehicle = true (buyer provides transport):
         //    - Keep it true (buyer's choice is final, seller cannot override)
         // 2. If buyer originally set hasOwnVehicle = false (buyer needs transport):
-        //    - Simple bid acceptance: Based on seller's offer
+        //    - Simple offer acceptance: Based on seller's offer
         //      * If seller offers transport → hasOwnVehicle = false (seller provides)
         //      * If seller doesn't offer transport → hasOwnVehicle = true (buyer must provide)
         //    - Counter offer acceptance: Based on buyer's counter request
         //      * If counterTransportOffer = true (buyer requests seller transport) → hasOwnVehicle = false
         //      * If counterTransportOffer = false (buyer provides transport) → hasOwnVehicle = true
-        const originalHasOwnVehicle = bid.order.hasOwnVehicle
+        const originalHasOwnVehicle = offer.order.hasOwnVehicle
         let hasOwnVehicleValue: boolean
 
         if (originalHasOwnVehicle) {
@@ -368,20 +368,20 @@ class OrderRepository {
             // So hasOwnVehicle = !counterTransportOffer
             hasOwnVehicleValue = !(counterTransportOffer || false)
           } else {
-            // Simple bid acceptance: offersTransport = true means seller provides transport
+            // Simple offer acceptance: offersTransport = true means seller provides transport
             // So hasOwnVehicle = !offersTransport
-            hasOwnVehicleValue = !(bid.offersTransport || false)
+            hasOwnVehicleValue = !(offer.offersTransport || false)
           }
         }
 
         // Step 5: Confirm order atomically with WHERE guard (only one winner)
         // Use updateMany with WHERE clause for atomic check-and-update
-        // If no rows are updated, it means another transaction already accepted a bid
+        // If no rows are updated, it means another transaction already accepted a offer
         const updateResult = await tx.order.updateMany({
           where: {
             id: data.orderId,
             status: OrderStatus.ORDER_PENDING,
-            farmId: null, // Ensure no bid was already accepted
+            farmId: null, // Ensure no offer was already accepted
           },
           data: {
             status: OrderStatus.ORDER_CONFIRMED,
@@ -411,14 +411,14 @@ class OrderRepository {
           })
 
           throw new Error(
-            "Unable to accept offer. Order may have already been confirmed by another concurrent bid acceptance."
+            "Unable to accept offer. Order may have already been confirmed by another concurrent offer acceptance."
           )
         }
 
-        // Step 6: Mark bid as ACCEPTED
-        await tx.bid.update({
-          where: { id: data.bidId },
-          data: { status: BidStatus.BID_ACCEPTED },
+        // Step 6: Mark offer as ACCEPTED
+        await tx.offer.update({
+          where: { id: data.offerId },
+          data: { status: OfferStatus.OFFER_ACCEPTED },
         })
 
         // Step 7: Record capacity update in history using post-decrement value for accuracy
@@ -492,8 +492,8 @@ class OrderRepository {
 
         // Step 8: Create activity record
         const activityDescription = data.isCounterOffer
-          ? "Bid Accepted (Counter)"
-          : "Bid Accepted"
+          ? "Offer Accepted (Counter)"
+          : "Offer Accepted"
         const isCounterOfferValue = Boolean(data.isCounterOffer)
 
         await tx.activity.create({
@@ -501,10 +501,10 @@ class OrderRepository {
             subjectType: ActivitySubjectType.ORDER,
             orderId: data.orderId,
             performedById: data.performedById,
-            activityType: ActivityType.BID_ACCEPTED,
+            activityType: ActivityType.OFFER_ACCEPTED,
             description: activityDescription,
             metadata: {
-              bidId: data.bidId,
+              offerId: data.offerId,
               farmId: data.farmId,
               pricePerUnit: finalPricePerUnit,
               totalAmount: finalTotalAmount,
@@ -516,8 +516,8 @@ class OrderRepository {
 
         return {
           order: updatedOrder,
-          bid: await tx.bid.findUnique({
-            where: { id: data.bidId },
+          offer: await tx.offer.findUnique({
+            where: { id: data.offerId },
           }),
         }
       },

@@ -72,28 +72,28 @@ model User {
   performedBans   Ban[] @relation("performedBans")
   performedUnbans Ban[] @relation("performedUnbans")
 
-  accounts              Account[]
-  sessions              Session[]
-  subscription          Subscription?
-  roles                 UserRole[]
+  accounts               Account[]
+  sessions               Session[]
+  subscription           Subscription?
+  roles                  UserRole[]
   // Relations added for B2B models (optional arrays)
-  farms                 Farm[]                 @relation("FarmOwner")
+  farms                  Farm[]                  @relation("FarmOwner")
   // capacityUpdates removed for simplified capacity management
-  orders                Order[]                @relation("OrderBuyer")
-  reviewsGiven          Review[]               @relation("ReviewBuyer")
-  reviewsReceived       Review[]               @relation("ReviewSeller")
-  roleHistory           UserRoleHistory[]      @relation("UserRoleHistoryUser")
+  orders                 Order[]                 @relation("OrderBuyer")
+  reviewsGiven           Review[]                @relation("ReviewBuyer")
+  reviewsReceived        Review[]                @relation("ReviewSeller")
+  roleHistory            UserRoleHistory[]       @relation("UserRoleHistoryUser")
   // Opposite side for changedByUser relation
-  roleChangesPerformed  UserRoleHistory[]      @relation("RoleChangedBy")
-  // Bid responses relation
-  bidResponses          BidResponse[]
-  contractBidResponses  ContractBidResponse[]
+  roleChangesPerformed   UserRoleHistory[]       @relation("RoleChangedBy")
+  // Offer responses relation
+  offerResponses         OfferResponse[]
+  contractOfferResponses ContractOfferResponse[]
   // Order cancellations relation
-  orderCancellations    OrderCancellation[]
+  orderCancellations     OrderCancellation[]
   // Contract cancellations relation
-  contractCancellations ContractCancellation[]
+  contractCancellations  ContractCancellation[]
   // Unified activities performed by this user
-  activitiesPerformed   Activity[]             @relation("ActivityPerformedBy")
+  activitiesPerformed    Activity[]              @relation("ActivityPerformedBy")
 
   // Order reports relations
   orderReportsReportedBy   OrderReport[]              @relation("OrderReportReportedBy")
@@ -311,8 +311,8 @@ model Farm {
   farmStatus      FarmStatus           @default(ACTIVE)
   owner           User                 @relation(name: "FarmOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   orders          Order[]
-  bids            Bid[]
-  contractBids    ContractBid[]
+  offers          Offer[]
+  contractOffers  ContractOffer[]
   // Removed reviews relation - now at seller level
   contracts       Contract[]
   capacityUpdates FarmCapacityUpdate[]
@@ -321,7 +321,7 @@ model Farm {
   @@index([district])
   @@index([province, district])
   @@index([name])
-  // Optimized indexes for safeAcceptBid transaction performance
+  // Optimized indexes for safeAcceptOffer transaction performance
   @@index([id, capacityMode]) // For farm lookup with capacity mode check
   @@index([id, availableSellingCapacity]) // For ONE_TIME capacity updates
   @@index([id, availableDailyCapacity]) // For PER_DAY capacity updates
@@ -358,7 +358,7 @@ model FarmCapacityUpdate {
 }
 
 enum OrderStatus {
-  ORDER_PENDING // Order created, waiting for bids (also used for contract orders opened for bidding)
+  ORDER_PENDING // Order created, waiting for offers (also used for contract orders opened for offerding)
   ORDER_CANCELLED
   ORDER_CONFIRMED // Order confirmed, ready for preparation
   ORDER_DISPATCHED // Order dispatched for delivery
@@ -427,7 +427,7 @@ model Order {
   farm     Farm?     @relation(fields: [farmId], references: [id])
   contract Contract? @relation(name: "ContractOrders", fields: [contractId], references: [id])
 
-  bids                Bid[]
+  offers              Offer[]
   payments            Payment[]
   reviews             Review[]
   transportAssignment TransportAssignment?
@@ -451,7 +451,7 @@ model Order {
   @@index([deliveryProvince])
   @@index([deliveryDistrict])
   @@index([deliveryProvince, deliveryDistrict])
-  // Critical index for safeAcceptBid atomic operation
+  // Critical index for safeAcceptOffer atomic operation
   @@index([id, status, farmId]) // For the atomic WHERE clause: id + status=PENDING + farmId=null
 }
 
@@ -561,106 +561,106 @@ model OrderReportStatusHistory {
   @@index([orderReportId, createdAt])
 }
 
-enum BidStatus {
-  BID_PENDING
-  BID_ACCEPTED
-  BID_REJECTED
-  BID_COUNTERED
+enum OfferStatus {
+  OFFER_PENDING
+  OFFER_ACCEPTED
+  OFFER_REJECTED
+  OFFER_COUNTERED
 
-  BID_WITHDRAWN
-  BID_EXPIRED //if expiresAt date pass and still the bid is not accepted it considered as expired
+  OFFER_WITHDRAWN
+  OFFER_EXPIRED //if expiresAt date pass and still the offer is not accepted it considered as expired
 }
 
-enum BidAction {
+enum OfferAction {
   ACCEPT
   REJECT
   COUNTER
 }
 
-enum ContractBidStatus {
-  CONTRACT_BID_PENDING
-  CONTRACT_BID_ACCEPTED
-  CONTRACT_BID_REJECTED
-  CONTRACT_BID_COUNTERED
-  CONTRACT_BID_WITHDRAWN
-  CONTRACT_BID_EXPIRED
+enum ContractOfferStatus {
+  CONTRACT_OFFER_PENDING
+  CONTRACT_OFFER_ACCEPTED
+  CONTRACT_OFFER_REJECTED
+  CONTRACT_OFFER_COUNTERED
+  CONTRACT_OFFER_WITHDRAWN
+  CONTRACT_OFFER_EXPIRED
 }
 
-model ContractBid {
-  id                 String            @id @default(cuid())
+model ContractOffer {
+  id                 String              @id @default(cuid())
   contractId         String
   farmId             String
-  pricePerUnit       Decimal           @db.Decimal(18, 2)
-  totalContractValue Decimal           @db.Decimal(18, 2)
+  pricePerUnit       Decimal             @db.Decimal(18, 2)
+  totalContractValue Decimal             @db.Decimal(18, 2)
   // proposedStartDate       DateTime
   // proposedEndDate         DateTime
   // proposedDeliveryTimeSlot        Json     // { startTime: "08:00", endTime: "10:00", timezone: "PKT" }
-  offersTransport    Boolean           @default(false)
+  offersTransport    Boolean             @default(false)
   // fuelContributionRequest Decimal     @db.Decimal(5, 2)
-  status             ContractBidStatus @default(CONTRACT_BID_PENDING)
-  bidAttemptNumber   Int               @default(1)
-  expiresAt          DateTime // if expiresAt date pass and still the bid is not accepted it considered as expired
-  createdAt          DateTime          @default(now())
-  updatedAt          DateTime          @updatedAt
+  status             ContractOfferStatus @default(CONTRACT_OFFER_PENDING)
+  offerAttemptNumber Int                 @default(1)
+  expiresAt          DateTime // if expiresAt date pass and still the offer is not accepted it considered as expired
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
 
-  contract             Contract              @relation(fields: [contractId], references: [id], onDelete: Cascade)
-  farm                 Farm                  @relation(fields: [farmId], references: [id], onDelete: Cascade)
-  contractBidResponses ContractBidResponse[]
+  contract               Contract                @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  farm                   Farm                    @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  contractOfferResponses ContractOfferResponse[]
 
   @@index([contractId, farmId])
 }
 
-model ContractBidResponse {
-  id                        String    @id @default(cuid())
-  contractBidId             String
+model ContractOfferResponse {
+  id                        String      @id @default(cuid())
+  contractOfferId           String
   buyerId                   String
-  action                    BidAction
-  counterPricePerUnit       Decimal?  @db.Decimal(18, 2)
-  counterTotalContractValue Decimal?  @db.Decimal(18, 2)
+  action                    OfferAction
+  counterPricePerUnit       Decimal?    @db.Decimal(18, 2)
+  counterTotalContractValue Decimal?    @db.Decimal(18, 2)
   // counterStartDate            DateTime?
   // counterEndDate              DateTime?
   // counterDeliveryTimeSlot     Json?     // { startTime: "08:00", endTime: "10:00", timezone: "PKT" }
   counterTransportOffer     Boolean?
   // counterFuelContribution     Decimal?    @db.Decimal(5, 2)
-  counterOfferAccepted      Boolean   @default(false) // Whether seller accepted this counter offer
-  createdAt                 DateTime  @default(now())
+  counterOfferAccepted      Boolean     @default(false) // Whether seller accepted this counter offer
+  createdAt                 DateTime    @default(now())
 
-  contractBid ContractBid @relation(fields: [contractBidId], references: [id], onDelete: Cascade)
-  buyer       User        @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  contractOffer ContractOffer @relation(fields: [contractOfferId], references: [id], onDelete: Cascade)
+  buyer         User          @relation(fields: [buyerId], references: [id], onDelete: Cascade)
 }
 
-model Bid {
-  id               String    @id @default(cuid())
-  orderId          String
-  farmId           String
-  pricePerUnit     Decimal   @db.Decimal(18, 2)
-  totalAmount      Decimal   @db.Decimal(18, 2)
+model Offer {
+  id                 String      @id @default(cuid())
+  orderId            String
+  farmId             String
+  pricePerUnit       Decimal     @db.Decimal(18, 2)
+  totalAmount        Decimal     @db.Decimal(18, 2)
   // proposedDeliveryDate    DateTime
-  offersTransport  Boolean   @default(false)
+  offersTransport    Boolean     @default(false)
   // fuelContributionRequest Decimal     @db.Decimal(5, 2)
-  status           BidStatus @default(BID_PENDING)
-  bidAttemptNumber Int       @default(1)
-  expiresAt        DateTime // if expiresAt date pass and still the bid is not accepted it considered as expired // 5hrs
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  status             OfferStatus @default(OFFER_PENDING)
+  offerAttemptNumber Int         @default(1)
+  expiresAt          DateTime // if expiresAt date pass and still the offer is not accepted it considered as expired // 5hrs
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
 
-  order        Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  farm         Farm          @relation(fields: [farmId], references: [id], onDelete: Cascade)
-  bidResponses BidResponse[]
+  order          Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  farm           Farm            @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  offerResponses OfferResponse[]
 
   @@index([orderId, farmId])
-  @@index([orderId, farmId, status]) // For checking accepted bids
-  @@index([orderId, farmId, bidAttemptNumber]) // For bid attempt queries
-  @@index([status, expiresAt]) // For expired bid cleanup
-  @@index([farmId, status]) // For seller's bid queries
+  @@index([orderId, farmId, status]) // For checking accepted offers
+  @@index([orderId, farmId, offerAttemptNumber]) // For offer attempt queries
+  @@index([status, expiresAt]) // For expired offer cleanup
+  @@index([farmId, status]) // For seller's offer queries
 }
 
-model BidResponse {
-  id                  String    @id @default(cuid())
-  bidId               String
+model OfferResponse {
+  id                  String      @id @default(cuid())
+  offerId             String
   buyerId             String
-  action              BidAction
-  counterPricePerUnit Decimal?  @db.Decimal(18, 2)
+  action              OfferAction
+  counterPricePerUnit Decimal?    @db.Decimal(18, 2)
 
   counterTransportOffer  Boolean? // Counter-offer on transport arrangement
   // counterFuelContribution Decimal?  @db.Decimal(5, 2)
@@ -670,10 +670,10 @@ model BidResponse {
   counterOfferRejectedAt DateTime?
   createdAt              DateTime  @default(now())
 
-  bid   Bid  @relation(fields: [bidId], references: [id], onDelete: Cascade)
-  buyer User @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  offer Offer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  buyer User  @relation(fields: [buyerId], references: [id], onDelete: Cascade)
 
-  // Index for safeAcceptBid counter-offer atomic operation
+  // Index for safeAcceptOffer counter-offer atomic operation
   @@index([id, counterOfferAccepted, counterOfferRejected]) // For atomic counter-offer acceptance
 }
 
@@ -886,7 +886,7 @@ model ContractCancellation {
 // Unified activity types covering both Orders and Contracts
 enum ActivityType {
   // These are the status that need to be recorded as activity and shown to user in their activities
-  // ORDER_PENDING           // Order created, waiting for bids (also used for contract orders opened for bidding)
+  // ORDER_PENDING           // Order created, waiting for offers (also used for contract orders opened for offerding)
   ORDER_CANCELLED
   ORDER_CONFIRMED // Order confirmed, ready for preparation
   ORDER_DISPATCHED // Order dispatched for delivery
@@ -901,19 +901,19 @@ enum ActivityType {
   // Contract-specific statuses
   // ORDER_SCHEDULED   // In ideal case this is the time contract order is being creted
 
-  BID_SUBMITTED
-  BID_ACCEPTED
-  // BID_REJECTED
-  BID_COUNTERED
-  // BID_WITHDRAWN
-  // BID_EXPIRED  // expired if not accepted and expiresAt is reached or passed
+  OFFER_SUBMITTED
+  OFFER_ACCEPTED
+  // OFFER_REJECTED
+  OFFER_COUNTERED
+  // OFFER_WITHDRAWN
+  // OFFER_EXPIRED  // expired if not accepted and expiresAt is reached or passed
 
-  // CONTRACT_BID_SUBMITTED
-  // CONTRACT_BID_ACCEPTED
-  // CONTRACT_BID_REJECTED
-  // CONTRACT_BID_COUNTERED
-  // CONTRACT_BID_WITHDRAWN
-  // CONTRACT_BID_EXPIRED  // expired if not accepted within specific time we mostly assume that if the bid is not accepted within specific time it is expired 
+  // CONTRACT_OFFER_SUBMITTED
+  // CONTRACT_OFFER_ACCEPTED
+  // CONTRACT_OFFER_REJECTED
+  // CONTRACT_OFFER_COUNTERED
+  // CONTRACT_OFFER_WITHDRAWN
+  // CONTRACT_OFFER_EXPIRED  // expired if not accepted within specific time we mostly assume that if the offer is not accepted within specific time it is expired 
 
   // CONTRACT_PENDING         // Contract submitted, waiting for acceptance
   CONTRACT_CONFIRMED // Contract confirmed by buyer or seller
@@ -1074,7 +1074,7 @@ model Contract {
   farm  Farm? @relation(fields: [farmId], references: [id])
 
   orders             Order[]               @relation(name: "ContractOrders")
-  contractBids       ContractBid[]
+  contractOffers     ContractOffer[]
   extensions         ContractExtension[]
   // Use unified Activity model for contract activities
   // No separate delivery schedule table; scheduled deliveries are represented as Orders

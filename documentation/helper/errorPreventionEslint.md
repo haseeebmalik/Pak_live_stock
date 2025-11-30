@@ -91,10 +91,10 @@ Return edits only.
 - Extracting a deep card section into a child component:
 ```tsx
 // Parent
-<OrderStatusCard status={order.status} bidsCount={order.bidsCount} />
+<OrderStatusCard status={order.status} offersCount={order.offersCount} />
 
 // Child props should be explicit and minimal
-export function OrderStatusCard({ status, bidsCount }: { status: OrderStatus; bidsCount?: number }) {
+export function OrderStatusCard({ status, offersCount }: { status: OrderStatus; offersCount?: number }) {
   // ...
 }
 ```
@@ -372,7 +372,7 @@ Exception: Next.js special files like `page.tsx`, `layout.tsx`, etc. may default
 #### 1) @typescript-eslint/no-unused-vars
 Examples:
 - `'Clock' is defined but never used`
-- `'bids' is assigned a value but never used`
+- `'offers' is assigned a value but never used`
 - `'orderId'/_reason/action` defined but never used
 
 Avoidance:
@@ -518,7 +518,7 @@ console.log('debug');
 
 ### Mapping the reported errors to fixes
 - BuyerDashboard.tsx: remove unused imports/vars; replace nested ternaries with if/else or extracted functions.
-- BidCard.tsx / BidDetails.tsx / CounterOfferPanel.tsx: remove nested ternaries; escape quotes in text nodes.
+- OfferCard.tsx / OfferDetails.tsx / CounterOfferPanel.tsx: remove nested ternaries; escape quotes in text nodes.
 - NegotiationPanel.tsx: remove or use `action` param; prefix with `_` if intentionally unused.
 - OrderActionButtons.tsx: escape quotes; ensure `<label>` pairs with controls; replace clickable `div` with `button` or add role/keyboard.
 - OrderPlacement.tsx: remove unused `Textarea`; reduce JSX depth; escape quotes; split file to ≤ 500 lines.

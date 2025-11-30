@@ -17,9 +17,9 @@ import {
 // Removed status calculations from details header
 // Using native locale formatting for currency; central currency util not required
 
-type BidStatus = $Enums.BidStatus
+type OfferStatus = $Enums.OfferStatus
 
-type BidHeaderProps = {
+type OfferHeaderProps = {
   farmName: string
   sellerName: string
   sellerLevel: string
@@ -28,14 +28,14 @@ type BidHeaderProps = {
   hasCounterOffer?: boolean
 }
 
-function BidHeader({
+function OfferHeader({
   farmName,
   sellerName,
   sellerLevel,
   sellerRating,
   sellerReviewCount,
   hasCounterOffer,
-}: BidHeaderProps) {
+}: OfferHeaderProps) {
   return (
     <div className="mb-3 flex items-start justify-between">
       <div className="flex-1">
@@ -92,7 +92,7 @@ function BidHeader({
   )
 }
 
-type Bid = {
+type Offer = {
   id: string
   orderId: string
   farmName: string
@@ -104,8 +104,8 @@ type Bid = {
   pricePerUnit: number
   totalAmount: number
   offersTransport: boolean
-  status: BidStatus
-  bidAttemptNumber: number
+  status: OfferStatus
+  offerAttemptNumber: number
   expiresAt: string
   createdAt: string
   sellerName: string
@@ -122,25 +122,25 @@ type OrderContext = {
   unit: string
 }
 
-type BidDetailsProps = {
-  bid: Bid & { hasCounterOffer?: boolean }
+type OfferDetailsProps = {
+  offer: Offer & { hasCounterOffer?: boolean }
   orderContext: OrderContext
   isSubmitting: boolean
   isAccepting?: boolean
   isRejecting?: boolean
   hideActions?: boolean
-  onBidAction: (action: "ACCEPT" | "REJECT") => void
+  onOfferAction: (action: "ACCEPT" | "REJECT") => void
 }
 
-export function BidDetails({
-  bid,
+export function OfferDetails({
+  offer,
   orderContext,
   isSubmitting,
   isAccepting,
   isRejecting,
   hideActions,
-  onBidAction,
-}: BidDetailsProps) {
+  onOfferAction,
+}: OfferDetailsProps) {
   // Get transport display
   const getTransportDisplay = (offersTransport: boolean) => {
     return offersTransport
@@ -159,13 +159,13 @@ export function BidDetails({
   return (
     <Card>
       <CardHeader>
-        <BidHeader
-          farmName={bid.farmName}
-          hasCounterOffer={bid.hasCounterOffer}
-          sellerLevel={bid.sellerLevel}
-          sellerName={bid.sellerName}
-          sellerRating={bid.sellerRating}
-          sellerReviewCount={bid.sellerReviewCount}
+        <OfferHeader
+          farmName={offer.farmName}
+          hasCounterOffer={offer.hasCounterOffer}
+          sellerLevel={offer.sellerLevel}
+          sellerName={offer.sellerName}
+          sellerRating={offer.sellerRating}
+          sellerReviewCount={offer.sellerReviewCount}
         />
       </CardHeader>
 
@@ -176,11 +176,11 @@ export function BidDetails({
             <Label className="text-xs uppercase tracking-wide text-muted-foreground">
               Seller&apos;s Offer
             </Label>
-            {typeof bid.pricePerUnit === "number" &&
-            Number.isFinite(bid.pricePerUnit) ? (
+            {typeof offer.pricePerUnit === "number" &&
+            Number.isFinite(offer.pricePerUnit) ? (
               <div className="mt-1">
                 <p className="text-2xl font-bold text-blue-600">
-                  PKR {bid.pricePerUnit}
+                  PKR {offer.pricePerUnit}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   /{orderContext.unit}
@@ -195,39 +195,39 @@ export function BidDetails({
         </div>
 
         {/* Total Amount Impact */}
-        {typeof bid.totalAmount === "number" &&
-          Number.isFinite(bid.totalAmount) && (
+        {typeof offer.totalAmount === "number" &&
+          Number.isFinite(offer.totalAmount) && (
             <div className="rounded-lg border border-blue-200 bg-blue-50 p-3">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-blue-900">
                   Total Order Value:
                 </span>
                 <span className="text-lg font-bold text-blue-900">
-                  PKR {bid.totalAmount.toLocaleString()}
+                  PKR {offer.totalAmount.toLocaleString()}
                 </span>
               </div>
             </div>
           )}
 
-        {/* Other Bid Details */}
+        {/* Other Offer Details */}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div>
             <Label className="text-sm text-muted-foreground">Transport</Label>
             <p className="font-medium">
-              {getTransportDisplay(bid.offersTransport)}
+              {getTransportDisplay(offer.offersTransport)}
             </p>
           </div>
-          {(bid.farmTehsil || bid.farmDistrict || bid.farmProvince) && (
+          {(offer.farmTehsil || offer.farmDistrict || offer.farmProvince) && (
             <div>
               <Label className="text-sm text-muted-foreground">
                 Farm Location
               </Label>
               <p className="truncate font-medium">
                 {[
-                  bid.farmTehsil,
-                  bid.farmDistrict,
-                  bid.farmProvince
-                    ? capitalizeFirst(bid.farmProvince)
+                  offer.farmTehsil,
+                  offer.farmDistrict,
+                  offer.farmProvince
+                    ? capitalizeFirst(offer.farmProvince)
                     : undefined,
                 ]
                   .filter(Boolean)
@@ -235,13 +235,13 @@ export function BidDetails({
               </p>
             </div>
           )}
-          {bid.farmLocation && (
+          {offer.farmLocation && (
             <div className="flex items-end justify-start">
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() =>
-                  window.open(bid.farmLocation as string, "_blank")
+                  window.open(offer.farmLocation as string, "_blank")
                 }
               >
                 View on Map
@@ -254,12 +254,12 @@ export function BidDetails({
         <Separator />
 
         {/* Quick Actions */}
-        {bid.status === "BID_PENDING" && !hideActions && (
+        {offer.status === "OFFER_PENDING" && !hideActions && (
           <div className="flex gap-2">
             <Button
               className="flex-1 bg-green-600 hover:bg-green-700"
               disabled={isSubmitting}
-              onClick={() => onBidAction("ACCEPT")}
+              onClick={() => onOfferAction("ACCEPT")}
             >
               <CheckCircle className="mr-2 size-4" />
               {isAccepting ? "Accepting..." : "Accept Offer"}
@@ -268,7 +268,7 @@ export function BidDetails({
               className="flex-1"
               disabled={isSubmitting}
               variant="destructive"
-              onClick={() => onBidAction("REJECT")}
+              onClick={() => onOfferAction("REJECT")}
             >
               <XCircle className="mr-2 size-4" />
               {isRejecting ? "Rejecting..." : "Reject Offer"}

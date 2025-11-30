@@ -1,4 +1,4 @@
-import { BidStatus, ContractBidStatus } from "@package/db"
+import { ContractOfferStatus, OfferStatus } from "@package/db"
 import {
   Ban,
   CheckCircle,
@@ -14,36 +14,36 @@ import type { StatusConfig } from "."
 
 import { getExpirationBannerText } from "./dateTimeUtils"
 
-// Bid Status Configuration
-export const BID_STATUS_CONFIG: Record<BidStatus, StatusConfig> = {
-  [BidStatus.BID_PENDING]: {
+// Offer Status Configuration
+export const OFFER_STATUS_CONFIG: Record<OfferStatus, StatusConfig> = {
+  [OfferStatus.OFFER_PENDING]: {
     badgeClass: "bg-orange-100 text-orange-800",
     textColor: "text-orange-600",
     backgroundColor: "bg-orange-50",
     displayText: "Pending",
     priority: 1,
     icon: Clock,
-    description: "Bid submitted, awaiting response",
+    description: "Offer submitted, awaiting response",
   },
-  [BidStatus.BID_ACCEPTED]: {
+  [OfferStatus.OFFER_ACCEPTED]: {
     badgeClass: "bg-green-100 text-green-800",
     textColor: "text-green-600",
     backgroundColor: "bg-green-50",
     displayText: "Accepted",
     priority: 2,
     icon: CheckCircle,
-    description: "Bid accepted by buyer",
+    description: "Offer accepted by buyer",
   },
-  [BidStatus.BID_REJECTED]: {
+  [OfferStatus.OFFER_REJECTED]: {
     badgeClass: "bg-red-100 text-red-800",
     textColor: "text-red-600",
     backgroundColor: "bg-red-50",
     displayText: "Rejected",
     priority: 3,
     icon: XCircle,
-    description: "Bid rejected by buyer",
+    description: "Offer rejected by buyer",
   },
-  [BidStatus.BID_COUNTERED]: {
+  [OfferStatus.OFFER_COUNTERED]: {
     badgeClass: "bg-blue-100 text-blue-800",
     textColor: "text-blue-600",
     backgroundColor: "bg-blue-50",
@@ -52,59 +52,59 @@ export const BID_STATUS_CONFIG: Record<BidStatus, StatusConfig> = {
     icon: MessageSquare,
     description: "Buyer sent counter offer",
   },
-  [BidStatus.BID_WITHDRAWN]: {
+  [OfferStatus.OFFER_WITHDRAWN]: {
     badgeClass: "bg-gray-100 text-gray-800",
     textColor: "text-gray-600",
     backgroundColor: "bg-gray-50",
     displayText: "Withdrawn",
     priority: 5,
     icon: Ban,
-    description: "Bid withdrawn by seller",
+    description: "Offer withdrawn by seller",
   },
-  [BidStatus.BID_EXPIRED]: {
+  [OfferStatus.OFFER_EXPIRED]: {
     badgeClass: "bg-gray-100 text-gray-800",
     textColor: "text-gray-600",
     backgroundColor: "bg-gray-50",
     displayText: "Expired",
     priority: 6,
     icon: Timer,
-    description: "Bid expired without response",
+    description: "Offer expired without response",
   },
 }
 
-// Contract Bid Status Configuration
-export const CONTRACT_BID_STATUS_CONFIG: Record<
-  ContractBidStatus,
+// Contract Offer Status Configuration
+export const CONTRACT_OFFER_STATUS_CONFIG: Record<
+  ContractOfferStatus,
   StatusConfig
 > = {
-  [ContractBidStatus.CONTRACT_BID_PENDING]: {
+  [ContractOfferStatus.CONTRACT_OFFER_PENDING]: {
     badgeClass: "bg-orange-100 text-orange-800",
     textColor: "text-orange-600",
     backgroundColor: "bg-orange-50",
     displayText: "Pending",
     priority: 1,
     icon: Clock,
-    description: "Contract bid submitted, awaiting response",
+    description: "Contract Offer submitted, awaiting response",
   },
-  [ContractBidStatus.CONTRACT_BID_ACCEPTED]: {
+  [ContractOfferStatus.CONTRACT_OFFER_ACCEPTED]: {
     badgeClass: "bg-green-100 text-green-800",
     textColor: "text-green-600",
     backgroundColor: "bg-green-50",
     displayText: "Accepted",
     priority: 2,
     icon: CheckCircle,
-    description: "Contract bid accepted by buyer",
+    description: "Contract Offer accepted by buyer",
   },
-  [ContractBidStatus.CONTRACT_BID_REJECTED]: {
+  [ContractOfferStatus.CONTRACT_OFFER_REJECTED]: {
     badgeClass: "bg-red-100 text-red-800",
     textColor: "text-red-600",
     backgroundColor: "bg-red-50",
     displayText: "Rejected",
     priority: 3,
     icon: XCircle,
-    description: "Contract bid rejected by buyer",
+    description: "Contract offer rejected by buyer",
   },
-  [ContractBidStatus.CONTRACT_BID_COUNTERED]: {
+  [ContractOfferStatus.CONTRACT_OFFER_COUNTERED]: {
     badgeClass: "bg-blue-100 text-blue-800",
     textColor: "text-blue-600",
     backgroundColor: "bg-blue-50",
@@ -113,157 +113,163 @@ export const CONTRACT_BID_STATUS_CONFIG: Record<
     icon: MessageSquare,
     description: "Buyer sent counter offer for contract",
   },
-  [ContractBidStatus.CONTRACT_BID_WITHDRAWN]: {
+  [ContractOfferStatus.CONTRACT_OFFER_WITHDRAWN]: {
     badgeClass: "bg-gray-100 text-gray-800",
     textColor: "text-gray-600",
     backgroundColor: "bg-gray-50",
     displayText: "Withdrawn",
     priority: 5,
     icon: Ban,
-    description: "Contract bid withdrawn by seller",
+    description: "Contract offer withdrawn by seller",
   },
-  [ContractBidStatus.CONTRACT_BID_EXPIRED]: {
+  [ContractOfferStatus.CONTRACT_OFFER_EXPIRED]: {
     badgeClass: "bg-gray-100 text-gray-800",
     textColor: "text-gray-600",
     backgroundColor: "bg-gray-50",
     displayText: "Expired",
     priority: 6,
     icon: Timer,
-    description: "Contract bid expired without response",
+    description: "Contract offer expired without response",
   },
 }
 
-// Utility functions for bid status
-export function getBidStatusConfig(status: BidStatus): StatusConfig {
-  return BID_STATUS_CONFIG[status]
+// Utility functions for offer status
+export function getOfferStatusConfig(status: OfferStatus): StatusConfig {
+  return OFFER_STATUS_CONFIG[status]
 }
 
-export function getContractBidStatusConfig(
-  status: ContractBidStatus
+export function getContractOfferStatusConfig(
+  status: ContractOfferStatus
 ): StatusConfig {
-  return CONTRACT_BID_STATUS_CONFIG[status]
+  return CONTRACT_OFFER_STATUS_CONFIG[status]
 }
 
 // Enhanced status text functions
-export function getBidStatusText(status: BidStatus): string {
-  return getBidStatusConfig(status).displayText
+export function getOfferStatusText(status: OfferStatus): string {
+  return getOfferStatusConfig(status).displayText
 }
 
-export function getContractBidStatusText(status: ContractBidStatus): string {
-  return getContractBidStatusConfig(status).displayText
+export function getContractOfferStatusText(
+  status: ContractOfferStatus
+): string {
+  return getContractOfferStatusConfig(status).displayText
 }
 
 // Badge class functions
-export function getBidBadgeClass(status: BidStatus): string {
-  return getBidStatusConfig(status).badgeClass
+export function getOfferBadgeClass(status: OfferStatus): string {
+  return getOfferStatusConfig(status).badgeClass
 }
 
-export function getContractBidBadgeClass(status: ContractBidStatus): string {
-  return getContractBidStatusConfig(status).badgeClass
+export function getContractOfferBadgeClass(
+  status: ContractOfferStatus
+): string {
+  return getContractOfferStatusConfig(status).badgeClass
 }
 
 // Icon functions
-export function getBidStatusIcon(status: BidStatus): LucideIcon {
-  return getBidStatusConfig(status).icon
+export function getOfferStatusIcon(status: OfferStatus): LucideIcon {
+  return getOfferStatusConfig(status).icon
 }
 
-export function getContractBidStatusIcon(
-  status: ContractBidStatus
+export function getContractOfferStatusIcon(
+  status: ContractOfferStatus
 ): LucideIcon {
-  return getContractBidStatusConfig(status).icon
+  return getContractOfferStatusConfig(status).icon
 }
 
 // Background color functions for activity pills and highlights
-export function getBidActivityPillColor(status: BidStatus): string {
-  const config = getBidStatusConfig(status)
+export function getOfferActivityPillColor(status: OfferStatus): string {
+  const config = getOfferStatusConfig(status)
   return `${config.textColor} ${config.backgroundColor}`
 }
 
 // Description functions
-export function getBidStatusDescription(status: BidStatus): string {
-  return getBidStatusConfig(status).description
+export function getOfferStatusDescription(status: OfferStatus): string {
+  return getOfferStatusConfig(status).description
 }
 
-export function getContractBidStatusDescription(
-  status: ContractBidStatus
+export function getContractOfferStatusDescription(
+  status: ContractOfferStatus
 ): string {
-  return getContractBidStatusConfig(status).description
+  return getContractOfferStatusConfig(status).description
 }
 
 // Filter options for status dropdowns
-export const BID_STATUS_FILTER_OPTIONS = [
+export const OFFER_STATUS_FILTER_OPTIONS = [
   { value: "all", label: "All Status" },
-  { value: BidStatus.BID_PENDING, label: "Pending" },
-  { value: BidStatus.BID_ACCEPTED, label: "Accepted" },
-  { value: BidStatus.BID_REJECTED, label: "Rejected" },
-  { value: BidStatus.BID_COUNTERED, label: "Countered" },
-  { value: BidStatus.BID_WITHDRAWN, label: "Withdrawn" },
-  { value: BidStatus.BID_EXPIRED, label: "Expired" },
+  { value: OfferStatus.OFFER_PENDING, label: "Pending" },
+  { value: OfferStatus.OFFER_ACCEPTED, label: "Accepted" },
+  { value: OfferStatus.OFFER_REJECTED, label: "Rejected" },
+  { value: OfferStatus.OFFER_COUNTERED, label: "Countered" },
+  { value: OfferStatus.OFFER_WITHDRAWN, label: "Withdrawn" },
+  { value: OfferStatus.OFFER_EXPIRED, label: "Expired" },
 ]
 
-export const CONTRACT_BID_STATUS_FILTER_OPTIONS = [
+export const CONTRACT_OFFER_STATUS_FILTER_OPTIONS = [
   { value: "all", label: "All Status" },
-  { value: ContractBidStatus.CONTRACT_BID_PENDING, label: "Pending" },
-  { value: ContractBidStatus.CONTRACT_BID_ACCEPTED, label: "Accepted" },
-  { value: ContractBidStatus.CONTRACT_BID_REJECTED, label: "Rejected" },
-  { value: ContractBidStatus.CONTRACT_BID_COUNTERED, label: "Countered" },
-  { value: ContractBidStatus.CONTRACT_BID_WITHDRAWN, label: "Withdrawn" },
-  { value: ContractBidStatus.CONTRACT_BID_EXPIRED, label: "Expired" },
+  { value: ContractOfferStatus.CONTRACT_OFFER_PENDING, label: "Pending" },
+  { value: ContractOfferStatus.CONTRACT_OFFER_ACCEPTED, label: "Accepted" },
+  { value: ContractOfferStatus.CONTRACT_OFFER_REJECTED, label: "Rejected" },
+  { value: ContractOfferStatus.CONTRACT_OFFER_COUNTERED, label: "Countered" },
+  { value: ContractOfferStatus.CONTRACT_OFFER_WITHDRAWN, label: "Withdrawn" },
+  { value: ContractOfferStatus.CONTRACT_OFFER_EXPIRED, label: "Expired" },
 ]
 
 // Helper functions to check if status is in a category
-export function isBidStatusActive(status: BidStatus): boolean {
-  const activeStatuses: BidStatus[] = [
-    BidStatus.BID_PENDING,
-    BidStatus.BID_COUNTERED,
+export function isOfferStatusActive(status: OfferStatus): boolean {
+  const activeStatuses: OfferStatus[] = [
+    OfferStatus.OFFER_PENDING,
+    OfferStatus.OFFER_COUNTERED,
   ]
   return activeStatuses.includes(status)
 }
 
-export function isBidStatusCompleted(status: BidStatus): boolean {
-  const completedStatuses: BidStatus[] = [
-    BidStatus.BID_ACCEPTED,
-    BidStatus.BID_REJECTED,
-    BidStatus.BID_WITHDRAWN,
-    BidStatus.BID_EXPIRED,
+export function isOfferStatusCompleted(status: OfferStatus): boolean {
+  const completedStatuses: OfferStatus[] = [
+    OfferStatus.OFFER_ACCEPTED,
+    OfferStatus.OFFER_REJECTED,
+    OfferStatus.OFFER_WITHDRAWN,
+    OfferStatus.OFFER_EXPIRED,
   ]
   return completedStatuses.includes(status)
 }
 
-export function isContractBidStatusActive(status: ContractBidStatus): boolean {
-  const activeStatuses: ContractBidStatus[] = [
-    ContractBidStatus.CONTRACT_BID_PENDING,
-    ContractBidStatus.CONTRACT_BID_COUNTERED,
-  ]
-  return activeStatuses.includes(status)
-}
-
-export function isContractBidStatusCompleted(
-  status: ContractBidStatus
+export function isContractOfferStatusActive(
+  status: ContractOfferStatus
 ): boolean {
-  const completedStatuses: ContractBidStatus[] = [
-    ContractBidStatus.CONTRACT_BID_ACCEPTED,
-    ContractBidStatus.CONTRACT_BID_REJECTED,
-    ContractBidStatus.CONTRACT_BID_WITHDRAWN,
-    ContractBidStatus.CONTRACT_BID_EXPIRED,
+  const activeStatuses: ContractOfferStatus[] = [
+    ContractOfferStatus.CONTRACT_OFFER_PENDING,
+    ContractOfferStatus.CONTRACT_OFFER_COUNTERED,
+  ]
+  return activeStatuses.includes(status)
+}
+
+export function isContractOfferStatusCompleted(
+  status: ContractOfferStatus
+): boolean {
+  const completedStatuses: ContractOfferStatus[] = [
+    ContractOfferStatus.CONTRACT_OFFER_ACCEPTED,
+    ContractOfferStatus.CONTRACT_OFFER_REJECTED,
+    ContractOfferStatus.CONTRACT_OFFER_WITHDRAWN,
+    ContractOfferStatus.CONTRACT_OFFER_EXPIRED,
   ]
   return completedStatuses.includes(status)
 }
 
 // ======================================================
-// ENHANCED BID UTILITIES WITH EXPIRATION LOGIC
+// ENHANCED OFFER UTILITIES WITH EXPIRATION LOGIC
 // ======================================================
 
 /**
- * Enhanced bid status resolver that considers expiration logic
+ * Enhanced offer status resolver that considers expiration logic
  */
-export function getEffectiveBidStatus(
-  status: BidStatus,
+export function getEffectiveOfferStatus(
+  status: OfferStatus,
   expiresAtIso?: string,
   createdAtIso?: string
-): BidStatus {
+): OfferStatus {
   // If not pending, return as-is
-  if (status !== BidStatus.BID_PENDING) {
+  if (status !== OfferStatus.OFFER_PENDING) {
     return status
   }
 
@@ -275,7 +281,7 @@ export function getEffectiveBidStatus(
 
     // Must be within valid time window
     if (created >= expiry || now >= expiry) {
-      return BidStatus.BID_EXPIRED
+      return OfferStatus.OFFER_EXPIRED
     }
   }
 
@@ -283,15 +289,15 @@ export function getEffectiveBidStatus(
 }
 
 /**
- * Enhanced contract bid status resolver that considers expiration logic
+ * Enhanced contract offer status resolver that considers expiration logic
  */
-export function getEffectiveContractBidStatus(
-  status: ContractBidStatus,
+export function getEffectiveContractOfferStatus(
+  status: ContractOfferStatus,
   expiresAtIso?: string,
   createdAtIso?: string
-): ContractBidStatus {
+): ContractOfferStatus {
   // If not pending, return as-is
-  if (status !== ContractBidStatus.CONTRACT_BID_PENDING) {
+  if (status !== ContractOfferStatus.CONTRACT_OFFER_PENDING) {
     return status
   }
 
@@ -303,7 +309,7 @@ export function getEffectiveContractBidStatus(
 
     // Must be within valid time window
     if (created >= expiry || now >= expiry) {
-      return ContractBidStatus.CONTRACT_BID_EXPIRED
+      return ContractOfferStatus.CONTRACT_OFFER_EXPIRED
     }
   }
 
@@ -311,24 +317,24 @@ export function getEffectiveContractBidStatus(
 }
 
 /**
- * Centralized function to get active bids count for an order
+ * Centralized function to get active offers count for an order
  * This replaces the scattered logic across components
  */
-export function getActiveBidsCount(
+export function getActiveOffersCount(
   orderId: string,
   orderExpiresAtIso?: string,
-  getBidsForOrderFn?: (orderId: string) => Array<{
+  getOffersForOrderFn?: (orderId: string) => Array<{
     status: string
     expiresAt: string
     createdAt: string
   }>
 ): number {
-  if (typeof window === "undefined" || !getBidsForOrderFn) {
+  if (typeof window === "undefined" || !getOffersForOrderFn) {
     return 0
   }
 
   try {
-    const bids = getBidsForOrderFn(orderId)
+    const offers = getOffersForOrderFn(orderId)
     const now = Date.now()
 
     // Check if the order itself has expired
@@ -338,9 +344,9 @@ export function getActiveBidsCount(
 
     if (orderExpired) return 0
 
-    return bids.filter((b) => {
+    return offers.filter((b) => {
       const isPendingOrCountered =
-        b.status === "BID_PENDING" || b.status === "BID_COUNTERED"
+        b.status === "OFFER_PENDING" || b.status === "OFFER_COUNTERED"
       const created = new Date(b.createdAt).getTime()
       const expires = new Date(b.expiresAt).getTime()
       const hasValidWindow = created < expires && now < expires
@@ -352,9 +358,9 @@ export function getActiveBidsCount(
 }
 
 /**
- * Check if a bid is expired based on current time
+ * Check if a offer is expired based on current time
  */
-export function isBidExpired(
+export function isOfferExpired(
   expiresAtIso?: string,
   createdAtIso?: string
 ): boolean {
@@ -370,9 +376,9 @@ export function isBidExpired(
 }
 
 /**
- * Check if a contract bid is expired based on current time
+ * Check if a contract offer is expired based on current time
  */
-export function isContractBidExpired(
+export function isContractOfferExpired(
   expiresAtIso?: string,
   createdAtIso?: string
 ): boolean {
@@ -388,10 +394,10 @@ export function isContractBidExpired(
 }
 
 /**
- * Get expiration banner configuration for bids
+ * Get expiration banner configuration for offers
  */
-export function getBidExpirationBanner(
-  status: BidStatus,
+export function getOfferExpirationBanner(
+  status: OfferStatus,
   expiresAt?: string,
   opts?: { expiresAtIso?: string; createdAtIso?: string }
 ): {
@@ -401,15 +407,15 @@ export function getBidExpirationBanner(
   label: string
   expiresAt?: string
 } | null {
-  if (status !== BidStatus.BID_PENDING || !expiresAt) {
+  if (status !== OfferStatus.OFFER_PENDING || !expiresAt) {
     return null
   }
 
-  const isExpired = isBidExpired(
+  const isExpired = isOfferExpired(
     opts?.expiresAtIso ?? expiresAt,
     opts?.createdAtIso
   )
-  const bannerText = getExpirationBannerText(isExpired, expiresAt, "bid")
+  const bannerText = getExpirationBannerText(isExpired, expiresAt, "offer")
 
   return {
     show: true,
@@ -423,10 +429,10 @@ export function getBidExpirationBanner(
 }
 
 /**
- * Get expiration banner configuration for contract bids
+ * Get expiration banner configuration for contract offers
  */
-export function getContractBidExpirationBanner(
-  status: ContractBidStatus,
+export function getContractOfferExpirationBanner(
+  status: ContractOfferStatus,
   expiresAt?: string,
   opts?: { expiresAtIso?: string; createdAtIso?: string }
 ): {
@@ -436,15 +442,15 @@ export function getContractBidExpirationBanner(
   label: string
   expiresAt?: string
 } | null {
-  if (status !== ContractBidStatus.CONTRACT_BID_PENDING || !expiresAt) {
+  if (status !== ContractOfferStatus.CONTRACT_OFFER_PENDING || !expiresAt) {
     return null
   }
 
-  const isExpired = isContractBidExpired(
+  const isExpired = isContractOfferExpired(
     opts?.expiresAtIso ?? expiresAt,
     opts?.createdAtIso
   )
-  const bannerText = getExpirationBannerText(isExpired, expiresAt, "bid")
+  const bannerText = getExpirationBannerText(isExpired, expiresAt, "offer")
 
   return {
     show: true,

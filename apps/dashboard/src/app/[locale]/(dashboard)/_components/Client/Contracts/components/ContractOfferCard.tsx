@@ -4,29 +4,29 @@ import { Badge } from "@package/ui/badge"
 import { Card, CardContent } from "@package/ui/card"
 import { Award } from "lucide-react"
 
-import type { ContractBid as MockContractBid } from "@/lib/mock/contracts"
+import type { ContractOffer as MockContractOffer } from "@/lib/mock/contracts"
 
-import { getContractBidExpirationBanner } from "@/lib/buyerStatusAndDateUtils"
+import { getContractOfferExpirationBanner } from "@/lib/buyerStatusAndDateUtils"
 import { getSellerLevelStyle } from "@/lib/ui/sellerLevelStyles"
 
-type ContractBid = MockContractBid
+type ContractOffer = MockContractOffer
 
-type ContractBidCardProps = {
-  bid: ContractBid
+type ContractOfferCardProps = {
+  offer: ContractOffer
   isSelected: boolean
-  onSelect: (bid: ContractBid) => void
+  onSelect: (offer: ContractOffer) => void
   unitLabel?: string
   quantityText?: string
 }
 
-export function ContractBidCard({
-  bid,
+export function ContractOfferCard({
+  offer,
   isSelected,
   onSelect,
   unitLabel = "unit",
   quantityText,
-}: ContractBidCardProps): JSX.Element {
-  const extra = bid as unknown as {
+}: ContractOfferCardProps): JSX.Element {
+  const extra = offer as unknown as {
     agreesWithBuyerDates?: boolean
     proposedStartDate?: string
     proposedEndDate?: string
@@ -44,36 +44,36 @@ export function ContractBidCard({
   return (
     <Card
       className={`cursor-pointer ${isSelected ? "border-primary" : ""}`}
-      onClick={() => onSelect(bid)}
+      onClick={() => onSelect(offer)}
     >
       <CardContent className="p-4">
         <div className="mb-3">
           <div className="mb-2">
             <h4 className="mb-2 text-lg font-bold text-gray-900">
-              {bid.farmName}
+              {offer.farmName}
             </h4>
             <div className="flex items-center gap-2 sm:gap-3">
               <span className="text-sm font-semibold text-gray-600">
-                {bid.sellerName}
+                {offer.sellerName}
               </span>
               <Badge
-                className={`${getSellerLevelStyle(bid.sellerLevel).badgeClass} rounded-full border-0 px-2.5 py-1 text-xs font-bold shadow-md`}
+                className={`${getSellerLevelStyle(offer.sellerLevel).badgeClass} rounded-full border-0 px-2.5 py-1 text-xs font-bold shadow-md`}
               >
                 <Award className="mr-1 size-3" />
-                {formatSellerLevel(bid.sellerLevel)}
+                {formatSellerLevel(offer.sellerLevel)}
               </Badge>
-              {bid.sellerReviewCount > 0 ? (
+              {offer.sellerReviewCount > 0 ? (
                 <div className="flex items-center gap-1 rounded-full bg-yellow-50 px-2 py-0.5">
                   <span className="text-xs font-semibold text-yellow-700">
                     ⭐
                   </span>
                   <span className="text-xs font-semibold text-yellow-700">
-                    {typeof bid.sellerRating === "number"
-                      ? bid.sellerRating
+                    {typeof offer.sellerRating === "number"
+                      ? offer.sellerRating
                       : "-"}
                   </span>
                   <span className="text-[10px] font-semibold text-yellow-700">
-                    ({bid.sellerReviewCount})
+                    ({offer.sellerReviewCount})
                   </span>
                 </div>
               ) : (
@@ -97,7 +97,7 @@ export function ContractBidCard({
                 Seller&apos;s Offer
               </p>
               <p className="text-sm font-bold text-blue-600">
-                PKR {bid.pricePerUnit}
+                PKR {offer.pricePerUnit}
               </p>
               <p className="text-[10px] text-muted-foreground">/{unitLabel}</p>
             </div>
@@ -112,8 +112,8 @@ export function ContractBidCard({
               const orderValue =
                 typeof quantity === "number" &&
                 Number.isFinite(quantity) &&
-                typeof bid.pricePerUnit === "number"
-                  ? Math.round(quantity * bid.pricePerUnit)
+                typeof offer.pricePerUnit === "number"
+                  ? Math.round(quantity * offer.pricePerUnit)
                   : undefined
               return (
                 <div className="flex justify-between">
@@ -166,13 +166,13 @@ export function ContractBidCard({
           </div>
         </div>
       </CardContent>
-      {bid.status === "CONTRACT_BID_PENDING" && (
+      {offer.status === "CONTRACT_OFFER_PENDING" && (
         <div className="px-4 pb-3">
           {(() => {
-            const banner = getContractBidExpirationBanner(
-              bid.status,
-              bid.expiresAt,
-              { expiresAtIso: bid.expiresAt, createdAtIso: bid.createdAt }
+            const banner = getContractOfferExpirationBanner(
+              offer.status,
+              offer.expiresAt,
+              { expiresAtIso: offer.expiresAt, createdAtIso: offer.createdAt }
             )
             if (!banner) return null
             return (

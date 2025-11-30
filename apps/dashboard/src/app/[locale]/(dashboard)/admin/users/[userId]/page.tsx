@@ -17,7 +17,7 @@ export default function UserProfilePage({ params }: UserProfileProps) {
   return (
     <Authorization
       allowedRoles={["ADMIN"]}
-      forbiddenFallback={<AccessDenied />}
+      forofferdenFallback={<AccessDenied />}
     >
       <UserProfileContent userId={params.userId} />
     </Authorization>

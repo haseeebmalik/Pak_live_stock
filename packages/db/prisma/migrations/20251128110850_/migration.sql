@@ -43,13 +43,13 @@ CREATE TYPE "ReportType" AS ENUM ('BUYER_REPORTS_SELLER', 'SELLER_REPORTS_BUYER'
 CREATE TYPE "ReportStatus" AS ENUM ('OPEN', 'ACKNOWLEDGED', 'UNDER_REVIEW', 'PENDING_INFO', 'ESCALATED', 'RESOLVED', 'CLOSED', 'REJECTED', 'REOPENED', 'ON_HOLD');
 
 -- CreateEnum
-CREATE TYPE "BidStatus" AS ENUM ('BID_PENDING', 'BID_ACCEPTED', 'BID_REJECTED', 'BID_COUNTERED', 'BID_WITHDRAWN', 'BID_EXPIRED');
+CREATE TYPE "OfferStatus" AS ENUM ('OFFER_PENDING', 'OFFER_ACCEPTED', 'OFFER_REJECTED', 'OFFER_COUNTERED', 'OFFER_WITHDRAWN', 'OFFER_EXPIRED');
 
 -- CreateEnum
-CREATE TYPE "BidAction" AS ENUM ('ACCEPT', 'REJECT', 'COUNTER');
+CREATE TYPE "OfferAction" AS ENUM ('ACCEPT', 'REJECT', 'COUNTER');
 
 -- CreateEnum
-CREATE TYPE "ContractBidStatus" AS ENUM ('CONTRACT_BID_PENDING', 'CONTRACT_BID_ACCEPTED', 'CONTRACT_BID_REJECTED', 'CONTRACT_BID_COUNTERED', 'CONTRACT_BID_WITHDRAWN', 'CONTRACT_BID_EXPIRED');
+CREATE TYPE "ContractOfferStatus" AS ENUM ('CONTRACT_OFFER_PENDING', 'CONTRACT_OFFER_ACCEPTED', 'CONTRACT_OFFER_REJECTED', 'CONTRACT_OFFER_COUNTERED', 'CONTRACT_OFFER_WITHDRAWN', 'CONTRACT_OFFER_EXPIRED');
 
 -- CreateEnum
 CREATE TYPE "PaymentStatus" AS ENUM ('NOT_PAYABLE', 'PAYABLE', 'PAID', 'REFUNDED');
@@ -58,7 +58,7 @@ CREATE TYPE "PaymentStatus" AS ENUM ('NOT_PAYABLE', 'PAYABLE', 'PAID', 'REFUNDED
 CREATE TYPE "CommissionPaymentStatus" AS ENUM ('ACTIVE', 'PROCESSING', 'COMPLETED', 'FAILED', 'OVERDUE', 'CANCELLED');
 
 -- CreateEnum
-CREATE TYPE "ActivityType" AS ENUM ('ORDER_CANCELLED', 'ORDER_CONFIRMED', 'ORDER_DISPATCHED', 'ORDER_ARRIVED', 'ORDER_DELIVERED', 'BUYER_ON_WAY', 'BUYER_ARRIVED', 'BID_SUBMITTED', 'BID_ACCEPTED', 'BID_COUNTERED', 'CONTRACT_CONFIRMED', 'CONTRACT_PAUSED', 'CONTRACT_CANCELLED', 'CONTRACT_TERMINATED', 'CONTRACT_EXTENSION_REQUESTED', 'CONTRACT_EXTENSION_ACCEPTED', 'CONTRACT_EXTENSION_REJECTED');
+CREATE TYPE "ActivityType" AS ENUM ('ORDER_CANCELLED', 'ORDER_CONFIRMED', 'ORDER_DISPATCHED', 'ORDER_ARRIVED', 'ORDER_DELIVERED', 'BUYER_ON_WAY', 'BUYER_ARRIVED', 'OFFER_SUBMITTED', 'OFFER_ACCEPTED', 'OFFER_COUNTERED', 'CONTRACT_CONFIRMED', 'CONTRACT_PAUSED', 'CONTRACT_CANCELLED', 'CONTRACT_TERMINATED', 'CONTRACT_EXTENSION_REQUESTED', 'CONTRACT_EXTENSION_ACCEPTED', 'CONTRACT_EXTENSION_REJECTED');
 
 -- CreateEnum
 CREATE TYPE "ActivitySubjectType" AS ENUM ('ORDER', 'CONTRACT');
@@ -242,60 +242,60 @@ CREATE TABLE "OrderReportStatusHistory" (
 );
 
 -- CreateTable
-CREATE TABLE "ContractBid" (
+CREATE TABLE "ContractOffer" (
     "id" TEXT NOT NULL,
     "contractId" TEXT NOT NULL,
     "farmId" TEXT NOT NULL,
     "pricePerUnit" DECIMAL(18,2) NOT NULL,
     "totalContractValue" DECIMAL(18,2) NOT NULL,
     "offersTransport" BOOLEAN NOT NULL DEFAULT false,
-    "status" "ContractBidStatus" NOT NULL DEFAULT 'CONTRACT_BID_PENDING',
-    "bidAttemptNumber" INTEGER NOT NULL DEFAULT 1,
+    "status" "ContractOfferStatus" NOT NULL DEFAULT 'CONTRACT_OFFER_PENDING',
+    "offerAttemptNumber" INTEGER NOT NULL DEFAULT 1,
     "expiresAt" TIMESTAMP(3) NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
-    CONSTRAINT "ContractBid_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "ContractOffer_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
-CREATE TABLE "ContractBidResponse" (
+CREATE TABLE "ContractOfferResponse" (
     "id" TEXT NOT NULL,
-    "contractBidId" TEXT NOT NULL,
+    "contractOfferId" TEXT NOT NULL,
     "buyerId" TEXT NOT NULL,
-    "action" "BidAction" NOT NULL,
+    "action" "OfferAction" NOT NULL,
     "counterPricePerUnit" DECIMAL(18,2),
     "counterTotalContractValue" DECIMAL(18,2),
     "counterTransportOffer" BOOLEAN,
     "counterOfferAccepted" BOOLEAN NOT NULL DEFAULT false,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "ContractBidResponse_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "ContractOfferResponse_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
-CREATE TABLE "Bid" (
+CREATE TABLE "Offer" (
     "id" TEXT NOT NULL,
     "orderId" TEXT NOT NULL,
     "farmId" TEXT NOT NULL,
     "pricePerUnit" DECIMAL(18,2) NOT NULL,
     "totalAmount" DECIMAL(18,2) NOT NULL,
     "offersTransport" BOOLEAN NOT NULL DEFAULT false,
-    "status" "BidStatus" NOT NULL DEFAULT 'BID_PENDING',
-    "bidAttemptNumber" INTEGER NOT NULL DEFAULT 1,
+    "status" "OfferStatus" NOT NULL DEFAULT 'OFFER_PENDING',
+    "offerAttemptNumber" INTEGER NOT NULL DEFAULT 1,
     "expiresAt" TIMESTAMP(3) NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
-    CONSTRAINT "Bid_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "Offer_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
-CREATE TABLE "BidResponse" (
+CREATE TABLE "OfferResponse" (
     "id" TEXT NOT NULL,
-    "bidId" TEXT NOT NULL,
+    "offerId" TEXT NOT NULL,
     "buyerId" TEXT NOT NULL,
-    "action" "BidAction" NOT NULL,
+    "action" "OfferAction" NOT NULL,
     "counterPricePerUnit" DECIMAL(18,2),
     "counterTransportOffer" BOOLEAN,
     "counterOfferAccepted" BOOLEAN NOT NULL DEFAULT false,
@@ -304,7 +304,7 @@ CREATE TABLE "BidResponse" (
     "counterOfferRejectedAt" TIMESTAMP(3),
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "BidResponse_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "OfferResponse_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -723,25 +723,25 @@ CREATE UNIQUE INDEX "OrderReport_orderId_reportedById_reportedAgainstId_key" ON 
 CREATE INDEX "OrderReportStatusHistory_orderReportId_createdAt_idx" ON "OrderReportStatusHistory"("orderReportId", "createdAt");
 
 -- CreateIndex
-CREATE INDEX "ContractBid_contractId_farmId_idx" ON "ContractBid"("contractId", "farmId");
+CREATE INDEX "ContractOffer_contractId_farmId_idx" ON "ContractOffer"("contractId", "farmId");
 
 -- CreateIndex
-CREATE INDEX "Bid_orderId_farmId_idx" ON "Bid"("orderId", "farmId");
+CREATE INDEX "Offer_orderId_farmId_idx" ON "Offer"("orderId", "farmId");
 
 -- CreateIndex
-CREATE INDEX "Bid_orderId_farmId_status_idx" ON "Bid"("orderId", "farmId", "status");
+CREATE INDEX "Offer_orderId_farmId_status_idx" ON "Offer"("orderId", "farmId", "status");
 
 -- CreateIndex
-CREATE INDEX "Bid_orderId_farmId_bidAttemptNumber_idx" ON "Bid"("orderId", "farmId", "bidAttemptNumber");
+CREATE INDEX "Offer_orderId_farmId_offerAttemptNumber_idx" ON "Offer"("orderId", "farmId", "offerAttemptNumber");
 
 -- CreateIndex
-CREATE INDEX "Bid_status_expiresAt_idx" ON "Bid"("status", "expiresAt");
+CREATE INDEX "Offer_status_expiresAt_idx" ON "Offer"("status", "expiresAt");
 
 -- CreateIndex
-CREATE INDEX "Bid_farmId_status_idx" ON "Bid"("farmId", "status");
+CREATE INDEX "Offer_farmId_status_idx" ON "Offer"("farmId", "status");
 
 -- CreateIndex
-CREATE INDEX "BidResponse_id_counterOfferAccepted_counterOfferRejected_idx" ON "BidResponse"("id", "counterOfferAccepted", "counterOfferRejected");
+CREATE INDEX "OfferResponse_id_counterOfferAccepted_counterOfferRejected_idx" ON "OfferResponse"("id", "counterOfferAccepted", "counterOfferRejected");
 
 -- CreateIndex
 CREATE INDEX "Review_sellerId_rating_idx" ON "Review"("sellerId", "rating");
@@ -1017,28 +1017,28 @@ ALTER TABLE "OrderReportStatusHistory" ADD CONSTRAINT "OrderReportStatusHistory_
 ALTER TABLE "OrderReportStatusHistory" ADD CONSTRAINT "OrderReportStatusHistory_changedById_fkey" FOREIGN KEY ("changedById") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "ContractBid" ADD CONSTRAINT "ContractBid_contractId_fkey" FOREIGN KEY ("contractId") REFERENCES "Contract"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "ContractOffer" ADD CONSTRAINT "ContractOffer_contractId_fkey" FOREIGN KEY ("contractId") REFERENCES "Contract"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "ContractBid" ADD CONSTRAINT "ContractBid_farmId_fkey" FOREIGN KEY ("farmId") REFERENCES "Farm"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "ContractOffer" ADD CONSTRAINT "ContractOffer_farmId_fkey" FOREIGN KEY ("farmId") REFERENCES "Farm"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "ContractBidResponse" ADD CONSTRAINT "ContractBidResponse_contractBidId_fkey" FOREIGN KEY ("contractBidId") REFERENCES "ContractBid"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "ContractOfferResponse" ADD CONSTRAINT "ContractOfferResponse_contractOfferId_fkey" FOREIGN KEY ("contractOfferId") REFERENCES "ContractOffer"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "ContractBidResponse" ADD CONSTRAINT "ContractBidResponse_buyerId_fkey" FOREIGN KEY ("buyerId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "ContractOfferResponse" ADD CONSTRAINT "ContractOfferResponse_buyerId_fkey" FOREIGN KEY ("buyerId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Bid" ADD CONSTRAINT "Bid_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "Order"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "Offer" ADD CONSTRAINT "Offer_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "Order"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Bid" ADD CONSTRAINT "Bid_farmId_fkey" FOREIGN KEY ("farmId") REFERENCES "Farm"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "Offer" ADD CONSTRAINT "Offer_farmId_fkey" FOREIGN KEY ("farmId") REFERENCES "Farm"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "BidResponse" ADD CONSTRAINT "BidResponse_bidId_fkey" FOREIGN KEY ("bidId") REFERENCES "Bid"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "OfferResponse" ADD CONSTRAINT "OfferResponse_offerId_fkey" FOREIGN KEY ("offerId") REFERENCES "Offer"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "BidResponse" ADD CONSTRAINT "BidResponse_buyerId_fkey" FOREIGN KEY ("buyerId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "OfferResponse" ADD CONSTRAINT "OfferResponse_buyerId_fkey" FOREIGN KEY ("buyerId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Review" ADD CONSTRAINT "Review_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "Order"("id") ON DELETE CASCADE ON UPDATE CASCADE;

@@ -34,7 +34,7 @@ type TrackingInfo = {
   driverPhone?: string
   vehicleNumber?: string
   buyerPhone?: string
-  myBidStatus?: string
+  myOfferStatus?: string
   hasOwnVehicle?: boolean
 }
 
@@ -211,28 +211,28 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
     status: OrderStatus
   ): SellerOrderStatus | OrderStatus => status
 
-  const normalizeBidStatus = (
+  const normalizeOfferStatus = (
     status?: string
   ):
-    | "NO_BID"
-    | "BID_SENT"
-    | "BID_PENDING"
-    | "BID_ACCEPTED"
-    | "BID_REJECTED"
-    | "BID_COUNTERED"
-    | "BID_EXPIRED"
-    | "BID_WITHDRAWN" => {
+    | "NO_OFFER"
+    | "OFFER_SENT"
+    | "OFFER_PENDING"
+    | "OFFER_ACCEPTED"
+    | "OFFER_REJECTED"
+    | "OFFER_COUNTERED"
+    | "OFFER_EXPIRED"
+    | "OFFER_WITHDRAWN" => {
     switch (status) {
-      case "BID_SENT":
-      case "BID_PENDING":
-      case "BID_ACCEPTED":
-      case "BID_REJECTED":
-      case "BID_COUNTERED":
-      case "BID_EXPIRED":
-      case "BID_WITHDRAWN":
+      case "OFFER_SENT":
+      case "OFFER_PENDING":
+      case "OFFER_ACCEPTED":
+      case "OFFER_REJECTED":
+      case "OFFER_COUNTERED":
+      case "OFFER_EXPIRED":
+      case "OFFER_WITHDRAWN":
         return status
       default:
-        return "NO_BID"
+        return "NO_OFFER"
     }
   }
 
@@ -257,9 +257,9 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
                 const orderForStatus = {
                   id: tracking.orderId,
                   status: normalizeOrderStatus(tracking.status),
-                  myBidStatus: normalizeBidStatus(tracking.myBidStatus),
-                  bidsCount: 0, // Not needed for display status
-                  bidExpiresAt: undefined,
+                  myOfferStatus: normalizeOfferStatus(tracking.myOfferStatus),
+                  offersCount: 0, // Not needed for display status
+                  offerExpiresAt: undefined,
                   expiresAt: undefined,
                   createdAt: tracking.createdAt,
                 }

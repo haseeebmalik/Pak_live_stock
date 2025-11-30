@@ -1,9 +1,9 @@
 import type {
   ActivityType,
-  BidStatus,
   EggCategory,
   EggSize,
   FarmType,
+  OfferStatus,
   OrderStatus,
 } from "@package/db"
 
@@ -60,8 +60,8 @@ export type RecentOrder = {
   vehicleNumber?: string
   // Optional fields for status calculation
   autoConfirmAtIso?: string
-  // Bid information for UI calculations
-  activeBidsCount: number
+  // Offer information for UI calculations
+  activeOffersCount: number
   // Delivery address information (only province/district/tehsil are used in OrderListItem)
   deliveryProvince: string
   deliveryDistrict: string
@@ -147,8 +147,8 @@ export type OrderDetail = {
   cancelledBy?: "BUYER" | "SELLER" | "SYSTEM"
   cancelledAtStage?: OrderStatus
 
-  // Bid information
-  activeBidsCount: number
+  // Offer information
+  activeOffersCount: number
 
   // Contract information
   contractId?: string
@@ -223,7 +223,7 @@ export type GetNegotiationDataArgs = {
   orderId: string
 }
 
-export type NegotiationBid = {
+export type NegotiationOffer = {
   id: string
   farmName: string
   farmLocation?: string | null
@@ -237,7 +237,7 @@ export type NegotiationBid = {
   pricePerUnit: number
   totalAmount: number
   offersTransport: boolean
-  status: BidStatus
+  status: OfferStatus
   createdAt: string
   expiresAt: string
 }
@@ -259,26 +259,26 @@ export type NegotiationOrder = {
 
 export type NegotiationData = {
   order: NegotiationOrder | null
-  bids: NegotiationBid[]
+  offers: NegotiationOffer[]
 }
 
 export type SendCounterOfferArgs = {
   userId: string
-  bidId: string
+  offerId: string
   counterPricePerUnit: number
   counterTransportOffer?: boolean
 }
 
 export type SendCounterOfferResponse = {
-  bidResponseId: string
+  offerResponseId: string
 }
 
-export type AcceptRejectBidArgs = {
+export type AcceptRejectOfferArgs = {
   userId: string
-  bidId: string
+  offerId: string
 }
 
-export type AcceptRejectBidResponse = { success: true }
+export type AcceptRejectOfferResponse = { success: true }
 
 export type CreateReviewArgs = {
   userId: string

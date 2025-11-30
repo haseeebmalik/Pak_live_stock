@@ -24,7 +24,7 @@ export function CounterOfferNotification({
             Buyer Counter Offer Received
           </h4>
           <p className="text-sm text-orange-700">
-            The buyer has sent a counter offer against your bid. Review the
+            The buyer has sent a counter offer against your offer. Review the
             details and respond accordingly.
           </p>
           <Button

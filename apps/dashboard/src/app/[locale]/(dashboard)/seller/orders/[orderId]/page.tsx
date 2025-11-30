@@ -12,10 +12,10 @@ import { useRouter } from "next/navigation"
 
 import type { $Enums } from "@package/db"
 
-import { isBidExpired } from "@/lib/sellerStatusAndDateUtils/bidUtils"
+import { isOfferExpired } from "@/lib/sellerStatusAndDateUtils/offerUtils"
 import {
   getSellerOrderDisplayStatus,
-  isSellerBidActive,
+  isSellerOfferActive,
 } from "@/lib/sellerStatusAndDateUtils/orderUtils"
 import { api } from "@/lib/trpc/react"
 
@@ -128,17 +128,20 @@ export default function SellerOrderDetailsPage({
     }
   }, [orderDetails])
 
-  const showViewBid = useMemo(() => {
+  const showViewOffer = useMemo(() => {
     if (!orderDetails) return false
-    // Only allow viewing bid while order is pending and the bid is active and not expired
+    // Only allow viewing offer while order is pending and the offer is active and not expired
     const isOrderPending = orderDetails.status === "ORDER_PENDING"
-    const myBidStatus = orderDetails.myBidStatus
-    const bidActive = isSellerBidActive(myBidStatus)
-    const bidStillValid = orderDetails.bidExpiresAt
-      ? !isBidExpired(orderDetails.bidExpiresAt)
+    const myOfferStatus = orderDetails.myOfferStatus
+    const offerActive = isSellerOfferActive(myOfferStatus)
+    const offerStillValid = orderDetails.offerExpiresAt
+      ? !isOfferExpired(orderDetails.offerExpiresAt)
       : true
     return Boolean(
-      orderDetails.hasMyBid && isOrderPending && bidActive && bidStillValid
+      orderDetails.hasMyOffer &&
+        isOrderPending &&
+        offerActive &&
+        offerStillValid
     )
   }, [orderDetails])
 
@@ -146,7 +149,7 @@ export default function SellerOrderDetailsPage({
     if (!orderDetails) return false
     return (
       orderDetails.hasCounterOffer &&
-      orderDetails.myBidStatus === "BID_COUNTERED"
+      orderDetails.myOfferStatus === "OFFER_COUNTERED"
     )
   }, [orderDetails])
 
@@ -163,8 +166,8 @@ export default function SellerOrderDetailsPage({
     return daysDiff <= 7
   }, [mounted, orderDetails])
 
-  // Use active bids count from API
-  const activeBidsCount = orderDetails?.activeBidsCount ?? 0
+  // Use active offers count from API
+  const activeOffersCount = orderDetails?.activeOffersCount ?? 0
 
   // Create a mock order object for the display status function - only on client side
   const displayStatus = useMemo(() => {
@@ -175,15 +178,15 @@ export default function SellerOrderDetailsPage({
     const orderForStatus = {
       id: orderDetails.id,
       status: orderDetails.status,
-      myBidStatus: orderDetails.myBidStatus || "NO_BID",
-      bidsCount: activeBidsCount,
-      bidExpiresAt: orderDetails.bidExpiresAt,
+      myOfferStatus: orderDetails.myOfferStatus || "NO_OFFER",
+      offersCount: activeOffersCount,
+      offerExpiresAt: orderDetails.offerExpiresAt,
       expiresAt: orderDetails.expiresAt,
       createdAt: orderDetails.createdAt,
     }
 
     return getSellerOrderDisplayStatus(orderForStatus)
-  }, [orderDetails, activeBidsCount])
+  }, [orderDetails, activeOffersCount])
 
   // Mark order as delivered mutation - must be called before any early returns
   const markOrderDelivered = api.seller.markOrderDelivered.useMutation({
@@ -207,7 +210,7 @@ export default function SellerOrderDetailsPage({
                 phone: updatedOrder.buyerInfo?.phone ?? oldData.buyerInfo.phone,
               }
             : (updatedOrder.buyerInfo ?? oldData.buyerInfo),
-          myBidStatus: updatedOrder.myBidStatus ?? oldData.myBidStatus,
+          myOfferStatus: updatedOrder.myOfferStatus ?? oldData.myOfferStatus,
           hasOwnVehicle: updatedOrder.hasOwnVehicle ?? oldData.hasOwnVehicle,
           deliveredAt: updatedOrder.timeline.deliveredAt,
           isSellerSelfDispatching:
@@ -306,7 +309,7 @@ export default function SellerOrderDetailsPage({
     driverPhone: orderDetails.driverPhone,
     vehicleNumber: orderDetails.vehicleNumber,
     buyerPhone: orderDetails.buyerInfo?.phone,
-    myBidStatus: orderDetails.myBidStatus,
+    myOfferStatus: orderDetails.myOfferStatus,
     hasOwnVehicle: orderDetails.hasOwnVehicle,
   }
 
@@ -340,7 +343,7 @@ export default function SellerOrderDetailsPage({
         createdAt={orderDetails.createdAt}
         hasCounterOffer={hasCounterOffer}
         orderId={orderDetails.id}
-        showViewBid={showViewBid}
+        showViewOffer={showViewOffer}
         status={displayStatus.label}
         statusClassName={displayStatus.className}
         onOpenSimpleReport={() => setOpenSimpleReport(true)}

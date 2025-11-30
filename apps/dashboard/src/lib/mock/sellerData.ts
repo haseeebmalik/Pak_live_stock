@@ -248,8 +248,8 @@ export type SellerPendingOrder = {
   createdAt: string
   expiresAt: string
   expiresAtIso: string
-  bidsCount: number
-  myBidStatus: "NO_BID" | "PENDING" | "COUNTERED" | "REJECTED"
+  offersCount: number
+  myOfferStatus: "NO_OFFER" | "PENDING" | "COUNTERED" | "REJECTED"
   potentialEarnings: string
   isRecurringOrder: boolean
   contractId?: string
@@ -268,8 +268,8 @@ export const mockSellerPendingOrders: SellerPendingOrder[] = [
     createdAt: addDays(base, -1).toISOString(),
     expiresAt: ymdHm(addDays(base, 0.5)),
     expiresAtIso: addDays(base, 0.5).toISOString(),
-    bidsCount: 3,
-    myBidStatus: "NO_BID",
+    offersCount: 3,
+    myOfferStatus: "NO_OFFER",
     potentialEarnings: "PKR 810,000",
     isRecurringOrder: false,
   },
@@ -285,8 +285,8 @@ export const mockSellerPendingOrders: SellerPendingOrder[] = [
     createdAt: addDays(base, -0.5).toISOString(),
     expiresAt: ymdHm(addDays(base, 0.8)),
     expiresAtIso: addDays(base, 0.8).toISOString(),
-    bidsCount: 5,
-    myBidStatus: "PENDING",
+    offersCount: 5,
+    myOfferStatus: "PENDING",
     potentialEarnings: "PKR 100,000",
     isRecurringOrder: false,
   },
@@ -302,8 +302,8 @@ export const mockSellerPendingOrders: SellerPendingOrder[] = [
     createdAt: addDays(base, -2).toISOString(),
     expiresAt: ymdHm(addDays(base, -1)),
     expiresAtIso: addDays(base, -1).toISOString(),
-    bidsCount: 7,
-    myBidStatus: "COUNTERED",
+    offersCount: 7,
+    myOfferStatus: "COUNTERED",
     potentialEarnings: "PKR 432,000",
     isRecurringOrder: false,
   },
@@ -319,8 +319,8 @@ export const mockSellerPendingOrders: SellerPendingOrder[] = [
     createdAt: addDays(base, 0).toISOString(),
     expiresAt: ymdHm(addDays(base, 1)),
     expiresAtIso: addDays(base, 1).toISOString(),
-    bidsCount: 2,
-    myBidStatus: "NO_BID",
+    offersCount: 2,
+    myOfferStatus: "NO_OFFER",
     potentialEarnings: "PKR 54,000",
     isRecurringOrder: false,
   },
@@ -336,8 +336,8 @@ export const mockSellerPendingOrders: SellerPendingOrder[] = [
     createdAt: addDays(base, -0.3).toISOString(),
     expiresAt: ymdHm(addDays(base, 0.7)),
     expiresAtIso: addDays(base, 0.7).toISOString(),
-    bidsCount: 4,
-    myBidStatus: "NO_BID",
+    offersCount: 4,
+    myOfferStatus: "NO_OFFER",
     potentialEarnings: "PKR 72,000",
     isRecurringOrder: true,
     contractId: "CNT-401",
@@ -405,38 +405,38 @@ export type SellerOrder = {
   }
 
   // Calculated fields for UI
-  bidsCount: number
+  offersCount: number
   potentialEarnings: string // Formatted string for display
   totalAmountFormatted: string // Formatted string for display
 
-  // Bid-related fields for seller experience
-  hasMyBid: boolean
-  myBidStatus:
-    | "NO_BID"
-    | "BID_SENT"
-    | "BID_PENDING"
-    | "BID_ACCEPTED"
-    | "BID_REJECTED"
-    | "BID_COUNTERED"
-    | "BID_EXPIRED"
-    | "BID_WITHDRAWN"
-  myBidAmount?: number
-  myBidPricePerUnit?: number
-  myBidDeliveryDate?: string
-  myBidDeliveryTimeSlot?: {
+  // Offer-related fields for seller experience
+  hasMyOffer: boolean
+  myOfferStatus:
+    | "NO_OFFER"
+    | "OFFER_SENT"
+    | "OFFER_PENDING"
+    | "OFFER_ACCEPTED"
+    | "OFFER_REJECTED"
+    | "OFFER_COUNTERED"
+    | "OFFER_EXPIRED"
+    | "OFFER_WITHDRAWN"
+  myOfferAmount?: number
+  myOfferPricePerUnit?: number
+  myOfferDeliveryDate?: string
+  myOfferDeliveryTimeSlot?: {
     startTime: string
     endTime: string
     timezone: string
   }
-  myBidTransportOffer?: boolean
-  myBidFuelContribution?: number
-  myBidNotes?: string
-  myBidExpiresAt?: string
+  myOfferTransportOffer?: boolean
+  myOfferFuelContribution?: number
+  myOfferNotes?: string
+  myOfferExpiresAt?: string
   hasCounterOffer: boolean
   counterOfferAmount?: number
   counterOfferPricePerUnit?: number
-  bidExpiresAt?: string
-  isBidUrgent: boolean
+  offerExpiresAt?: string
+  isOfferUrgent: boolean
 
   // UI-specific fields (derived from related data)
   buyerName: string // From buyer.name
@@ -508,17 +508,17 @@ export const mockSellerOrders: SellerOrder[] = [
     },
 
     // Calculated fields for UI
-    bidsCount: 5,
+    offersCount: 5,
     potentialEarnings: "PKR 648,000",
     totalAmountFormatted: "PKR 648,000",
 
-    // Bid-related fields for seller experience
-    hasMyBid: true,
-    myBidStatus: "BID_ACCEPTED",
-    myBidAmount: 648000,
-    myBidPricePerUnit: 540,
+    // Offer-related fields for seller experience
+    hasMyOffer: true,
+    myOfferStatus: "OFFER_ACCEPTED",
+    myOfferAmount: 648000,
+    myOfferPricePerUnit: 540,
     hasCounterOffer: false,
-    isBidUrgent: false,
+    isOfferUrgent: false,
 
     // UI-specific fields (derived from related data)
     buyerName: "Ahmed Ali",
@@ -582,17 +582,17 @@ export const mockSellerOrders: SellerOrder[] = [
     },
 
     // Calculated fields for UI
-    bidsCount: 3,
+    offersCount: 3,
     potentialEarnings: "PKR 60,000",
     totalAmountFormatted: "PKR 60,000",
 
-    // Bid-related fields for seller experience
-    hasMyBid: true,
-    myBidStatus: "BID_ACCEPTED",
-    myBidAmount: 60000,
-    myBidPricePerUnit: 24,
+    // Offer-related fields for seller experience
+    hasMyOffer: true,
+    myOfferStatus: "OFFER_ACCEPTED",
+    myOfferAmount: 60000,
+    myOfferPricePerUnit: 24,
     hasCounterOffer: false,
-    isBidUrgent: false,
+    isOfferUrgent: false,
 
     // UI-specific fields (derived from related data)
     buyerName: "Fatima Khan",
@@ -661,17 +661,17 @@ export const mockSellerOrders: SellerOrder[] = [
     },
 
     // Calculated fields for UI
-    bidsCount: 4,
+    offersCount: 4,
     potentialEarnings: "PKR 27,000",
     totalAmountFormatted: "PKR 27,000",
 
-    // Bid-related fields for seller experience
-    hasMyBid: true,
-    myBidStatus: "BID_ACCEPTED",
-    myBidAmount: 27000,
-    myBidPricePerUnit: 180,
+    // Offer-related fields for seller experience
+    hasMyOffer: true,
+    myOfferStatus: "OFFER_ACCEPTED",
+    myOfferAmount: 27000,
+    myOfferPricePerUnit: 180,
     hasCounterOffer: false,
-    isBidUrgent: false,
+    isOfferUrgent: false,
 
     // UI-specific fields (derived from related data)
     buyerName: "Hassan Raza",
@@ -737,17 +737,17 @@ export const mockSellerOrders: SellerOrder[] = [
     },
 
     // Calculated fields for UI
-    bidsCount: 6,
+    offersCount: 6,
     potentialEarnings: "PKR 432,000",
     totalAmountFormatted: "PKR 432,000",
 
-    // Bid-related fields for seller experience
-    hasMyBid: true,
-    myBidStatus: "BID_ACCEPTED",
-    myBidAmount: 432000,
-    myBidPricePerUnit: 540,
+    // Offer-related fields for seller experience
+    hasMyOffer: true,
+    myOfferStatus: "OFFER_ACCEPTED",
+    myOfferAmount: 432000,
+    myOfferPricePerUnit: 540,
     hasCounterOffer: false,
-    isBidUrgent: false,
+    isOfferUrgent: false,
 
     // UI-specific fields (derived from related data)
     buyerName: "Sara Ahmed",
@@ -807,18 +807,18 @@ export const mockSellerOrders: SellerOrder[] = [
     },
 
     // Calculated fields for UI
-    bidsCount: 2,
+    offersCount: 2,
     potentialEarnings: "PKR 43,200",
     totalAmountFormatted: "PKR 43,200",
 
-    // Bid-related fields for seller experience
-    hasMyBid: true,
-    myBidStatus: "BID_SENT",
-    myBidAmount: 43200,
-    myBidPricePerUnit: 24,
+    // Offer-related fields for seller experience
+    hasMyOffer: true,
+    myOfferStatus: "OFFER_SENT",
+    myOfferAmount: 43200,
+    myOfferPricePerUnit: 24,
     hasCounterOffer: false,
-    bidExpiresAt: addDays(base, 1).toISOString(),
-    isBidUrgent: false,
+    offerExpiresAt: addDays(base, 1).toISOString(),
+    isOfferUrgent: false,
 
     // UI-specific fields (derived from related data)
     buyerName: "Omar Sheikh",
@@ -880,20 +880,20 @@ export const mockSellerOrders: SellerOrder[] = [
     },
 
     // Calculated fields for UI
-    bidsCount: 4,
+    offersCount: 4,
     potentialEarnings: "PKR 520,000",
     totalAmountFormatted: "PKR 520,000",
 
-    // Bid-related fields for seller experience
-    hasMyBid: true,
-    myBidStatus: "BID_COUNTERED",
-    myBidAmount: 520000,
-    myBidPricePerUnit: 520,
+    // Offer-related fields for seller experience
+    hasMyOffer: true,
+    myOfferStatus: "OFFER_COUNTERED",
+    myOfferAmount: 520000,
+    myOfferPricePerUnit: 520,
     hasCounterOffer: true,
     counterOfferAmount: 500000,
     counterOfferPricePerUnit: 500,
-    bidExpiresAt: addDays(base, 0.3).toISOString(),
-    isBidUrgent: true,
+    offerExpiresAt: addDays(base, 0.3).toISOString(),
+    isOfferUrgent: true,
 
     // UI-specific fields (derived from related data)
     buyerName: "Ayesha Malik",
@@ -949,17 +949,17 @@ export const mockSellerOrders: SellerOrder[] = [
     },
 
     // Calculated fields for UI
-    bidsCount: 2,
+    offersCount: 2,
     potentialEarnings: "PKR 37,500",
     totalAmountFormatted: "PKR 37,500",
 
-    // Bid-related fields for seller experience
-    hasMyBid: true,
-    myBidStatus: "BID_REJECTED",
-    myBidAmount: 37500,
-    myBidPricePerUnit: 25,
+    // Offer-related fields for seller experience
+    hasMyOffer: true,
+    myOfferStatus: "OFFER_REJECTED",
+    myOfferAmount: 37500,
+    myOfferPricePerUnit: 25,
     hasCounterOffer: false,
-    isBidUrgent: false,
+    isOfferUrgent: false,
 
     // UI-specific fields (derived from related data)
     buyerName: "Zain Ali",
@@ -971,7 +971,7 @@ export const mockSellerOrders: SellerOrder[] = [
     deliveryTimeSlotFormatted: { startTime: "08:00", endTime: "10:00" },
   },
   {
-    // Pending order where seller withdrew bid
+    // Pending order where seller withdrew offer
     id: "ORD-3008",
     buyerId: "USER-1008",
     farmId: "FARM-108",
@@ -1012,16 +1012,16 @@ export const mockSellerOrders: SellerOrder[] = [
       ownerId: "USER-2008",
     },
 
-    bidsCount: 5,
+    offersCount: 5,
     potentialEarnings: "PKR 309,000",
     totalAmountFormatted: "PKR 309,000",
 
-    hasMyBid: true,
-    myBidStatus: "BID_WITHDRAWN",
-    myBidAmount: 309000,
-    myBidPricePerUnit: 515,
+    hasMyOffer: true,
+    myOfferStatus: "OFFER_WITHDRAWN",
+    myOfferAmount: 309000,
+    myOfferPricePerUnit: 515,
     hasCounterOffer: false,
-    isBidUrgent: false,
+    isOfferUrgent: false,
 
     buyerName: "Bilal Ahmed",
     buyerPhone: "+92-307-8888888",
@@ -1033,7 +1033,7 @@ export const mockSellerOrders: SellerOrder[] = [
     weightRangeInKgPerUnit: "3-4",
   },
   {
-    // Pending order where seller's bid expired
+    // Pending order where seller's offer expired
     id: "ORD-3009",
     buyerId: "USER-1009",
     farmId: "FARM-109",
@@ -1074,17 +1074,17 @@ export const mockSellerOrders: SellerOrder[] = [
       ownerId: "USER-2009",
     },
 
-    bidsCount: 1,
+    offersCount: 1,
     potentialEarnings: "PKR 55,200",
     totalAmountFormatted: "PKR 55,200",
 
-    hasMyBid: true,
-    myBidStatus: "BID_EXPIRED",
-    myBidAmount: 55200,
-    myBidPricePerUnit: 23,
+    hasMyOffer: true,
+    myOfferStatus: "OFFER_EXPIRED",
+    myOfferAmount: 55200,
+    myOfferPricePerUnit: 23,
     hasCounterOffer: false,
-    bidExpiresAt: addDays(base, -0.1).toISOString(),
-    isBidUrgent: false,
+    offerExpiresAt: addDays(base, -0.1).toISOString(),
+    isOfferUrgent: false,
 
     buyerName: "Nadia Farooq",
     buyerPhone: "+92-308-7777777",
@@ -1097,7 +1097,7 @@ export const mockSellerOrders: SellerOrder[] = [
     eggCategory: "TABLE_EGGS",
     eggSubtype: "DESI",
   },
-  // Example of order that should be filtered out - bid rejected
+  // Example of order that should be filtered out - offer rejected
   {
     id: "ORD-3010",
     buyerId: "USER-1010",
@@ -1139,16 +1139,16 @@ export const mockSellerOrders: SellerOrder[] = [
       ownerId: "USER-2010",
     },
 
-    bidsCount: 3,
+    offersCount: 3,
     potentialEarnings: "PKR 440,000",
     totalAmountFormatted: "PKR 440,000",
 
-    hasMyBid: true,
-    myBidStatus: "BID_REJECTED", // This should be filtered out
-    myBidAmount: 440000,
-    myBidPricePerUnit: 550,
+    hasMyOffer: true,
+    myOfferStatus: "OFFER_REJECTED", // This should be filtered out
+    myOfferAmount: 440000,
+    myOfferPricePerUnit: 550,
     hasCounterOffer: false,
-    isBidUrgent: false,
+    isOfferUrgent: false,
 
     buyerName: "Test Buyer",
     buyerPhone: "+92-300-0000000",
@@ -1159,7 +1159,7 @@ export const mockSellerOrders: SellerOrder[] = [
     deliveryTimeSlotFormatted: { startTime: "10:00", endTime: "12:00" },
     weightRangeInKgPerUnit: "1-2",
   },
-  // Example of order that should be filtered out - bid expired
+  // Example of order that should be filtered out - offer expired
   {
     id: "ORD-3011",
     buyerId: "USER-1011",
@@ -1201,17 +1201,17 @@ export const mockSellerOrders: SellerOrder[] = [
       ownerId: "USER-2011",
     },
 
-    bidsCount: 2,
+    offersCount: 2,
     potentialEarnings: "PKR 22,000",
     totalAmountFormatted: "PKR 22,000",
 
-    hasMyBid: true,
-    myBidStatus: "BID_EXPIRED", // This should be filtered out
-    myBidAmount: 22000,
-    myBidPricePerUnit: 22,
+    hasMyOffer: true,
+    myOfferStatus: "OFFER_EXPIRED", // This should be filtered out
+    myOfferAmount: 22000,
+    myOfferPricePerUnit: 22,
     hasCounterOffer: false,
-    bidExpiresAt: addDays(base, -2).toISOString(), // Bid expired
-    isBidUrgent: false,
+    offerExpiresAt: addDays(base, -2).toISOString(), // Offer expired
+    isOfferUrgent: false,
 
     buyerName: "Expired Order Buyer",
     buyerPhone: "+92-300-1111111",
@@ -1222,7 +1222,7 @@ export const mockSellerOrders: SellerOrder[] = [
     deliveryTimeSlotFormatted: { startTime: "08:00", endTime: "10:00" },
     eggSize: "EXTRA_LARGE",
   },
-  // Example of order that should be filtered out - withdrawn bid
+  // Example of order that should be filtered out - withdrawn offer
   {
     id: "ORD-3012",
     buyerId: "USER-1012",
@@ -1252,7 +1252,7 @@ export const mockSellerOrders: SellerOrder[] = [
 
     buyer: {
       id: "USER-1012",
-      name: "Withdrawn Bid Buyer",
+      name: "Withdrawn Offer Buyer",
       email: "withdrawn@example.com",
       phone: "+92-300-2222222",
     },
@@ -1264,18 +1264,18 @@ export const mockSellerOrders: SellerOrder[] = [
       ownerId: "USER-2012",
     },
 
-    bidsCount: 4,
+    offersCount: 4,
     potentialEarnings: "PKR 38,000",
     totalAmountFormatted: "PKR 38,000",
 
-    hasMyBid: true,
-    myBidStatus: "BID_WITHDRAWN", // This should be filtered out
-    myBidAmount: 38000,
-    myBidPricePerUnit: 190,
+    hasMyOffer: true,
+    myOfferStatus: "OFFER_WITHDRAWN", // This should be filtered out
+    myOfferAmount: 38000,
+    myOfferPricePerUnit: 190,
     hasCounterOffer: false,
-    isBidUrgent: false,
+    isOfferUrgent: false,
 
-    buyerName: "Withdrawn Bid Buyer",
+    buyerName: "Withdrawn Offer Buyer",
     buyerPhone: "+92-300-2222222",
     buyerLocation: "F-10, Islamabad",
     productSubtype: "COW_MILK",
@@ -1283,9 +1283,9 @@ export const mockSellerOrders: SellerOrder[] = [
     deliveryDateFormatted: ymd(addDays(base, 1)),
     deliveryTimeSlotFormatted: { startTime: "06:00", endTime: "08:00" },
   },
-  // Additional test cases for comprehensive bid status testing
+  // Additional test cases for comprehensive offer status testing
   {
-    // Order with bid that will expire soon (urgent)
+    // Order with offer that will expire soon (urgent)
     id: "ORD-3013",
     buyerId: "USER-1013",
     farmId: "FARM-113",
@@ -1314,7 +1314,7 @@ export const mockSellerOrders: SellerOrder[] = [
 
     buyer: {
       id: "USER-1013",
-      name: "Urgent Bid Buyer",
+      name: "Urgent Offer Buyer",
       email: "urgent@example.com",
       phone: "+92-300-3333333",
     },
@@ -1326,19 +1326,19 @@ export const mockSellerOrders: SellerOrder[] = [
       ownerId: "USER-2013",
     },
 
-    bidsCount: 3,
+    offersCount: 3,
     potentialEarnings: "PKR 265,000",
     totalAmountFormatted: "PKR 265,000",
 
-    hasMyBid: true,
-    myBidStatus: "BID_PENDING",
-    myBidAmount: 265000,
-    myBidPricePerUnit: 530,
+    hasMyOffer: true,
+    myOfferStatus: "OFFER_PENDING",
+    myOfferAmount: 265000,
+    myOfferPricePerUnit: 530,
     hasCounterOffer: false,
-    bidExpiresAt: addDays(base, 0.08).toISOString(), // Expires in ~2 hours (urgent)
-    isBidUrgent: true,
+    offerExpiresAt: addDays(base, 0.08).toISOString(), // Expires in ~2 hours (urgent)
+    isOfferUrgent: true,
 
-    buyerName: "Urgent Bid Buyer",
+    buyerName: "Urgent Offer Buyer",
     buyerPhone: "+92-300-3333333",
     buyerLocation: "Cantt, Lahore",
     productSubtype: "BROILER",
@@ -1348,7 +1348,7 @@ export const mockSellerOrders: SellerOrder[] = [
     weightRangeInKgPerUnit: "2-3",
   },
   {
-    // Order with no bid but has competing bids
+    // Order with no offer but has competing offers
     id: "ORD-3014",
     buyerId: "USER-1014",
     farmId: "FARM-114",
@@ -1377,7 +1377,7 @@ export const mockSellerOrders: SellerOrder[] = [
 
     buyer: {
       id: "USER-1014",
-      name: "Competing Bids Buyer",
+      name: "Competing Offers Buyer",
       email: "competing@example.com",
       phone: "+92-300-4444444",
     },
@@ -1389,16 +1389,16 @@ export const mockSellerOrders: SellerOrder[] = [
       ownerId: "USER-2014",
     },
 
-    bidsCount: 7, // High number of competing bids
+    offersCount: 7, // High number of competing offers
     potentialEarnings: "PKR 78,000",
     totalAmountFormatted: "PKR 78,000",
 
-    hasMyBid: false,
-    myBidStatus: "NO_BID",
+    hasMyOffer: false,
+    myOfferStatus: "NO_OFFER",
     hasCounterOffer: false,
-    isBidUrgent: false,
+    isOfferUrgent: false,
 
-    buyerName: "Competing Bids Buyer",
+    buyerName: "Competing Offers Buyer",
     buyerPhone: "+92-300-4444444",
     buyerLocation: "Wapda Town, Lahore",
     productSubtype: "WHITE_EGGS",
@@ -1408,7 +1408,7 @@ export const mockSellerOrders: SellerOrder[] = [
     eggSize: "LARGE",
   },
   {
-    // Order with no bids at all (available to bid)
+    // Order with no offers at all (available to offer)
     id: "ORD-3015",
     buyerId: "USER-1015",
     farmId: "FARM-115",
@@ -1437,7 +1437,7 @@ export const mockSellerOrders: SellerOrder[] = [
 
     buyer: {
       id: "USER-1015",
-      name: "Available Bid Buyer",
+      name: "Available Offer Buyer",
       email: "available@example.com",
       phone: "+92-300-5555555",
     },
@@ -1449,16 +1449,16 @@ export const mockSellerOrders: SellerOrder[] = [
       ownerId: "USER-2015",
     },
 
-    bidsCount: 0, // No bids yet
+    offersCount: 0, // No offers yet
     potentialEarnings: "PKR 20,000",
     totalAmountFormatted: "PKR 20,000",
 
-    hasMyBid: false,
-    myBidStatus: "NO_BID",
+    hasMyOffer: false,
+    myOfferStatus: "NO_OFFER",
     hasCounterOffer: false,
-    isBidUrgent: false,
+    isOfferUrgent: false,
 
-    buyerName: "Available Bid Buyer",
+    buyerName: "Available Offer Buyer",
     buyerPhone: "+92-300-5555555",
     buyerLocation: "G-9, Islamabad",
     productSubtype: "COW_MILK",
@@ -1467,7 +1467,7 @@ export const mockSellerOrders: SellerOrder[] = [
     deliveryTimeSlotFormatted: { startTime: "06:00", endTime: "08:00" },
   },
   {
-    // Order with BID_SENT status for UI testing
+    // Order with OFFER_SENT status for UI testing
     id: "ORD-3016",
     buyerId: "USER-1016",
     farmId: "FARM-116",
@@ -1497,43 +1497,43 @@ export const mockSellerOrders: SellerOrder[] = [
     // Related data (populated via joins)
     buyer: {
       id: "USER-1016",
-      name: "Bid Sent Test Buyer",
-      email: "bidsent@example.com",
+      name: "Offer Sent Test Buyer",
+      email: "offersent@example.com",
       phone: "+92-300-6666666",
     },
     farm: {
       id: "FARM-116",
-      name: "Bid Sent Test Farm",
+      name: "Offer Sent Test Farm",
       type: "CHICKEN",
       subType: "BROILER",
       ownerId: "USER-2016",
     },
 
     // Calculated fields for UI
-    bidsCount: 2, // Some competition
+    offersCount: 2, // Some competition
     potentialEarnings: "PKR 416,000",
     totalAmountFormatted: "PKR 416,000",
 
-    // Bid-related fields for seller experience - BID_SENT status
-    hasMyBid: true,
-    myBidStatus: "BID_SENT",
-    myBidAmount: 416000,
-    myBidPricePerUnit: 520,
-    myBidDeliveryDate: addDays(base, 2).toISOString(),
-    myBidDeliveryTimeSlot: {
+    // Offer-related fields for seller experience - OFFER_SENT status
+    hasMyOffer: true,
+    myOfferStatus: "OFFER_SENT",
+    myOfferAmount: 416000,
+    myOfferPricePerUnit: 520,
+    myOfferDeliveryDate: addDays(base, 2).toISOString(),
+    myOfferDeliveryTimeSlot: {
       startTime: "09:00",
       endTime: "11:00",
       timezone: "PKT",
     },
-    myBidTransportOffer: true,
-    myBidFuelContribution: 15.0,
-    myBidNotes: "Fresh broiler chickens from certified farm",
-    myBidExpiresAt: addDays(base, 0.8).toISOString(), // Bid expires in 19.2 hours
+    myOfferTransportOffer: true,
+    myOfferFuelContribution: 15.0,
+    myOfferNotes: "Fresh broiler chickens from certified farm",
+    myOfferExpiresAt: addDays(base, 0.8).toISOString(), // Offer expires in 19.2 hours
     hasCounterOffer: false,
-    isBidUrgent: false,
+    isOfferUrgent: false,
 
     // UI-specific fields (derived from related data)
-    buyerName: "Bid Sent Test Buyer",
+    buyerName: "Offer Sent Test Buyer",
     buyerPhone: "+92-300-6666666",
     buyerLocation: "Johar Town, Lahore",
     productSubtype: "BROILER",
@@ -1552,11 +1552,11 @@ export function getSellerOrderById(orderId: string) {
   return mockSellerOrders.find((order) => order.id === orderId)
 }
 
-export function getBidsForSellerOrder(orderId: string) {
-  // Mock bids data - in real implementation, this would come from database
+export function getOffersForSellerOrder(orderId: string) {
+  // Mock offers data - in real implementation, this would come from database
   return [
     {
-      id: "bid-1",
+      id: "offer-1",
       orderId,
       sellerId: "seller-1",
       amount: 15000,
@@ -1565,7 +1565,7 @@ export function getBidsForSellerOrder(orderId: string) {
       expiresAt: "2024-01-16T10:00:00Z",
     },
     {
-      id: "bid-2",
+      id: "offer-2",
       orderId,
       sellerId: "seller-2",
       amount: 14500,
@@ -1589,7 +1589,7 @@ export function getActivitiesForSellerOrder(orderId: string) {
     {
       id: "activity-2",
       orderId,
-      type: "BID_PLACED" as const,
+      type: "OFFER_PLACED" as const,
       description: "Seller placed a offer",
       timestamp: "2024-01-15T10:00:00Z",
     },

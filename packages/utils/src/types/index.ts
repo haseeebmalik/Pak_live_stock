@@ -25,16 +25,16 @@ export type SellerContract = {
   timeSlot: { startTime: string; endTime: string; timezone?: string }
   hasOwnVehicle: boolean
   status:
-    | "PENDING_BID"
-    | "BID_SENT"
+    | "PENDING_OFFER"
+    | "OFFER_SENT"
     | "BUYER_COUNTER"
-    | "BID_ACCEPTED"
-    | "BID_REJECTED"
+    | "OFFER_ACCEPTED"
+    | "OFFER_REJECTED"
     | "ACTIVE"
     | "PAUSED"
     | "COMPLETED"
     | "CANCELLED"
-  bidsCount: number
+  offersCount: number
   ordersGenerated: number
   nextDelivery: string
   createdAt: string

@@ -136,8 +136,8 @@ export default function OrderDetailsPage({
     return daysDiff <= 7
   }, [mounted, orderDetails])
 
-  // Use active bids count from API
-  const activeBidsCount = orderDetails?.activeBidsCount ?? 0
+  // Use active offers count from API
+  const activeOffersCount = orderDetails?.activeOffersCount ?? 0
 
   // Show loading state
   if (isOrderLoading) {
@@ -233,7 +233,7 @@ export default function OrderDetailsPage({
   return (
     <div className="container mx-auto space-y-6 p-4">
       <OrderDetailsHeader
-        activeBidsCount={activeBidsCount}
+        activeOffersCount={activeOffersCount}
         canReview={canReview}
         createdAt={orderDetails.createdAt}
         expiresAt={orderDetails.expiresAt}

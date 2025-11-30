@@ -34,27 +34,27 @@ export type GetOrderDetailForNegotiationResponse = {
   orderStatus: $Enums.OrderStatus
   orderExpiresAt?: string // ISO string
   sellerFarms: SellerFarmInfo[]
-  myBid?: GetMyBidForOrderResponse | null
+  myOffer?: GetMyOfferForOrderResponse | null
 }
 
-export type GetMyBidForOrderArgs = {
+export type GetMyOfferForOrderArgs = {
   sellerId: string
   orderId: string
 }
 
 /**
- * Response type matching SellerBidData
+ * Response type matching SellerOfferData
  * Contains only the fields required by the frontend
  */
-export type GetMyBidForOrderResponse = {
+export type GetMyOfferForOrderResponse = {
   id: string
   orderId: string
   farmId: string
   pricePerUnit: number
   totalAmount: number
   offersTransport: boolean
-  status: $Enums.BidStatus
-  bidAttemptNumber: number
+  status: $Enums.OfferStatus
+  offerAttemptNumber: number
   createdAt: string // ISO string
   expiresAt: string // ISO string
   hasCounterOffer: boolean
@@ -64,10 +64,10 @@ export type GetMyBidForOrderResponse = {
   counterOfferCreatedAt?: string // ISO string
   counterOfferExpiresAt?: string // ISO string
   counterOfferAccepted?: boolean
-  bidResponseId?: string // ID of the BidResponse for accepting/rejecting counter offers
+  offerResponseId?: string // ID of the OfferResponse for accepting/rejecting counter offers
 }
 
-export type PlaceBidArgs = {
+export type PlaceOfferArgs = {
   sellerId: string
   orderId: string
   farmId: string
@@ -76,33 +76,33 @@ export type PlaceBidArgs = {
   offersTransport: boolean
 }
 
-export type PlaceBidResponse = {
+export type PlaceOfferResponse = {
   id: string
   orderId: string
   farmId: string
   pricePerUnit: number
   totalAmount: number
   offersTransport: boolean
-  status: $Enums.BidStatus
-  bidAttemptNumber: number
+  status: $Enums.OfferStatus
+  offerAttemptNumber: number
   expiresAt: string // ISO string
   createdAt: string // ISO string
 }
 
-export type WithdrawBidArgs = {
+export type WithdrawOfferArgs = {
   sellerId: string
-  bidId: string
+  offerId: string
 }
 
-export type WithdrawBidResponse = {
+export type WithdrawOfferResponse = {
   id: string
-  status: $Enums.BidStatus
+  status: $Enums.OfferStatus
   updatedAt: string
 }
 
 export type AcceptCounterOfferArgs = {
   sellerId: string
-  bidResponseId: string
+  offerResponseId: string
 }
 
 export type AcceptCounterOfferResponse = {
@@ -111,7 +111,7 @@ export type AcceptCounterOfferResponse = {
 
 export type RejectCounterOfferArgs = {
   sellerId: string
-  bidResponseId: string
+  offerResponseId: string
 }
 
 export type RejectCounterOfferResponse = {
@@ -207,19 +207,19 @@ export type SellerRecentOrder = {
   deliveryDistrict: string
   deliveryProvince: string
 
-  // Bid information for UI calculations (seller's own bid only)
-  myBidStatus?:
-    | "NO_BID"
-    | "BID_SENT"
-    | "BID_PENDING"
-    | "BID_ACCEPTED"
-    | "BID_REJECTED"
-    | "BID_COUNTERED"
-    | "BID_EXPIRED"
-    | "BID_WITHDRAWN"
-  bidExpiresAt?: string
-  // Note: bidsCount and hasOwnVehicle are optional in component but not needed from API
-  // Component has defaults: bidsCount = 0, hasOwnVehicle is unused
+  // Offer information for UI calculations (seller's own offer only)
+  myOfferStatus?:
+    | "NO_OFFER"
+    | "OFFER_SENT"
+    | "OFFER_PENDING"
+    | "OFFER_ACCEPTED"
+    | "OFFER_REJECTED"
+    | "OFFER_COUNTERED"
+    | "OFFER_EXPIRED"
+    | "OFFER_WITHDRAWN"
+  offerExpiresAt?: string
+  // Note: offersCount and hasOwnVehicle are optional in component but not needed from API
+  // Component has defaults: offersCount = 0, hasOwnVehicle is unused
 }
 
 // ============ Seller Activities ============
@@ -320,19 +320,19 @@ export type SellerOrderDetail = {
   cancelledBy?: "BUYER" | "SELLER" | "SYSTEM"
   cancelledAtStage?: $Enums.OrderStatus
 
-  // Bid information
-  activeBidsCount: number
-  myBidStatus:
-    | "NO_BID"
-    | "BID_SENT"
-    | "BID_PENDING"
-    | "BID_ACCEPTED"
-    | "BID_REJECTED"
-    | "BID_COUNTERED"
-    | "BID_EXPIRED"
-    | "BID_WITHDRAWN"
-  bidExpiresAt?: string
-  hasMyBid: boolean
+  // Offer information
+  activeOffersCount: number
+  myOfferStatus:
+    | "NO_OFFER"
+    | "OFFER_SENT"
+    | "OFFER_PENDING"
+    | "OFFER_ACCEPTED"
+    | "OFFER_REJECTED"
+    | "OFFER_COUNTERED"
+    | "OFFER_EXPIRED"
+    | "OFFER_WITHDRAWN"
+  offerExpiresAt?: string
+  hasMyOffer: boolean
   hasCounterOffer: boolean
 
   // Contract information

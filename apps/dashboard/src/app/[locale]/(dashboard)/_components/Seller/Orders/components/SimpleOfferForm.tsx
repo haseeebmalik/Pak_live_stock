@@ -25,10 +25,10 @@ import { useLocale } from "@/hooks/useLocale"
 
 import { OrderDetailsCard } from "./OrderDetailsCard"
 
-type SimpleBidFormProps = {
+type SimpleOfferFormProps = {
   order: SellerNegotiationContext
   isSubmitting: boolean
-  onSubmit: (bidData: {
+  onSubmit: (offerData: {
     farmId: string
     pricePerUnit: number
     offersTransport: boolean
@@ -85,7 +85,7 @@ function PriceInputSection({
         <div className="rounded-lg border border-green-200 bg-green-50 p-4">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium text-green-700">
-              Total Bid Amount:
+              Total Offer Amount:
             </span>
             <span className="text-xl font-bold text-green-800">
               PKR {calculateTotal().toLocaleString()}
@@ -119,7 +119,7 @@ function TransportSection({
           <div>
             <p className="font-medium">Offer Transport Service</p>
             <p className="text-sm text-muted-foreground">
-              Include delivery in your bid
+              Include delivery in your offer
             </p>
           </div>
         </div>
@@ -132,7 +132,7 @@ function TransportSection({
       {offersTransport && (
         <div className="rounded border border-blue-200 bg-blue-50 p-3">
           <p className="text-xs text-blue-700">
-            ✅ Great! Offering transport makes your bid more attractive
+            ✅ Great! Offering transport makes your offer more attractive
           </p>
         </div>
       )}
@@ -221,7 +221,7 @@ function FarmSelectionSection({
       <Label className="text-base font-semibold">Select Farm</Label>
       <Select value={selectedFarmId} onValueChange={onSelectFarm}>
         <SelectTrigger>
-          <SelectValue placeholder="Choose a farm to bid from" />
+          <SelectValue placeholder="Choose a farm to offer from" />
         </SelectTrigger>
         <SelectContent>
           {farms.map((farm) => (
@@ -310,12 +310,12 @@ function FarmSelectionSection({
   )
 }
 
-export function SimpleBidForm({
+export function SimpleOfferForm({
   order,
   isSubmitting,
   onSubmit,
   orderId,
-}: SimpleBidFormProps) {
+}: SimpleOfferFormProps) {
   const { toast } = useToast()
   const [pricePerUnit, setPricePerUnit] = useState<string>("")
   const [offersTransport, setOffersTransport] = useState<boolean>(false)
@@ -355,7 +355,7 @@ export function SimpleBidForm({
       toast({
         variant: "destructive",
         title: "Farm Selection Required",
-        description: "Please select a farm to place your bid.",
+        description: "Please select a farm to place your offer.",
       })
       return
     }
@@ -397,12 +397,12 @@ export function SimpleBidForm({
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <OrderDetailsCard showTransportHint order={order} />
 
-      {/* Bid Form */}
+      {/* Offer Form */}
       <Card className="h-fit self-start border-l-4 border-l-blue-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <DollarSign className="size-5" />
-            Place Your Bid
+            Place Your Offer
           </CardTitle>
           <p className="text-sm text-muted-foreground">
             Enter your competitive price and transport options
@@ -447,7 +447,7 @@ export function SimpleBidForm({
                 !hasEnoughCapacity
               }
             >
-              {isSubmitting ? "Submitting Bid..." : "Submit Bid"}
+              {isSubmitting ? "Submitting Offer..." : "Submit Offer"}
             </Button>
           </form>
         </CardContent>

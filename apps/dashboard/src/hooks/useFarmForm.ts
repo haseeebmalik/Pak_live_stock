@@ -172,7 +172,7 @@ export function useFarmForm() {
       // Invalidate and refetch farm queries
       await utils.farm.getMyFarms.invalidate()
 
-      // Check if user came from order negotiation page (place bid form)
+      // Check if user came from order negotiation page (place offer form)
       const returnOrderId = localStorage.getItem(
         "pak-livestock-create-farm-return-order-id"
       )

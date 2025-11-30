@@ -282,12 +282,12 @@ export default function AllContractsPage() {
             {currentContracts.map((contract) => (
               <ContractListItem
                 key={contract.id}
-                bidsCount={contract.bidsCount}
                 deliveryFrequency={contract.deliveryFrequency}
                 expiresAt={contract.expiresAt}
                 expiresAtIso={contract.expiresAtIso}
                 id={contract.id}
                 nextDelivery={contract.nextDelivery}
+                offersCount={contract.offersCount}
                 ordersGenerated={contract.ordersGenerated}
                 period={contract.period}
                 pricePerUnit={contract.pricePerUnit}

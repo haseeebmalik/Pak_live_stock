@@ -29,7 +29,7 @@ export function SellerContracts() {
           <span>Recent Contracts</span>
         </CardTitle>
         {/* <p className="text-sm text-muted-foreground">
-          Manage your contract bids and track contract performance
+          Manage your contract offers and track contract performance
         </p> */}
       </CardHeader>
       <CardContent>
@@ -37,7 +37,6 @@ export function SellerContracts() {
           {contracts.map((contract: SellerContract) => (
             <SellerContractListItem
               key={contract.id}
-              bidsCount={contract.bidsCount}
               buyerLocation={contract.buyerLocation}
               createdAt={contract.createdAt}
               deliveryFrequency={contract.deliveryFrequency}
@@ -45,6 +44,7 @@ export function SellerContracts() {
               expiresAtIso={contract.expiresAtIso}
               id={contract.id}
               nextDelivery={contract.nextDelivery}
+              offersCount={contract.offersCount}
               ordersGenerated={contract.ordersGenerated}
               period={contract.period}
               pricePerUnit={contract.pricePerUnit}

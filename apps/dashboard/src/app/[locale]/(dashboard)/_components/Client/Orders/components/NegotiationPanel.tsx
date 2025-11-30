@@ -13,18 +13,18 @@ import { useToast } from "@package/ui/toast"
 import { Inbox } from "lucide-react"
 import { useParams, useRouter } from "next/navigation"
 
-import { isBidExpired } from "@/lib/buyerStatusAndDateUtils"
+import { isOfferExpired } from "@/lib/buyerStatusAndDateUtils"
 import { api } from "@/lib/trpc/react"
 
-import { BidCard } from "./BidCard"
-import { BidDetails } from "./BidDetails"
 import { CounterOfferCard } from "./CounterOfferCard"
 import { CounterOfferPanel } from "./CounterOfferPanel"
 import { NegotiationHeaderCard } from "./NegotiationHeaderCard"
+import { OfferCard } from "./OfferCard"
+import { OfferDetails } from "./OfferDetails"
 
 // ... existing code ...
 
-type Bid = {
+type Offer = {
   id: string
   orderId: string
   farmId: string
@@ -37,8 +37,8 @@ type Bid = {
   pricePerUnit: number
   totalAmount: number
   offersTransport: boolean
-  status: $Enums.BidStatus
-  bidAttemptNumber: number
+  status: $Enums.OfferStatus
+  offerAttemptNumber: number
   createdAt: string
   expiresAt: string
   sellerName: string
@@ -71,7 +71,7 @@ type OrderContext = {
   pricePerUnit?: number
 }
 
-type ApiBidResponse = {
+type ApiOfferResponse = {
   id: string
   orderId?: string
   farmId?: string
@@ -84,8 +84,8 @@ type ApiBidResponse = {
   pricePerUnit: number
   totalAmount: number
   offersTransport: boolean
-  status: $Enums.BidStatus
-  bidAttemptNumber?: number
+  status: $Enums.OfferStatus
+  offerAttemptNumber?: number
   createdAt: string
   expiresAt: string
   sellerName: string
@@ -116,7 +116,7 @@ type ApiOrderResponse = {
 
 function useOrderContext(): {
   order: OrderContext | null
-  bids: Bid[]
+  offers: Offer[]
   refetch: () => Promise<unknown>
   isLoading: boolean
 } {
@@ -139,14 +139,14 @@ function useOrderContext(): {
   if (!orderId || isLoading || !data) {
     return {
       order: null,
-      bids: [],
+      offers: [],
       refetch: () => Promise.resolve({}),
       isLoading,
     }
   }
   const orderDetails = data.order
   if (!orderDetails) {
-    return { order: null, bids: [], refetch, isLoading }
+    return { order: null, offers: [], refetch, isLoading }
   }
   let unit = "kg"
   if (orderDetails.productType === "EGG") {
@@ -173,7 +173,7 @@ function useOrderContext(): {
     eggCategory: typedOrderDetails.eggCategory,
     pricePerUnit: typedOrderDetails.pricePerUnit,
   }
-  const bids: Bid[] = (data.bids ?? []).map((b: ApiBidResponse) => ({
+  const offers: Offer[] = (data.offers ?? []).map((b: ApiOfferResponse) => ({
     id: b.id,
     orderId: b.orderId ?? "",
     farmId: b.farmId ?? "",
@@ -187,7 +187,7 @@ function useOrderContext(): {
     totalAmount: b.totalAmount,
     offersTransport: b.offersTransport ?? false,
     status: b.status,
-    bidAttemptNumber: b.bidAttemptNumber ?? 0,
+    offerAttemptNumber: b.offerAttemptNumber ?? 0,
     createdAt: b.createdAt,
     expiresAt: b.expiresAt,
     sellerName: b.sellerName,
@@ -200,12 +200,12 @@ function useOrderContext(): {
     counterOfferCreatedAt: b.counterOfferCreatedAt,
     counterOfferAccepted: b.counterOfferAccepted,
   }))
-  return { order, bids, refetch, isLoading }
+  return { order, offers, refetch, isLoading }
 }
 
 export function NegotiationPanel() {
   const { toast } = useToast()
-  const { order, bids, isLoading } = useOrderContext()
+  const { order, offers, isLoading } = useOrderContext()
   const utils = api.useUtils()
   const router = useRouter()
   const { orderId, locale } = useParams<{ orderId: string; locale: string }>()
@@ -213,7 +213,7 @@ export function NegotiationPanel() {
     type: "success" | "info" | "error"
     message: string
   } | null>(null)
-  const acceptBid = api.buyer.acceptBid.useMutation({
+  const acceptOffer = api.buyer.acceptOffer.useMutation({
     onSuccess: async () => {
       // Invalidate order details cache to ensure fresh data when redirecting
       await utils.buyer.getOrderDetail.invalidate({ orderId })
@@ -241,8 +241,8 @@ export function NegotiationPanel() {
       })
     },
   })
-  const rejectBid = api.buyer.rejectBid.useMutation({
-    // Optimistic update: remove the bid from cache immediately
+  const rejectOffer = api.buyer.rejectOffer.useMutation({
+    // Optimistic update: remove the offer from cache immediately
     onMutate: async (variables) => {
       const currentOrderId = order?.id
       if (!currentOrderId) return
@@ -256,7 +256,9 @@ export function NegotiationPanel() {
           if (!old) return old
           return {
             ...old,
-            bids: (old.bids ?? []).filter((b) => b.id !== variables.bidId),
+            offers: (old.offers ?? []).filter(
+              (b) => b.id !== variables.offerId
+            ),
           }
         }
       )
@@ -281,8 +283,8 @@ export function NegotiationPanel() {
     },
     onSuccess: () => {
       toast({ variant: "success", title: "Offer rejected" })
-      // Do not show an info banner for rejected bids and avoid extra refetches.
-      // Optimistic cache update above already removed the bid; a background invalidate is sufficient later if needed.
+      // Do not show an info banner for rejected offers and avoid extra refetches.
+      // Optimistic cache update above already removed the offer; a background invalidate is sufficient later if needed.
     },
     onSettled: () => {
       // No immediate refetch to avoid duplicate calls
@@ -298,7 +300,7 @@ export function NegotiationPanel() {
       toast({ variant: "success", title: "Counter offer sent by Buyer" })
       // No status banner - counter offer card shows the status instead
       setLastCounter({ price: counterPrice[0], transport: counterTransport })
-      // Optimistically mark the selected bid as still pending; avoid refetch to keep single API call
+      // Optimistically mark the selected offer as still pending; avoid refetch to keep single API call
     },
     onError: (e) => {
       toast({
@@ -318,62 +320,62 @@ export function NegotiationPanel() {
     setMounted(true)
   }, [])
 
-  const { effectiveStatus, activeBids } = useMemo(() => {
+  const { effectiveStatus, activeOffers } = useMemo(() => {
     if (!mounted || !order)
       return {
         effectiveStatus: null as null | $Enums.OrderStatus,
-        activeBids: [] as Bid[],
+        activeOffers: [] as Offer[],
       }
 
     const eff = $Enums.OrderStatus.ORDER_PENDING
 
-    // Bids are only shown for pending and non-expired orders
+    // Offers are only shown for pending and non-expired orders
     if (eff !== $Enums.OrderStatus.ORDER_PENDING) {
-      return { effectiveStatus: eff, activeBids: [] }
+      return { effectiveStatus: eff, activeOffers: [] }
     }
 
-    if (bids.length === 0) return { effectiveStatus: eff, activeBids: [] }
+    if (offers.length === 0) return { effectiveStatus: eff, activeOffers: [] }
 
-    const filtered = bids.filter((b) => {
+    const filtered = offers.filter((b) => {
       const isPendingOrCountered =
-        b.status === $Enums.BidStatus.BID_PENDING ||
-        b.status === $Enums.BidStatus.BID_COUNTERED
-      const notExpired = !isBidExpired(b.expiresAt, b.createdAt)
+        b.status === $Enums.OfferStatus.OFFER_PENDING ||
+        b.status === $Enums.OfferStatus.OFFER_COUNTERED
+      const notExpired = !isOfferExpired(b.expiresAt, b.createdAt)
       return isPendingOrCountered && notExpired
     })
 
-    return { effectiveStatus: eff, activeBids: filtered }
-  }, [mounted, bids, order])
-  const [selectedBid, setSelectedBid] = useState<Bid | null>(null)
+    return { effectiveStatus: eff, activeOffers: filtered }
+  }, [mounted, offers, order])
+  const [selectedOffer, setSelectedOffer] = useState<Offer | null>(null)
 
-  // Update selectedBid when activeBids changes
+  // Update selectedOffer when activeOffers changes
   useEffect(() => {
-    if (activeBids.length > 0 && !selectedBid) {
-      setSelectedBid(activeBids[0])
+    if (activeOffers.length > 0 && !selectedOffer) {
+      setSelectedOffer(activeOffers[0])
     }
-  }, [activeBids, selectedBid])
+  }, [activeOffers, selectedOffer])
   const [counterPrice, setCounterPrice] = useState<number[]>([530])
   const [counterTransport, setCounterTransport] = useState<boolean>(false)
   // Derive loading state from mutations for accurate button UI
-  const isAccepting = acceptBid.isPending
-  const isRejecting = rejectBid.isPending
+  const isAccepting = acceptOffer.isPending
+  const isRejecting = rejectOffer.isPending
   const isCounterSubmitting = sendCounter.isPending
   const isSubmitting = isAccepting || isRejecting || isCounterSubmitting
 
-  // Initialize counter price based on selected bid's price
+  // Initialize counter price based on selected offer's price
   useEffect(() => {
-    if (selectedBid) {
-      // Only initialize if there's no existing counter offer for this bid
-      // This ensures we start with the seller's bid price
+    if (selectedOffer) {
+      // Only initialize if there's no existing counter offer for this offer
+      // This ensures we start with the seller's offer price
       const hasExistingCounter =
-        selectedBid.hasCounterOffer ||
-        (selectedBid.status === $Enums.BidStatus.BID_COUNTERED &&
-          selectedBid.counterPricePerUnit !== undefined)
+        selectedOffer.hasCounterOffer ||
+        (selectedOffer.status === $Enums.OfferStatus.OFFER_COUNTERED &&
+          selectedOffer.counterPricePerUnit !== undefined)
       if (!hasExistingCounter && lastCounter === null) {
-        setCounterPrice([selectedBid.pricePerUnit])
+        setCounterPrice([selectedOffer.pricePerUnit])
       }
     }
-  }, [selectedBid, lastCounter])
+  }, [selectedOffer, lastCounter])
 
   // Initialize counter transport based on original order selection
   useEffect(() => {
@@ -384,27 +386,27 @@ export function NegotiationPanel() {
     }
   }, [order])
 
-  // Initialize lastCounter from API if there is an existing counter offer on the selected bid
+  // Initialize lastCounter from API if there is an existing counter offer on the selected offer
   useEffect(() => {
-    if (selectedBid) {
-      // If bid is countered or has counter offer data, load it from API
+    if (selectedOffer) {
+      // If offer is countered or has counter offer data, load it from API
       if (
-        (selectedBid.status === $Enums.BidStatus.BID_COUNTERED ||
-          selectedBid.hasCounterOffer) &&
-        selectedBid.counterPricePerUnit
+        (selectedOffer.status === $Enums.OfferStatus.OFFER_COUNTERED ||
+          selectedOffer.hasCounterOffer) &&
+        selectedOffer.counterPricePerUnit
       ) {
-        const price = selectedBid.counterPricePerUnit
+        const price = selectedOffer.counterPricePerUnit
         const transport =
-          selectedBid.counterTransportOffer !== undefined
-            ? selectedBid.counterTransportOffer
+          selectedOffer.counterTransportOffer !== undefined
+            ? selectedOffer.counterTransportOffer
             : counterTransport
         setLastCounter({ price, transport })
       } else {
-        // Reset lastCounter if the selected bid doesn't have a counter offer
+        // Reset lastCounter if the selected offer doesn't have a counter offer
         setLastCounter(null)
       }
     }
-  }, [selectedBid, counterTransport])
+  }, [selectedOffer, counterTransport])
 
   // Show loading state
   if (isLoading) {
@@ -443,37 +445,37 @@ export function NegotiationPanel() {
 
   // Handle counter offer submission
   const handleSubmitCounterOffer = async () => {
-    if (selectedBid) {
+    if (selectedOffer) {
       // If buyer originally said they provide transport, counterTransportOffer must be false
       const finalCounterTransport = order?.hasOwnVehicle
         ? false
         : counterTransport
       await sendCounter.mutateAsync({
-        bidId: selectedBid.id,
+        offerId: selectedOffer.id,
         counterPricePerUnit: counterPrice[0],
         counterTransportOffer: finalCounterTransport,
       })
     }
 
     // Reset form
-    if (selectedBid) {
-      setCounterPrice([selectedBid.pricePerUnit])
+    if (selectedOffer) {
+      setCounterPrice([selectedOffer.pricePerUnit])
     }
   }
 
-  // Handle bid action
-  const handleBidAction = async (action: "ACCEPT" | "REJECT") => {
-    if (selectedBid) {
+  // Handle offer action
+  const handleOfferAction = async (action: "ACCEPT" | "REJECT") => {
+    if (selectedOffer) {
       if (action === "ACCEPT") {
-        await acceptBid.mutateAsync({ bidId: selectedBid.id })
+        await acceptOffer.mutateAsync({ offerId: selectedOffer.id })
       } else {
-        const rejectedId = selectedBid.id
-        await rejectBid.mutateAsync({ bidId: rejectedId })
-        // If the currently selected bid was removed, move selection to next available
-        // This will naturally occur from activeBids change, but enforce immediate UX update
-        if (rejectedId === selectedBid.id) {
-          const remaining = activeBids.filter((b) => b.id !== rejectedId)
-          setSelectedBid(remaining[0] ?? null)
+        const rejectedId = selectedOffer.id
+        await rejectOffer.mutateAsync({ offerId: rejectedId })
+        // If the currently selected offer was removed, move selection to next available
+        // This will naturally occur from activeOffers change, but enforce immediate UX update
+        if (rejectedId === selectedOffer.id) {
+          const remaining = activeOffers.filter((b) => b.id !== rejectedId)
+          setSelectedOffer(remaining[0] ?? null)
         }
       }
     }
@@ -490,11 +492,11 @@ export function NegotiationPanel() {
       />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <BidsList
-          bids={activeBids}
-          selectedBidId={selectedBid?.id ?? null}
+        <OffersList
+          offers={activeOffers}
+          selectedOfferId={selectedOffer?.id ?? null}
           unitLabel={order.unit}
-          onSelect={setSelectedBid}
+          onSelect={setSelectedOffer}
         />
 
         <div className="space-y-6 lg:col-span-2">
@@ -544,17 +546,17 @@ export function NegotiationPanel() {
               {statusBanner.message}
             </div>
           )}
-          {selectedBid ? (
-            <BidDetails
-              bid={selectedBid}
+          {selectedOffer ? (
+            <OfferDetails
               isAccepting={isAccepting}
               isRejecting={isRejecting}
               isSubmitting={isSubmitting}
+              offer={selectedOffer}
               orderContext={order}
               hideActions={
-                Boolean(lastCounter) || Boolean(selectedBid.hasCounterOffer)
+                Boolean(lastCounter) || Boolean(selectedOffer.hasCounterOffer)
               }
-              onBidAction={handleBidAction}
+              onOfferAction={handleOfferAction}
             />
           ) : (
             <Card className="border-dashed">
@@ -578,34 +580,37 @@ export function NegotiationPanel() {
             </Card>
           )}
 
-          {selectedBid &&
-            (selectedBid.status === $Enums.BidStatus.BID_PENDING ||
-              selectedBid.status === $Enums.BidStatus.BID_COUNTERED) && (
+          {selectedOffer &&
+            (selectedOffer.status === $Enums.OfferStatus.OFFER_PENDING ||
+              selectedOffer.status === $Enums.OfferStatus.OFFER_COUNTERED) && (
               <>
                 {(() => {
                   const hasCounter =
                     lastCounter !== null ||
-                    selectedBid.hasCounterOffer ||
-                    (selectedBid.status === $Enums.BidStatus.BID_COUNTERED &&
-                      selectedBid.counterPricePerUnit !== undefined)
+                    selectedOffer.hasCounterOffer ||
+                    (selectedOffer.status ===
+                      $Enums.OfferStatus.OFFER_COUNTERED &&
+                      selectedOffer.counterPricePerUnit !== undefined)
 
                   if (hasCounter) {
                     return (
                       <CounterOfferCard
-                        bid={selectedBid}
                         lastCounter={lastCounter}
+                        offer={selectedOffer}
                         orderContext={order}
                       />
                     )
                   }
 
-                  if (selectedBid.status === $Enums.BidStatus.BID_PENDING) {
+                  if (
+                    selectedOffer.status === $Enums.OfferStatus.OFFER_PENDING
+                  ) {
                     return (
                       <CounterOfferPanel
-                        bid={selectedBid}
                         counterPrice={counterPrice}
                         counterTransport={counterTransport}
                         isSubmitting={isSubmitting}
+                        offer={selectedOffer}
                         orderContext={order}
                         onPriceChange={setCounterPrice}
                         onSubmit={handleSubmitCounterOffer}
@@ -624,22 +629,27 @@ export function NegotiationPanel() {
   )
 }
 
-type BidsListProps = {
-  bids: Bid[]
-  selectedBidId: string | null
-  onSelect: (bid: Bid) => void
+type OffersListProps = {
+  offers: Offer[]
+  selectedOfferId: string | null
+  onSelect: (offer: Offer) => void
   unitLabel: string
 }
 
-function BidsList({ bids, selectedBidId, onSelect, unitLabel }: BidsListProps) {
+function OffersList({
+  offers,
+  selectedOfferId,
+  onSelect,
+  unitLabel,
+}: OffersListProps) {
   return (
     <div className="space-y-4">
       <h3 className="text-lg font-semibold">Offers Awaiting Response</h3>
-      {bids.map((bid) => (
-        <BidCard
-          key={bid.id}
-          bid={bid}
-          isSelected={selectedBidId === bid.id}
+      {offers.map((offer) => (
+        <OfferCard
+          key={offer.id}
+          isSelected={selectedOfferId === offer.id}
+          offer={offer}
           unitLabel={unitLabel}
           onSelect={onSelect}
         />

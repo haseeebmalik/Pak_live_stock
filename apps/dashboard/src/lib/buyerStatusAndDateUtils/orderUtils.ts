@@ -134,7 +134,7 @@ export function getOrderStatusText(status: OrderStatus): string {
 // Badge class functions with enhanced context
 export function getOrderBadgeClass(
   status: OrderStatus
-  // bidsCount?: number
+  // offersCount?: number
 ): string {
   // Always use centralized color system - pending orders are always orange
   return getOrderStatusConfig(status).badgeClass
@@ -151,14 +151,14 @@ export function getOrderActivityPillColor(
 ): string {
   const t = String(statusOrActivity)
 
-  // Explicitly handle only bid-related activities
-  // if (t.includes("BID_SUBMITTED") || t.includes("BID_SENT")) {
+  // Explicitly handle only offer-related activities
+  // if (t.includes("OFFER_SUBMITTED") || t.includes("OFFER_SENT")) {
   //   return "text-blue-600 bg-blue-50"
   // }
-  // if (t.includes("BID_ACCEPTED")) {
+  // if (t.includes("OFFER_ACCEPTED")) {
   //   return "text-green-600 bg-green-50"
   // }
-  // if (t.includes("BID_COUNTERED") || t.includes("BUYER_COUNTER")) {
+  // if (t.includes("OFFER_COUNTERED") || t.includes("BUYER_COUNTER")) {
   //   return "text-emerald-600 bg-emerald-50"
   // }
 
@@ -233,14 +233,14 @@ export function shouldShowPriceInfo(
   return false
 }
 
-export function isOrderPendingWithBids(
+export function isOrderPendingWithOffers(
   status: OrderStatus,
-  bidsCount?: number
+  offersCount?: number
 ): boolean {
   return (
     status === OrderStatus.ORDER_PENDING &&
-    typeof bidsCount === "number" &&
-    bidsCount > 0
+    typeof offersCount === "number" &&
+    offersCount > 0
   )
 }
 

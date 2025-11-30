@@ -50,7 +50,6 @@ export function SellerOrders() {
         {recentOrders.map((order) => (
           <SellerOrderListItem
             key={order.id}
-            bidExpiresAt={order.bidExpiresAt}
             buyerLocation={order.buyerLocation}
             buyerName={order.buyerName}
             deliveryDate={order.deliveryDate}
@@ -60,7 +59,8 @@ export function SellerOrders() {
             deliveryTimeSlot={order.deliveryTimeSlot}
             expiresAt={order.expiresAt}
             id={order.id}
-            myBidStatus={order.myBidStatus || "NO_BID"}
+            myOfferStatus={order.myOfferStatus || "NO_OFFER"}
+            offerExpiresAt={order.offerExpiresAt}
             productType={order.productType}
             quantity={order.quantity}
             status={order.status}
@@ -86,7 +86,7 @@ export function SellerOrders() {
           <span>Recent Orders</span>
         </CardTitle>
         {/* <p className="text-sm text-muted-foreground">
-          Track your confirmed orders, pending bids, and manage deliveries
+          Track your confirmed orders, pending offers, and manage deliveries
         </p> */}
       </CardHeader>
       <CardContent>

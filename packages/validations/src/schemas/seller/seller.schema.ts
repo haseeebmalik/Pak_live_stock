@@ -34,10 +34,10 @@ export type SellerOrdersPaginationInput = z.infer<
 >
 
 /**
- * Place bid schema
- * Used for placing a bid on an order
+ * Place offer schema
+ * Used for placing a offer on an order
  */
-export const placeBidSchema = z.object({
+export const placeOfferSchema = z.object({
   orderId: z.string().min(1, "Order ID is required"),
   farmId: z.string().min(1, "Farm ID is required"),
   pricePerUnit: z
@@ -57,17 +57,17 @@ export const placeBidSchema = z.object({
   offersTransport: z.boolean(),
 })
 
-export type PlaceBidInput = z.infer<typeof placeBidSchema>
+export type PlaceOfferInput = z.infer<typeof placeOfferSchema>
 
 /**
- * Withdraw bid schema
- * Used for withdrawing a bid
+ * Withdraw offer schema
+ * Used for withdrawing a offer
  */
-export const withdrawBidSchema = z.object({
-  bidId: z.string().min(1, "Bid ID is required"),
+export const withdrawOfferSchema = z.object({
+  offerId: z.string().min(1, "Offer ID is required"),
 })
 
-export type WithdrawBidInput = z.infer<typeof withdrawBidSchema>
+export type WithdrawOfferInput = z.infer<typeof withdrawOfferSchema>
 
 /**
  * Pagination schema for seller activities
@@ -84,20 +84,20 @@ export type SellerActivitiesPaginationInput = z.infer<
 
 /**
  * Accept counter offer schema
- * Used for accepting a buyer's counter offer on seller's bid
+ * Used for accepting a buyer's counter offer on seller's offer
  */
 export const acceptCounterOfferSchema = z.object({
-  bidResponseId: z.string().min(1, "Bid response ID is required"),
+  offerResponseId: z.string().min(1, "Offer response ID is required"),
 })
 
 export type AcceptCounterOfferInput = z.infer<typeof acceptCounterOfferSchema>
 
 /**
  * Reject counter offer schema
- * Used for rejecting a buyer's counter offer on seller's bid
+ * Used for rejecting a buyer's counter offer on seller's offer
  */
 export const rejectCounterOfferSchema = z.object({
-  bidResponseId: z.string().min(1, "Bid response ID is required"),
+  offerResponseId: z.string().min(1, "Offer response ID is required"),
 })
 
 export type RejectCounterOfferInput = z.infer<typeof rejectCounterOfferSchema>

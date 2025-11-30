@@ -5,7 +5,7 @@
 
 /**
  * Centralized time and date formatting utilities for consistent display
- * across all order and bid components. Follows the same pattern as status utilities.
+ * across all order and offer components. Follows the same pattern as status utilities.
  */
 
 export interface TimeConfig {
@@ -97,7 +97,7 @@ export function formatTime(dateInput?: string | Date | null): string {
 
 /**
  * Format relative time (e.g., "2 hours ago", "1 day ago")
- * Consistent with existing formatRelativeCompact but optimized for orders/bids
+ * Consistent with existing formatRelativeCompact but optimized for orders/offers
  */
 export function formatRelativeTime(dateInput?: string | Date | null): string {
   if (!dateInput) return "N/A"
@@ -382,7 +382,7 @@ export function formatDeliverySchedule(
 export function getExpirationBannerText(
   isExpired: boolean,
   expiresAt?: string,
-  entityType: "order" | "bid" = "order"
+  entityType: "order" | "offer" = "order"
 ): {
   label: string
   timeText: string

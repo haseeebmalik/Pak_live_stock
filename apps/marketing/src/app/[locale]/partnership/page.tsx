@@ -164,7 +164,7 @@ function HowItWorks({ locale }: { locale: string }) {
             title="Get Your Link"
           />
           <FeatureCard
-            description="Share your link with farmers, traders, and poultry transporters in your network"
+            description="Share your link with poultry farmers, and poultry transporters in your network"
             icon={Share2}
             title="Share & Earn"
           />
@@ -228,7 +228,7 @@ function HowItWorks({ locale }: { locale: string }) {
             </h2>
             <p className="text-sm text-slate-700 sm:text-lg">
               Just register as a buyer by selecting the buyer role on the
-              onboarding page appear right after signing up to get your{" "}
+              onboarding page appear right after your first sign in to get your{" "}
               <b>refId</b> and link. Share it with farmers, traders, and poultry
               transporters. Earn on every completed order they make—simple and
               passive income!

@@ -3,14 +3,14 @@ import { Label } from "@package/ui/label"
 import { formatCurrency } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 
 type PriceComparisonOverviewProps = {
-  originalBidPrice: number
+  originalOfferPrice: number
   buyerCounterPrice: number
   currentPrice: number
   unit: string
 }
 
 export function PriceComparisonOverview({
-  originalBidPrice,
+  originalOfferPrice,
   buyerCounterPrice,
   currentPrice,
   unit,
@@ -19,10 +19,10 @@ export function PriceComparisonOverview({
     <div className="grid grid-cols-1 gap-3 rounded-lg bg-gray-50 p-4 md:grid-cols-3">
       <div className="rounded-lg border border-gray-200 bg-white p-3 text-center">
         <Label className="text-xs font-medium uppercase tracking-wide text-gray-600">
-          Your Original Bid
+          Your Original Offer
         </Label>
         <p className="mt-1 text-lg font-bold text-gray-800">
-          {formatCurrency(originalBidPrice)}
+          {formatCurrency(originalOfferPrice)}
         </p>
         <p className="text-xs text-gray-500">/{unit}</p>
       </div>

@@ -10,11 +10,11 @@ import { redirectToOrderSignin } from "@/lib/auth"
  * Uses URL parameters instead of localStorage for better browser compatibility
  */
 export function useOrderActions() {
-  const handlePostBid = useCallback((orderId: string) => {
+  const handlePostOffer = useCallback((orderId: string) => {
     // Redirect to dashboard signin page with orderId and action in URL
-    // Pattern: /signIn/orderId/[orderId]/bid
+    // Pattern: /signIn/orderId/[orderId]/offer
     // Dashboard public page will handle storing in localStorage and auth redirects
-    redirectToOrderSignin(orderId, "bid")
+    redirectToOrderSignin(orderId, "offer")
   }, [])
 
   const handleViewDetails = useCallback((orderId: string) => {
@@ -25,7 +25,7 @@ export function useOrderActions() {
   }, [])
 
   return {
-    handlePostBid,
+    handlePostOffer,
     handleViewDetails,
   }
 }

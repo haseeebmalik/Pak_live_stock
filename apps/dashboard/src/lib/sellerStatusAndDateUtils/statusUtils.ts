@@ -12,13 +12,13 @@ import type { LucideIcon } from "lucide-react"
 // ============================================
 
 export type SellerContractStatus =
-  | "PENDING_BID"
-  | "BID_SUBMITTED"
-  | "BID_SENT"
+  | "PENDING_OFFER"
+  | "OFFER_SUBMITTED"
+  | "OFFER_SENT"
   | "BUYER_COUNTER"
-  | "BID_COUNTERED"
-  | "BID_ACCEPTED"
-  | "BID_REJECTED"
+  | "OFFER_COUNTERED"
+  | "OFFER_ACCEPTED"
+  | "OFFER_REJECTED"
   | "ACTIVE"
   | "PAUSED"
   | "COMPLETED"
@@ -42,32 +42,32 @@ export const SELLER_CONTRACT_STATUS_CONFIG: Record<
   SellerContractStatus,
   SellerStatusConfig
 > = {
-  PENDING_BID: {
+  PENDING_OFFER: {
     badgeClass: "bg-gray-100 text-gray-800",
     textColor: "text-gray-600",
     backgroundColor: "bg-gray-50",
     displayText: "Pending",
     priority: 9,
     icon: Clock,
-    description: "Awaiting bid submission",
+    description: "Awaiting offer submission",
   },
-  BID_SUBMITTED: {
+  OFFER_SUBMITTED: {
     badgeClass: "bg-blue-100 text-blue-800",
     textColor: "text-blue-600",
     backgroundColor: "bg-blue-50",
-    displayText: "Bid Submitted",
+    displayText: "Offer Submitted",
     priority: 2,
     icon: Clock,
-    description: "Bid submitted, awaiting response",
+    description: "Offer submitted, awaiting response",
   },
-  BID_SENT: {
+  OFFER_SENT: {
     badgeClass: "bg-blue-100 text-blue-800",
     textColor: "text-blue-600",
     backgroundColor: "bg-blue-50",
-    displayText: "Bid Sent",
+    displayText: "Offer Sent",
     priority: 2,
     icon: Clock,
-    description: "Bid submitted, awaiting response",
+    description: "Offer submitted, awaiting response",
   },
   BUYER_COUNTER: {
     badgeClass:
@@ -79,7 +79,7 @@ export const SELLER_CONTRACT_STATUS_CONFIG: Record<
     icon: Flame,
     description: "Buyer sent counter offer - review and respond",
   },
-  BID_COUNTERED: {
+  OFFER_COUNTERED: {
     badgeClass:
       "bg-green-100 text-green-800 ring-2 ring-green-300 font-semibold",
     textColor: "text-green-600",
@@ -89,23 +89,23 @@ export const SELLER_CONTRACT_STATUS_CONFIG: Record<
     icon: Flame,
     description: "Buyer sent counter offer - review and respond",
   },
-  BID_ACCEPTED: {
+  OFFER_ACCEPTED: {
     badgeClass: "bg-green-100 text-green-800",
     textColor: "text-green-600",
     backgroundColor: "bg-green-50",
-    displayText: "Bid Accepted",
+    displayText: "Offer Accepted",
     priority: 1,
     icon: CheckCircle,
-    description: "Bid accepted by buyer",
+    description: "Offer accepted by buyer",
   },
-  BID_REJECTED: {
+  OFFER_REJECTED: {
     badgeClass: "bg-red-100 text-red-800",
     textColor: "text-red-600",
     backgroundColor: "bg-red-50",
-    displayText: "Bid Rejected",
+    displayText: "Offer Rejected",
     priority: 10,
     icon: XCircle,
-    description: "Bid rejected by buyer",
+    description: "Offer rejected by buyer",
   },
   ACTIVE: {
     badgeClass: "bg-green-100 text-green-800",
@@ -203,9 +203,9 @@ export function getSellerStatusColor(status: string): string {
     CONTRACT_ACTIVE: "text-green-600 bg-green-50",
     PAUSED: "text-yellow-600 bg-yellow-50",
     COMPLETED: "text-blue-600 bg-blue-50",
-    BID_SUBMITTED: "text-blue-600 bg-blue-50",
-    BID_ACCEPTED: "text-green-600 bg-green-50",
-    BID_COUNTERED: "text-green-800 bg-green-100 border-green-300",
+    OFFER_SUBMITTED: "text-blue-600 bg-blue-50",
+    OFFER_ACCEPTED: "text-green-600 bg-green-50",
+    OFFER_COUNTERED: "text-green-800 bg-green-100 border-green-300",
 
     // Farm statuses
     ACTIVE: "text-green-600 bg-green-50",
@@ -235,9 +235,9 @@ export function getSellerStatusLabel(status: string): string {
     CONTRACT_ACTIVE: "Active",
     PAUSED: "Paused",
     COMPLETED: "Completed",
-    BID_SUBMITTED: "Bid Submitted",
-    BID_ACCEPTED: "Bid Accepted",
-    BID_COUNTERED: "Buyer's Counter Offer",
+    OFFER_SUBMITTED: "Offer Submitted",
+    OFFER_ACCEPTED: "Offer Accepted",
+    OFFER_COUNTERED: "Buyer's Counter Offer",
 
     // Farm statuses
     ACTIVE: "Active",

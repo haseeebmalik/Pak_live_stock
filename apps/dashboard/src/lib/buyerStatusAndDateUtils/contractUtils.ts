@@ -1,6 +1,6 @@
 import {
-  ContractBidStatus,
   ContractExtensionStatus,
+  ContractOfferStatus,
   ContractStatus,
 } from "@package/db"
 import {
@@ -15,17 +15,17 @@ import {
 } from "lucide-react"
 
 import { formatDateTime } from "./dateTimeUtils"
-// Re-use bid contract status utilities instead of duplicating here
+// Re-use offer contract status utilities instead of duplicating here
 export {
-  getContractBidStatusConfig,
-  getContractBidStatusText,
-  getContractBidBadgeClass,
-  getContractBidStatusIcon,
-  getContractBidStatusDescription,
-  CONTRACT_BID_STATUS_FILTER_OPTIONS,
-  isContractBidStatusActive,
-  isContractBidStatusCompleted,
-} from "./bidUtils"
+  getContractOfferStatusConfig,
+  getContractOfferStatusText,
+  getContractOfferBadgeClass,
+  getContractOfferStatusIcon,
+  getContractOfferStatusDescription,
+  CONTRACT_OFFER_STATUS_FILTER_OPTIONS,
+  isContractOfferStatusActive,
+  isContractOfferStatusCompleted,
+} from "./offerUtils"
 
 // Contract-specific status utility functions
 
@@ -115,7 +115,7 @@ export const CONTRACT_STATUS_CONFIG: Record<ContractStatus, StatusConfig> = {
   },
 }
 
-// Contract Bid status utilities are re-exported from './bidUtils'
+// Contract Offer status utilities are re-exported from './offerUtils'
 
 // Contract Extension Status Configuration
 export const CONTRACT_EXTENSION_STATUS_CONFIG: Record<
@@ -327,13 +327,13 @@ export function getEffectiveContractStatus(
   return status
 }
 
-export function getEffectiveContractBidStatus(
-  status: ContractBidStatus,
+export function getEffectiveContractOfferStatus(
+  status: ContractOfferStatus,
   expiresAtIso?: string,
   createdAtIso?: string
-): ContractBidStatus {
+): ContractOfferStatus {
   if (
-    status === ContractBidStatus.CONTRACT_BID_PENDING &&
+    status === ContractOfferStatus.CONTRACT_OFFER_PENDING &&
     expiresAtIso &&
     createdAtIso
   ) {
@@ -341,9 +341,9 @@ export function getEffectiveContractBidStatus(
     const expiresAt = new Date(expiresAtIso).getTime()
     const createdAt = new Date(createdAtIso).getTime()
 
-    // Check if bid is expired
+    // Check if offer is expired
     if (now >= expiresAt || createdAt >= expiresAt) {
-      return ContractBidStatus.CONTRACT_BID_EXPIRED
+      return ContractOfferStatus.CONTRACT_OFFER_EXPIRED
     }
   }
   return status
@@ -405,7 +405,7 @@ export function filterOutExpiredContracts<
   })
 }
 
-export function isContractBidExpired(
+export function isContractOfferExpired(
   expiresAtIso?: string,
   createdAtIso?: string
 ): boolean {
@@ -454,7 +454,7 @@ export function getContractExpirationBanner(
   }
 }
 
-// Note: Contract bid expiration banner is implemented in bidUtils.ts.
+// Note: Contract offer expiration banner is implemented in offerUtils.ts.
 
 export function getContractExtensionExpirationBanner(
   status: ContractExtensionStatus,

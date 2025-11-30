@@ -47,8 +47,8 @@ export type RecentOrderData = {
   expiresAt?: string
   isRecurringOrder: boolean
   autoConfirmAt?: string
-  // Bid information
-  activeBidsCount: number
+  // Offer information
+  activeOffersCount: number
   // Delivery location (only province/district/tehsil are used)
   deliveryProvince: string
   deliveryDistrict: string
@@ -169,8 +169,8 @@ export type OrderDetailData = {
   cancelledBy?: "BUYER" | "SELLER" | "SYSTEM"
   cancelledAtStage?: OrderStatus
 
-  // Bid information
-  activeBidsCount: number
+  // Offer information
+  activeOffersCount: number
 
   // Contract information
   contractId?: string

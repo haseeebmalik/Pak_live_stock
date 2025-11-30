@@ -11,15 +11,15 @@ import type { $Enums } from "@package/db"
 
 // Fuel negotiation removed from schema – UI simplified
 
-type BidStatus = $Enums.BidStatus
+type OfferStatus = $Enums.OfferStatus
 
-type Bid = {
+type Offer = {
   id: string
   farmName: string
   pricePerUnit: number
   totalAmount: number
   offersTransport: boolean
-  status: BidStatus
+  status: OfferStatus
   expiresAt: string
   createdAt: string
 }
@@ -36,7 +36,7 @@ type OrderContext = {
 }
 
 type CounterOfferPanelProps = {
-  bid: Bid
+  offer: Offer
   orderContext: OrderContext
   counterPrice: number[]
   counterTransport: boolean
@@ -47,7 +47,7 @@ type CounterOfferPanelProps = {
 }
 
 export function CounterOfferPanel({
-  bid,
+  offer,
   orderContext,
   counterPrice,
   counterTransport,
@@ -58,8 +58,8 @@ export function CounterOfferPanel({
 }: CounterOfferPanelProps) {
   // Get price range for counter-offer
   const getPriceRange = () => {
-    const buyerOffer = orderContext.pricePerUnit ?? bid.pricePerUnit
-    const min = Math.max(0, Math.floor(bid.pricePerUnit - 100))
+    const buyerOffer = orderContext.pricePerUnit ?? offer.pricePerUnit
+    const min = Math.max(0, Math.floor(offer.pricePerUnit - 100))
     const max = Math.max(min + 5, Math.floor(buyerOffer + 100))
     return {
       min,
@@ -71,22 +71,22 @@ export function CounterOfferPanel({
   const priceRange = getPriceRange()
 
   const getPriceComparison = (price: number) => {
-    const isBelowBid = price < bid.pricePerUnit
-    const isAboveBid = price > bid.pricePerUnit
+    const isBelowOffer = price < offer.pricePerUnit
+    const isAboveOffer = price > offer.pricePerUnit
     // Round to 2 decimal places to avoid floating point precision errors
-    const rawDiff = Math.abs(price - bid.pricePerUnit)
-    const bidDiff = Math.round(rawDiff * 100) / 100
+    const rawDiff = Math.abs(price - offer.pricePerUnit)
+    const offerDiff = Math.round(rawDiff * 100) / 100
 
     return {
       isBelowMarket: false,
       isAboveMarket: false,
-      isBelowBid,
-      isAboveBid,
+      isBelowOffer,
+      isAboveOffer,
       marketDiff: 0,
-      bidDiff,
+      offerDiff,
       marketPercentage: "0.0",
-      bidPercentage: Math.abs(
-        ((price - bid.pricePerUnit) / bid.pricePerUnit) * 100
+      offerPercentage: Math.abs(
+        ((price - offer.pricePerUnit) / offer.pricePerUnit) * 100
       ).toFixed(1),
     }
   }
@@ -95,21 +95,21 @@ export function CounterOfferPanel({
 
   // Helper functions to avoid nested ternaries
   const getPriceComparisonColor = () => {
-    if (priceComparison.isBelowBid) return "text-green-600"
-    if (priceComparison.isAboveBid) return "text-red-600"
+    if (priceComparison.isBelowOffer) return "text-green-600"
+    if (priceComparison.isAboveOffer) return "text-red-600"
     return "text-gray-600"
   }
 
   const getPriceComparisonText = () => {
-    if (priceComparison.isBelowBid) return "↓ Lower by"
-    if (priceComparison.isAboveBid) return "↑ Higher by"
+    if (priceComparison.isBelowOffer) return "↓ Lower by"
+    if (priceComparison.isAboveOffer) return "↑ Higher by"
     return ""
   }
 
   const getPriceDifferenceText = () => {
-    if (priceComparison.bidDiff <= 0) return ""
+    if (priceComparison.offerDiff <= 0) return ""
     // Format to 2 decimal places, removing trailing zeros if whole number
-    const formatted = priceComparison.bidDiff.toFixed(2).replace(/\.?0+$/, "")
+    const formatted = priceComparison.offerDiff.toFixed(2).replace(/\.?0+$/, "")
     return ` PKR ${formatted}`
   }
 
@@ -121,7 +121,7 @@ export function CounterOfferPanel({
           Send Counter Offer
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          Propose different terms for this bid
+          Propose different terms for this offer
         </p>
       </CardHeader>
 
@@ -139,7 +139,7 @@ export function CounterOfferPanel({
                 Seller&apos;s Current Offer
               </Label>
               <p className="mt-1 text-xl font-bold text-blue-800">
-                PKR {bid.pricePerUnit}
+                PKR {offer.pricePerUnit}
               </p>
               <p className="text-xs text-blue-600">/{orderContext.unit}</p>
             </div>
@@ -176,7 +176,7 @@ export function CounterOfferPanel({
           </div>
 
           {/* Impact Analysis */}
-          {priceComparison.bidDiff > 0 && (
+          {priceComparison.offerDiff > 0 && (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="rounded-lg border border-blue-200 bg-blue-50 p-3">
                 <Label className="text-xs uppercase tracking-wide text-blue-700">
@@ -193,7 +193,7 @@ export function CounterOfferPanel({
                     Total difference: PKR{" "}
                     {(
                       Math.round(
-                        priceComparison.bidDiff * orderContext.quantity * 100
+                        priceComparison.offerDiff * orderContext.quantity * 100
                       ) / 100
                     ).toLocaleString(undefined, {
                       minimumFractionDigits: 0,

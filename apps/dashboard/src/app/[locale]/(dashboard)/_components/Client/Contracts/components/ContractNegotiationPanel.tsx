@@ -6,7 +6,7 @@ import { $Enums } from "@package/db"
 import { Badge } from "@package/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 
-import type { ContractBid as MockContractBid } from "@/lib/mock/contracts"
+import type { ContractOffer as MockContractOffer } from "@/lib/mock/contracts"
 
 import {
   formatPeriodRangeString,
@@ -14,17 +14,17 @@ import {
   getContractBadgeClass,
   getContractStatusText,
   getEffectiveContractStatus,
-  isContractBidExpired,
+  isContractOfferExpired,
 } from "@/lib/buyerStatusAndDateUtils"
-import { getBidsForContract, getContractById } from "@/lib/mock/contracts"
+import { getContractById, getOffersForContract } from "@/lib/mock/contracts"
 
-import { ContractBidCard } from "./ContractBidCard"
-import { ContractBidDetails } from "./ContractBidDetails"
 import { ContractCounterOfferPanel } from "./ContractCounterOfferPanel"
+import { ContractOfferCard } from "./ContractOfferCard"
+import { ContractOfferDetails } from "./ContractOfferDetails"
 
 // Fuel/date negotiation removed from schema – UI simplified
 
-type ContractBid = MockContractBid
+type ContractOffer = MockContractOffer
 
 type ContractContext = {
   id: string
@@ -43,10 +43,10 @@ export function ContractNegotiationPanel({
 }: {
   contractId: string
 }) {
-  // Load contract and bids from centralized mocks
+  // Load contract and offers from centralized mocks
   const contract = getContractById(contractId)
-  const bids = useMemo(() => getBidsForContract(contractId), [contractId])
-  const { effectiveStatus, activeBids } = useMemo(() => {
+  const offers = useMemo(() => getOffersForContract(contractId), [contractId])
+  const { effectiveStatus, activeOffers } = useMemo(() => {
     const status = contract?.status ?? $Enums.ContractStatus.CONTRACT_PENDING
     const expiresAtIso = contract?.expiresAt
     const endDateIso = contract?.endDate
@@ -59,19 +59,19 @@ export function ContractNegotiationPanel({
     })
 
     if (eff !== $Enums.ContractStatus.CONTRACT_PENDING) {
-      return { effectiveStatus: eff, activeBids: [] as ContractBid[] }
+      return { effectiveStatus: eff, activeOffers: [] as ContractOffer[] }
     }
 
-    const filtered = bids.filter((b) => {
+    const filtered = offers.filter((b) => {
       const isPending =
-        b.status === $Enums.ContractBidStatus.CONTRACT_BID_PENDING
-      const notExpired = !isContractBidExpired(b.expiresAt, b.createdAt)
+        b.status === $Enums.ContractOfferStatus.CONTRACT_OFFER_PENDING
+      const notExpired = !isContractOfferExpired(b.expiresAt, b.createdAt)
       return isPending && notExpired
     })
-    return { effectiveStatus: eff, activeBids: filtered }
-  }, [bids, contract])
-  const [selectedBid, setSelectedBid] = useState<ContractBid | null>(
-    activeBids[0] ?? null
+    return { effectiveStatus: eff, activeOffers: filtered }
+  }, [offers, contract])
+  const [selectedOffer, setSelectedOffer] = useState<ContractOffer | null>(
+    activeOffers[0] ?? null
   )
   const [counterPrice, setCounterPrice] = useState<number[]>([176])
   const [counterTransport, setCounterTransport] = useState<boolean>(true)
@@ -82,13 +82,13 @@ export function ContractNegotiationPanel({
   const handleSubmitCounterOffer = async () => {
     setIsSubmitting(true)
     await new Promise((resolve) => setTimeout(resolve, 1500))
-    if (selectedBid) {
-      setCounterPrice([selectedBid.pricePerUnit])
+    if (selectedOffer) {
+      setCounterPrice([selectedOffer.pricePerUnit])
     }
     setIsSubmitting(false)
   }
 
-  const handleBidAction = async () => {
+  const handleOfferAction = async () => {
     setIsSubmitting(true)
     await new Promise((resolve) => setTimeout(resolve, 1000))
     setIsSubmitting(false)
@@ -112,42 +112,42 @@ export function ContractNegotiationPanel({
       />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <BidsList
-          bids={activeBids}
+        <OffersList
+          offers={activeOffers}
           productType={contract.productType}
           quantityText={String(contract.quantity)}
-          selectedBidId={selectedBid?.id ?? null}
-          onSelect={setSelectedBid}
+          selectedOfferId={selectedOffer?.id ?? null}
+          onSelect={setSelectedOffer}
         />
 
         <div className="space-y-6 lg:col-span-2">
-          {selectedBid ? (
-            <ContractBidDetails
-              bid={selectedBid}
+          {selectedOffer ? (
+            <ContractOfferDetails
               isSubmitting={isSubmitting}
+              offer={selectedOffer}
               contractContext={{
                 id: contract.id,
                 productType: contract.productType,
                 quantityText: String(contract.quantity),
               }}
-              onBidAction={handleBidAction}
+              onOfferAction={handleOfferAction}
             />
           ) : (
             <Card>
               <CardHeader>
-                <CardTitle>No active bids</CardTitle>
+                <CardTitle>No active offers</CardTitle>
               </CardHeader>
             </Card>
           )}
 
-          {selectedBid &&
-            selectedBid.status ===
-              $Enums.ContractBidStatus.CONTRACT_BID_PENDING && (
+          {selectedOffer &&
+            selectedOffer.status ===
+              $Enums.ContractOfferStatus.CONTRACT_OFFER_PENDING && (
               <ContractCounterOfferPanel
-                bid={selectedBid}
                 counterPrice={counterPrice}
                 counterTransport={counterTransport}
                 isSubmitting={isSubmitting}
+                offer={selectedOffer}
                 unitLabel={(function () {
                   switch (contract.productType) {
                     case "CHICKEN":
@@ -246,21 +246,21 @@ function NegotiationHeaderCard({
   )
 }
 
-type BidsListProps = {
-  bids: ContractBid[]
-  selectedBidId: string | null
-  onSelect: (bid: ContractBid) => void
+type OffersListProps = {
+  offers: ContractOffer[]
+  selectedOfferId: string | null
+  onSelect: (offer: ContractOffer) => void
   productType: $Enums.FarmType
   quantityText: string
 }
 
-function BidsList({
-  bids,
-  selectedBidId,
+function OffersList({
+  offers,
+  selectedOfferId,
   onSelect,
   productType,
   quantityText,
-}: BidsListProps) {
+}: OffersListProps) {
   const getUnitForProductType = (productType: $Enums.FarmType): string => {
     switch (productType) {
       case "CHICKEN":
@@ -276,12 +276,14 @@ function BidsList({
   const unitLabel = getUnitForProductType(productType)
   return (
     <div className="space-y-4">
-      <h3 className="text-lg font-semibold">Contract Bids Awaiting Response</h3>
-      {bids.map((bid) => (
-        <ContractBidCard
-          key={bid.id}
-          bid={bid}
-          isSelected={selectedBidId === bid.id}
+      <h3 className="text-lg font-semibold">
+        Contract Offers Awaiting Response
+      </h3>
+      {offers.map((offer) => (
+        <ContractOfferCard
+          key={offer.id}
+          isSelected={selectedOfferId === offer.id}
+          offer={offer}
           quantityText={quantityText}
           unitLabel={unitLabel}
           onSelect={onSelect}

@@ -32,7 +32,7 @@ export function FAQList() {
         </AccordionContent>
       </AccordionItem>
 
-      <AccordionItem value="bidding">
+      <AccordionItem value="offerding">
         <AccordionTrigger>
           How do offers and counter-offers work?
         </AccordionTrigger>
@@ -127,9 +127,9 @@ export function FAQList() {
         </AccordionTrigger>
         <AccordionContent>
           <Typography className="text-slate-700" variant="body">
-            Only pending or scheduled orders can be cancelled. Once an order is
-            confirmed it cannot be cancelled. Cancellations store who cancelled,
-            when, and why.
+            Only pending orders can be cancelled. Once an order is confirmed it
+            cannot be cancelled. Cancellations store who cancelled, when, and
+            why.
           </Typography>
         </AccordionContent>
       </AccordionItem>
@@ -149,7 +149,7 @@ export function FAQList() {
         </AccordionContent>
       </AccordionItem>
 
-      <AccordionItem value="bids-limit">
+      <AccordionItem value="offers-limit">
         <AccordionTrigger>
           How many offers are allowed per order?
         </AccordionTrigger>

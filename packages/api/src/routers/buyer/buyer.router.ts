@@ -69,7 +69,7 @@ export const buyerRouter = createTRPCRouter({
       })
     }),
 
-  // Aggregated negotiation data (order + active bids)
+  // Aggregated negotiation data (order + active offers)
   getNegotiationData: protectedProcedure
     .input(
       z.object({
@@ -83,11 +83,11 @@ export const buyerRouter = createTRPCRouter({
       })
     }),
 
-  // Post a counter-offer for a bid
+  // Post a counter-offer for a offer
   sendCounterOffer: protectedProcedure
     .input(
       z.object({
-        bidId: z.string(),
+        offerId: z.string(),
         counterPricePerUnit: z
           .number()
           .positive("Counter price must be greater than 0"),
@@ -97,29 +97,29 @@ export const buyerRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       return buyerService.sendCounterOffer({
         userId: ctx.session.user.id,
-        bidId: input.bidId,
+        offerId: input.offerId,
         counterPricePerUnit: input.counterPricePerUnit,
         counterTransportOffer: input.counterTransportOffer,
       })
     }),
 
-  // Accept a bid
-  acceptBid: protectedProcedure
-    .input(z.object({ bidId: z.string() }))
+  // Accept a offer
+  acceptOffer: protectedProcedure
+    .input(z.object({ offerId: z.string() }))
     .mutation(async ({ ctx, input }) => {
-      return buyerService.acceptBid({
+      return buyerService.acceptOffer({
         userId: ctx.session.user.id,
-        bidId: input.bidId,
+        offerId: input.offerId,
       })
     }),
 
-  // Reject a bid
-  rejectBid: protectedProcedure
-    .input(z.object({ bidId: z.string() }))
+  // Reject a offer
+  rejectOffer: protectedProcedure
+    .input(z.object({ offerId: z.string() }))
     .mutation(async ({ ctx, input }) => {
-      return buyerService.rejectBid({
+      return buyerService.rejectOffer({
         userId: ctx.session.user.id,
-        bidId: input.bidId,
+        offerId: input.offerId,
       })
     }),
 
