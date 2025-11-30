@@ -5,7 +5,7 @@
 
 import { Button } from "@package/ui/button"
 import { Card, CardHeader, CardTitle } from "@package/ui/card"
-import { DollarSign } from "lucide-react"
+import { Banknote } from "lucide-react"
 // import { Tabs, TabsContent, TabsList, TabsTrigger } from "@package/ui/tabs"
 import {
   //  usePathname,
@@ -137,7 +137,7 @@ export function BuyerDashboard() {
                 onClick={() => router.push(`/${locale}/client/orders/new`)}
               >
                 <span className="mr-2 flex items-center justify-center rounded-full bg-white/20 p-1.5">
-                  <DollarSign
+                  <Banknote
                     className="size-4 font-bold text-green-300"
                     strokeWidth={3}
                   />
