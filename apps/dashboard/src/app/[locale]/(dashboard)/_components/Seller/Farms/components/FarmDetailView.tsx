@@ -22,7 +22,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@package/ui/popover"
 import { Progress } from "@package/ui/progress"
 import { Separator } from "@package/ui/separator"
 import { useToast } from "@package/ui/toast"
-import { formatCurrency } from "@package/utils"
+import { areOrdersOpen, formatCurrency } from "@package/utils"
 import {
   AlertCircle,
   ArrowLeft,
@@ -76,6 +76,8 @@ export function FarmDetailView({
   const [performanceRange, setPerformanceRange] =
     useState<LocalDateRange>(undefined)
   const [capacityDate, setCapacityDate] = useState<Date | undefined>(undefined)
+
+  const ordersOpen = areOrdersOpen()
 
   // Use tRPC to fetch farm details - make sure we always get fresh data
   const {
@@ -376,35 +378,37 @@ export function FarmDetailView({
           </div>
         </div>
 
-        {/* CTA: Start Placing Offers */}
-        <div className="rounded-2xl border border-orange-200/60 bg-gradient-to-br from-orange-50 to-amber-50 p-4 shadow-sm sm:p-6">
-          <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-            <div className="max-w-2xl">
-              <div className="mb-1 inline-flex items-center gap-2 rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-700">
-                <TrendingUp className="size-3.5" />
-                Grow your sales
+        {/* CTA: Start Placing Offers – only visible once orders are open */}
+        {ordersOpen && (
+          <div className="rounded-2xl border border-orange-200/60 bg-gradient-to-br from-orange-50 to-amber-50 p-4 shadow-sm sm:p-6">
+            <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+              <div className="max-w-2xl">
+                <div className="mb-1 inline-flex items-center gap-2 rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-700">
+                  <TrendingUp className="size-3.5" />
+                  Grow your sales
+                </div>
+                <h2 className="text-xl font-bold text-slate-800 sm:text-2xl">
+                  Start Selling
+                </h2>
+                <p className="mt-1 text-sm text-slate-600">
+                  Your farm is set. The next step is exciting—head to the
+                  marketplace and discover unlimited orders and start selling.
+                </p>
               </div>
-              <h2 className="text-xl font-bold text-slate-800 sm:text-2xl">
-                Start Selling
-              </h2>
-              <p className="mt-1 text-sm text-slate-600">
-                Your farm is set. The next step is exciting—head to the
-                marketplace and discover unlimited orders and start selling.
-              </p>
-            </div>
-            <div className="flex items-center gap-3">
-              <Button
-                className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100 sm:w-auto"
-                disabled={!marketingUrl}
-                onClick={() => {
-                  if (marketingUrl) window.open(marketingUrl, "_blank")
-                }}
-              >
-                Start Selling
-              </Button>
+              <div className="flex items-center gap-3">
+                <Button
+                  className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100 sm:w-auto"
+                  disabled={!marketingUrl}
+                  onClick={() => {
+                    if (marketingUrl) window.open(marketingUrl, "_blank")
+                  }}
+                >
+                  Start Selling
+                </Button>
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         <div className="grid grid-cols-1 gap-6">
           {/* Main Content */}
