@@ -6,8 +6,12 @@
   - The required column `refKey` was added to the `User` table with a prisma-level default value. This is not possible if the table is not empty. Please add this column as optional, then populate it before making it required.
 
 */
--- CreateEnum
-CREATE TYPE "SellerLevel" AS ENUM ('NEW_SELLER', 'LEVEL_1', 'LEVEL_2', 'TOP_RATED', 'ACE');
+-- CreateEnum (with existence check)
+DO $$ BEGIN
+    CREATE TYPE "SellerLevel" AS ENUM ('NEW_SELLER', 'LEVEL_1', 'LEVEL_2', 'TOP_RATED', 'ACE');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
 
 -- CreateEnum
 CREATE TYPE "FarmType" AS ENUM ('CHICKEN', 'EGG', 'MILK');
