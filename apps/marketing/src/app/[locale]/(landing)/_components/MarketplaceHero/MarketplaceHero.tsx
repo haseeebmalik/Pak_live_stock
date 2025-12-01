@@ -78,8 +78,8 @@ export function MarketplaceHero({
             </h1>
 
             <p className="mx-auto max-w-2xl text-sm text-black sm:text-base">
-              Connect directly with nearby farms and secure best pricing on bulk
-              orders of premium live chicken.
+              Connect directly with nearby poultry farms and secure best pricing
+              on bulk orders of premium live chicken.
               <span>
                 {" "}
                 Farmers enjoy unlimited orders while buyers get the best market
