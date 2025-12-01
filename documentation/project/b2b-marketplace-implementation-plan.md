@@ -139,47 +139,47 @@ interface OrderData {
 }
 ```
 
-#### 2. Simplified seller Bidding System
+#### 2. Simplified seller Offerding System
 ```typescript
-interface sellerBidding {
-  // sellers view available orders and place bids (max 3 per order)
-  placeBid(orderId: string, bidData: BidData): Bid;
+interface sellerOfferding {
+  // sellers view available orders and place offers (max 3 per order)
+  placeOffer(orderId: string, offerData: OfferData): Offer;
   
-  // Check remaining bid attempts for seller on specific order
-  getRemainingBids(sellerId: string, orderId: string): number;
+  // Check remaining offer attempts for seller on specific order
+  getRemainingOffers(sellerId: string, orderId: string): number;
   
-  // Auto-expire bids after 1 hour
-  scheduleBidExpiration(bidId: string): void;
+  // Auto-expire offers after 1 hour
+  scheduleOfferExpiration(offerId: string): void;
 }
 
-interface BidData {
+interface OfferData {
   farmId: string;
   pricePerUnit: number; // seller's proposed price
   totalAmount: number; // Auto-calculated
   deliveryDate: DateTime; // seller's proposed delivery date
   offersTransport: boolean; // Whether seller provides vehicle
   fuelContributionRequest: number; // Percentage client should contribute (0-100)
-  // NO TEXT FIELDS - Pure data-driven bidding only
+  // NO TEXT FIELDS - Pure data-driven offerding only
 }
 ```
 
 #### 3. Three-Phase Negotiation System
 ```typescript
 interface StreamlinedNegotiation {
-  // Client responds to each bid with one of three actions
-  respondToBid(bidId: string, response: BidResponse): BidResponse;
+  // Client responds to each offer with one of three actions
+  respondToOffer(offerId: string, response: OfferResponse): OfferResponse;
   
   // seller can accept buyer's counter offer
-  acceptCounterOffer(bidResponseId: string): BidResponse;
+  acceptCounterOffer(offerResponseId: string): OfferResponse;
   
-  // System tracks all bid responses and negotiations
-  trackBidHistory(orderId: string): BidHistory[];
+  // System tracks all offer responses and negotiations
+  trackOfferHistory(orderId: string): OfferHistory[];
   
-  // Auto-accept best bid if criteria met
-  autoAcceptBid(bidId: string): void;
+  // Auto-accept best offer if criteria met
+  autoAcceptOffer(offerId: string): void;
 }
 
-interface BidResponse {
+interface OfferResponse {
   action: 'ACCEPT' | 'REJECT' | 'COUNTER';
   
   // Only required if action is 'COUNTER'
@@ -193,12 +193,12 @@ interface BidResponse {
   // NO TEXT FIELDS - Pure data-driven negotiation only
 }
 
-interface BidHistory {
-  bidId: string;
-  bidResponseId: string;
+interface OfferHistory {
+  offerId: string;
+  offerResponseId: string;
   farmName: string;
-  originalBid: BidData;
-  clientResponse: BidResponse;
+  originalOffer: OfferData;
+  clientResponse: OfferResponse;
   status: 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'COUNTERED' | 'COUNTER_ACCEPTED' | 'EXPIRED';
   expiresAt: DateTime;
   createdAt: DateTime;
@@ -258,24 +258,24 @@ interface TrackingLinks {
 
 2. System validates order and notifies available sellers
 
-3. sellers place bids (max 3 per order, 1-hour expiry each):
+3. sellers place offers (max 3 per order, 1-hour expiry each):
    - Price per unit, delivery date
    - Transport offer (yes/no)
    - Fuel contribution request (0-100%)
    - Optional notes
 
-4. Client reviews each bid and responds with one of three actions:
-   - ACCEPT: Bid is accepted, order confirmed
-   - REJECT: Bid rejected with optional reason
+4. Client reviews each offer and responds with one of three actions:
+   - ACCEPT: Offer is accepted, order confirmed
+   - REJECT: Offer rejected with optional reason
    - COUNTER: Buyer proposes different terms (price, date, fuel)
 
 5. For COUNTER responses:
    - seller can accept the counter-offer (sets counterOfferAccepted = true)
-   - seller can reject the counter-offer and the bid closes
-   - seller can make a new bid (if attempts remaining)
+   - seller can reject the counter-offer and the offer closes
+   - seller can make a new offer (if attempts remaining)
    - When seller accepts counter-offer, order status becomes CONFIRMED
 
-6. Once any bid is ACCEPTED:
+6. Once any offer is ACCEPTED:
    - Order status: CONFIRMED
    - Transport details finalized
    - Preparation begins
@@ -289,28 +289,28 @@ interface TrackingLinks {
 #### Counter Offer Acceptance Flow:
 ```
 1. Buyer places order with requirements
-2. seller submits bid with their terms
+2. seller submits offer with their terms
 3. Buyer responds with COUNTER action, proposing different terms:
    - Different price per unit
    - Different delivery date
    - Different transport arrangement
    - Different fuel contribution percentage
 4. seller receives counter offer and can:
-   - ACCEPT: Sets counterOfferAccepted = true on the specific BidResponse, order becomes CONFIRMED
-   - REJECT: Counter offer rejected, bid remains COUNTERED status
-   - SUBMIT NEW BID: If bid attempts remaining, can submit new bid
+   - ACCEPT: Sets counterOfferAccepted = true on the specific OfferResponse, order becomes CONFIRMED
+   - REJECT: Counter offer rejected, offer remains COUNTERED status
+   - SUBMIT NEW OFFER: If offer attempts remaining, can submit new offer
 5. When counter offer is accepted:
-   - BidResponse.counterOfferAccepted becomes true
-   - Bid status becomes ACCEPTED
+   - OfferResponse.counterOfferAccepted becomes true
+   - Offer status becomes ACCEPTED
    - Order status becomes CONFIRMED
-   - Final terms are the counter offer terms (not original bid)
+   - Final terms are the counter offer terms (not original offer)
    - Order proceeds to preparation and delivery phase
 ```
 
 #### Key Benefits:
 1. **Pure Data Negotiation**: No text fields, only numerical values and dates
 2. **Fast Decision Making**: 3-phase response system (Accept/Reject/Counter)
-3. **Bidirectional Negotiation**: Both buyers and sellers can accept counter offers
+3. **Offerirectional Negotiation**: Both buyers and sellers can accept counter offers
 4. **Simple WhatsApp Tracking**: Driver shares live location directly via WhatsApp
 5. **Role Flexibility**: Users can be clients or sellers (transport is order-level)
 6. **Environment Control**: All features controlled by environment variables
@@ -329,7 +329,7 @@ interface TrackingLinks {
 
 **Business Benefits:**
 - **Predictable Revenue**: Farms can plan production based on contract commitments
-- **Reduced Transaction Costs**: Eliminates repeated bidding for regular customers
+- **Reduced Transaction Costs**: Eliminates repeated offerding for regular customers
 - **Supply Chain Stability**: Ensures consistent product availability for buyers
 - **Relationship Building**: Fosters long-term partnerships between farms and buyers
 
@@ -347,8 +347,8 @@ interface ContractCreation {
   // Get current market rate for reference
   getCurrentMarketRate(productType: string, location: string): MarketRate;
   
-  // Submit contract for seller bidding
-  submitContractForBidding(contractId: string): void;
+  // Submit contract for seller offerding
+  submitContractForOfferding(contractId: string): void;
 }
 
 interface ContractData {
@@ -383,20 +383,20 @@ interface ContractData {
 }
 ```
 
-##### 2. Contract Bidding & Acceptance System
+##### 2. Contract Offerding & Acceptance System
 ```typescript
-interface ContractBidding {
-  // sellers bid on contracts (similar to regular orders)
-  placeContractBid(contractId: string, bidData: ContractBidData): ContractBid;
+interface ContractOfferding {
+  // sellers offer on contracts (similar to regular orders)
+  placeContractOffer(contractId: string, offerData: ContractOfferData): ContractOffer;
   
-  // Buyer accepts/rejects/counters contract bids
-  respondToContractBid(bidId: string, response: ContractBidResponse): ContractBidResponse;
+  // Buyer accepts/rejects/counters contract offers
+  respondToContractOffer(offerId: string, response: ContractOfferResponse): ContractOfferResponse;
   
-  // Contract becomes active after bid acceptance
+  // Contract becomes active after offer acceptance
   activateContract(contractId: string): Contract;
 }
 
-interface ContractBidData {
+interface ContractOfferData {
   farmId: string;
   pricePerUnit: number;
   totalContractValue: number;
@@ -430,8 +430,8 @@ interface ContractOrderLifecycle {
   // Seller cancels order in SCHEDULED status
   sellerCancelScheduledOrder(orderId: string, reason: string, cancelledBy: string): Order;
   
-  // Buyer chooses to open cancelled order for bidding (SCHEDULED → PENDING)
-  openOrderForBidding(orderId: string, openedBy: string, reason: string): Order;
+  // Buyer chooses to open cancelled order for offerding (SCHEDULED → PENDING)
+  openOrderForOfferding(orderId: string, openedBy: string, reason: string): Order;
   
   // Buyer chooses to cancel order completely (SCHEDULED → CONTRACT_CANCELLED)
   cancelOrderCompletely(orderId: string, reason: string, cancelledBy: string): Order;
@@ -451,9 +451,9 @@ interface OrderLifecycleStatus {
   currentStatus: OrderStatus;
   contractOrderStatus: string; // "SCHEDULED", "CONFIRMED", "CONTRACT_CANCELLED"
   canSellerCancel: boolean;    // Only true if status is SCHEDULED
-  canBuyerOpenForBids: boolean; // True if seller cancelled and buyer can choose
+  canBuyerOpenForOffers: boolean; // True if seller cancelled and buyer can choose
   autoConfirmedAt?: DateTime;   // When order was auto-confirmed (24 hours before delivery)
-  openedForBidsAt?: DateTime;   // When order was opened for bidding
+  openedForOffersAt?: DateTime;   // When order was opened for offerding
   cancellationReason?: string;
   adminNotes?: string;
 }
@@ -639,19 +639,19 @@ interface ContractMetrics {
    - Special requirements and terms
    - System stores current market rate for reference
 
-2. System validates contract and makes it available for bidding
+2. System validates contract and makes it available for offerding
 
-3. sellers place bids on contract:
+3. sellers place offers on contract:
    - Price per unit, transport offer
    - Additional terms and conditions
    - Price adjustment clauses
 
-4. Buyer reviews bids and responds:
+4. Buyer reviews offers and responds:
    - ACCEPT: Contract becomes active
-   - REJECT: Bid rejected
+   - REJECT: Offer rejected
    - COUNTER: Negotiate terms
 
-5. Once bid is accepted:
+5. Once offer is accepted:
    - Contract status: ACTIVE
    - System calculates delivery dates for the entire contract period
    - System begins generating orders for upcoming delivery dates (no separate schedule table)
@@ -679,15 +679,15 @@ interface ContractMetrics {
 4. Corrected Order Lifecycle Management:
    - SCHEDULED: Order created, 24+ hours before delivery (seller can cancel)
    - CONFIRMED: Order auto-confirmed 24 hours before delivery (no one can cancel)
-   - PENDING: Order opened for bidding after seller cancellation (normal order flow)
-   - CONTRACT_CANCELLED: Order cancelled completely (buyer chose not to open for bidding)
+   - PENDING: Order opened for offerding after seller cancellation (normal order flow)
+   - CONTRACT_CANCELLED: Order cancelled completely (buyer chose not to open for offerding)
 
 5. Seller Cancellation & Buyer Choice Flow:
    - Seller can cancel order only in SCHEDULED status (24+ hours before delivery)
    - Seller must provide cancellation reason
    - System tracks cancellation for pattern detection
-   - Buyer gets choice: Open for bidding (SCHEDULED → PENDING) or Cancel completely (SCHEDULED → CONTRACT_CANCELLED)
-   - If opened for bidding, order follows normal order flow with contract tracking
+   - Buyer gets choice: Open for offerding (SCHEDULED → PENDING) or Cancel completely (SCHEDULED → CONTRACT_CANCELLED)
+   - If opened for offerding, order follows normal order flow with contract tracking
 
 6. Auto-Confirmation Process:
    - 24 hours before delivery: SCHEDULED → CONFIRMED (automatic)
@@ -755,11 +755,11 @@ interface ContractMetrics {
 3. Cancellation processing:
    - Updates contract status to CANCELLED
    - Records cancellation details (reason, type, timestamp)
-   - Handles pending orders (cancel or open for bidding)
+   - Handles pending orders (cancel or open for offerding)
    - Notifies both parties
 
 4. Post-cancellation actions:
-   - Cancelled orders can be opened for bidding
+   - Cancelled orders can be opened for offerding
    - System maintains complete audit trail
    - Admin can view all cancellation details
    - Contract metrics updated with cancellation data
@@ -781,13 +781,13 @@ interface ContractMetrics {
 13. **Centralized Order Management**: Contract orders follow same flow as regular orders
 14. **Extension Timing Control**: Extension requests restricted to 24 hours before last order
 15. **Corrected Order Lifecycle**: Clear status progression (SCHEDULED → CONFIRMED → normal flow)
-16. **Seller Cancellation with Buyer Choice**: Seller can cancel in SCHEDULED status, buyer chooses to open for bidding or cancel completely
-17. **Normal Order Flow for Bidding**: Cancelled orders become PENDING and follow normal order flow with contract tracking
+16. **Seller Cancellation with Buyer Choice**: Seller can cancel in SCHEDULED status, buyer chooses to open for offerding or cancel completely
+17. **Normal Order Flow for Offerding**: Cancelled orders become PENDING and follow normal order flow with contract tracking
 18. **Daily Cancellation Monitoring**: System tracks cancellation patterns and flags suspicious users
 19. **Admin Pattern Detection**: Admin can review and take action on frequent cancellations
 20. **Comprehensive Audit Trail**: Every action tracked with timestamps, reasons, and user attribution
 21. **Better Field Abbreviations**: Easy-to-understand field names (contractOrderSeq, scheduledDelDate, etc.)
-24. **Contract Relationship Tracking**: Orders opened for bidding maintain contract relationship for admin visibility
+24. **Contract Relationship Tracking**: Orders opened for offerding maintain contract relationship for admin visibility
 
 ### WhatsApp Live Location Integration
 
@@ -945,16 +945,16 @@ enum FarmType {
 }
 ```
 
-#### Streamlined Orders & Bids System
+#### Streamlined Orders & Offers System
 ```prisma
 model Order {
   id                  String    @id @default(cuid())
   buyerId             String
-  farmId              String?   // Assigned after bid acceptance
+  farmId              String?   // Assigned after offer acceptance
   productType         FarmType
   quantity            Json      // { unit: "kg"|"dozen"|"liters", value: number }
-  pricePerUnit        Decimal?  @db.Decimal(18, 2) // Final price after bid acceptance
-  totalAmount         Decimal?  @db.Decimal(18, 2) // Final total after bid acceptance
+  pricePerUnit        Decimal?  @db.Decimal(18, 2) // Final price after offer acceptance
+  totalAmount         Decimal?  @db.Decimal(18, 2) // Final total after offer acceptance
   status              OrderStatus @default(PENDING)
   deliveryAddress     Json      // { coordinates: {lat, lng}, googleMapsUrl: string, fullAddress: string }
   deliveryDate        DateTime
@@ -967,13 +967,13 @@ model Order {
   
   buyer               User      @relation(fields: [buyerId], references: [id])
   farm                Farm?     @relation(fields: [farmId], references: [id])
-  bids                Bid[]     // Changed from offers to bids
+  offers                Offer[]     // Changed from offers to offers
   payments            Payment[]
   reviews             Review[]
   transportAssignment TransportAssignment?
 }
 
-model Bid {
+model Offer {
   id                    String      @id @default(cuid())
   orderId               String
   farmId                String
@@ -982,24 +982,24 @@ model Bid {
   proposedDeliveryDate  DateTime    // Seller's proposed delivery date
   offersTransport       Boolean     @default(false) // Whether seller provides vehicle
   fuelContributionRequest Decimal   @db.Decimal(5, 2) // Percentage buyer should contribute
-  status                BidStatus   @default(PENDING)
-  bidAttemptNumber      Int         @default(1) // Track bid attempts (max 3)
+  status                OfferStatus   @default(PENDING)
+  offerAttemptNumber      Int         @default(1) // Track offer attempts (max 3)
   expiresAt             DateTime    // 1 hour expiry
   createdAt             DateTime    @default(now())
   updatedAt             DateTime    @updatedAt
   
   order                 Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
   farm                  Farm        @relation(fields: [farmId], references: [id], onDelete: Cascade)
-  bidResponses          BidResponse[] // Buyer's responses to this bid
+  offerResponses          OfferResponse[] // Buyer's responses to this offer
   
-  @@index([orderId, farmId]) // Index for checking bid count per farm per order
+  @@index([orderId, farmId]) // Index for checking offer count per farm per order
 }
 
-model BidResponse {
+model OfferResponse {
   id                      String    @id @default(cuid())
-  bidId                   String
+  offerId                   String
   buyerId                 String
-  action                  BidAction // ACCEPT, REJECT, COUNTER
+  action                  OfferAction // ACCEPT, REJECT, COUNTER
   
   // Counter offer details (only if action = COUNTER)
   counterPricePerUnit     Decimal?  @db.Decimal(18, 2)
@@ -1012,14 +1012,14 @@ model BidResponse {
   
   createdAt               DateTime  @default(now())
   
-  bid                     Bid       @relation(fields: [bidId], references: [id], onDelete: Cascade)
+  offer                     Offer       @relation(fields: [offerId], references: [id], onDelete: Cascade)
   buyer                   User      @relation(fields: [buyerId], references: [id], onDelete: Cascade)
 }
 
 enum OrderStatus {
-  PENDING           // Order created, waiting for bids (includes bidding & negotiation)
-  EXPIRED           // Bid/order expiry per system rules
-  CONFIRMED         // Bid accepted, order confirmed, farm preparing
+  PENDING           // Order created, waiting for offers (includes offerding & negotiation)
+  EXPIRED           // Offer/order expiry per system rules
+  CONFIRMED         // Offer accepted, order confirmed, farm preparing
   DISPATCHED        // Order dispatched for delivery
   ARRIVED           // Order arrived at destination
   DELIVERED         // Order delivered successfully
@@ -1027,18 +1027,18 @@ enum OrderStatus {
   REVIEWED          // Review submitted
 }
 
-enum BidStatus {
-  PENDING           // Bid submitted, waiting for buyer response
-  ACCEPTED          // Bid accepted by buyer
-  REJECTED          // Bid rejected by buyer
+enum OfferStatus {
+  PENDING           // Offer submitted, waiting for buyer response
+  ACCEPTED          // Offer accepted by buyer
+  REJECTED          // Offer rejected by buyer
   COUNTERED         // Buyer sent counter-offer
-  EXPIRED           // Bid expired (1 hour timeout)
-  WITHDRAWN         // Bid withdrawn by seller
+  EXPIRED           // Offer expired (1 hour timeout)
+  WITHDRAWN         // Offer withdrawn by seller
 }
 
-enum BidAction {
-  ACCEPT            // Buyer accepts the bid
-  REJECT            // Buyer rejects the bid
+enum OfferAction {
+  ACCEPT            // Buyer accepts the offer
+  REJECT            // Buyer rejects the offer
   COUNTER           // Buyer sends counter-offer
 }
 ```
@@ -1121,7 +1121,7 @@ model Contract {
   buyer                 User                  @relation(name: "ContractBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
   farm                  Farm?                 @relation(fields: [farmId], references: [id])
   orders                Order[]               @relation(name: "ContractOrders")
-  contractBids          ContractBid[]
+  contractOffers          ContractOffer[]
   extensions            ContractExtension[]
   orderCancellations    OrderCancellation[]
   cancellation          ContractCancellation?
@@ -1199,7 +1199,7 @@ model Order {
   farm                Farm?        @relation(fields: [farmId], references: [id])
   contract            Contract?    @relation(name: "ContractOrders", fields: [contractId], references: [id])
   contractDeliverySchedule ContractDeliverySchedule?
-  bids                Bid[]
+  offers                Offer[]
   payments            Payment[]
   reviews             Review[]
   transportAssignment TransportAssignment?

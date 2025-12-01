@@ -91,26 +91,44 @@ export function formatDeliveryDate(dateString: string): {
 export function formatTimeSlot(timeSlot: {
   startTime: string
   endTime: string
-  timezone?: string
+  // timezone?: string
 }): string {
-  const { startTime, endTime, timezone = "PKT" } = timeSlot
+  const { startTime, endTime } = timeSlot
 
-  // Convert 24-hour format to 12-hour format with AM/PM
+  // Convert time to 12-hour format with AM/PM (handles both 24-hour and already formatted times)
   const formatTimeWithAmPm = (time: string) => {
-    const [hours, minutes] = time.split(":").map(Number)
+    // Check if already in 12-hour format (contains AM/PM)
+    if (
+      time.toUpperCase().includes("AM") ||
+      time.toUpperCase().includes("PM")
+    ) {
+      return time
+    }
+
+    // Parse 24-hour format (e.g., "08:00" or "14:30")
+    const match = time.match(/^(\d{1,2}):(\d{2})$/)
+    if (!match) {
+      // If format doesn't match, return as-is
+      return time
+    }
+
+    const hours = parseInt(match[1] || "0", 10)
+    const minutes = match[2] || "00"
     const ampm = hours >= 12 ? "PM" : "AM"
     const displayHours = hours % 12 || 12
-    return `${displayHours}:${minutes.toString().padStart(2, "0")} ${ampm}`
+    const paddedHours = String(displayHours).padStart(2, "0")
+
+    return `${paddedHours}:${minutes} ${ampm}`
   }
 
-  return `${formatTimeWithAmPm(startTime)} - ${formatTimeWithAmPm(endTime)} ${timezone}`
+  return `${formatTimeWithAmPm(startTime)} - ${formatTimeWithAmPm(endTime)}`
 }
 
 // ============================================
-// BID TIMING UTILITIES
+// OFFER TIMING UTILITIES
 // ============================================
 
-// Removed unused: formatBidTimestamp
+// Removed unused: formatOfferTimestamp
 
 // ============================================
 // CURRENCY FORMATTING
@@ -125,7 +143,7 @@ export function formatCurrency(amount: number): string {
 // ============================================
 
 /**
- * Format date and time in dd/mm/yyyy h:mm AM/PM PKT format
+ * Format date and time in dd/mm/yyyy h:mm AM/PM format
  * This matches the buyer side format for consistency
  */
 export function formatDateTimeConsistent(dateString: string): string {
@@ -143,7 +161,7 @@ export function formatDateTimeConsistent(dateString: string): string {
   hours = hours % 12
   hours = hours ? hours : 12 // 0 should be 12
 
-  return `${day}/${month}/${year} ${hours}:${minutes} ${ampm} PKT`
+  return `${day}/${month}/${year} ${hours}:${minutes} ${ampm}`
 }
 
 /**
@@ -192,7 +210,7 @@ export function formatPeriodDmy(periodText?: string): string | undefined {
 }
 
 /**
- * Format time only in h:mm AM/PM PKT format
+ * Format time only in h:mm AM/PM format
  */
 export function formatTimeConsistent(dateString: string): string {
   const date = new Date(dateString)
@@ -205,7 +223,7 @@ export function formatTimeConsistent(dateString: string): string {
   hours = hours % 12
   hours = hours ? hours : 12 // 0 should be 12
 
-  return `${hours}:${minutes} ${ampm} PKT`
+  return `${hours}:${minutes} ${ampm}`
 }
 
 // ============================================
@@ -222,14 +240,35 @@ export function formatTimeConsistent(dateString: string): string {
 // Removed unused: formatCurrencyShort
 
 // ============================================
-// SELLER BID EXPIRATION BANNER UTILITIES
+// LOCATION FORMATTING UTILITIES
 // ============================================
 
 /**
- * Get expiration banner text for seller bids
- * Shows notification about bid expiration and order removal
+ * Format location name (province, district, tehsil) to proper case
+ * Converts "PUNJAB" to "Punjab", "LAHORE" to "Lahore", etc.
+ * Handles multi-word names like "KHYBER PAKHTUNKHWA" to "Khyber Pakhtunkhwa"
  */
-export function getSellerBidExpirationBannerText(
+export function formatLocationName(location?: string | null): string {
+  if (!location) return ""
+
+  return location
+    .split(/\s+/)
+    .map((word) => {
+      if (!word) return word
+      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+    })
+    .join(" ")
+}
+
+// ============================================
+// SELLER OFFER EXPIRATION BANNER UTILITIES
+// ============================================
+
+/**
+ * Get expiration banner text for seller offers
+ * Shows notification about offer expiration and order removal
+ */
+export function getSellerOfferExpirationBannerText(
   isExpired: boolean,
   expiresAt?: string
 ): {
@@ -238,7 +277,7 @@ export function getSellerBidExpirationBannerText(
 } {
   if (!expiresAt) {
     return {
-      label: isExpired ? "Bid expired" : "Bid expires",
+      label: isExpired ? "Offer expired" : "Offer expires",
       timeText: "N/A",
     }
   }
@@ -247,22 +286,22 @@ export function getSellerBidExpirationBannerText(
 
   if (isExpired) {
     return {
-      label: "⚠️ Bid expired - Order will be removed from your list",
+      label: "⚠️ Offer expired - Order will be removed from your list",
       timeText: "",
     }
   }
 
   return {
-    label: "⏰ Bid expires if not accepted by buyer before",
+    label: "⏰ Offer expires if not accepted before",
     timeText,
   }
 }
 
 /**
- * Get expiration banner configuration for seller bids
+ * Get expiration banner configuration for seller offers
  * Similar to buyer-side implementation but with seller-specific messaging
  */
-export function getSellerBidExpirationBanner(expiresAt?: string): {
+export function getSellerOfferExpirationBanner(expiresAt?: string): {
   show: boolean
   isExpired: boolean
   bannerClass: string
@@ -274,10 +313,10 @@ export function getSellerBidExpirationBanner(expiresAt?: string): {
   }
 
   const now = new Date()
-  const bidExpiry = new Date(expiresAt)
-  const isExpired = now >= bidExpiry
+  const offerExpiry = new Date(expiresAt)
+  const isExpired = now >= offerExpiry
 
-  const bannerText = getSellerBidExpirationBannerText(isExpired, expiresAt)
+  const bannerText = getSellerOfferExpirationBannerText(isExpired, expiresAt)
 
   return {
     show: true,

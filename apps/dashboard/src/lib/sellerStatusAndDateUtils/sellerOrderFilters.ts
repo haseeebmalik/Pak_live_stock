@@ -24,35 +24,38 @@ export function shouldShowOrderInSellerList(
   const now = new Date()
 
   // Rule 1: Always show confirmed, dispatched, delivered, arrived orders where seller is involved
+  // Also include buyer transport statuses (BUYER_ON_WAY, BUYER_ARRIVED)
   if (
     order.status === "ORDER_CONFIRMED" ||
     order.status === "ORDER_DISPATCHED" ||
     order.status === "ORDER_DELIVERED" ||
-    order.status === "ORDER_ARRIVED"
+    order.status === "ORDER_ARRIVED" ||
+    String(order.status) === "BUYER_ON_WAY" ||
+    String(order.status) === "BUYER_ARRIVED"
   ) {
-    // Only show if seller has a bid (is involved in the order)
-    return order.hasMyBid && order.myBidStatus !== "NO_BID"
+    // Only show if seller has a offer (is involved in the order)
+    return order.hasMyOffer && order.myOfferStatus !== "NO_OFFER"
   }
 
-  // Rule 2: For pending orders, only show if seller has placed a bid
+  // Rule 2: For pending orders, only show if seller has placed a offer
   if (order.status === "ORDER_PENDING") {
-    // Don't show if seller hasn't placed a bid
-    if (!order.hasMyBid || order.myBidStatus === "NO_BID") {
+    // Don't show if seller hasn't placed a offer
+    if (!order.hasMyOffer || order.myOfferStatus === "NO_OFFER") {
       return false
     }
 
-    // Don't show if seller's bid was rejected
-    if (order.myBidStatus === "BID_REJECTED") {
+    // Don't show if seller's offer was rejected
+    if (order.myOfferStatus === "OFFER_REJECTED") {
       return false
     }
 
-    // Don't show if seller's bid expired
-    if (order.myBidStatus === "BID_EXPIRED") {
+    // Don't show if seller's offer expired
+    if (order.myOfferStatus === "OFFER_EXPIRED") {
       return false
     }
 
-    // Don't show if seller withdrew their bid
-    if (order.myBidStatus === "BID_WITHDRAWN") {
+    // Don't show if seller withdrew their offer
+    if (order.myOfferStatus === "OFFER_WITHDRAWN") {
       return false
     }
 
@@ -61,23 +64,23 @@ export function shouldShowOrderInSellerList(
       return false
     }
 
-    // Don't show if seller's bid has expired (bid-level expiry)
+    // Don't show if seller's offer has expired (offer-level expiry)
     if (
-      order.bidExpiresAt &&
-      new Date(order.bidExpiresAt) <= now &&
-      (order.myBidStatus === "BID_SENT" ||
-        order.myBidStatus === "BID_PENDING" ||
-        order.myBidStatus === "BID_COUNTERED")
+      order.offerExpiresAt &&
+      new Date(order.offerExpiresAt) <= now &&
+      (order.myOfferStatus === "OFFER_SENT" ||
+        order.myOfferStatus === "OFFER_PENDING" ||
+        order.myOfferStatus === "OFFER_COUNTERED")
     ) {
       return false
     }
 
-    // Show pending orders where seller has active bids or counter offers
-    switch (order.myBidStatus) {
-      case "BID_SENT":
-      case "BID_PENDING":
-      case "BID_COUNTERED":
-      case "BID_ACCEPTED":
+    // Show pending orders where seller has active offers or counter offers
+    switch (order.myOfferStatus) {
+      case "OFFER_SENT":
+      case "OFFER_PENDING":
+      case "OFFER_COUNTERED":
+      case "OFFER_ACCEPTED":
         return true
       default:
         return false
@@ -107,48 +110,48 @@ export function shouldShowOrderInSellerList(
 }
 
 /**
- * Get display status for seller orders with proper bid status handling
+ * Get display status for seller orders with proper offer status handling
  */
 export function getSellerOrderDisplayStatus(order: SellerOrderDisplayInput): {
   label: string
   className: string
   priority: number
 } {
-  // Handle different bid statuses for pending orders
+  // Handle different offer statuses for pending orders
   if (order.status === "ORDER_PENDING") {
-    switch (order.myBidStatus) {
-      case "BID_SENT":
-      case "BID_PENDING":
-        // Both BID_SENT and BID_PENDING should show as "Bid Sent"
+    switch (order.myOfferStatus) {
+      case "OFFER_SENT":
+      case "OFFER_PENDING":
+        // Both OFFER_SENT and OFFER_PENDING should show as "Offer Sent"
         return {
-          label: "Bid Sent",
+          label: "Offer Sent",
           className: "bg-blue-100 text-blue-800",
           priority: 2,
         }
-      case "BID_COUNTERED":
+      case "OFFER_COUNTERED":
         return {
           label: "🔥 Buyer's Counter Offer",
           className:
             "bg-green-100 text-green-800 ring-2 ring-green-300 font-semibold",
           priority: 1,
         }
-      case "BID_ACCEPTED":
+      case "OFFER_ACCEPTED":
         return {
-          label: "Bid Accepted",
+          label: "Offer Accepted",
           className: "bg-green-100 text-green-800",
           priority: 1,
         }
-      case "BID_REJECTED":
+      case "OFFER_REJECTED":
         // These orders should be filtered out, but if they get here, don't show "Pending"
-        // Order with rejected bid should be filtered out
+        // Order with rejected offer should be filtered out
         return {
-          label: "Bid Rejected",
+          label: "Offer Rejected",
           className: "bg-red-100 text-red-800",
           priority: 10,
         }
       default:
-        // This should not happen since we filter out NO_BID and rejected orders
-        // Unexpected bid status for pending order
+        // This should not happen since we filter out NO_OFFER and rejected orders
+        // Unexpected offer status for pending order
         return {
           label: "Pending",
           className: "bg-gray-100 text-gray-800",
@@ -158,6 +161,23 @@ export function getSellerOrderDisplayStatus(order: SellerOrderDisplayInput): {
   }
 
   // Handle confirmed and other order statuses
+  // Check for buyer transport statuses directly
+  if (String(order.status) === "BUYER_ON_WAY") {
+    return {
+      label: "Buyer On Way",
+      className: "bg-indigo-100 text-indigo-800", // Same as ORDER_DISPATCHED
+      priority: 3,
+    }
+  }
+
+  if (String(order.status) === "BUYER_ARRIVED") {
+    return {
+      label: "Buyer Arrived",
+      className: "bg-purple-100 text-purple-800", // Same as ORDER_ARRIVED
+      priority: 4,
+    }
+  }
+
   const statusConfig = getSellerOrderStatusConfig(
     order.status as SellerOrderStatus
   )

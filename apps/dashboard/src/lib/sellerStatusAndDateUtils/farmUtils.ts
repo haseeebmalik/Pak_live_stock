@@ -24,8 +24,8 @@ export type SellerFarmListItem = {
   capacityUnit: "KG" | "DOZEN" | "LITER"
   currentCapacity: number // Decimal from schema
   totalCapacityDaily?: number | null // For PER_DAY farms only
-  totalOrders: number
-  totalContracts: number
+  totalCompletedOrders: number
+  totalCompletedContracts: number
   location: {
     coordinates?: { lat: number; lng: number }
     city?: string
@@ -34,7 +34,6 @@ export type SellerFarmListItem = {
   } | null // JSON format as per schema
   createdAt: string
   status: SellerFarmStatus
-  averageOrderValue: string
   capacityUtilization: number
   averageRating: number
   lastOrderDate: string | null
@@ -46,8 +45,7 @@ export function getSellerFarms(): SellerFarmListItem[] {
     return {
       ...farm,
       status: farm.isVerified ? "ACTIVE" : "INACTIVE",
-      totalContracts: analytics.totalContracts || 0,
-      averageOrderValue: analytics.averageOrderValue || "PKR 0",
+      totalCompletedContracts: analytics.totalCompletedContracts || 0,
       capacityUtilization: analytics.capacityUtilization || 0,
       averageRating: analytics.averageRating || 0,
       lastOrderDate: analytics.lastOrderDate || null,

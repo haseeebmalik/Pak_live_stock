@@ -4,6 +4,8 @@ import { notFound } from "next/navigation"
 
 import type { Metadata } from "next"
 
+import { PostSigninRedirect } from "@/components/PostSigninRedirect/PostSigninRedirect"
+
 import { OnboardingProvider } from "./_components/OnboardingProvider/OnboardingProvider"
 
 export const metadata: Metadata = {
@@ -17,8 +19,11 @@ export default function OnboardingPage() {
   }
 
   return (
-    <Container className="flex w-full max-w-[650px] flex-col items-center justify-center overflow-x-hidden min-h-dynamic-screen">
-      <OnboardingProvider />
-    </Container>
+    <>
+      <PostSigninRedirect />
+      <Container className="flex w-full max-w-[650px] flex-col items-center justify-center overflow-x-hidden min-h-dynamic-screen">
+        <OnboardingProvider />
+      </Container>
+    </>
   )
 }

@@ -1,15 +1,12 @@
+import { OrderStatus } from "@package/db"
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import { Calendar, MapPin, Navigation } from "lucide-react"
+import { Calendar, MapPin, Navigation, Truck } from "lucide-react"
 
 import { formatDeliverySchedule } from "@/lib/buyerStatusAndDateUtils"
 
-type DeliveryAddress = {
-  coordinates: { lat: number; lng: number }
-  googleMapsUrl: string
-  fullAddress: string
-}
+type DeliveryAddress = string
 
 type DeliveryTimeSlot = {
   startTime: string
@@ -18,16 +15,37 @@ type DeliveryTimeSlot = {
 }
 
 type DeliveryDetailsCardProps = {
-  deliveryAddress: DeliveryAddress
+  deliveryLocation: DeliveryAddress
   deliveryDate: string
   deliveryTimeSlot: DeliveryTimeSlot
+  deliveryProvince?: string
+  deliveryDistrict?: string
+  deliveryTehsil?: string
+  hasOwnVehicle?: boolean
+  orderStatus?: OrderStatus
 }
 
 export function DeliveryDetailsCard({
-  deliveryAddress,
+  deliveryLocation,
   deliveryDate,
   deliveryTimeSlot,
+  deliveryProvince,
+  deliveryDistrict,
+  deliveryTehsil,
+  hasOwnVehicle,
+  orderStatus,
 }: DeliveryDetailsCardProps) {
+  // Check if order is confirmed or beyond
+  const confirmedStatuses: OrderStatus[] = [
+    OrderStatus.ORDER_CONFIRMED,
+    OrderStatus.ORDER_DISPATCHED,
+    OrderStatus.ORDER_ARRIVED,
+    OrderStatus.ORDER_DELIVERED,
+    OrderStatus.BUYER_ON_WAY,
+    OrderStatus.BUYER_ARRIVED,
+  ]
+  const isOrderConfirmed =
+    orderStatus && confirmedStatuses.includes(orderStatus as OrderStatus)
   return (
     <Card className="h-full border-l-4 border-l-green-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
       <CardHeader className="border-b bg-gradient-to-r from-green-50 to-emerald-50 py-4">
@@ -43,7 +61,7 @@ export function DeliveryDetailsCard({
       </CardHeader>
       <CardContent className="p-4">
         <div className="space-y-4">
-          {/* Delivery Address */}
+          {/* Delivery Address - hide raw map URL and external link button */}
           <div className="space-y-2">
             <div className="flex items-center gap-2">
               <MapPin className="size-4 text-muted-foreground" />
@@ -52,20 +70,25 @@ export function DeliveryDetailsCard({
               </p>
             </div>
             <div className="rounded-lg bg-gray-50 p-3">
-              <p className="text-sm font-medium text-gray-900">
-                {deliveryAddress.fullAddress}
-              </p>
-              <Button
-                className="mt-2"
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  window.open(deliveryAddress.googleMapsUrl, "_blank")
-                }
-              >
-                <Navigation className="mr-1 size-3" />
-                View on Map
-              </Button>
+              {/* Address breakdown */}
+              {(deliveryProvince || deliveryDistrict || deliveryTehsil) && (
+                <div className="mb-3 text-sm text-gray-700">
+                  {[deliveryTehsil, deliveryDistrict, deliveryProvince]
+                    .filter(Boolean)
+                    .join(", ")}
+                </div>
+              )}
+              {deliveryLocation && (
+                <Button
+                  className="mt-2"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => window.open(deliveryLocation, "_blank")}
+                >
+                  <Navigation className="mr-1 size-3" />
+                  View on Map
+                </Button>
+              )}
             </div>
           </div>
 
@@ -85,6 +108,25 @@ export function DeliveryDetailsCard({
               </Badge>
             </div>
           </div>
+
+          {/* Transport Info - Only show when order is confirmed */}
+          {isOrderConfirmed && typeof hasOwnVehicle !== "undefined" && (
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <Truck className="size-4 text-muted-foreground" />
+                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  Transport Provider
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Badge className="px-3 py-1" variant="outline">
+                  {hasOwnVehicle
+                    ? "Buyer providing transport"
+                    : "Seller providing transport"}
+                </Badge>
+              </div>
+            </div>
+          )}
 
           {/* Contact Information */}
           {/* <div className="space-y-2">

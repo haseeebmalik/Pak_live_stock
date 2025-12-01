@@ -24,7 +24,7 @@ type ContractContext = {
 
 type ContractCounterResponseProps = {
   contract: ContractContext
-  bid: {
+  offer: {
     pricePerUnit: number
     counterPricePerUnit: number
     offersTransport: boolean
@@ -37,12 +37,12 @@ type ContractCounterResponseProps = {
 
 export function ContractCounterResponse({
   contract,
-  bid,
+  offer,
   isSubmitting,
   onResponse,
 }: ContractCounterResponseProps) {
-  const priceDifference = bid.counterPricePerUnit - bid.pricePerUnit
-  const pricePercentageChange = (priceDifference / bid.pricePerUnit) * 100
+  const priceDifference = offer.counterPricePerUnit - offer.pricePerUnit
+  const pricePercentageChange = (priceDifference / offer.pricePerUnit) * 100
 
   const quantityMatch = (contract.quantityText || "").match(/\d+[\d,]*/)
   const quantity = quantityMatch
@@ -52,7 +52,7 @@ export function ContractCounterResponse({
     ? Math.abs(priceDifference) * quantity
     : undefined
   const counterTotalAmount = quantity
-    ? bid.counterPricePerUnit * quantity
+    ? offer.counterPricePerUnit * quantity
     : undefined
 
   return (
@@ -99,12 +99,12 @@ export function ContractCounterResponse({
               </p>
             </div>
 
-            {/* Your Bid vs Counter Offer */}
+            {/* Your Offer vs Counter Offer */}
             <div className="grid grid-cols-3 gap-3 text-center">
               <div className="rounded-md bg-gray-50 p-3">
-                <p className="text-xs text-muted-foreground">Your Bid</p>
+                <p className="text-xs text-muted-foreground">Your Offer</p>
                 <p className="text-2xl font-extrabold tracking-tight">
-                  {formatCurrency(bid.pricePerUnit)}
+                  {formatCurrency(offer.pricePerUnit)}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   per {contract.unitLabel}
@@ -116,7 +116,7 @@ export function ContractCounterResponse({
               <div className="rounded-md border border-blue-200 bg-blue-50 p-3">
                 <p className="text-xs text-blue-700">Counter Offer</p>
                 <p className="text-2xl font-extrabold tracking-tight text-blue-900">
-                  {formatCurrency(bid.counterPricePerUnit)}
+                  {formatCurrency(offer.counterPricePerUnit)}
                 </p>
                 <p className="text-xs text-blue-700">
                   per {contract.unitLabel}
@@ -160,17 +160,17 @@ export function ContractCounterResponse({
                   variant="outline"
                 >
                   Your offer:{" "}
-                  {bid.offersTransport ? "Included" : "Not included"}
+                  {offer.offersTransport ? "Included" : "Not included"}
                 </Badge>
                 <Badge
                   className={
-                    bid.counterTransportOffer
+                    offer.counterTransportOffer
                       ? "bg-blue-100 text-blue-800"
                       : "bg-gray-100 text-gray-800"
                   }
                 >
                   Buyer request:{" "}
-                  {bid.counterTransportOffer ? "Requested" : "Not needed"}
+                  {offer.counterTransportOffer ? "Requested" : "Not needed"}
                 </Badge>
               </div>
             </div>
@@ -195,7 +195,7 @@ export function ContractCounterResponse({
                   Price per {contract.unitLabel}:
                 </span>
                 <span className="text-right font-semibold">
-                  {formatCurrency(bid.counterPricePerUnit)}
+                  {formatCurrency(offer.counterPricePerUnit)}
                 </span>
                 <span className="text-muted-foreground">
                   Order Value (per order):
@@ -207,7 +207,7 @@ export function ContractCounterResponse({
                 </span>
                 <span className="text-muted-foreground">Transport:</span>
                 <span className="text-right font-semibold">
-                  {bid.counterTransportOffer
+                  {offer.counterTransportOffer
                     ? "Seller delivers"
                     : "Buyer arranges"}
                 </span>
@@ -237,10 +237,10 @@ export function ContractCounterResponse({
                 Accepting will confirm the contract at the counter offer price
               </li>
               <li>Rejecting will end the negotiation for this contract</li>
-              {bid.expiresAt && (
+              {offer.expiresAt && (
                 <li>
                   Counter offer expires:{" "}
-                  {formatDateTimeConsistent(bid.expiresAt)}
+                  {formatDateTimeConsistent(offer.expiresAt)}
                 </li>
               )}
             </ul>

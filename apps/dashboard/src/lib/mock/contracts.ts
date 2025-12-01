@@ -25,8 +25,8 @@ export type ContractListItem = {
   period: string
   nextDelivery: string
   ordersGenerated: number
-  bidsCount?: number
-  hasBids?: boolean
+  offersCount?: number
+  hasOffers?: boolean
   isPaused?: boolean
   // UI-friendly formatted expiry and raw ISO for timers
   expiresAt?: string
@@ -103,8 +103,8 @@ const seedContracts: ContractDetails[] = [
     period: `${ymd(addDays(base, 1))} → ${ymd(addDays(base, 120))}`,
     nextDelivery: "Awaiting confirmation",
     ordersGenerated: 0,
-    hasBids: true,
-    bidsCount: 3,
+    hasOffers: true,
+    offersCount: 3,
     weightRangeInKgPerUnit: "2-3",
     address: "123 Main Street, Lahore, Punjab, Pakistan",
     includeWeekends: false,
@@ -132,8 +132,8 @@ const seedContracts: ContractDetails[] = [
     period: `${ymd(addDays(base, -2))} → ${ymd(addDays(base, 88))}`,
     nextDelivery: ymd(addDays(base, 2)),
     ordersGenerated: 2,
-    hasBids: true,
-    bidsCount: 1,
+    hasOffers: true,
+    offersCount: 1,
     address: "456 Business Ave, Karachi, Sindh, Pakistan",
     includeWeekends: false,
     includeHolidays: false,
@@ -172,8 +172,8 @@ const seedContracts: ContractDetails[] = [
     period: `${ymd(addDays(base, -30))} → ${ymd(addDays(base, 60))}`,
     nextDelivery: ymd(addDays(base, 1)),
     ordersGenerated: 12,
-    hasBids: true,
-    bidsCount: 2,
+    hasOffers: true,
+    offersCount: 2,
     address: "Plot 12, Gulshan-e-Iqbal, Karachi",
     includeWeekends: false,
     includeHolidays: false,
@@ -211,8 +211,8 @@ const seedContracts: ContractDetails[] = [
     period: `${ymd(addDays(base, -60))} → ${ymd(addDays(base, 30))}`,
     nextDelivery: "Paused",
     ordersGenerated: 20,
-    hasBids: false,
-    bidsCount: 0,
+    hasOffers: false,
+    offersCount: 0,
     isPaused: true,
     address: "Rawalpindi, Pakistan",
     includeWeekends: false,
@@ -237,8 +237,8 @@ const seedContracts: ContractDetails[] = [
     period: `${ymd(addDays(base, -200))} → ${ymd(addDays(base, -20))}`,
     nextDelivery: "Expired",
     ordersGenerated: 0,
-    hasBids: false,
-    bidsCount: 0,
+    hasOffers: false,
+    offersCount: 0,
     weightRangeInKgPerUnit: "1-2",
     address: "Islamabad, Pakistan",
     includeWeekends: false,
@@ -263,8 +263,8 @@ const seedContracts: ContractDetails[] = [
     period: `${ymd(addDays(base, -120))} → ${ymd(addDays(base, 10))}`,
     nextDelivery: "N/A",
     ordersGenerated: 14,
-    hasBids: false,
-    bidsCount: 0,
+    hasOffers: false,
+    offersCount: 0,
     address: "Faisalabad, Pakistan",
     includeWeekends: false,
     includeHolidays: false,
@@ -293,8 +293,8 @@ const seedContracts: ContractDetails[] = [
     period: `${ymd(addDays(base, -90))} → ${ymd(addDays(base, 30))}`,
     nextDelivery: "Terminated",
     ordersGenerated: 18,
-    hasBids: false,
-    bidsCount: 0,
+    hasOffers: false,
+    offersCount: 0,
     address: "Multan, Pakistan",
     includeWeekends: false,
     includeHolidays: false,
@@ -318,8 +318,8 @@ const seedContracts: ContractDetails[] = [
     period: `${ymd(addDays(base, -180))} → ${ymd(addDays(base, -1))}`,
     nextDelivery: "Ended",
     ordersGenerated: 40,
-    hasBids: false,
-    bidsCount: 0,
+    hasOffers: false,
+    offersCount: 0,
     address: "Karachi, Pakistan",
     includeWeekends: false,
     includeHolidays: false,
@@ -387,8 +387,8 @@ const generated: ContractDetails[] = Array.from({ length: 12 }, (_, i) => {
       status === "CONTRACT_PAUSED"
         ? 2 + (i % 10)
         : 0,
-    hasBids: i % 3 !== 0,
-    bidsCount: i % 3 !== 0 ? (i % 2) + 1 : 0,
+    hasOffers: i % 3 !== 0,
+    offersCount: i % 3 !== 0 ? (i % 2) + 1 : 0,
     isPaused: status === "CONTRACT_PAUSED",
     address: "Pakistan",
     includeWeekends: i % 5 === 0,
@@ -445,8 +445,8 @@ export function getAllContracts(): ContractListItem[] {
     period: c.period,
     nextDelivery: c.nextDelivery,
     ordersGenerated: c.ordersGenerated,
-    bidsCount: c.bidsCount,
-    hasBids: c.hasBids,
+    offersCount: c.offersCount,
+    hasOffers: c.hasOffers,
     isPaused: c.isPaused,
     expiresAt: c.expiresAt ? ymdHm(new Date(c.expiresAt)) : undefined,
     expiresAtIso: c.expiresAt,
@@ -466,8 +466,8 @@ export function getContractById(
   return { ...c, status: getEffectiveContractStatus(c) }
 }
 
-// Contract bids (schema: ContractBid + ContractBidResponse)
-export type ContractBid = {
+// Contract offers (schema: ContractOffer + ContractOfferResponse)
+export type ContractOffer = {
   id: string
   contractId: string
   farmId: string
@@ -476,8 +476,8 @@ export type ContractBid = {
   pricePerUnit: number
   totalContractValue: number
   offersTransport: boolean
-  status: $Enums.ContractBidStatus
-  bidAttemptNumber: number
+  status: $Enums.ContractOfferStatus
+  offerAttemptNumber: number
   createdAt: string
   expiresAt: string
   // Seller information
@@ -487,7 +487,7 @@ export type ContractBid = {
   sellerReviewCount: number
 }
 
-export function getBidsForContract(contractId: string): ContractBid[] {
+export function getOffersForContract(contractId: string): ContractOffer[] {
   const contract = getContractById(contractId)
   const contractExpiresAt = contract
     ? addDays(MOCK_ANCHOR_DATE, 1)
@@ -521,16 +521,16 @@ export function getBidsForContract(contractId: string): ContractBid[] {
       sellerReviewCount: 56,
     },
   ]
-  const statuses: $Enums.ContractBidStatus[] = [
-    "CONTRACT_BID_PENDING",
-    "CONTRACT_BID_ACCEPTED",
-    "CONTRACT_BID_REJECTED",
-    "CONTRACT_BID_COUNTERED",
-    "CONTRACT_BID_WITHDRAWN",
-    "CONTRACT_BID_EXPIRED",
+  const statuses: $Enums.ContractOfferStatus[] = [
+    "CONTRACT_OFFER_PENDING",
+    "CONTRACT_OFFER_ACCEPTED",
+    "CONTRACT_OFFER_REJECTED",
+    "CONTRACT_OFFER_COUNTERED",
+    "CONTRACT_OFFER_WITHDRAWN",
+    "CONTRACT_OFFER_EXPIRED",
   ]
   return farms.map((f, i) => ({
-    id: `CBID-${contractId}-${i + 1}`,
+    id: `COFFER-${contractId}-${i + 1}`,
     contractId,
     farmId: f.id,
     farmName: f.name,
@@ -539,7 +539,7 @@ export function getBidsForContract(contractId: string): ContractBid[] {
     totalContractValue: 1200000 + i * 100000,
     offersTransport: i % 2 === 0,
     status: statuses[i % statuses.length],
-    bidAttemptNumber: (i % 3) + 1,
+    offerAttemptNumber: (i % 3) + 1,
     createdAt: addDays(MOCK_ANCHOR_DATE, 0 - (i % 2)).toISOString(),
     expiresAt: contractExpiresAt.toISOString(),
     sellerName: f.sellerName,
@@ -549,11 +549,11 @@ export function getBidsForContract(contractId: string): ContractBid[] {
   }))
 }
 
-export type ContractBidResponse = {
+export type ContractOfferResponse = {
   id: string
-  contractBidId: string
+  contractOfferId: string
   buyerId: string
-  action: $Enums.BidAction
+  action: $Enums.OfferAction
   counterPricePerUnit?: number
   counterTotalContractValue?: number
   counterTransportOffer?: boolean
@@ -561,13 +561,13 @@ export type ContractBidResponse = {
   createdAt: string
 }
 
-export function getResponsesForContractBid(
-  contractBidId: string
-): ContractBidResponse[] {
-  const actions: $Enums.BidAction[] = ["ACCEPT", "REJECT", "COUNTER"]
+export function getResponsesForContractOffer(
+  contractOfferId: string
+): ContractOfferResponse[] {
+  const actions: $Enums.OfferAction[] = ["ACCEPT", "REJECT", "COUNTER"]
   return actions.map((a, i) => ({
-    id: `CBRESP-${contractBidId}-${i + 1}`,
-    contractBidId,
+    id: `CBRESP-${contractOfferId}-${i + 1}`,
+    contractOfferId,
     buyerId: `USER-${300 + i}`,
     action: a,
     counterPricePerUnit: a === "COUNTER" ? 515 + i * 3 : undefined,
@@ -897,8 +897,8 @@ export const MockContracts = {
   getAllContracts,
   getRecentContracts,
   getContractById,
-  getBidsForContract,
-  getResponsesForContractBid,
+  getOffersForContract,
+  getResponsesForContractOffer,
   getExtensionsForContract,
   getCancellationForContract,
   getActivitiesForContract,

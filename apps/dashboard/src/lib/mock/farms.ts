@@ -17,12 +17,11 @@ export interface MockFarmData {
   availableSellingCapacity: number
   availableDailyCapacity: number
   totalDailyCapacity: number | null
-  totalOrders: number
+  totalCompletedOrders: number
   farmStatus: $Enums.FarmStatus
   createdAt: string
   updatedAt: string
   // Analytics data
-  averageOrderValue: number
   averageRating: number
   totalRevenue: number
   lastOrderDate: string | null
@@ -65,11 +64,10 @@ export const mockFarms: MockFarmData[] = [
     availableSellingCapacity: 2500,
     availableDailyCapacity: 0,
     totalDailyCapacity: null,
-    totalOrders: 45,
+    totalCompletedOrders: 45,
     farmStatus: "ACTIVE",
     createdAt: "2024-01-15T10:30:00Z",
     updatedAt: "2024-01-20T14:22:00Z",
-    averageOrderValue: 15000,
     averageRating: 4.7,
     totalRevenue: 675000,
     lastOrderDate: "2024-01-18T09:15:00Z",
@@ -136,11 +134,10 @@ export const mockFarms: MockFarmData[] = [
     availableSellingCapacity: 0,
     availableDailyCapacity: 1200,
     totalDailyCapacity: 1500,
-    totalOrders: 32,
+    totalCompletedOrders: 32,
     farmStatus: "ACTIVE",
     createdAt: "2024-01-10T08:15:00Z",
     updatedAt: "2024-01-22T16:45:00Z",
-    averageOrderValue: 8500,
     averageRating: 4.5,
     totalRevenue: 272000,
     lastOrderDate: "2024-01-21T07:30:00Z",
@@ -186,11 +183,10 @@ export const mockFarms: MockFarmData[] = [
     availableSellingCapacity: 0,
     availableDailyCapacity: 800,
     totalDailyCapacity: 1000,
-    totalOrders: 28,
+    totalCompletedOrders: 28,
     farmStatus: "ACTIVE",
     createdAt: "2024-01-05T12:00:00Z",
     updatedAt: "2024-01-19T11:20:00Z",
-    averageOrderValue: 4500,
     averageRating: 4.8,
     totalRevenue: 126000,
     lastOrderDate: "2024-01-19T14:15:00Z",

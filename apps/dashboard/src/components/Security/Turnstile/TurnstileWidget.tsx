@@ -32,7 +32,7 @@ export function TurnstileWidget({
       setSize(window.innerWidth < 410 ? "compact" : "normal")
     }
     window.addEventListener("resize", handler)
-    handler() // Call once to set initial size
+    handler()
     return () => window.removeEventListener("resize", handler)
   }, [])
 
@@ -45,22 +45,33 @@ export function TurnstileWidget({
     onStatusChange?.(status)
   }, [status, onStatusChange])
 
-  // Expose execute and reset functions to parent component
   if (executeRef) executeRef.current = execute
   if (resetRef) resetRef.current = reset
 
   return (
-    <div className={cn("flex w-full flex-col items-stretch", className)}>
+    <div
+      className={cn(
+        "flex w-full flex-col items-stretch",
+        "relative", // ensures fixed space reservation
+        className
+      )}
+      style={{
+        minHeight: size === "normal" ? "75px" : "60px", // reserve height to avoid layout shift
+      }}
+    >
       <div
         ref={containerRef}
         className={cn(
-          "flex w-full items-center justify-center px-1 py-1 transition-all",
-          size === "normal" ? "min-h-[65px]" : "min-h-[58px]",
+          "flex items-center justify-center w-full transition-all",
+          "max-w-full",
+          "absolute top-0 left-0 right-0", // render widget absolutely to avoid pushing siblings
+          size === "normal" ? "h-[75px]" : "h-[60px]",
           { "opacity-50 pointer-events-none": status === "error" }
         )}
       />
+
       {status === "error" && (
-        <div className="text-center text-xs text-destructive">
+        <div className="mt-[78px] text-center text-xs text-destructive">
           Verification failed.{" "}
           <button
             className="font-semibold underline hover:text-destructive/80"

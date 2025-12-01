@@ -73,7 +73,7 @@ function TitleSection({ contractId }: TitleSectionProps) {
         </div>
       </div>
       <p className="max-w-2xl text-base text-orange-100/90 sm:text-lg">
-        Manage your bid and respond to buyer counter-offers for this contract
+        Manage your offer and respond to buyer counter-offers for this contract
       </p>
     </section>
   )

@@ -5,24 +5,22 @@ import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Label } from "@package/ui/label"
 import { Slider } from "@package/ui/slider"
 import { Switch } from "@package/ui/switch"
+import { BUYER_SERVICE_FEE } from "@package/utils"
 import { MessageSquare } from "lucide-react"
 
 import type { $Enums } from "@package/db"
 
 // Fuel negotiation removed from schema – UI simplified
 
-type BidStatus = $Enums.BidStatus
+type OfferStatus = $Enums.OfferStatus
 
-type Bid = {
+type Offer = {
   id: string
-  orderId: string
   farmName: string
-  farmRating: number
   pricePerUnit: number
   totalAmount: number
   offersTransport: boolean
-  status: BidStatus
-  bidAttemptNumber: number
+  status: OfferStatus
   expiresAt: string
   createdAt: string
 }
@@ -33,10 +31,13 @@ type OrderContext = {
   subtype: string
   quantity: number
   unit: string
+  // Buyer's original offer price if available
+  pricePerUnit?: number
+  hasOwnVehicle?: boolean // Original transport choice from order creation
 }
 
 type CounterOfferPanelProps = {
-  bid: Bid
+  offer: Offer
   orderContext: OrderContext
   counterPrice: number[]
   counterTransport: boolean
@@ -47,7 +48,7 @@ type CounterOfferPanelProps = {
 }
 
 export function CounterOfferPanel({
-  bid,
+  offer,
   orderContext,
   counterPrice,
   counterTransport,
@@ -58,29 +59,35 @@ export function CounterOfferPanel({
 }: CounterOfferPanelProps) {
   // Get price range for counter-offer
   const getPriceRange = () => {
+    const buyerOffer = orderContext.pricePerUnit ?? offer.pricePerUnit
+    const min = Math.max(0, Math.floor(offer.pricePerUnit - 100))
+    const max = Math.max(min + 5, Math.floor(buyerOffer + 100))
     return {
-      min: Math.floor(bid.pricePerUnit * 0.8),
-      max: Math.floor(bid.pricePerUnit * 1.2),
-      step: 5,
+      min,
+      max,
+      step: 1,
     }
   }
 
   const priceRange = getPriceRange()
 
   const getPriceComparison = (price: number) => {
-    const isBelowBid = price < bid.pricePerUnit
-    const isAboveBid = price > bid.pricePerUnit
+    const isBelowOffer = price < offer.pricePerUnit
+    const isAboveOffer = price > offer.pricePerUnit
+    // Round to 2 decimal places to avoid floating point precision errors
+    const rawDiff = Math.abs(price - offer.pricePerUnit)
+    const offerDiff = Math.round(rawDiff * 100) / 100
 
     return {
       isBelowMarket: false,
       isAboveMarket: false,
-      isBelowBid,
-      isAboveBid,
+      isBelowOffer,
+      isAboveOffer,
       marketDiff: 0,
-      bidDiff: Math.abs(price - bid.pricePerUnit),
+      offerDiff,
       marketPercentage: "0.0",
-      bidPercentage: Math.abs(
-        ((price - bid.pricePerUnit) / bid.pricePerUnit) * 100
+      offerPercentage: Math.abs(
+        ((price - offer.pricePerUnit) / offer.pricePerUnit) * 100
       ).toFixed(1),
     }
   }
@@ -89,19 +96,22 @@ export function CounterOfferPanel({
 
   // Helper functions to avoid nested ternaries
   const getPriceComparisonColor = () => {
-    if (priceComparison.isBelowBid) return "text-green-600"
-    if (priceComparison.isAboveBid) return "text-red-600"
+    if (priceComparison.isBelowOffer) return "text-green-600"
+    if (priceComparison.isAboveOffer) return "text-red-600"
     return "text-gray-600"
   }
 
   const getPriceComparisonText = () => {
-    if (priceComparison.isBelowBid) return "↓ Lower by"
-    if (priceComparison.isAboveBid) return "↑ Higher by"
-    return "= Same as"
+    if (priceComparison.isBelowOffer) return "↓ Lower by"
+    if (priceComparison.isAboveOffer) return "↑ Higher by"
+    return ""
   }
 
   const getPriceDifferenceText = () => {
-    return priceComparison.bidDiff > 0 ? ` PKR ${priceComparison.bidDiff}` : ""
+    if (priceComparison.offerDiff <= 0) return ""
+    // Format to 2 decimal places, removing trailing zeros if whole number
+    const formatted = priceComparison.offerDiff.toFixed(2).replace(/\.?0+$/, "")
+    return ` PKR ${formatted}`
   }
 
   return (
@@ -112,7 +122,7 @@ export function CounterOfferPanel({
           Send Counter Offer
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          Propose different terms for this bid
+          Propose different terms for this offer
         </p>
       </CardHeader>
 
@@ -130,7 +140,7 @@ export function CounterOfferPanel({
                 Seller&apos;s Current Offer
               </Label>
               <p className="mt-1 text-xl font-bold text-blue-800">
-                PKR {bid.pricePerUnit}
+                PKR {offer.pricePerUnit}
               </p>
               <p className="text-xs text-blue-600">/{orderContext.unit}</p>
             </div>
@@ -167,24 +177,65 @@ export function CounterOfferPanel({
           </div>
 
           {/* Impact Analysis */}
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="rounded-lg border border-blue-200 bg-blue-50 p-3">
-              <Label className="text-xs uppercase tracking-wide text-blue-700">
-                vs Seller&apos;s Offer
-              </Label>
-              <div className="mt-1">
-                <span
-                  className={`text-sm font-bold ${getPriceComparisonColor()}`}
-                >
-                  {getPriceComparisonText()}
-                  {getPriceDifferenceText()}
+          {priceComparison.offerDiff > 0 && (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="rounded-lg border border-blue-200 bg-blue-50 p-3">
+                <Label className="text-xs uppercase tracking-wide text-blue-700">
+                  vs Seller&apos;s Offer
+                </Label>
+                <div className="mt-1">
+                  <span
+                    className={`text-sm font-bold ${getPriceComparisonColor()}`}
+                  >
+                    {getPriceComparisonText()}
+                    {getPriceDifferenceText()}
+                  </span>
+                  <p className="mt-1 text-xs text-blue-600">
+                    Total difference: PKR{" "}
+                    {(
+                      Math.round(
+                        priceComparison.offerDiff * orderContext.quantity * 100
+                      ) / 100
+                    ).toLocaleString(undefined, {
+                      minimumFractionDigits: 0,
+                      maximumFractionDigits: 2,
+                    })}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Total Cost Breakdown */}
+          <div className="rounded-lg border border-green-200 bg-green-50 p-4">
+            <Label className="text-xs uppercase tracking-wide text-green-700">
+              Total Cost Breakdown
+            </Label>
+            <div className="mt-3 space-y-3">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-green-700">Order Amount:</span>
+                <span className="font-semibold text-green-800">
+                  PKR{" "}
+                  {(counterPrice[0] * orderContext.quantity).toLocaleString()}
                 </span>
-                <p className="mt-1 text-xs text-blue-600">
-                  Total difference: PKR{" "}
+              </div>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-green-700">Service Fee:</span>
+                <span className="font-semibold text-green-800">
+                  PKR {BUYER_SERVICE_FEE}
+                </span>
+              </div>
+              <div className="flex items-center justify-between border-t border-green-300 pt-3">
+                <span className="text-base font-semibold text-green-900">
+                  Subtotal:
+                </span>
+                <span className="text-xl font-bold text-green-900">
+                  PKR{" "}
                   {(
-                    priceComparison.bidDiff * orderContext.quantity
+                    counterPrice[0] * orderContext.quantity +
+                    BUYER_SERVICE_FEE
                   ).toLocaleString()}
-                </p>
+                </span>
               </div>
             </div>
           </div>
@@ -195,20 +246,32 @@ export function CounterOfferPanel({
         {/* Counter Transport Option */}
         <div className="space-y-2">
           <Label>Counter Transport Arrangement</Label>
-          <div className="flex items-center space-x-2">
-            <Switch
-              checked={counterTransport}
-              id="counter-transport"
-              onCheckedChange={onTransportChange}
-            />
-            <Label className="text-sm" htmlFor="counter-transport">
-              Request seller to provide transport
-              <span className="ml-2 text-xs text-muted-foreground">
-                (Current:{" "}
-                {bid.offersTransport ? "Seller provides" : "Buyer arranges"})
-              </span>
-            </Label>
-          </div>
+          {orderContext.hasOwnVehicle ? (
+            // Buyer originally said they provide transport - show as read-only
+            <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 opacity-60">
+              <div className="flex items-center space-x-2">
+                <Switch disabled checked={false} id="counter-transport" />
+                <Label className="text-sm" htmlFor="counter-transport">
+                  Buyer provides transport (cannot be changed)
+                </Label>
+              </div>
+              <p className="mt-2 text-xs text-gray-600">
+                You originally selected that you will provide transport. This
+                cannot be changed during negotiation.
+              </p>
+            </div>
+          ) : (
+            <div className="flex items-center space-x-2">
+              <Switch
+                checked={counterTransport}
+                id="counter-transport"
+                onCheckedChange={onTransportChange}
+              />
+              <Label className="text-sm" htmlFor="counter-transport">
+                Request seller to provide transport
+              </Label>
+            </div>
+          )}
         </div>
 
         {/* Submit Counter Offer */}

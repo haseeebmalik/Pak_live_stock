@@ -2,18 +2,46 @@
 
 import { useSession } from "next-auth/react"
 
+import { useLocale } from "@/hooks/useLocale"
+import { getAndClearOrderAction } from "@/lib/marketing-auth"
 import { api } from "@/lib/trpc/react"
 
 export function useFinishOnboarding() {
   const { update } = useSession()
+  const { locale } = useLocale()
 
   return api.user.updateUserOnboarding.useMutation({
     onSuccess: async () => {
       try {
         await update()
-        window.location.href = "/"
+
+        // Check for pending order action from marketing site and clear it
+        const pendingAction = getAndClearOrderAction()
+        if (pendingAction) {
+          const { orderId, action } = pendingAction
+          // Redirect to the intended page (negotiation or order details)
+          if (action === "offer") {
+            window.location.href = `/${locale}/seller/orders/${orderId}/negotiate`
+          } else {
+            window.location.href = `/${locale}/client/orders/${orderId}`
+          }
+        } else {
+          // Default redirect to dashboard
+          window.location.href = "/"
+        }
       } catch (_error) {
-        window.location.href = "/"
+        // On error, still check for pending action and clear it
+        const pendingAction = getAndClearOrderAction()
+        if (pendingAction) {
+          const { orderId, action } = pendingAction
+          if (action === "offer") {
+            window.location.href = `/${locale}/seller/orders/${orderId}/negotiate`
+          } else {
+            window.location.href = `/${locale}/client/orders/${orderId}`
+          }
+        } else {
+          window.location.href = "/"
+        }
       }
     },
     onError: () => {

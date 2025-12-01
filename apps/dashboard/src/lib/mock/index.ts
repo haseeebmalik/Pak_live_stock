@@ -9,7 +9,7 @@ export * from "./time"
 export * from "./orders"
 export * from "./contracts"
 export * from "./sellerData"
-export * from "./sellerBids"
+export * from "./sellerOffers"
 
 // Namespaced exports for clearer separation
 export * as BuyerMock from "./buyer"

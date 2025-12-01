@@ -1,19 +1,51 @@
 "use client"
 
-import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import { ExternalLink } from "lucide-react"
+import { useState } from "react"
 
-export function GovernmentPortals() {
+import { Button } from "@package/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
+import { ExternalLink, X } from "lucide-react"
+
+interface GovernmentPortalsProps {
+  closable?: boolean
+}
+
+export function GovernmentPortals({
+  closable = false,
+}: GovernmentPortalsProps) {
+  const [isDismissed, setIsDismissed] = useState(false)
+
+  const handleClose = () => {
+    setIsDismissed(true)
+  }
+
+  if (closable && isDismissed) {
+    return null
+  }
+
   return (
     <Card className="border-blue-200 bg-blue-50/30">
       <CardHeader className="pb-3">
-        <CardTitle className="flex items-center text-lg">
-          <ExternalLink className="mr-2 size-5 text-blue-600" />
-          Government Price Portals
-        </CardTitle>
-        <p className="text-sm text-muted-foreground">
-          Access official government price data for market reference
-        </p>
+        <div className="flex items-start justify-between">
+          <div className="flex-1">
+            <CardTitle className="flex items-center text-lg">
+              <ExternalLink className="mr-2 size-5 text-blue-600" />
+              Government Price Portals
+            </CardTitle>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Access official government price data for market reference
+            </p>
+          </div>
+          {closable && (
+            <Button
+              className="ml-4 size-8 shrink-0 rounded-full p-0 hover:bg-blue-100"
+              variant="ghost"
+              onClick={handleClose}
+            >
+              <X className="size-4 text-blue-600" />
+            </Button>
+          )}
+        </div>
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

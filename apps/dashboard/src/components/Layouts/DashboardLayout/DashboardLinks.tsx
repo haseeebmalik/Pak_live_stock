@@ -2,15 +2,7 @@ import { Accordion } from "@package/ui/accordion"
 import { Logo } from "@package/ui/logo"
 import { Separator } from "@package/ui/separator"
 import { Typography } from "@package/ui/typography"
-import {
-  AlertTriangle,
-  BarChart3Icon,
-  Home,
-  PackageIcon,
-  Receipt,
-  Shield,
-  User,
-} from "lucide-react"
+import { Home, PackageIcon, Shield, User, Warehouse } from "lucide-react"
 import Link from "next/link"
 
 import { Authorization } from "@/components/Misc"
@@ -29,9 +21,7 @@ export function DashboardLinks({ onLinkClick }: LinksProps) {
         href="/"
         onClick={onLinkClick}
       >
-        <Logo
-        //  color="currentColor"
-        />
+        <Logo size="lg" />
       </Link>
       <Accordion
         collapsible
@@ -46,26 +36,36 @@ export function DashboardLinks({ onLinkClick }: LinksProps) {
             links={[{ href: "/", text: "Dashboard" }]}
             onClick={onLinkClick}
           />
-          <DashboardLink
-            icon={<PackageIcon className="size-5" />}
-            iconTitle="Orders"
-            itemNumber={2}
-            links={[
-              { href: "/client/orders/all", text: "All Orders" },
-              { href: "/client/orders/new", text: "Create Order" },
-            ]}
-            onClick={onLinkClick}
-          />
-          <DashboardLink
-            icon={<AlertTriangle className="size-5" />}
-            links={[{ href: "/client/reports", text: "Reports" }]}
-            onClick={onLinkClick}
-          />
-          <DashboardLink
-            icon={<BarChart3Icon className="size-5" />}
-            links={[{ href: "/", text: "Analytics" }]}
-            onClick={onLinkClick}
-          />
+          <Authorization allowedRoles={["CLIENT"]}>
+            <DashboardLink
+              icon={<PackageIcon className="size-5" />}
+              iconTitle="Orders"
+              itemNumber={1}
+              links={[{ href: "/client/orders/all", text: "My Orders" }]}
+              onClick={onLinkClick}
+            />
+          </Authorization>
+          <Authorization allowedRoles={["SELLER"]}>
+            <DashboardLink
+              icon={<PackageIcon className="size-5" />}
+              iconTitle="Orders"
+              itemNumber={2}
+              links={[{ href: "/seller/orders/all", text: "My Orders" }]}
+              onClick={onLinkClick}
+            />
+          </Authorization>
+          <Authorization allowedRoles={["SELLER"]}>
+            <DashboardLink
+              icon={<Warehouse className="size-5" />}
+              iconTitle="Farms"
+              itemNumber={3}
+              links={[
+                { href: "/seller/farms/all", text: "My Farms" },
+                { href: "/seller/farms/new", text: "Create Farm" },
+              ]}
+              onClick={onLinkClick}
+            />
+          </Authorization>
         </section>
 
         <section className="flex flex-col gap-2">
@@ -88,11 +88,11 @@ export function DashboardLinks({ onLinkClick }: LinksProps) {
             links={[{ href: "/profile", text: "Profile" }]}
             onClick={onLinkClick}
           />
-          <DashboardLink
+          {/* <DashboardLink
             icon={<Receipt className="size-5" />}
             links={[{ href: "/billing", text: "Billing" }]}
             onClick={onLinkClick}
-          />
+          /> */}
         </section>
       </Accordion>
     </nav>

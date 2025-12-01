@@ -10,6 +10,7 @@ import {
 } from "@react-email/components"
 
 import Footer from "./components/footer"
+import { Logo } from "./components/Logo"
 
 type TrialEndingSoonProps = {
   email: string
@@ -23,10 +24,11 @@ export default function InvoicePaymentFailed({
   return (
     <Html>
       <Head />
-      <Preview>Your Acme Free Trial is about to expire</Preview>
+      <Preview>Your VitoFarms Free Trial is about to expire</Preview>
       <Tailwind>
         <Body className="m-auto bg-white font-sans">
           <Container className="my-10 flex max-w-[500px] rounded border border-solid border-gray-200 px-10 py-5">
+            <Logo />
             <Text className="text-2xl font-extrabold">
               Oh no, your payment failed
             </Text>
@@ -45,7 +47,7 @@ export default function InvoicePaymentFailed({
               happy to help!
             </Text>
             <Text className="text-sm font-light leading-6 text-gray-400">
-              Your friends at Acme
+              Your friends at VitoFarms
             </Text>
             <Footer email={email} />
           </Container>

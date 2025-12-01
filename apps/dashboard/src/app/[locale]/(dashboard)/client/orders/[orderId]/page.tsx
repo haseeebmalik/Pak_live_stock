@@ -4,21 +4,20 @@ import { useEffect, useMemo, useState } from "react"
 import type { ComponentProps } from "react"
 
 import { Button } from "@package/ui/button"
+import { useToast } from "@package/ui/toast"
 import { ArrowLeft } from "lucide-react"
 import { useRouter } from "next/navigation"
 
-import type { $Enums } from "@package/db"
 import type { ChickenWeightRange } from "@package/utils"
 
+import { ClearPendingAction } from "@/components/ClearPendingAction/ClearPendingAction"
+import { useAuth } from "@/hooks/useAuth"
 import { getEffectiveOrderStatus } from "@/lib/buyerStatusAndDateUtils"
-import {
-  getActivitiesForOrder,
-  getBidsForOrder,
-  getOrderById,
-} from "@/lib/mock/orders"
+import { api } from "@/lib/trpc/react"
 
 import {
-  CancellationDetails,
+  // CancellationDetails,
+  BuyerArrivedCard,
   DeliveryDetailsCard,
   OrderCancellationSection,
   OrderDetailsHeader,
@@ -27,6 +26,9 @@ import {
   ReviewModal,
   SellerInfoCard,
   SimpleReportDialog,
+  StartRideCard,
+  StartRideModal,
+  TransportCodeDisplay,
   TransportDetailsCard,
 } from "../../../_components/Client/Orders"
 // Removed custom formatDate - using centralized time formatting
@@ -41,14 +43,7 @@ function TrackingSection(props: TrackingSectionProps) {
   )
 }
 
-type ReportData = {
-  id: string
-  orderId: string
-  reportedById: string
-  reason: string
-  status: $Enums.ReportStatus
-  createdAt: string
-}
+// Report data type is now handled by the API
 
 export default function OrderDetailsPage({
   params,
@@ -57,18 +52,77 @@ export default function OrderDetailsPage({
 }) {
   const router = useRouter()
   const { orderId } = params
+  const { user } = useAuth()
+  const { toast } = useToast()
   const [showReviewModal, setShowReviewModal] = useState(false)
   const [rating, setRating] = useState(0)
   const [comment, setComment] = useState("")
   const [openSimpleReport, setOpenSimpleReport] = useState(false)
-  const [reports, setReports] = useState<ReportData[]>([])
+  const [showStartRideModal, setShowStartRideModal] = useState(false)
 
   // Avoid hydration mismatch by deferring time-based checks to client
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
 
-  // Fetch order details from centralized mock
-  const orderDetails = getOrderById(orderId)
+  // Get TRPC utils for query invalidation
+  const utils = api.useUtils()
+
+  // Fetch order details from API (includes timeline data)
+  const {
+    data: orderDetails,
+    isLoading: isOrderLoading,
+    error: orderError,
+  } = api.buyer.getOrderDetail.useQuery({ orderId })
+
+  // Create review mutation
+  const createReviewMutation = api.buyer.createReview.useMutation({
+    onSuccess: async () => {
+      toast({
+        variant: "success",
+        title: "Review submitted successfully",
+        description: "Thank you for your feedback!",
+      })
+
+      // Invalidate and refetch order details to update hasReview status
+      await Promise.all([
+        utils.buyer.getOrderDetail.invalidate({ orderId }),
+        utils.buyer.getRecentOrders.invalidate(),
+        utils.buyer.getAllOrders.invalidate(),
+      ])
+
+      // Close modal and reset form
+      setShowReviewModal(false)
+      setRating(0)
+      setComment("")
+    },
+    onError: (error) => {
+      toast({
+        variant: "destructive",
+        title: "Failed to submit review",
+        description: error.message || "An error occurred. Please try again.",
+      })
+    },
+  })
+
+  // Normalize phone numbers for comparison
+  const normalizePhone = (phone: string | undefined | null): string => {
+    if (!phone) return ""
+    return phone.replace(/\D/g, "")
+  }
+
+  // Normalize names for comparison
+  const normalizeName = (name: string | undefined | null): string => {
+    if (!name) return ""
+    return name.trim().toLowerCase()
+  }
+
+  // Determine if the driver is the buyer themselves
+  const isBuyerDriver =
+    user &&
+    orderDetails?.driverName &&
+    orderDetails.driverPhone &&
+    normalizeName(user.name) === normalizeName(orderDetails.driverName) &&
+    normalizePhone(user.phone) === normalizePhone(orderDetails.driverPhone)
 
   // Check if review is allowed (within 7 days of delivery) - client-only
   const canReview = useMemo(() => {
@@ -83,34 +137,22 @@ export default function OrderDetailsPage({
     return daysDiff <= 7
   }, [mounted, orderDetails])
 
-  // Derive active bids count based on real-time created/expires and status
-  // Defer calculation to client-side to avoid hydration mismatch
-  const activeBidsCount = useMemo(() => {
-    if (!mounted || !orderDetails) return 0
-    try {
-      const bids = getBidsForOrder(orderId)
-      const now = Date.now()
+  // Use active offers count from API
+  const activeOffersCount = orderDetails?.activeOffersCount ?? 0
 
-      // Also check if the order itself has expired
-      const orderExpired = orderDetails.expiresAt
-        ? new Date(orderDetails.expiresAt).getTime() <= now
-        : false
+  // Show loading state
+  if (isOrderLoading) {
+    return (
+      <div className="flex min-h-[400px] items-center justify-center">
+        <div className="text-center">
+          <div className="mx-auto mb-4 size-8 animate-spin rounded-full border-b-2 border-gray-900" />
+        </div>
+      </div>
+    )
+  }
 
-      if (orderExpired) return 0
-
-      return bids.filter((b) => {
-        const isPending = b.status === "BID_PENDING"
-        const created = new Date(b.createdAt).getTime()
-        const expires = new Date(b.expiresAt).getTime()
-        const hasValidWindow = created < expires && now < expires
-        return isPending && hasValidWindow
-      }).length
-    } catch {
-      return 0
-    }
-  }, [mounted, orderId, orderDetails])
-
-  if (!orderDetails) {
+  // Show error state
+  if (orderError || !orderDetails) {
     return (
       <div className="container mx-auto space-y-6 p-4">
         <div className="flex items-center gap-4">
@@ -123,7 +165,7 @@ export default function OrderDetailsPage({
               <h1 className="text-2xl font-bold">Order not found</h1>
             </div>
             <p className="text-muted-foreground">
-              The requested order does not exist in mock data.
+              {orderError?.message || "The requested order does not exist."}
             </p>
           </div>
         </div>
@@ -131,37 +173,30 @@ export default function OrderDetailsPage({
     )
   }
 
-  const handleSubmitReview = () => {
-    setShowReviewModal(false)
-    setRating(0)
-    setComment("")
+  const handleSubmitReview = async () => {
+    if (rating === 0) {
+      toast({
+        variant: "destructive",
+        title: "Rating required",
+        description: "Please select a rating before submitting.",
+      })
+      return
+    }
+
+    try {
+      await createReviewMutation.mutateAsync({
+        orderId,
+        rating,
+        comment: comment.trim() || undefined,
+      })
+    } catch (error) {
+      // Error is handled by mutation onError
+    }
   }
 
-  const handleCancelOrder = (orderId: string, reason: string) => {
-    // For now, simulate the cancellation by updating the order status
-    // In a real app, this would make an API call to update the order status to CANCELLED
-    // and create an OrderCancellation record
+  // Optional override not needed anymore; OrderCancellationSection handles Turnstile + API
 
-    // Show success message with reason
-    alert(
-      `Order ${orderId} has been cancelled successfully!\nReason: ${reason}`
-    )
-
-    // In a real app, you would:
-    // 1. Call the cancel order API with the reason
-    // 2. Update the order status to CANCELLED
-    // 3. Create an OrderCancellation record with:
-    //    - cancelledBy: current user ID
-    //    - reasonCategory: "BUYER_REQUEST"
-    //    - reason: the selected reason from the modal
-    //    - isAutomatic: false
-    // 4. Refresh the page or update the UI state
-  }
-
-  // Build tracking info from centralized activities and order details
-  const activities = getActivitiesForOrder(orderDetails.id)
-  const findAt = (type: $Enums.ActivityType) =>
-    activities.find((a) => a.activityType === type)?.createdAt
+  // Build tracking info from API data (timeline is now included in orderDetails)
   const trackingInfo = {
     orderId: orderDetails.id,
     status: getEffectiveOrderStatus(
@@ -169,39 +204,27 @@ export default function OrderDetailsPage({
       orderDetails.expiresAt,
       {
         isRecurringOrder: orderDetails.isRecurringOrder,
-        autoConfirmAtIso: (() => {
-          const v = (orderDetails as { autoConfirmAt?: string | Date })
-            .autoConfirmAt
-          if (!v) return undefined
-          return typeof v === "string" ? v : v.toISOString()
-        })(),
+        autoConfirmAtIso: orderDetails.autoConfirmAt,
       }
     ),
     isRecurringOrder: orderDetails.isRecurringOrder,
-    whatsappLocationLink: orderDetails.whatsappLocationLink,
+    hasOwnVehicle: orderDetails.hasOwnVehicle,
     driverName: orderDetails.driverName,
     driverPhone: orderDetails.driverPhone,
     vehicleNumber: orderDetails.vehicleNumber,
     timeline: {
-      placedAt: orderDetails.createdAt,
-      // For scheduled orders, surface delivery date + time slot info
-      scheduledFor:
-        orderDetails.status === "ORDER_SCHEDULED"
-          ? orderDetails.deliveryDate
-          : undefined,
-      scheduledWindow:
-        orderDetails.status === "ORDER_SCHEDULED"
-          ? "08:00–10:00 PKT"
-          : undefined,
-      // For independent orders, mark explicit pending time (use createdAt as proxy in mock)
-      pendingAt: !orderDetails.isRecurringOrder
-        ? orderDetails.createdAt
-        : undefined,
-      confirmedAt: findAt("ORDER_CONFIRMED"),
-      dispatchedAt: findAt("ORDER_DISPATCHED"),
-      arrivedAt: findAt("ORDER_ARRIVED"),
-      deliveredAt: findAt("ORDER_DELIVERED"),
-      cancelledAt: findAt("ORDER_CANCELLED"),
+      placedAt: orderDetails.timeline.placedAt,
+      scheduledFor: orderDetails.timeline.scheduledFor,
+      scheduledWindow: orderDetails.timeline.scheduledWindow,
+      pendingAt: orderDetails.timeline.pendingAt,
+      confirmedAt: orderDetails.timeline.confirmedAt,
+      dispatchedAt: orderDetails.timeline.dispatchedAt,
+      arrivedAt: orderDetails.timeline.arrivedAt,
+      buyerOnWayAt: orderDetails.timeline.buyerOnWayAt,
+      buyerArrivedAt: orderDetails.timeline.buyerArrivedAt,
+      deliveredAt:
+        orderDetails.timeline.deliveredAt || orderDetails.deliveredAt,
+      cancelledAt: orderDetails.timeline.cancelledAt,
     },
     cancellationReason: orderDetails.cancellationReason,
     cancelledBy: orderDetails.cancelledBy,
@@ -210,45 +233,90 @@ export default function OrderDetailsPage({
 
   return (
     <div className="container mx-auto space-y-6 p-4">
+      <ClearPendingAction />
       <OrderDetailsHeader
-        activeBidsCount={activeBidsCount}
+        activeOffersCount={activeOffersCount}
         canReview={canReview}
         createdAt={orderDetails.createdAt}
+        expiresAt={orderDetails.expiresAt}
         orderId={orderDetails.id}
+        rawStatus={orderDetails.status}
         status={getEffectiveOrderStatus(
           orderDetails.status,
           orderDetails.expiresAt,
           {
             isRecurringOrder: orderDetails.isRecurringOrder,
-            autoConfirmAtIso: (() => {
-              const v = (orderDetails as { autoConfirmAt?: string | Date })
-                .autoConfirmAt
-              if (!v) return undefined
-              return typeof v === "string" ? v : v.toISOString()
-            })(),
+            autoConfirmAtIso: orderDetails.autoConfirmAt,
           }
         )}
         onOpenSimpleReport={() => setOpenSimpleReport(true)}
         onShowReviewModal={() => setShowReviewModal(true)}
       />
 
+      {/* Start Ride Card - Prominent at the top when order is confirmed and buyer has own vehicle */}
+      {orderDetails.status === "ORDER_CONFIRMED" &&
+        orderDetails.hasOwnVehicle &&
+        !orderDetails.driverCode && (
+          <StartRideCard
+            hasDriverCode={!!orderDetails.driverCode}
+            onStartRide={() => setShowStartRideModal(true)}
+          />
+        )}
+
+      {/* Transport Code Display - Show at the top when code is generated (only for third-party drivers, not when buyer is driver) */}
+      {orderDetails.status === "ORDER_CONFIRMED" &&
+        orderDetails.hasOwnVehicle &&
+        orderDetails.driverCode &&
+        !isBuyerDriver && (
+          <TransportCodeDisplay
+            codeExpiresAt={orderDetails.codeExpiresAt}
+            codeGeneratedAt={orderDetails.codeGeneratedAt}
+            driverCode={orderDetails.driverCode}
+            driverName={orderDetails.driverName}
+            driverPhone={orderDetails.driverPhone}
+            isCodeVerified={orderDetails.isCodeVerified}
+            orderId={orderDetails.id}
+            onCodeRegenerated={() => {
+              // Refetch order details
+            }}
+          />
+        )}
+
+      {/* Buyer Arrived Card - Show when buyer is transporting themselves and has started ride */}
+      {isBuyerDriver &&
+        orderDetails.hasOwnVehicle &&
+        orderDetails.driverName &&
+        orderDetails.driverPhone &&
+        orderDetails.vehicleNumber &&
+        (orderDetails.status === "BUYER_ON_WAY" ||
+          orderDetails.status === "BUYER_ARRIVED") && (
+          <BuyerArrivedCard
+            driverName={orderDetails.driverName}
+            driverPhone={orderDetails.driverPhone}
+            isBuyerArrived={orderDetails.status === "BUYER_ARRIVED"}
+            orderId={orderDetails.id}
+            orderStatus={orderDetails.status}
+            sellerPhone={orderDetails.sellerInfo?.phone}
+            vehicleNumber={orderDetails.vehicleNumber}
+            sellerCountryCode={
+              orderDetails.sellerInfo?.phone ? "+92" : undefined
+            }
+          />
+        )}
+
       <div className="grid grid-cols-1 gap-6">
         {/* Order Information */}
         <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
           <ProductDetailsCard
+            eggCategory={orderDetails.eggCategory}
             eggSize={orderDetails.eggSize}
-            eggSubtype={(orderDetails as { eggSubtype?: string }).eggSubtype}
             expiresAt={orderDetails.expiresAt}
             pricePerUnit={orderDetails.pricePerUnit}
             productType={orderDetails.productType}
             quantity={orderDetails.quantity}
             status={orderDetails.status}
-            subtype={orderDetails.subtype}
+            subtype={orderDetails.productSubType}
             totalAmount={orderDetails.totalAmount}
-            eggCategory={
-              (orderDetails as { eggCategory?: "TABLE_EGGS" | "HATCHING_EGGS" })
-                .eggCategory
-            }
             weightRangeInKgPerUnit={
               orderDetails.weightRangeInKgPerUnit as
                 | ChickenWeightRange
@@ -256,21 +324,14 @@ export default function OrderDetailsPage({
             }
           />
           <DeliveryDetailsCard
-            deliveryAddress={{
-              fullAddress: orderDetails.deliveryAddress,
-              googleMapsUrl: orderDetails.whatsappLocationLink ?? "",
-              coordinates: { lat: 0, lng: 0 },
-            }}
-            deliveryDate={
-              orderDetails.deliveryDate ?? new Date().toISOString().slice(0, 10)
-            }
-            deliveryTimeSlot={
-              orderDetails.deliveryTimeSlot ?? {
-                startTime: "08:00",
-                endTime: "10:00",
-                timezone: "PKT",
-              }
-            }
+            deliveryDate={orderDetails.deliveryDate}
+            deliveryDistrict={orderDetails.deliveryDistrict}
+            deliveryLocation={orderDetails.deliveryLocation}
+            deliveryProvince={orderDetails.deliveryProvince}
+            deliveryTehsil={orderDetails.deliveryTehsil}
+            deliveryTimeSlot={orderDetails.deliveryTimeSlot}
+            hasOwnVehicle={orderDetails.hasOwnVehicle}
+            orderStatus={orderDetails.status}
           />
         </div>
 
@@ -281,35 +342,51 @@ export default function OrderDetailsPage({
             "ORDER_DISPATCHED",
             "ORDER_ARRIVED",
             "ORDER_DELIVERED",
+            "BUYER_ON_WAY",
+            "BUYER_ARRIVED",
           ].includes(orderDetails.status) && (
             <SellerInfoCard sellerInfo={orderDetails.sellerInfo} />
           )}
       </div>
 
-      {/* Transport/Tracking details surfaced automatically when dispatched or arrived */}
-      {(orderDetails.status === "ORDER_DISPATCHED" ||
-        orderDetails.status === "ORDER_ARRIVED") && (
-        <TransportDetailsCard
-          driverName={orderDetails.driverName}
-          driverPhone={orderDetails.driverPhone}
-          vehicleNumber={orderDetails.vehicleNumber}
-        />
-      )}
+      {/* Transport/Tracking details - Show when order is in transport-related statuses */}
+      {(orderDetails.status === "BUYER_ON_WAY" ||
+        orderDetails.status === "BUYER_ARRIVED" ||
+        orderDetails.status === "ORDER_DISPATCHED" ||
+        orderDetails.status === "ORDER_ARRIVED" ||
+        orderDetails.status === "ORDER_DELIVERED") &&
+        (orderDetails.driverName ||
+          orderDetails.driverPhone ||
+          orderDetails.vehicleNumber) && (
+          <TransportDetailsCard
+            driverName={orderDetails.driverName}
+            driverPhone={orderDetails.driverPhone}
+            orderId={orderDetails.id}
+            orderStatus={orderDetails.status}
+            sellerPhone={orderDetails.sellerInfo?.phone}
+            vehicleNumber={orderDetails.vehicleNumber}
+            showShareLocation={Boolean(
+              orderDetails.hasOwnVehicle &&
+                (orderDetails.isCodeVerified || isBuyerDriver) &&
+                (orderDetails.status === "BUYER_ON_WAY" ||
+                  orderDetails.status === "BUYER_ARRIVED" ||
+                  orderDetails.status === "ORDER_DISPATCHED" ||
+                  orderDetails.status === "ORDER_ARRIVED")
+            )}
+          />
+        )}
 
       {/* Order Tracking History section remains on page without a separate button */}
       <TrackingSection tracking={trackingInfo} />
-
-      {/* Removed buyer-side report identification list */}
 
       {/* Cancellation section always at the end; button disabled unless PENDING */}
       <OrderCancellationSection
         expiresAt={orderDetails.expiresAt}
         orderId={orderDetails.id}
         status={orderDetails.status}
-        onCancel={handleCancelOrder}
       />
 
-      {orderDetails.status === "ORDER_CANCELLED" && (
+      {/* {orderDetails.status === "ORDER_CANCELLED" && (
         <CancellationDetails
           cancellationReason={orderDetails.cancellationReason}
           cancelledAt={trackingInfo.timeline.cancelledAt}
@@ -318,10 +395,11 @@ export default function OrderDetailsPage({
           onContactSupport={() => router.push("/support")}
           onPlaceNewOrder={() => router.push("/client/orders/new")}
         />
-      )}
+      )} */}
 
       <ReviewModal
         comment={comment}
+        isSubmitting={createReviewMutation.isPending}
         open={showReviewModal}
         rating={rating}
         onClose={() => setShowReviewModal(false)}
@@ -335,18 +413,18 @@ export default function OrderDetailsPage({
         open={openSimpleReport}
         orderId={orderDetails.id}
         onOpenChange={setOpenSimpleReport}
-        onSubmit={({ category, additionalInfo }) => {
-          const newReport: ReportData = {
-            id: `REP-${orderDetails.id}-${reports.length + 1}`,
-            orderId: orderDetails.id,
-            reportedById: "CURRENT_USER",
-            reason: additionalInfo
-              ? `${category}: ${additionalInfo}`
-              : `${category}`,
-            status: "OPEN" as $Enums.ReportStatus,
-            createdAt: new Date().toISOString(),
-          }
-          setReports((prev) => [newReport, ...prev])
+        onSuccess={() => {
+          // Report submitted successfully
+        }}
+      />
+
+      {/* Start Ride Modal */}
+      <StartRideModal
+        open={showStartRideModal}
+        orderId={orderDetails.id}
+        onOpenChange={setShowStartRideModal}
+        onSuccess={() => {
+          // Code generated successfully, component will refetch
         }}
       />
     </div>

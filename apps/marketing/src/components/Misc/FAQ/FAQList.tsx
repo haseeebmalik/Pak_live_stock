@@ -21,10 +21,10 @@ export function FAQList() {
         </AccordionTrigger>
         <AccordionContent>
           <Typography className="text-slate-700" variant="body">
-            Buyers create an order specifying product type (chicken, eggs, or
-            milk), quantity, delivery address, date and time slot. Orders start
-            in ORDER_PENDING status and can receive seller bids. Once a bid is
-            accepted, the order moves to ORDER_CONFIRMED, then ORDER_DISPATCHED,
+            Buyers create an order specifying product type (chicken), quantity,
+            delivery address, date and time slot. Orders start in ORDER_PENDING
+            status and can receive seller offers. Once a offer is accepted, the
+            order moves to ORDER_CONFIRMED, then ORDER_DISPATCHED,
             ORDER_ARRIVED, and finally ORDER_DELIVERED. If not confirmed before
             its expiry window, it can become ORDER_EXPIRED. Cancellations are
             tracked separately with reasons and audit history.
@@ -32,21 +32,22 @@ export function FAQList() {
         </AccordionContent>
       </AccordionItem>
 
-      <AccordionItem value="bidding">
+      <AccordionItem value="offerding">
         <AccordionTrigger>
-          How do bids and counter-offers work?
+          How do offers and counter-offers work?
         </AccordionTrigger>
         <AccordionContent>
           <Typography className="text-slate-700" variant="body">
-            Sellers submit a Bid to an order with price per unit and total
+            Sellers submit a Offer to an order with price per unit and total
             amount. Buyers can respond with actions like ACCEPT, REJECT, or
-            COUNTER via Bid Responses, optionally suggesting a counter price,
-            delivery date, or transport offer. Each bid has an expiry; if a bid
-            isn’t accepted in time it becomes BID_EXPIRED.
+            COUNTER via Offer Responses, optionally suggesting a counter price,
+            delivery date, or transport offer. Each Offer has an expiry; if a
+            offer isn’t accepted in time it becomes EXPIRED.
           </Typography>
         </AccordionContent>
       </AccordionItem>
 
+      {/*
       <AccordionItem value="contracts">
         <AccordionTrigger>
           What are contracts and recurring orders?
@@ -63,7 +64,9 @@ export function FAQList() {
           </Typography>
         </AccordionContent>
       </AccordionItem>
+      */}
 
+      {/*
       <AccordionItem value="contract-extensions">
         <AccordionTrigger>Can I extend a contract?</AccordionTrigger>
         <AccordionContent>
@@ -76,6 +79,7 @@ export function FAQList() {
           </Typography>
         </AccordionContent>
       </AccordionItem>
+      */}
 
       <AccordionItem value="farm-types-capacity">
         <AccordionTrigger>
@@ -83,12 +87,8 @@ export function FAQList() {
         </AccordionTrigger>
         <AccordionContent>
           <Typography className="text-slate-700" variant="body">
-            We support CHICKEN, EGG, and MILK farms. Capacity can be ONE_TIME
-            for finite stock (e.g., chickens) or PER_DAY for daily production
-            (e.g., milk and eggs). Quantities use units like KG, DOZEN, or
-            LITER. For eggs, you can specify size (SMALL to EXTRA_LARGE),
-            category (TABLE_EGGS vs HATCHING_EGGS), and subtype (e.g., DESI,
-            POULTRY_LAYER).
+            We currently support CHICKEN only. Capacity is ONE_TIME (but
+            updateable) for finite stock.
           </Typography>
         </AccordionContent>
       </AccordionItem>
@@ -99,10 +99,10 @@ export function FAQList() {
         </AccordionTrigger>
         <AccordionContent>
           <Typography className="text-slate-700" variant="body">
-            Sellers can indicate if they offer transport when bidding or
-            contracting. When assigned, orders may include a Transport
-            Assignment with driver details and links for WhatsApp live location
-            and Google Maps drop-off, helping buyers track delivery.
+            Sellers can indicate if they offer transport when sending an offer.
+            When assigned, orders may include a Transport Assignment with driver
+            details and links for WhatsApp live location and Google Maps
+            drop-off, helping buyers track delivery.
           </Typography>
         </AccordionContent>
       </AccordionItem>
@@ -123,15 +123,13 @@ export function FAQList() {
 
       <AccordionItem value="cancellations">
         <AccordionTrigger>
-          What happens if an order or contract is cancelled?
+          What happens if an order is cancelled?
         </AccordionTrigger>
         <AccordionContent>
           <Typography className="text-slate-700" variant="body">
-            Cancellations store who cancelled, when, and why. Orders can have an
-            OrderCancellation with reason categories (e.g., buyer request or
-            farm unavailable). Contracts have a ContractCancellation with the
-            cancelling role tracked. This preserves a clear audit trail for
-            support.
+            Only pending orders can be cancelled. Once an order is confirmed it
+            cannot be cancelled. Cancellations store who cancelled, when, and
+            why.
           </Typography>
         </AccordionContent>
       </AccordionItem>
@@ -151,6 +149,19 @@ export function FAQList() {
         </AccordionContent>
       </AccordionItem>
 
+      <AccordionItem value="offers-limit">
+        <AccordionTrigger>
+          How many offers are allowed per order?
+        </AccordionTrigger>
+        <AccordionContent>
+          <Typography className="text-slate-700" variant="body">
+            5 offers are allowed per order. If you send an offer on an order,
+            that offer is consumed and not re-allotted even if you withdraw it
+            later. Please be calculated with your offers.
+          </Typography>
+        </AccordionContent>
+      </AccordionItem>
+
       <AccordionItem value="reviews-levels">
         <AccordionTrigger>
           How are reviews and seller levels managed?
@@ -159,10 +170,9 @@ export function FAQList() {
           <Typography className="text-slate-700" variant="body">
             Buyers can review sellers after delivery. Reviews are linked to the
             order and both users, and prevent duplicates per order. Seller
-            performance is tracked with metrics like average rating, on-time
-            delivery, and completed orders. Seller levels progress from
-            NEW_SELLER to LEVEL_1, LEVEL_2, TOP_RATED, and ACE, based on
-            performance.
+            performance is tracked with metrics like average rating, and
+            completed orders. Seller levels progress from NEW_SELLER to LEVEL_1,
+            LEVEL_2, TOP_RATED, and ACE, based on performance.
           </Typography>
         </AccordionContent>
       </AccordionItem>

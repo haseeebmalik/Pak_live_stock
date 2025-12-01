@@ -1,9 +1,10 @@
 "use client"
 
-import { Logo } from "@package/ui/logo"
 import { cn, featureFlags } from "@package/utils"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+
+import { getLocaleFromPath } from "@/lib/locale"
 
 type LinksProps = {
   className?: string
@@ -11,38 +12,77 @@ type LinksProps = {
 }
 
 export function DesktopLinks({ className, onLinkClick }: LinksProps) {
-  const currentUrl = usePathname()
+  const pathname = usePathname()
+  const locale = getLocaleFromPath(pathname)
+
+  const getAppBaseUrl = () => {
+    const url = new URL(process.env.NEXT_PUBLIC_APP_URL!)
+    if (process.env.NEXT_PUBLIC_APP_ENV === "production") {
+      url.hostname = `app.${url.hostname}`
+    }
+    return url.toString()
+  }
 
   return (
     <section
-      className={cn(
-        "h-full flex flex-col gap-4 lg:gap-8 lg:flex-row lg:items-center",
-        className
-      )}
+      className={cn("flex flex-row items-center gap-4 lg:gap-6", className)}
     >
-      <Link
-        className="flex items-center gap-2 text-lg font-semibold lg:text-base"
-        href={"/"}
-        onClick={onLinkClick}
-      >
-        <Logo />
-        <span className="sr-only">Acme</span>
-      </Link>
-      <Link
-        href="/"
-        className={cn("text-muted-foreground hover:text-foreground text-lg", {
-          "text-foreground font-bold": currentUrl === "/",
+      {/* <Link
+        href={`/${locale}`}
+        className={cn("text-muted-foreground hover:text-foreground text-sm font-medium transition-colors", {
+          "text-foreground font-bold":
+            pathname === `/${locale}` || pathname === `/${locale}/`,
         })}
         onClick={onLinkClick}
       >
         Home
+      </Link> */}
+
+      {/* Partnership Link */}
+      <Link
+        href={`/${locale}/partnership`}
+        className={cn(
+          "text-muted-foreground hover:text-foreground text-sm font-medium transition-colors",
+          {
+            "text-foreground font-bold": pathname.startsWith(
+              `/${locale}/partnership`
+            ),
+          }
+        )}
+        onClick={onLinkClick}
+      >
+        Partnership
       </Link>
+
+      {/* Become Seller Link */}
+      <a
+        className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+        href={`${getAppBaseUrl()}${locale}/signup`}
+        onClick={onLinkClick}
+      >
+        Sell Stock
+      </a>
+
+      {/* Become Buyer Link */}
+      <a
+        className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+        href={`${getAppBaseUrl()}${locale}/signup`}
+        onClick={onLinkClick}
+      >
+        Find Stock
+      </a>
+
       {featureFlags.blog && (
         <Link
-          href="/blog"
-          className={cn("text-muted-foreground hover:text-foreground text-lg", {
-            "text-foreground font-bold": currentUrl === "/blog",
-          })}
+          href={`/${locale}/blog`}
+          className={cn(
+            "text-muted-foreground hover:text-foreground text-sm font-medium transition-colors",
+            {
+              "text-foreground font-bold": pathname.startsWith(
+                `/${locale}/blog`
+              ),
+            }
+          )}
           onClick={onLinkClick}
         >
           Blog
@@ -50,10 +90,15 @@ export function DesktopLinks({ className, onLinkClick }: LinksProps) {
       )}
       {featureFlags.docs && (
         <Link
-          href="/docs"
-          className={cn("text-muted-foreground hover:text-foreground text-lg", {
-            "text-foreground font-bold": currentUrl === "/docs",
-          })}
+          href={`/${locale}/docs`}
+          className={cn(
+            "text-muted-foreground hover:text-foreground text-sm font-medium transition-colors",
+            {
+              "text-foreground font-bold": pathname.startsWith(
+                `/${locale}/docs`
+              ),
+            }
+          )}
           onClick={onLinkClick}
         >
           Docs

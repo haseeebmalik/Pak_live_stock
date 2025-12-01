@@ -29,7 +29,7 @@ NEW_SELLER → LEVEL_1 → LEVEL_2 → TOP_RATED
   - Minimum Completed Orders (60d): ≥ 10
   - Average Rating (60d): ≥ 4.7
   
-  - On-Time Delivery Rate (60d): ≥ 90%
+  
   
 - **Policy:** No reports in last 30 days
 
@@ -41,7 +41,7 @@ NEW_SELLER → LEVEL_1 → LEVEL_2 → TOP_RATED
   - Minimum Completed Orders (60d): ≥ 20
   - Average Rating (60d): ≥ 4.7
   
-  - On-Time Delivery Rate (60d): ≥ 90%
+  
  
 - **Policy:** No reports in last 30 days
 
@@ -53,7 +53,7 @@ NEW_SELLER → LEVEL_1 → LEVEL_2 → TOP_RATED
   - Minimum Completed Orders (60d): ≥ 30
   - Average Rating (60d): ≥ 4.7
   
-  - On-Time Delivery Rate (60d): ≥ 90%
+
  
 - **Policy:** No reports in last 30 days
 
@@ -66,7 +66,7 @@ NEW_SELLER → LEVEL_1 → LEVEL_2 → TOP_RATED
   - Minimum Completed Orders (60d): ≥ 5 0
   - Average Rating (60d): ≥ 4.7
   
-  - On-Time Delivery Rate (60d): ≥ 90%
+ 
  
 - **Policy:** No reports in last 60 days
 ## Database Schema
@@ -88,8 +88,8 @@ Key metrics:
 - Total earnings
 - Average rating
 - Order completion rate
-- On-time delivery rate
-- Response rate (for bids/messages)
+
+- Response rate (for offers/messages)
 - Warning count (last 30 days)
 
 ### SellerLevelHistory Model

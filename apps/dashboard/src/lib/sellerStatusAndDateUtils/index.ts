@@ -7,25 +7,25 @@
 // Export order utilities
 export * from "./orderUtils"
 
-// Export bid utilities (avoid name conflicts with orderUtils)
+// Export offer utilities (avoid name conflicts with orderUtils)
 export {
-  SellerBidStatus,
-  SELLER_BID_STATUS_CONFIG,
-  getSellerBidStatusConfig,
-  getSellerBidBadgeClass,
-  getSellerBidStatusText,
-  getSellerBidDescription,
-  getSellerBidActionText,
-  getSellerBidIcon,
-  getSellerBidPriority,
-  // intentionally not re-exporting isSellerBidActive / isSellerBidSuccessful here
-  isSellerBidFinal,
-  canSellerWithdrawBid,
+  SellerOfferStatus,
+  SELLER_OFFER_STATUS_CONFIG,
+  getSellerOfferStatusConfig,
+  getSellerOfferBadgeClass,
+  getSellerOfferStatusText,
+  getSellerOfferDescription,
+  getSellerOfferActionText,
+  getSellerOfferIcon,
+  getSellerOfferPriority,
+  // intentionally not re-exporting isSellerOfferActive / isSellerOfferSuccessful here
+  isSellerOfferFinal,
+  canSellerWithdrawOffer,
   canSellerRespondToCounter,
-  isBidExpired,
-  getBidTimeRemaining,
-  determineSellerBidStatus,
-} from "./bidUtils"
+  isOfferExpired,
+  getOfferTimeRemaining,
+  determineSellerOfferStatus,
+} from "./offerUtils"
 
 // Export contract utilities
 export * from "./contractUtils"

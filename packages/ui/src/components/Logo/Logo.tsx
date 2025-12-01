@@ -1,34 +1,26 @@
-// import { cn } from "@package/utils"
+import { cn } from "@package/utils"
 
-// type LogoProps = {
-//   color?: string
-//   className?: string
-// }
+type LogoProps = {
+  className?: string
+  size?: "sm" | "md" | "lg"
+}
 
-export function Logo() {
-  // { color = "white", className }: LogoProps
+export function Logo({ className, size = "md" }: LogoProps) {
+  const sizeClasses = {
+    sm: "h-8",
+    md: "h-10",
+    lg: "h-12",
+  }
+
   return (
-    <section className="flex items-center gap-2 font-semibold">
-      {/* <svg
-        className={cn("w-[30px]", className)}
-        fill="none"
-        viewBox="0 0 163 86"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <path
-          d="M69.5001 52.5002C69.5003 73.8071 112.317 77.6941 125.671 73.8073C144.551 68.3121 155.913 49.9713 149.616 35.1263C143.319 20.2813 133 16.4999 115 16.5"
-          stroke={color}
-          strokeLinecap="round"
-          strokeWidth="21"
-        />
-        <path
-          d="M85.4997 30.5002C85.4997 12.4246 50.0487 8.4606 36.7276 12.4246C17.8942 18.029 6.68712 36.4351 13.1096 51.2432C19.532 66.0514 27.9997 69.5 47.4997 69.5001"
-          stroke={color}
-          strokeLinecap="round"
-          strokeWidth="21"
-        />
-      </svg> */}
-      <span className="text-lg">Acme</span>
+    <section className={cn("flex items-center gap-2 font-semibold", className)}>
+      <img
+        alt="vitoFarms Logo"
+        className={cn("w-auto object-contain", sizeClasses[size])}
+        decoding="async"
+        loading="eager"
+        src="/logo.svg"
+      />
     </section>
   )
 }

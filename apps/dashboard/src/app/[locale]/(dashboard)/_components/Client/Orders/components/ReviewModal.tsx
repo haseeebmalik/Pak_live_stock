@@ -15,6 +15,7 @@ type Props = {
   onSubmit: () => void
   onSetRating: (value: number) => void
   onSetComment: (value: string) => void
+  isSubmitting?: boolean
 }
 
 function getRatingText(rating: number): string {
@@ -42,6 +43,7 @@ export function ReviewModal({
   onSubmit,
   onSetRating,
   onSetComment,
+  isSubmitting = false,
 }: Props): JSX.Element | null {
   const commentId = useId()
 
@@ -114,15 +116,20 @@ export function ReviewModal({
           </div>
 
           <div className="flex gap-3">
-            <Button className="flex-1" variant="outline" onClick={onClose}>
+            <Button
+              className="flex-1"
+              disabled={isSubmitting}
+              variant="outline"
+              onClick={onClose}
+            >
               Cancel
             </Button>
             <Button
               className="flex-1"
-              disabled={rating === 0}
+              disabled={rating === 0 || isSubmitting}
               onClick={onSubmit}
             >
-              Submit Review
+              {isSubmitting ? "Submitting..." : "Submit Review"}
             </Button>
           </div>
         </CardContent>

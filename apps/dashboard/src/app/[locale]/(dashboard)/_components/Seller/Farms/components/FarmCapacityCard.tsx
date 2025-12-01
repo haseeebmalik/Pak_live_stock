@@ -28,11 +28,11 @@ export function FarmCapacityCard({
   const getCapacityDisplay = () => {
     if (capacityMode === "ONE_TIME") {
       return {
-        label: "Available Stock",
+        label: "Available Selling Capacity",
         value: availableSellingCapacity,
         unit: capacityUnit,
         showProgress: false,
-        description: "Current stock available for sale",
+        description: "Current capacity available for selling",
       }
     } else {
       const remainingPercentage = totalDailyCapacity
@@ -123,7 +123,9 @@ export function FarmCapacityCard({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <BarChart3 className="size-5" />
-          Production Capacity
+          {capacityMode === "ONE_TIME"
+            ? "Available Selling Capacity"
+            : "Production Capacity"}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">

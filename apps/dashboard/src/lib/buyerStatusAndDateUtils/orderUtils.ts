@@ -11,6 +11,8 @@ import {
   XCircle,
 } from "lucide-react"
 
+import type { ActivityType } from "@package/db"
+
 // Import date/time utilities
 import { getExpirationBannerText } from "./dateTimeUtils"
 
@@ -34,7 +36,7 @@ export const ORDER_STATUS_CONFIG: Record<
     displayText: "Pending",
     priority: 1,
     icon: Clock,
-    description: "Order placed, awaiting bids or confirmation",
+    description: "Order placed, awaiting offers or confirmation",
   },
   [OrderStatus.ORDER_EXPIRED]: {
     badgeClass: "bg-gray-100 text-gray-800",
@@ -43,7 +45,7 @@ export const ORDER_STATUS_CONFIG: Record<
     displayText: "Expired",
     priority: 6,
     icon: Timer,
-    description: "Order expired - no bids received in time",
+    description: "Order expired - No offer accepted in time",
   },
   [OrderStatus.ORDER_CONFIRMED]: {
     badgeClass: "bg-blue-100 text-blue-800",
@@ -63,6 +65,15 @@ export const ORDER_STATUS_CONFIG: Record<
     icon: Truck,
     description: "Order dispatched for delivery",
   },
+  [OrderStatus.BUYER_ON_WAY]: {
+    badgeClass: "bg-indigo-100 text-indigo-800",
+    textColor: "text-indigo-600",
+    backgroundColor: "bg-indigo-50",
+    displayText: "Buyer On Way",
+    priority: 3,
+    icon: Truck,
+    description: "Buyer is on the way with own vehicle",
+  },
   [OrderStatus.ORDER_ARRIVED]: {
     badgeClass: "bg-purple-100 text-purple-800",
     textColor: "text-purple-600",
@@ -71,6 +82,15 @@ export const ORDER_STATUS_CONFIG: Record<
     priority: 4,
     icon: Package,
     description: "Order arrived at destination",
+  },
+  [OrderStatus.BUYER_ARRIVED]: {
+    badgeClass: "bg-purple-100 text-purple-800",
+    textColor: "text-purple-600",
+    backgroundColor: "bg-purple-50",
+    displayText: "Buyer reached",
+    priority: 4,
+    icon: Package,
+    description: "Buyer reached at pickup point",
   },
   [OrderStatus.ORDER_DELIVERED]: {
     badgeClass: "bg-green-100 text-green-800",
@@ -114,7 +134,7 @@ export function getOrderStatusText(status: OrderStatus): string {
 // Badge class functions with enhanced context
 export function getOrderBadgeClass(
   status: OrderStatus
-  // bidsCount?: number
+  // offersCount?: number
 ): string {
   // Always use centralized color system - pending orders are always orange
   return getOrderStatusConfig(status).badgeClass
@@ -126,9 +146,30 @@ export function getOrderStatusIcon(status: OrderStatus): LucideIcon {
 }
 
 // Background color functions for activity pills and highlights
-export function getOrderActivityPillColor(status: OrderStatus): string {
-  const config = getOrderStatusConfig(status)
-  return `${config.textColor} ${config.backgroundColor}`
+export function getOrderActivityPillColor(
+  statusOrActivity: OrderStatus | ActivityType | string
+): string {
+  const t = String(statusOrActivity)
+
+  // Explicitly handle only offer-related activities
+  // if (t.includes("OFFER_SUBMITTED") || t.includes("OFFER_SENT")) {
+  //   return "text-blue-600 bg-blue-50"
+  // }
+  // if (t.includes("OFFER_ACCEPTED")) {
+  //   return "text-green-600 bg-green-50"
+  // }
+  // if (t.includes("OFFER_COUNTERED") || t.includes("BUYER_COUNTER")) {
+  //   return "text-emerald-600 bg-emerald-50"
+  // }
+
+  // Fallback to order status-based colors when applicable
+  if ((ORDER_STATUS_CONFIG as Record<string, unknown>)[t]) {
+    const config = getOrderStatusConfig(t as unknown as OrderStatus)
+    return `${config.textColor} ${config.backgroundColor}`
+  }
+
+  // Default neutral styling
+  return ""
 }
 
 // Description functions
@@ -142,7 +183,9 @@ export const ORDER_STATUS_FILTER_OPTIONS = [
   { value: OrderStatus.ORDER_PENDING, label: "Pending" },
   { value: OrderStatus.ORDER_CONFIRMED, label: "Confirmed" },
   { value: OrderStatus.ORDER_DISPATCHED, label: "Dispatched" },
+  { value: OrderStatus.BUYER_ON_WAY, label: "Buyer On Way" },
   { value: OrderStatus.ORDER_ARRIVED, label: "Arrived" },
+  { value: OrderStatus.BUYER_ARRIVED, label: "Buyer reached" },
   { value: OrderStatus.ORDER_DELIVERED, label: "Delivered" },
   { value: OrderStatus.ORDER_CANCELLED, label: "Cancelled" },
   { value: OrderStatus.ORDER_EXPIRED, label: "Expired" },
@@ -169,26 +212,35 @@ export function shouldShowPriceInfo(
   status: OrderStatus,
   expiresAtIso?: string
 ): boolean {
-  // Don't show price info for pending orders or truly expired orders
-  if (status === OrderStatus.ORDER_PENDING) {
-    return false
+  // Only show price info for confirmed and later stages
+  if (
+    status === OrderStatus.ORDER_CONFIRMED ||
+    status === OrderStatus.ORDER_DISPATCHED ||
+    status === OrderStatus.BUYER_ON_WAY ||
+    status === OrderStatus.ORDER_ARRIVED ||
+    status === OrderStatus.BUYER_ARRIVED ||
+    status === OrderStatus.ORDER_DELIVERED
+  ) {
+    return true
   }
 
-  if (isOrderTrulyExpired(status, expiresAtIso)) {
-    return false
-  }
+  // Hide for pending, scheduled, expired, cancelled and any other states
+  if (status === OrderStatus.ORDER_PENDING) return false
+  if (status === OrderStatus.ORDER_SCHEDULED) return false
+  if (status === OrderStatus.ORDER_CANCELLED) return false
+  if (isOrderTrulyExpired(status, expiresAtIso)) return false
 
-  return true
+  return false
 }
 
-export function isOrderPendingWithBids(
+export function isOrderPendingWithOffers(
   status: OrderStatus,
-  bidsCount?: number
+  offersCount?: number
 ): boolean {
   return (
     status === OrderStatus.ORDER_PENDING &&
-    typeof bidsCount === "number" &&
-    bidsCount > 0
+    typeof offersCount === "number" &&
+    offersCount > 0
   )
 }
 

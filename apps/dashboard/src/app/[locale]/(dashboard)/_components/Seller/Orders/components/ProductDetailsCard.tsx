@@ -29,7 +29,6 @@ type ProductDetailsCardProps = {
   weightRangeInKgPerUnit?: ChickenWeightRange
   eggSize?: EggSize
   eggCategory?: "TABLE_EGGS" | "HATCHING_EGGS"
-  eggSubtype?: string
 }
 
 type DetailItemProps = {
@@ -79,7 +78,6 @@ export function ProductDetailsCard({
   weightRangeInKgPerUnit,
   eggSize,
   eggCategory,
-  eggSubtype,
 }: ProductDetailsCardProps) {
   const computePricePerUnit = (): { label: string; value?: number } => {
     const { value: qtyValue, unit: qtyUnit } = parseQuantity(quantity)
@@ -157,20 +155,20 @@ export function ProductDetailsCard({
             <DetailItem
               containerClassName="p-2"
               icon={<Weight className="size-4" />}
-              label="Weight Range (per chicken)"
+              label="Weight Range (per chick)"
               value={
                 <div className="flex items-center gap-2">
                   <Badge className="bg-orange-100 px-3 py-1 font-semibold text-orange-800 hover:bg-orange-200">
-                    {weightRangeInKgPerUnit} kg
+                    {weightRangeInKgPerUnit}
                   </Badge>
                   <span className="text-xs text-muted-foreground">
-                    per piece
+                    per chick
                   </span>
                 </div>
               }
             />
           )}
-          {productType === "EGG" && (eggCategory || eggSubtype) && (
+          {productType === "EGG" && (eggCategory || subtype) && (
             <DetailItem
               containerClassName="p-2"
               icon={<Package className="size-4" />}
@@ -184,9 +182,9 @@ export function ProductDetailsCard({
                         : "Hatching Eggs"}
                     </Badge>
                   )}
-                  {eggSubtype && (
+                  {subtype && (
                     <Badge className="bg-amber-100 px-3 py-1 font-semibold text-amber-800 hover:bg-amber-200">
-                      {eggSubtype}
+                      {subtype}
                     </Badge>
                   )}
                 </div>

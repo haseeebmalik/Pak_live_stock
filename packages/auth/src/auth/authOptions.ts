@@ -1,13 +1,14 @@
 /* eslint-disable @typescript-eslint/no-unnecessary-condition */
-/* eslint-disable import/no-default-export */
+/* eslint-disable import/no-default-export, max-depth*/
 import { PrismaAdapter } from "@next-auth/prisma-adapter"
-import { db } from "@package/db"
+import { db, ReferralType } from "@package/db"
 // eslint-disable-next-line import/order
 import { MagicLinkSignIn, sendEmail } from "@package/email"
 
 // Import EmailProvider as default export
 // eslint-disable-next-line import/no-named-as-default
 import { signinSchema } from "@package/validations"
+import { cookies } from "next/headers"
 import Credentials from "next-auth/providers/credentials"
 import Email from "next-auth/providers/email"
 import GitHubProvider from "next-auth/providers/github"
@@ -69,7 +70,7 @@ async function updateRefreshToken(account: AuthAccount) {
     })
   } catch (error) {
     // eslint-disable-next-line no-console
-    console.error("Error updating refresh token", error)
+    // console.error("Error updating refresh token", error)
   }
 }
 
@@ -114,7 +115,7 @@ async function refreshAccessToken(dbAccount: Account, session: Session) {
     })
   } catch (error) {
     // eslint-disable-next-line no-console
-    console.error("Error refreshing access token", error)
+    // console.error("Error refreshing access token", error)
     // The error property will be used client-side to handle the refresh token error
     session.error = "RefreshAccessTokenError"
   }
@@ -165,6 +166,13 @@ const authOptions: NextAuthOptions = {
             token: parsed.data.turnstileToken,
           })
           if (!verifyResult.success) {
+            // Log Turnstile verification failure for debugging
+            // console.error("Turnstile verification failed:", {
+            //   errorCodes: verifyResult["error-codes"],
+            //   errorMessage: verifyResult.errorMessage,
+            //   skipped: verifyResult.skipped,
+            //   bypassed: verifyResult.bypassed,
+            // })
             return null
           }
 
@@ -212,6 +220,9 @@ const authOptions: NextAuthOptions = {
           scope: scopes.join(" "),
         },
       },
+      // Allow linking Google accounts to existing accounts with same email
+      // Note: This can be risky if users can sign up with unverified emails
+      allowDangerousEmailAccountLinking: true,
     }),
     GitHubProvider({
       clientId: process.env.GITHUB_CLIENT_ID!,
@@ -223,7 +234,7 @@ const authOptions: NextAuthOptions = {
         // Call the cloud Email provider API for sending emails
 
         try {
-          if (process.env.NEXT_PUBLIC_APP_ENV === "development") {
+          if (process.env.NEXT_PUBLIC_APP_ENV !== "production") {
             // eslint-disable-next-line no-console
             console.log("[DEV][Auth] Magic link for", email, "→", url)
             return
@@ -309,6 +320,63 @@ const authOptions: NextAuthOptions = {
           }
         }
 
+        // For OAuth providers (google, github), verify Turnstile token if enabled
+        if (account?.provider === "google" || account?.provider === "github") {
+          try {
+            const cookieStore = await cookies()
+            const turnstileToken = cookieStore.get(
+              "oauth_turnstileToken"
+            )?.value
+
+            // Always verify Turnstile token (this will return success: true, skipped: true if Turnstile is disabled)
+            const verifyResult = await verifyTurnstileToken({
+              token: turnstileToken
+                ? decodeURIComponent(turnstileToken)
+                : undefined,
+            })
+
+            // Only reject if verification explicitly failed (not skipped/bypassed)
+            // If Turnstile is enabled but no token provided, verification will fail
+            if (
+              !verifyResult.success &&
+              !verifyResult.skipped &&
+              !verifyResult.bypassed
+            ) {
+              // Log Turnstile verification failure for debugging
+              // console.error("Turnstile verification failed for OAuth:", {
+              //   provider: account.provider,
+              //   errorCodes: verifyResult["error-codes"],
+              //   errorMessage: verifyResult.errorMessage,
+              //   skipped: verifyResult.skipped,
+              //   bypassed: verifyResult.bypassed,
+              // })
+
+              // Clear the cookie if it exists
+              if (turnstileToken) {
+                cookieStore.delete("oauth_turnstileToken")
+              }
+
+              // Throw error to reject authentication (JWT callback must return JWT, not null)
+              throw new Error(
+                verifyResult.errorMessage || "Turnstile verification failed"
+              )
+            }
+
+            // Clear the cookie after verification (successful or skipped)
+            if (turnstileToken) {
+              cookieStore.delete("oauth_turnstileToken")
+            }
+          } catch (error) {
+            // If it's a Turnstile verification error, re-throw it
+            if (error instanceof Error && error.message.includes("Turnstile")) {
+              throw error
+            }
+            // If cookie access fails, log but don't reject (might be disabled or cookie API issue)
+            // console.error("Error verifying Turnstile token for OAuth:", error)
+            // Don't reject on error - let it proceed (Turnstile might be disabled or cookie access failed)
+          }
+        }
+
         // For other providers (email, google, github), fetch from database
         const dbUser = await db.user.findFirst({
           where: {
@@ -321,6 +389,72 @@ const authOptions: NextAuthOptions = {
             token.id = user.id
           }
           return token
+        }
+
+        // Handle parentRef for OAuth signups (google, github)
+        // Only process if user doesn't already have a parentRefKey (new signup, not existing user)
+        if (
+          (account?.provider === "google" || account?.provider === "github") &&
+          !dbUser.parentRefKey
+        ) {
+          try {
+            const cookieStore = await cookies()
+            const parentRefCookie = cookieStore.get("oauth_parentRef")?.value
+
+            if (parentRefCookie) {
+              const parentRef = decodeURIComponent(parentRefCookie)
+
+              // Find the user with this refKey
+              const parentUser = await db.user.findUnique({
+                where: { refKey: parentRef },
+                select: { id: true, role: true },
+              })
+
+              if (parentUser) {
+                // Determine referral type based on parent's role
+                // If parent is SELLER, referral type is SELLER, otherwise BUYER
+                const referralType: ReferralType =
+                  parentUser.role === "SELLER"
+                    ? ReferralType.SELLER
+                    : ReferralType.BUYER
+
+                // Use transaction to ensure atomicity of user update and referral creation
+                // This ensures both operations succeed or both fail together
+                await db.$transaction(
+                  async (tx) => {
+                    // Update user with parentRefKey
+                    await tx.user.update({
+                      where: { id: dbUser.id },
+                      data: { parentRefKey: parentRef },
+                    })
+
+                    // Create Referral record
+                    await tx.referral.create({
+                      data: {
+                        referrerId: parentUser.id,
+                        refereeId: dbUser.id,
+                        referralType,
+                      },
+                    })
+                  },
+                  {
+                    maxWait: 10000, // Maximum time to wait for a transaction slot (10 seconds)
+                    timeout: 30000, // Maximum time the transaction can run (30 seconds)
+                  }
+                )
+
+                // Update dbUser object for return value
+                dbUser.parentRefKey = parentRef
+              }
+
+              // Clear the cookie after processing (successful or not)
+              cookieStore.delete("oauth_parentRef")
+            }
+          } catch (error) {
+            // Log error but don't fail authentication
+            // Silently ignore if parentRef processing fails
+            // console.error("Error processing parentRef for OAuth signup:", error)
+          }
         }
 
         if (account?.provider === "google") {

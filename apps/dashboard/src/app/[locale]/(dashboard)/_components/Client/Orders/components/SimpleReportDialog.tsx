@@ -1,7 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
+import { Alert, AlertDescription } from "@package/ui/alert"
 import { Button } from "@package/ui/button"
 import {
   Dialog,
@@ -18,119 +19,260 @@ import {
   SelectValue,
 } from "@package/ui/select"
 import { Textarea } from "@package/ui/textarea"
+import { BUYER_REPORT_CATEGORIES, CATEGORY_LABELS } from "@package/utils"
+import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react"
 
+import type { TurnstileStatus } from "@/hooks/useTurnstile"
 import type { $Enums } from "@package/db"
+
+import { TurnstileWidget } from "@/components/Security/Turnstile/TurnstileWidget"
+import { api } from "@/lib/trpc/react"
+import { isTurnstileEnabled } from "@/lib/turnstile.client"
 
 type SimpleReportDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   orderId: string
-  onSubmit: (payload: {
-    category: $Enums.ReportCategory
-    additionalInfo?: string
-  }) => void
+  onSuccess?: () => void
 }
-
-const CATEGORY_OPTIONS: Array<{ value: $Enums.ReportCategory; label: string }> =
-  [
-    { value: "QUALITY_ISSUE", label: "Quality issue" },
-    { value: "DELIVERY_ISSUE", label: "Delivery issue" },
-    { value: "QUANTITY_ISSUE", label: "Quantity issue" },
-    { value: "PRICING_DISPUTE", label: "Pricing dispute" },
-    { value: "COMMUNICATION", label: "Communication" },
-    { value: "UNPROFESSIONAL", label: "Unprofessional conduct" },
-    { value: "FRAUD_CONCERN", label: "Fraud concern" },
-    { value: "POLICY_VIOLATION", label: "Policy violation" },
-    { value: "PAYMENT_ISSUE", label: "Payment issue" },
-    { value: "FALSE_CLAIMS", label: "False claims" },
-    { value: "HARASSMENT", label: "Harassment" },
-    { value: "NON_DELIVERY", label: "Non-delivery" },
-    { value: "MISREPRESENTATION", label: "Misrepresentation" },
-    { value: "CONTRACT_BREACH", label: "Contract breach" },
-    { value: "OTHER", label: "Other" },
-  ]
 
 export function SimpleReportDialog({
   open,
   onOpenChange,
   orderId,
-  onSubmit,
+  onSuccess,
 }: SimpleReportDialogProps): JSX.Element {
   const [category, setCategory] = useState<$Enums.ReportCategory | "">("")
   const [additionalInfo, setAdditionalInfo] = useState("")
-  const [submitting, setSubmitting] = useState(false)
+  const [reason, setReason] = useState("")
+  const [error, setError] = useState<string | null>(null)
+  const [success, setSuccess] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isVerifying, setIsVerifying] = useState(false)
+  const [, setTurnstileStatus] = useState<TurnstileStatus>("idle")
 
-  const handleSubmit = () => {
-    if (!category) return
-    try {
-      setSubmitting(true)
-      onSubmit({
-        category: category as $Enums.ReportCategory,
-        additionalInfo: additionalInfo.trim() || undefined,
-      })
-      setAdditionalInfo("")
+  const enabled = isTurnstileEnabled()
+  const executeTurnstile = useRef<() => void>()
+
+  // Create report mutation
+  const createReportMutation = api.order.createReport.useMutation({
+    onSuccess: () => {
+      setSuccess(true)
+      setError(null)
+      setIsSubmitting(false)
+      setIsVerifying(false)
+      // Reset form
       setCategory("")
-      onOpenChange(false)
-    } finally {
-      setSubmitting(false)
+      setAdditionalInfo("")
+      setReason("")
+      // Call success callback
+      onSuccess?.()
+      // Close dialog after a short delay
+      setTimeout(() => {
+        onOpenChange(false)
+        setSuccess(false)
+      }, 2000)
+    },
+    onError: (error) => {
+      setError(error.message)
+      setSuccess(false)
+      setIsSubmitting(false)
+      setIsVerifying(false)
+    },
+  })
+
+  const submitReport = async (token?: string) => {
+    if (!category || !reason.trim()) return
+
+    setError(null)
+    setIsSubmitting(true)
+
+    try {
+      await createReportMutation.mutateAsync({
+        orderId,
+        reportType: "BUYER_REPORTS_SELLER",
+        category: category as $Enums.ReportCategory,
+        reason: reason.trim(),
+        additionalInfo: additionalInfo.trim() || undefined,
+        "cf-turnstile-response": token || "dev-bypass",
+      })
+    } catch (error) {
+      // Error handling is done in the mutation onError callback
     }
   }
 
+  const handleSubmit = () => {
+    if (!category || !reason.trim()) return
+
+    if (enabled) {
+      setIsVerifying(true)
+      executeTurnstile.current?.()
+    } else {
+      void submitReport()
+    }
+  }
+
+  // Reset form when dialog opens/closes
+  useEffect(() => {
+    if (!open) {
+      setCategory("")
+      setAdditionalInfo("")
+      setReason("")
+      setError(null)
+      setSuccess(false)
+      setIsSubmitting(false)
+      setIsVerifying(false)
+      setTurnstileStatus("idle")
+    }
+  }, [open])
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-full sm:max-w-lg">
+      <DialogContent className="mx-auto w-full max-w-[min(40rem,calc(100%-2rem))] bg-white">
         <DialogHeader>
-          <DialogTitle>Report an issue — Order {orderId}</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            {success ? (
+              <>
+                <CheckCircle2 className="size-5 text-green-600" />
+                Report Submitted Successfully
+              </>
+            ) : (
+              <>
+                <AlertCircle className="size-5 text-amber-600" />
+                Report an Issue — Order {orderId}
+              </>
+            )}
+          </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="category">Category</Label>
-            <Select
-              value={category}
-              onValueChange={(v) => setCategory(v as $Enums.ReportCategory)}
-            >
-              <SelectTrigger className="w-full" id="category">
-                <SelectValue placeholder="Select a category" />
-              </SelectTrigger>
-              <SelectContent className="max-h-64">
-                {CATEGORY_OPTIONS.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="additionalInfo">Details (optional)</Label>
-            <Textarea
-              className="min-h-28"
-              id="additionalInfo"
-              maxLength={1000}
-              placeholder="Describe the issue. Include any helpful details."
-              value={additionalInfo}
-              onChange={(e) => setAdditionalInfo(e.target.value)}
-            />
-            <div className="text-right text-xs text-muted-foreground">
-              {additionalInfo.length}/1000
+        {success ? (
+          <div className="space-y-4">
+            <Alert className="border-green-200 bg-green-50">
+              <CheckCircle2 className="size-4 text-green-600" />
+              <AlertDescription className="text-green-800">
+                Your report has been submitted successfully. Our support team
+                will review it and get back to you soon.
+              </AlertDescription>
+            </Alert>
+            <div className="flex justify-end">
+              <Button onClick={() => onOpenChange(false)}>Close</Button>
             </div>
           </div>
+        ) : (
+          <div className="space-y-4">
+            {error && (
+              <Alert variant="destructive">
+                <AlertCircle className="size-4" />
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
 
-          <div className="flex justify-end gap-2">
-            <Button
-              disabled={submitting}
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <Button disabled={!category || submitting} onClick={handleSubmit}>
-              {submitting ? "Submitting..." : "Submit report"}
-            </Button>
+            <div className="space-y-2">
+              <Label htmlFor="category">Issue Category *</Label>
+              <Select
+                value={category}
+                onValueChange={(v) => setCategory(v as $Enums.ReportCategory)}
+              >
+                <SelectTrigger className="w-full bg-white" id="category">
+                  <SelectValue placeholder="Select a category" />
+                </SelectTrigger>
+                <SelectContent className="max-h-64">
+                  {BUYER_REPORT_CATEGORIES.map((cat) => (
+                    <SelectItem key={cat} value={cat}>
+                      {CATEGORY_LABELS[cat]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="reason">Issue Description *</Label>
+              <Textarea
+                className="min-h-24"
+                id="reason"
+                maxLength={1000}
+                placeholder="Please describe the issue you encountered..."
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
+              <div className="text-right text-xs text-muted-foreground">
+                {reason.length}/1000
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="additionalInfo">
+                Additional Details (optional)
+              </Label>
+              <Textarea
+                className="min-h-20"
+                id="additionalInfo"
+                maxLength={1000}
+                placeholder="Any additional information that might help us resolve this issue..."
+                value={additionalInfo}
+                onChange={(e) => setAdditionalInfo(e.target.value)}
+              />
+              <div className="text-right text-xs text-muted-foreground">
+                {additionalInfo.length}/1000
+              </div>
+            </div>
+
+            {enabled && (
+              <div className="flex justify-center">
+                <TurnstileWidget
+                  execute={executeTurnstile}
+                  onStatusChange={setTurnstileStatus}
+                  onToken={async (token) => {
+                    try {
+                      setIsVerifying(false)
+                      await submitReport(token)
+                    } catch (error) {
+                      // Error handling is done in the mutation onError callback
+                    }
+                  }}
+                />
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2">
+              <Button
+                disabled={isSubmitting || isVerifying}
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                className="bg-orange-600 text-white hover:bg-orange-700"
+                disabled={
+                  !category || !reason.trim() || isSubmitting || isVerifying
+                }
+                onClick={handleSubmit}
+              >
+                {(() => {
+                  if (isVerifying) {
+                    return (
+                      <>
+                        <Loader2 className="mr-2 size-4 animate-spin" />
+                        Verifying...
+                      </>
+                    )
+                  }
+                  if (isSubmitting) {
+                    return (
+                      <>
+                        <Loader2 className="mr-2 size-4 animate-spin" />
+                        Submitting...
+                      </>
+                    )
+                  }
+                  return "Submit Report"
+                })()}
+              </Button>
+            </div>
           </div>
-        </div>
+        )}
       </DialogContent>
     </Dialog>
   )

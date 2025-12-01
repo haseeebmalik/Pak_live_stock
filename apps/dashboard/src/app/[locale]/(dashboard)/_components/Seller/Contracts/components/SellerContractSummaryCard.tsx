@@ -26,7 +26,7 @@ export function SellerContractSummaryCard({
   displayPricePerUnit,
   formattedPeriod,
   nextDeliveryDisplay,
-  onViewBid,
+  onViewOffer,
   className,
 }: {
   contract: SellerContract
@@ -34,7 +34,7 @@ export function SellerContractSummaryCard({
   displayPricePerUnit: string
   formattedPeriod: string
   nextDeliveryDisplay: string
-  onViewBid: () => void
+  onViewOffer: () => void
   className?: string
 }) {
   return (
@@ -145,13 +145,13 @@ export function SellerContractSummaryCard({
                   Buyer Counter Offer Received
                 </h4>
                 <p className="text-sm text-orange-700">
-                  The buyer has sent a counter offer against your bid. Review
+                  The buyer has sent a counter offer against your offer. Review
                   the details and respond accordingly.
                 </p>
                 <Button
                   className="mt-2 bg-orange-600 text-white hover:bg-orange-700"
                   size="sm"
-                  onClick={onViewBid}
+                  onClick={onViewOffer}
                 >
                   <AlertCircle className="mr-2 size-4" />
                   Review Counter Offer
@@ -162,8 +162,8 @@ export function SellerContractSummaryCard({
         )}
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {contract.status !== "PENDING_BID" &&
-            contract.status !== "BID_SENT" &&
+          {contract.status !== "PENDING_OFFER" &&
+            contract.status !== "OFFER_SENT" &&
             contract.status !== "BUYER_COUNTER" && (
               <div className="space-y-3">
                 <h4 className="flex items-center gap-2 text-sm font-semibold text-foreground">

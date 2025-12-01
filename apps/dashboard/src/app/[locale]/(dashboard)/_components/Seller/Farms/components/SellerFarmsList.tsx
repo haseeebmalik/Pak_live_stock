@@ -1,3 +1,5 @@
+/* eslint-disable react/jsx-sort-props */
+/* eslint-disable @typescript-eslint/no-unnecessary-condition */
 "use client"
 
 import { useState } from "react"
@@ -16,17 +18,17 @@ import { Filter, Search } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 import { useLocale } from "@/hooks/useLocale"
-import { getSellerFarms } from "@/lib/sellerStatusAndDateUtils"
+import { api } from "@/lib/trpc/react"
 
 import { SellerFarmListItem } from "./SellerFarmListItem"
 
-// Farm type filter options
-const FARM_TYPE_FILTER_OPTIONS = [
-  { value: "all", label: "All Types" },
-  { value: "CHICKEN", label: "Chicken" },
-  { value: "EGG", label: "Egg" },
-  { value: "MILK", label: "Milk" },
-]
+// Farm type filter options - Commented out for MVP (defaulting to CHICKEN)
+// const FARM_TYPE_FILTER_OPTIONS = [
+//   { value: "all", label: "All Types" },
+//   { value: "CHICKEN", label: "Chicken" },
+//   { value: "EGG", label: "Egg" },
+//   { value: "MILK", label: "Milk" },
+// ]
 
 // Status filter options
 const STATUS_FILTER_OPTIONS = [
@@ -39,26 +41,64 @@ const STATUS_FILTER_OPTIONS = [
 export function SellerFarmsList() {
   const router = useRouter()
   const { locale } = useLocale()
-  const [typeFilter, setTypeFilter] = useState<string>("all")
+  // const [typeFilter, setTypeFilter] = useState<string>("all") // Commented out for MVP - always CHICKEN
   const [statusFilter, setStatusFilter] = useState<string>("all")
   const [searchQuery, setSearchQuery] = useState("")
 
-  // Get all farms
-  const allFarms = getSellerFarms()
+  // Get farms using tRPC - always filter by CHICKEN for MVP
+  const {
+    data: allFarms = [],
+    isLoading,
+    error,
+  } = api.farm.getMyFarms.useQuery({
+    productType: "CHICKEN", // Always CHICKEN for MVP
+  })
 
   const handleViewDetails = (farmId: string) => {
     router.push(`/${locale}/seller/farms/${farmId}`)
   }
 
-  // Filter farms
+  // Show loading state
+  if (isLoading) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col items-center justify-center py-12">
+          <div className="space-y-4 text-center">
+            <div className="text-6xl">⏳</div>
+            <h3 className="text-xl font-semibold">Loading farms...</h3>
+            <p className="text-muted-foreground">
+              Please wait while we fetch your farms.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  // Show error state
+  if (error) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col items-center justify-center py-12">
+          <div className="space-y-4 text-center">
+            <div className="text-6xl">❌</div>
+            <h3 className="text-xl font-semibold">Failed to load farms</h3>
+            <p className="text-muted-foreground">{error.message}</p>
+          </div>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  // Filter farms - product type is already filtered by API (CHICKEN only for MVP)
   const filteredFarms = allFarms.filter((farm) => {
-    // Type filter
-    if (typeFilter !== "all" && farm.type !== typeFilter) {
-      return false
-    }
+    // Type filter - Commented out for MVP (always CHICKEN)
+    // if (typeFilter !== "all" && farm.type !== typeFilter) {
+    //   return false
+    // }
 
     // Status filter
-    if (statusFilter !== "all" && farm.status !== statusFilter) {
+    if (statusFilter !== "all" && farm.farmStatus !== statusFilter) {
       return false
     }
 
@@ -69,8 +109,7 @@ export function SellerFarmsList() {
         farm.name.toLowerCase().includes(query) ||
         farm.type.toLowerCase().includes(query) ||
         (farm.subType && farm.subType.toLowerCase().includes(query)) ||
-        (farm.location &&
-          farm.location.toString().toLowerCase().includes(query))
+        (farm.location && farm.location.toLowerCase().includes(query))
       )
     }
 
@@ -90,7 +129,7 @@ export function SellerFarmsList() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {/* Search */}
             <div className="relative">
               <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -102,8 +141,9 @@ export function SellerFarmsList() {
               />
             </div>
 
-            {/* Type Filter */}
-            <Select value={typeFilter} onValueChange={setTypeFilter}>
+            {/* Type Filter - Commented out for MVP (defaulting to CHICKEN) */}
+            {/* TODO: Uncomment this when ready to support multiple product types */}
+            {/* <Select value={typeFilter} onValueChange={setTypeFilter}>
               <SelectTrigger>
                 <SelectValue placeholder="Filter by type" />
               </SelectTrigger>
@@ -114,7 +154,7 @@ export function SellerFarmsList() {
                   </SelectItem>
                 ))}
               </SelectContent>
-            </Select>
+            </Select> */}
 
             {/* Status Filter */}
             <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -134,7 +174,7 @@ export function SellerFarmsList() {
             <Button
               variant="outline"
               onClick={() => {
-                setTypeFilter("all")
+                // setTypeFilter("all") // Commented out for MVP
                 setStatusFilter("all")
                 setSearchQuery("")
               }}
@@ -155,25 +195,44 @@ export function SellerFarmsList() {
           {filteredFarms.map((farm) => (
             <SellerFarmListItem
               key={farm.id}
-              averageOrderValue={farm.averageOrderValue}
-              averageRating={farm.averageRating}
               capacityMode={farm.capacityMode}
               capacityUnit={farm.capacityUnit}
               capacityUtilization={farm.capacityUtilization}
-              createdAt={farm.createdAt}
-              currentCapacity={farm.currentCapacity}
+              createdAt={farm.createdAt.toISOString()}
+              currentCapacity={
+                farm.capacityMode === "PER_DAY"
+                  ? Number(farm.availableDailyCapacity)
+                  : Number(farm.availableSellingCapacity)
+              }
               id={farm.id}
-              isVerified={farm.isVerified}
-              lastOrderDate={farm.lastOrderDate}
-              location={farm.location}
+              isVerified={farm.farmStatus === "ACTIVE"} // TODO: Add proper verification field
+              lastOrderDate={
+                (
+                  farm as typeof farm & { orders?: Array<{ createdAt: Date }> }
+                ).orders?.[0]?.createdAt?.toISOString() || null
+              }
+              location={{
+                fullAddress: farm.location,
+                province: farm.province,
+                district: farm.district,
+                tehsil: farm.tehsil,
+              }}
               name={farm.name}
-              status={farm.status}
-              subType={farm.subType}
-              totalCapacityDaily={farm.totalCapacityDaily}
-              totalContracts={farm.totalContracts}
-              totalOrders={farm.totalOrders}
-              type={farm.type}
               onViewDetails={handleViewDetails}
+              status={farm.farmStatus}
+              subType={farm.subType}
+              totalCapacityDaily={
+                farm.totalDailyCapacity ? Number(farm.totalDailyCapacity) : null
+              }
+              // totalCompletedContracts - Commented out for MVP (contracts not included in MVP)
+              // TODO: Uncomment when ready to support contracts
+              // totalCompletedContracts={(farm as typeof farm & { _count?: { contracts?: number } })._count?.contracts || 0}
+              totalCompletedContracts={0} // Placeholder for MVP - contracts not included
+              totalCompletedOrders={
+                (farm as typeof farm & { _count?: { orders?: number } })._count
+                  ?.orders || 0
+              }
+              type={farm.type}
             />
           ))}
         </div>

@@ -10,10 +10,10 @@ import type { $Enums } from "@package/db"
 // ============================================
 
 export type SellerContractStatus =
-  | "PENDING_BID"
-  | "BID_SUBMITTED"
-  | "BID_ACCEPTED"
-  | "BID_REJECTED"
+  | "PENDING_OFFER"
+  | "OFFER_SUBMITTED"
+  | "OFFER_ACCEPTED"
+  | "OFFER_REJECTED"
   | "ACTIVE"
   | "PAUSED"
   | "COMPLETED"
@@ -31,7 +31,7 @@ export type SellerContractListItem = {
   totalContractValue: string
   timeSlot: { startTime: string; endTime: string }
   status: SellerContractStatus
-  bidsCount: number
+  offersCount: number
   ordersGenerated: number
   nextDelivery: string
   createdAt: string
@@ -54,7 +54,7 @@ export function getSellerContracts(): SellerContractListItem[] {
       totalContractValue: "PKR 12,960,000",
       timeSlot: { startTime: "08:00", endTime: "10:00" },
       status: "ACTIVE",
-      bidsCount: 5,
+      offersCount: 5,
       ordersGenerated: 12,
       nextDelivery: "2024-01-15",
       createdAt: "2024-01-01T00:00:00Z",
@@ -70,8 +70,8 @@ export function getSellerContracts(): SellerContractListItem[] {
       pricePerUnit: "PKR 20/egg",
       totalContractValue: "PKR 2,400,000",
       timeSlot: { startTime: "06:00", endTime: "08:00" },
-      status: "PENDING_BID",
-      bidsCount: 3,
+      status: "PENDING_OFFER",
+      offersCount: 3,
       ordersGenerated: 0,
       nextDelivery: "2024-01-20",
       createdAt: "2024-01-10T00:00:00Z",

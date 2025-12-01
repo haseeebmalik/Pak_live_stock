@@ -1,5 +1,7 @@
 "use client"
 
+import { useEffect, useRef, useState } from "react"
+
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
@@ -10,10 +12,14 @@ import type { $Enums } from "@prisma/client"
 
 import { formatDateConsistent } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 
+import { EditCapacityDialog } from "./EditCapacityDialog"
+
 type LocationJson = {
   fullAddress?: string
   city?: string
   province?: string
+  district?: string
+  tehsil?: string
   [key: string]: unknown
 }
 
@@ -28,15 +34,15 @@ interface SellerFarmListItemProps {
   capacityUnit: "KG" | "DOZEN" | "LITER"
   currentCapacity: number // Decimal from schema
   totalCapacityDaily?: number | null // For PER_DAY farms only
-  totalOrders: number
-  totalContracts: number
+  totalCompletedOrders: number
+  // totalCompletedContracts - Commented out for MVP (contracts not included in MVP)
+  // TODO: Uncomment when ready to support contracts
+  totalCompletedContracts: number
   location: LocationJson | null
   createdAt: string
   status: string
   // Additional fields passed from parent
-  averageOrderValue: string
   capacityUtilization: number
-  averageRating: number
   lastOrderDate: string | null
   onViewDetails?: (farmId: string) => void
 }
@@ -50,15 +56,65 @@ export function SellerFarmListItem({
   capacityUnit,
   currentCapacity,
   totalCapacityDaily,
-  totalOrders,
-  totalContracts,
+  totalCompletedOrders,
+  // totalCompletedContracts,
   location,
   createdAt,
   status,
-  averageRating,
   lastOrderDate,
   onViewDetails,
 }: SellerFarmListItemProps) {
+  const [showAddCapacityDialog, setShowAddCapacityDialog] = useState(false)
+  const cardRef = useRef<HTMLDivElement>(null)
+  const highlightTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+
+  // Check if this farm should be scrolled to
+  useEffect(() => {
+    const scrollToFarmId = localStorage.getItem(
+      "pak-livestock-scroll-to-farm-id"
+    )
+    if (scrollToFarmId === id && cardRef.current) {
+      // Small delay to ensure the card is rendered and page is loaded
+      const scrollTimeout = setTimeout(() => {
+        if (cardRef.current) {
+          cardRef.current.scrollIntoView({
+            behavior: "smooth",
+            block: "center",
+          })
+
+          // Add a highlight effect with transition
+          cardRef.current.classList.add(
+            "ring-4",
+            "ring-orange-500",
+            "ring-offset-2",
+            "transition-all",
+            "duration-300"
+          )
+
+          // Remove highlight after animation
+          highlightTimeoutRef.current = setTimeout(() => {
+            if (cardRef.current) {
+              cardRef.current.classList.remove(
+                "ring-4",
+                "ring-orange-500",
+                "ring-offset-2"
+              )
+            }
+          }, 2000)
+
+          // Clear the scroll target
+          localStorage.removeItem("pak-livestock-scroll-to-farm-id")
+        }
+      }, 300)
+
+      return () => {
+        clearTimeout(scrollTimeout)
+        if (highlightTimeoutRef.current) {
+          clearTimeout(highlightTimeoutRef.current)
+        }
+      }
+    }
+  }, [id])
   // Helper function to format capacity display based on capacity mode
   const formatCapacity = (capacity: number, unit: "KG" | "DOZEN" | "LITER") => {
     const formatValue = (val: number) => {
@@ -103,7 +159,7 @@ export function SellerFarmListItem({
     } else {
       // For chicken: show available stock (no percentage, no progress bar)
       return {
-        label: "Available Stock",
+        // label: "Available Stock",
         current: formatCapacity(currentCapacity, capacityUnit),
         total: null,
         remainingPercentage: null,
@@ -113,14 +169,22 @@ export function SellerFarmListItem({
     }
   }
 
-  // Helper function to get location display
-  const getLocationDisplay = (location: LocationJson | null) => {
+  // Helper function to get location display with tehsil, district, province
+  const getLocationDisplayWithDetails = (location: LocationJson | null) => {
     if (!location || typeof location !== "object") return "Location not set"
 
-    if (location.fullAddress) return location.fullAddress
-    if (location.city && location.province)
-      return `${location.city}, ${location.province}`
-    return "Location not set"
+    const parts = []
+    if (location.tehsil) parts.push(capitalizeFirstLetter(location.tehsil))
+    if (location.district) parts.push(capitalizeFirstLetter(location.district))
+    if (location.province) parts.push(capitalizeFirstLetter(location.province))
+
+    return parts.length > 0 ? parts.join(", ") : "Location not set"
+  }
+
+  // Helper function to capitalize first letter and make rest lowercase
+  const capitalizeFirstLetter = (str: string) => {
+    if (!str) return str
+    return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase()
   }
 
   // Helper function to get farm type display
@@ -138,7 +202,11 @@ export function SellerFarmListItem({
   }
 
   return (
-    <Card className="group relative overflow-hidden border-l-4 border-l-primary/20 transition-all duration-200 hover:shadow-lg">
+    <Card
+      ref={cardRef}
+      className="group relative overflow-hidden border-l-4 border-l-primary/20 transition-all duration-200 hover:shadow-lg"
+      id={`farm-card-${id}`}
+    >
       {/* Telenor-style background wash */}
       <div className="absolute inset-0 bg-gradient-to-br from-blue-50/60 via-slate-50/30 to-transparent" />
       <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-blue-100/15 to-slate-100/20" />
@@ -151,9 +219,6 @@ export function SellerFarmListItem({
               <CardTitle className="truncate text-base sm:text-lg">
                 {name}
               </CardTitle>
-              <Badge className="shrink-0 text-xs" variant="outline">
-                ⭐ {averageRating.toFixed(1)}
-              </Badge>
             </div>
             <div className="flex flex-col gap-1 text-xs text-muted-foreground sm:flex-row sm:items-center sm:gap-4 sm:text-sm">
               <div className="flex items-center gap-1">
@@ -164,12 +229,21 @@ export function SellerFarmListItem({
               </div>
               <div className="flex items-center gap-1">
                 <MapPin className="size-3 sm:size-4" />
-                <span className="truncate">{getLocationDisplay(location)}</span>
+                <span className="truncate">
+                  {getLocationDisplayWithDetails(location)}
+                </span>
               </div>
             </div>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
-            <Badge className="text-xs" variant="outline">
+            <Badge
+              variant="outline"
+              className={`text-xs ${
+                status === "ACTIVE"
+                  ? "border-green-200 bg-green-100 text-green-800"
+                  : "border-gray-200 bg-gray-100 text-gray-800"
+              }`}
+            >
               {status}
             </Badge>
             <div className="hidden items-center text-xs text-muted-foreground sm:flex">
@@ -182,19 +256,25 @@ export function SellerFarmListItem({
 
       <CardContent className="relative z-10 pt-0">
         {/* Key metrics - always visible */}
-        <div className="mb-3 grid grid-cols-2 gap-3">
+        <div className="mb-3 grid grid-cols-1 gap-3">
           <div className="rounded-lg bg-muted/30 p-2 text-center">
             <div className="text-lg font-bold text-primary sm:text-xl">
-              {totalOrders}
+              {totalCompletedOrders}
             </div>
-            <div className="text-xs text-muted-foreground">Orders</div>
+            <div className="text-xs text-muted-foreground">
+              Completed Orders
+            </div>
           </div>
-          <div className="rounded-lg bg-muted/30 p-2 text-center">
+          {/* Completed Contracts - Commented out for MVP (contracts not included in MVP) */}
+          {/* TODO: Uncomment when ready to support contracts */}
+          {/* <div className="rounded-lg bg-muted/30 p-2 text-center">
             <div className="text-lg font-bold text-blue-600 sm:text-xl">
-              {totalContracts}
+              {totalCompletedContracts}
             </div>
-            <div className="text-xs text-muted-foreground">Contracts</div>
-          </div>
+            <div className="text-xs text-muted-foreground">
+              Completed Contracts
+            </div>
+          </div> */}
         </div>
 
         {/* Capacity display - simplified and clear */}
@@ -214,7 +294,7 @@ export function SellerFarmListItem({
           {getCapacityInfo().showProgressBar && (
             <div className="mb-2">
               <Progress
-                className="h-2 bg-green-100"
+                className="h-1 bg-green-100"
                 value={getCapacityInfo().remainingPercentage}
               />
             </div>
@@ -232,14 +312,23 @@ export function SellerFarmListItem({
         </div>
 
         {/* Last order info - always visible */}
-        {lastOrderDate && (
-          <div className="mb-2 text-xs text-muted-foreground">
-            Last order: {formatDateConsistent(lastOrderDate)}
-          </div>
-        )}
+        <div className="mb-2 text-xs text-muted-foreground">
+          {lastOrderDate ? (
+            <>Last order: {formatDateConsistent(lastOrderDate)}</>
+          ) : (
+            <>No orders yet</>
+          )}
+        </div>
 
-        {/* Action Button - responsive sizing */}
-        <div className="mt-4 flex justify-start">
+        {/* Action Buttons - responsive sizing */}
+        <div className="mt-4 flex flex-wrap justify-start gap-2">
+          <Button
+            className="w-auto bg-gradient-to-r from-green-500 to-green-600 px-3 text-xs text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100 sm:px-4 sm:text-sm"
+            size="sm"
+            onClick={() => setShowAddCapacityDialog(true)}
+          >
+            Update Capacity
+          </Button>
           <Button
             className="w-auto px-3 text-xs sm:px-4 sm:text-sm"
             size="sm"
@@ -250,6 +339,13 @@ export function SellerFarmListItem({
           </Button>
         </div>
       </CardContent>
+
+      {/* Edit Capacity Dialog */}
+      <EditCapacityDialog
+        farmId={id}
+        open={showAddCapacityDialog}
+        onOpenChange={setShowAddCapacityDialog}
+      />
     </Card>
   )
 }

@@ -7,14 +7,14 @@ import { Slider } from "@package/ui/slider"
 import { Switch } from "@package/ui/switch"
 import { MessageSquare } from "lucide-react"
 
-import type { ContractBid as MockContractBid } from "@/lib/mock/contracts"
+import type { ContractOffer as MockContractOffer } from "@/lib/mock/contracts"
 
 // Fuel/date negotiation removed from schema – UI simplified
 
-type ContractBid = MockContractBid
+type ContractOffer = MockContractOffer
 
 type ContractCounterOfferPanelProps = {
-  bid: ContractBid
+  offer: ContractOffer
 
   counterPrice: number[]
   counterTransport: boolean
@@ -26,7 +26,7 @@ type ContractCounterOfferPanelProps = {
 }
 
 export function ContractCounterOfferPanel({
-  bid,
+  offer,
   counterPrice,
   counterTransport,
   isSubmitting,
@@ -37,8 +37,8 @@ export function ContractCounterOfferPanel({
 }: ContractCounterOfferPanelProps) {
   const getPriceRange = () => {
     return {
-      min: Math.floor(bid.pricePerUnit * 0.8),
-      max: Math.floor(bid.pricePerUnit * 1.2),
+      min: Math.floor(offer.pricePerUnit * 0.8),
+      max: Math.floor(offer.pricePerUnit * 1.2),
       step: 5,
     }
   }
@@ -46,19 +46,22 @@ export function ContractCounterOfferPanel({
   const priceRange = getPriceRange()
 
   const getPriceComparison = (price: number) => {
-    const isBelowBid = price < bid.pricePerUnit
-    const isAboveBid = price > bid.pricePerUnit
+    const isBelowOffer = price < offer.pricePerUnit
+    const isAboveOffer = price > offer.pricePerUnit
+    // Round to 2 decimal places to avoid floating point precision errors
+    const rawDiff = Math.abs(price - offer.pricePerUnit)
+    const offerDiff = Math.round(rawDiff * 100) / 100
 
     return {
       isBelowMarket: false,
       isAboveMarket: false,
-      isBelowBid,
-      isAboveBid,
+      isBelowOffer,
+      isAboveOffer,
       marketDiff: 0,
-      bidDiff: Math.abs(price - bid.pricePerUnit),
+      offerDiff,
       marketPercentage: "0.0",
-      bidPercentage: Math.abs(
-        ((price - bid.pricePerUnit) / bid.pricePerUnit) * 100
+      offerPercentage: Math.abs(
+        ((price - offer.pricePerUnit) / offer.pricePerUnit) * 100
       ).toFixed(1),
     }
   }
@@ -73,7 +76,7 @@ export function ContractCounterOfferPanel({
           Send Counter Offer
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          Propose different terms for this bid
+          Propose different terms for this offer
         </p>
       </CardHeader>
 
@@ -87,7 +90,7 @@ export function ContractCounterOfferPanel({
                 Seller&apos;s Current Offer
               </div>
               <p className="mt-1 text-xl font-bold text-blue-800">
-                PKR {bid.pricePerUnit}
+                PKR {offer.pricePerUnit}
               </p>
               <p className="text-xs text-blue-600">/{unitLabel}</p>
             </div>
@@ -129,18 +132,18 @@ export function ContractCounterOfferPanel({
               <div className="mt-1">
                 <span
                   className={`text-sm font-bold ${(() => {
-                    if (priceComparison.isBelowBid) return "text-green-600"
-                    if (priceComparison.isAboveBid) return "text-red-600"
+                    if (priceComparison.isBelowOffer) return "text-green-600"
+                    if (priceComparison.isAboveOffer) return "text-red-600"
                     return "text-gray-600"
                   })()}`}
                 >
                   {(() => {
-                    if (priceComparison.isBelowBid) return "↓ Lower by"
-                    if (priceComparison.isAboveBid) return "↑ Higher by"
+                    if (priceComparison.isBelowOffer) return "↓ Lower by"
+                    if (priceComparison.isAboveOffer) return "↑ Higher by"
                     return "= Same as"
                   })()}{" "}
-                  {priceComparison.bidDiff > 0
-                    ? ` PKR ${priceComparison.bidDiff}`
+                  {priceComparison.offerDiff > 0
+                    ? ` PKR ${priceComparison.offerDiff.toFixed(2).replace(/\.?0+$/, "")}`
                     : ""}
                 </span>
               </div>
@@ -162,7 +165,7 @@ export function ContractCounterOfferPanel({
               Request seller to provide transport
               <span className="ml-2 text-xs text-muted-foreground">
                 (Current:{" "}
-                {bid.offersTransport ? "Seller provides" : "Buyer arranges"})
+                {offer.offersTransport ? "Seller provides" : "Buyer arranges"})
               </span>
             </Label>
           </div>

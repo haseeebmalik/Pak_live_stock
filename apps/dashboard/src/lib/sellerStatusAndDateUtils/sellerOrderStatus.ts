@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Clock,
   type LucideIcon,
+  MapPin,
   Package,
   Timer,
   Truck,
@@ -24,6 +25,8 @@ export enum SellerOrderStatus {
   ORDER_DISPATCHED = "ORDER_DISPATCHED",
   ORDER_DELIVERED = "ORDER_DELIVERED",
   ORDER_ARRIVED = "ORDER_ARRIVED",
+  BUYER_ON_WAY = "BUYER_ON_WAY",
+  BUYER_ARRIVED = "BUYER_ARRIVED",
   ORDER_CANCELLED = "ORDER_CANCELLED",
   ORDER_PENDING = "ORDER_PENDING",
   ORDER_EXPIRED = "ORDER_EXPIRED",
@@ -50,7 +53,7 @@ export const SELLER_ORDER_STATUS_CONFIG: Record<
     displayText: "Pending",
     priority: 1,
     icon: Clock,
-    description: "Order placed, awaiting bids or confirmation",
+    description: "Order placed, awaiting offers or confirmation",
   },
   [SellerOrderStatus.ORDER_EXPIRED]: {
     badgeClass: "bg-gray-100 text-gray-800",
@@ -59,7 +62,7 @@ export const SELLER_ORDER_STATUS_CONFIG: Record<
     displayText: "Expired",
     priority: 6,
     icon: Timer,
-    description: "Order expired - no bids received in time",
+    description: "Order expired - Offer not accepted in time",
   },
   [SellerOrderStatus.ORDER_CONFIRMED]: {
     badgeClass: "bg-blue-100 text-blue-800",
@@ -87,6 +90,24 @@ export const SELLER_ORDER_STATUS_CONFIG: Record<
     priority: 4,
     icon: Package,
     description: "Order reached at destination",
+  },
+  [SellerOrderStatus.BUYER_ON_WAY]: {
+    badgeClass: "bg-indigo-100 text-indigo-800",
+    textColor: "text-indigo-600",
+    backgroundColor: "bg-indigo-50",
+    displayText: "Buyer On Way",
+    priority: 3,
+    icon: Truck,
+    description: "Buyer is on the way to pick up the order",
+  },
+  [SellerOrderStatus.BUYER_ARRIVED]: {
+    badgeClass: "bg-purple-100 text-purple-800",
+    textColor: "text-purple-600",
+    backgroundColor: "bg-purple-50",
+    displayText: "Buyer Arrived",
+    priority: 4,
+    icon: MapPin,
+    description: "Buyer has arrived at the pickup location",
   },
   [SellerOrderStatus.ORDER_DELIVERED]: {
     badgeClass: "bg-green-100 text-green-800",
@@ -128,10 +149,10 @@ export function getSellerOrderStatusText(status: SellerOrderStatus): string {
 
 export function getSellerOrderBadgeClass(
   status: SellerOrderStatus,
-  bidsCount?: number
+  offersCount?: number
 ): string {
   if (status === SellerOrderStatus.ORDER_PENDING) {
-    if (bidsCount && bidsCount > 0) {
+    if (offersCount && offersCount > 0) {
       return "bg-orange-100 text-orange-800"
     }
     return "bg-gray-100 text-gray-800"
@@ -166,8 +187,10 @@ export function getSellerOrderActivitySolidBg(
     case SellerOrderStatus.ORDER_SCHEDULED:
       return "bg-blue-500"
     case SellerOrderStatus.ORDER_DISPATCHED:
+    case SellerOrderStatus.BUYER_ON_WAY:
       return "bg-indigo-500"
     case SellerOrderStatus.ORDER_ARRIVED:
+    case SellerOrderStatus.BUYER_ARRIVED:
       return "bg-purple-500"
     case SellerOrderStatus.ORDER_DELIVERED:
       return "bg-green-500"
@@ -219,16 +242,16 @@ export function getEffectiveSellerOrderStatus(
 export function getEnhancedSellerOrderBadgeClass(
   status: SellerOrderStatus,
   expiresAtIso?: string,
-  bidsCount?: number
+  offersCount?: number
 ): string {
   const effectiveStatus = getEffectiveSellerOrderStatus(status, expiresAtIso)
 
-  // Special handling for pending orders with bids
+  // Special handling for pending orders with offers
   if (effectiveStatus === SellerOrderStatus.ORDER_PENDING) {
-    if (bidsCount && bidsCount > 0) {
-      return "bg-orange-100 text-orange-800" // Has active bids
+    if (offersCount && offersCount > 0) {
+      return "bg-orange-100 text-orange-800" // Has active offers
     }
-    return "bg-gray-100 text-gray-800" // No bids yet
+    return "bg-gray-100 text-gray-800" // No offers yet
   }
 
   return getSellerOrderStatusConfig(effectiveStatus).badgeClass
@@ -265,14 +288,14 @@ export function isSellerOrderTrulyExpired(
   return false
 }
 
-export function isSellerOrderPendingWithBids(
+export function isSellerOrderPendingWithOffers(
   status: SellerOrderStatus,
-  bidsCount?: number
+  offersCount?: number
 ): boolean {
   return (
     status === SellerOrderStatus.ORDER_PENDING &&
-    typeof bidsCount === "number" &&
-    bidsCount > 0
+    typeof offersCount === "number" &&
+    offersCount > 0
   )
 }
 

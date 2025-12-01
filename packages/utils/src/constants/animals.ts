@@ -59,9 +59,9 @@ export const CHICKEN_WEIGHT_RANGES = ["1-2kg", "2-3kg", "3-4kg"] as const
 export type ChickenWeightRange = (typeof CHICKEN_WEIGHT_RANGES)[number]
 
 export const CHICKEN_WEIGHT_RANGE_LABELS = {
-  "1-2kg": "1-2 kg per piece",
-  "2-3kg": "2-3 kg per piece",
-  "3-4kg": "3-4 kg per piece",
+  "1-2kg": "1-2 kg per chick",
+  "2-3kg": "2-3 kg per chick",
+  "3-4kg": "3-4 kg per chick",
 } as const
 
 // Product type to subtypes mapping

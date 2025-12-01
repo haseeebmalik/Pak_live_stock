@@ -1,25 +1,29 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 
 import { Badge } from "@package/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import { formatCurrency } from "@package/utils"
-import { Bell, Calendar, Package } from "lucide-react"
+import {
+  formatCurrency,
+  getUnitFor,
+  normalizeQuantityToProperUnits,
+  parseQuantity,
+} from "@package/utils"
+import { Bell, CalendarDays, Package } from "lucide-react"
 
 import type { $Enums } from "@package/db"
 
 import {
-  formatDeliverySchedule,
-  getActiveBidsCount,
+  formatDate,
+  formatTimeRange,
   getEffectiveOrderStatus,
   getOrderBadgeClass,
   getOrderExpirationBanner,
   getOrderStatusText,
-  isOrderPendingWithBids,
+  isOrderPendingWithOffers,
   shouldShowPriceInfo,
 } from "@/lib/buyerStatusAndDateUtils"
-import { getBidsForOrder } from "@/lib/mock/orders"
 
 import { OrderActionButtons } from "./OrderActionButtons"
 
@@ -33,13 +37,19 @@ export type OrderListItemProps = {
   deliveryTimeSlot?: { startTime: string; endTime: string; timezone: string }
   hasOwnVehicle?: boolean
   expiresAt?: string
-  expiresAtIso?: string
   isRecurringOrder?: boolean
   autoConfirmAtIso?: string
   // Transport provider information
   driverName?: string
   driverPhone?: string
   vehicleNumber?: string
+  // Offer information from API
+  activeOffersCount?: number
+  // Delivery address information
+  deliveryLocation?: string
+  deliveryProvince?: string
+  deliveryDistrict?: string
+  deliveryTehsil?: string
 }
 
 export function OrderListItem({
@@ -52,9 +62,12 @@ export function OrderListItem({
   deliveryTimeSlot,
   hasOwnVehicle,
   expiresAt,
-  expiresAtIso,
   isRecurringOrder,
   autoConfirmAtIso,
+  activeOffersCount = 0,
+  deliveryProvince,
+  deliveryDistrict,
+  deliveryTehsil,
 }: OrderListItemProps) {
   const [mounted, setMounted] = useState(false)
 
@@ -63,19 +76,36 @@ export function OrderListItem({
   }, [])
 
   // Use centralized status resolution
-  const effectiveStatus = getEffectiveOrderStatus(status, expiresAtIso, {
+  const effectiveStatus = getEffectiveOrderStatus(status, expiresAt, {
     isRecurringOrder,
     autoConfirmAtIso,
   })
 
-  // Use centralized active bids count calculation
-  const activeBidsCount = useMemo(() => {
-    if (!mounted) return 0
-    return getActiveBidsCount(id, expiresAtIso, getBidsForOrder)
-  }, [mounted, id, expiresAtIso])
+  // Use offers count from API
+  const effectiveActiveOffersCount = activeOffersCount
+
+  // Normalize quantity display to proper units
+  const { value: qtyValue, unit: qtyUnit } = parseQuantity(quantity)
+  const normalizedQuantity = normalizeQuantityToProperUnits(
+    productType as "EGG" | "CHICKEN" | "MILK",
+    {
+      value: qtyValue,
+      unit: qtyUnit,
+    }
+  )
+  // Ensure unit is always present - use default unit for product type if missing
+  // For display, use "L" for milk instead of "liter" to match the original design
+  const finalUnit =
+    normalizedQuantity.unit ||
+    (productType === "MILK"
+      ? "L"
+      : getUnitFor(productType as "EGG" | "CHICKEN" | "MILK"))
+  // Format unit for display (convert "liter" to "L" for consistency)
+  const displayUnit = finalUnit === "liter" ? "L" : finalUnit
+  const displayQuantity = `${normalizedQuantity.value} ${displayUnit}`
 
   const renderTotalAmount = () => {
-    if (shouldShowPriceInfo(effectiveStatus, expiresAtIso)) {
+    if (shouldShowPriceInfo(effectiveStatus, expiresAt)) {
       return <p className="text-lg font-bold">{formatCurrency(totalAmount)}</p>
     }
     return null
@@ -95,35 +125,68 @@ export function OrderListItem({
               <CardTitle className="truncate text-base sm:text-lg">
                 {id}
               </CardTitle>
-              <Badge
-                className={`shrink-0 text-xs ${getOrderBadgeClass(effectiveStatus)}`}
-              >
-                {getOrderStatusText(effectiveStatus)}
-              </Badge>
+              {!(
+                mounted &&
+                isOrderPendingWithOffers(
+                  effectiveStatus,
+                  effectiveActiveOffersCount
+                )
+              ) && (
+                <Badge
+                  className={`shrink-0 text-xs ${getOrderBadgeClass(effectiveStatus)}`}
+                >
+                  {(() => {
+                    // When buyer provides transport, DB uses BUYER_ON_WAY instead of ORDER_DISPATCHED
+                    if (String(effectiveStatus) === "BUYER_ON_WAY") {
+                      return "Buyer On Way"
+                    }
+                    // When buyer provides transport, DB uses BUYER_ARRIVED instead of ORDER_ARRIVED
+                    if (String(effectiveStatus) === "BUYER_ARRIVED") {
+                      return "Buyer reached"
+                    }
+                    return getOrderStatusText(effectiveStatus)
+                  })()}
+                </Badge>
+              )}
             </div>
             <div className="flex flex-col gap-1 text-xs text-muted-foreground sm:flex-row sm:items-center sm:gap-4 sm:text-sm">
               <div className="flex items-center gap-1">
-                <Package className="size-3 sm:size-4" />
+                <Package className="size-4 shrink-0" />
                 <span className="truncate">
-                  {productType} • {quantity}
+                  {productType} • {displayQuantity}
                 </span>
               </div>
-              <div className="flex items-center gap-1">
-                <Calendar className="size-3 sm:size-4" />
-                <span className="truncate">
-                  {formatDeliverySchedule(deliveryDate, deliveryTimeSlot) ||
-                    "Not scheduled"}
-                </span>
-              </div>
+              {deliveryDate && (
+                <div className="flex items-center gap-1">
+                  <CalendarDays className="size-4 shrink-0" />
+                  <span className="truncate">
+                    <span className="font-medium">Delivery:</span>{" "}
+                    {formatDate(deliveryDate)}
+                    {deliveryTimeSlot && (
+                      <span className="ml-1">
+                        •{" "}
+                        {formatTimeRange(
+                          deliveryTimeSlot.startTime,
+                          deliveryTimeSlot.endTime
+                        )}
+                      </span>
+                    )}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
             {renderTotalAmount()}
             {mounted &&
-              isOrderPendingWithBids(effectiveStatus, activeBidsCount) && (
+              isOrderPendingWithOffers(
+                effectiveStatus,
+                effectiveActiveOffersCount
+              ) && (
                 <span className="inline-flex items-center gap-1.5 rounded bg-green-200 px-2.5 py-0.5 text-[12px] font-semibold text-green-900 ring-1 ring-green-300">
                   <Bell className="size-3" />
-                  {activeBidsCount} Bid{activeBidsCount > 1 ? "s" : ""}
+                  {effectiveActiveOffersCount} Offer
+                  {effectiveActiveOffersCount > 1 ? "s" : ""}
                 </span>
               )}
           </div>
@@ -137,6 +200,14 @@ export function OrderListItem({
             <span className="font-medium">Transport:</span>{" "}
             {hasOwnVehicle ? "Own Vehicle" : "Need Transport"}
           </div>
+          {(deliveryProvince || deliveryDistrict || deliveryTehsil) && (
+            <div className="mt-2 text-sm text-muted-foreground">
+              <span className="font-medium">Location:</span>{" "}
+              {[deliveryTehsil, deliveryDistrict, deliveryProvince]
+                .filter(Boolean)
+                .join(", ")}
+            </div>
+          )}
         </div>
 
         {/* Action Buttons */}
@@ -150,7 +221,7 @@ export function OrderListItem({
             const banner = getOrderExpirationBanner(
               status,
               expiresAt,
-              expiresAtIso
+              expiresAt
             )
             if (!banner) return null
             return (

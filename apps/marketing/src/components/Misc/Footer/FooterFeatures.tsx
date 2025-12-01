@@ -1,5 +1,5 @@
 import { Typography } from "@package/ui/typography"
-import { CreditCard, Eye, Package, Settings, Shield, Truck } from "lucide-react"
+import { CreditCard, Eye, Package, Settings, Shield } from "lucide-react"
 
 type Feature = {
   icon: React.ComponentType<{ className?: string }>
@@ -14,10 +14,6 @@ const features: Feature[] = [
   {
     icon: Shield,
     title: "Fast and more secure",
-  },
-  {
-    icon: Truck,
-    title: "On-time delivery",
   },
   {
     icon: Settings,

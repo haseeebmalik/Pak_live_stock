@@ -17,7 +17,7 @@ type OrderDetailsHeaderProps = {
   canReview: boolean
   onShowReviewModal: () => void
   onOpenSimpleReport: () => void
-  showViewBid?: boolean
+  showViewOffer?: boolean
   hasCounterOffer?: boolean
 }
 
@@ -29,7 +29,7 @@ export function OrderDetailsHeader({
   canReview,
   onShowReviewModal,
   onOpenSimpleReport,
-  showViewBid,
+  showViewOffer,
   hasCounterOffer,
 }: OrderDetailsHeaderProps) {
   const router = useRouter()
@@ -67,7 +67,7 @@ export function OrderDetailsHeader({
 
       {/* Quick Actions */}
       <div className="flex gap-2">
-        {showViewBid && (
+        {showViewOffer && (
           <Button
             className="relative border-green-600 bg-green-600 text-white hover:border-green-700 hover:bg-green-700"
             onClick={() => router.push(`/seller/orders/${orderId}/negotiate`)}
@@ -77,7 +77,7 @@ export function OrderDetailsHeader({
                 <span className="sr-only">Counter offer received</span>
               </span>
             )}
-            View bid
+            View offer
           </Button>
         )}
 

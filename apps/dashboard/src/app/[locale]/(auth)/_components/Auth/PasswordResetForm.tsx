@@ -72,7 +72,7 @@ export function PasswordResetRequest({ onSubmit }: PasswordResetRequestProps) {
   }
 
   return (
-    <Card className="mx-auto w-full max-w-sm">
+    <Card className="w-full overflow-hidden">
       <CardHeader>
         <CardTitle className="text-2xl">Reset password</CardTitle>
         <CardDescription>
@@ -80,7 +80,7 @@ export function PasswordResetRequest({ onSubmit }: PasswordResetRequestProps) {
           password
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="overflow-hidden px-4 sm:px-6">
         {success ? (
           <div className="space-y-4">
             <div className="rounded-md bg-green-50 p-4">
@@ -105,12 +105,18 @@ export function PasswordResetRequest({ onSubmit }: PasswordResetRequestProps) {
                 </div>
               </div>
             </div>
-            <Button asChild className="w-full">
+            <Button
+              asChild
+              className="w-full bg-orange-600 text-white hover:bg-orange-700"
+            >
               <Link href="/signin">Return to sign in</Link>
             </Button>
           </div>
         ) : (
-          <form className="space-y-4" onSubmit={handleFormSubmit}>
+          <form
+            className="space-y-4 overflow-hidden px-1"
+            onSubmit={handleFormSubmit}
+          >
             <div className="grid gap-2">
               <Label htmlFor="email">Email</Label>
               <Input
@@ -127,16 +133,18 @@ export function PasswordResetRequest({ onSubmit }: PasswordResetRequestProps) {
             {error && <p className="text-sm text-destructive">{error}</p>}
 
             {enabled && (
-              <TurnstileWidget
-                className="pt-2"
-                execute={executeTurnstile}
-                onStatusChange={setTurnstileStatus}
-                onToken={async (token) => await handleSubmit(token)}
-              />
+              <div className="w-full">
+                <TurnstileWidget
+                  className="w-full pt-2"
+                  execute={executeTurnstile}
+                  onStatusChange={setTurnstileStatus}
+                  onToken={async (token) => await handleSubmit(token)}
+                />
+              </div>
             )}
 
             <Button
-              className="w-full"
+              className="w-full bg-orange-600 text-white hover:bg-orange-700"
               disabled={isSubmitDisabled}
               isLoading={isLoading || isVerifying}
               type="submit"
@@ -234,14 +242,14 @@ export function PasswordResetVerify({
   }
 
   return (
-    <Card className="mx-auto w-full max-w-sm">
+    <Card className="w-full overflow-hidden">
       <CardHeader>
         <CardTitle className="text-2xl">Reset your password</CardTitle>
         <CardDescription>
           Create a new password for your account
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="overflow-hidden px-4 sm:px-6">
         {success ? (
           <div className="space-y-4">
             <div className="rounded-md bg-green-50 p-4">
@@ -266,12 +274,18 @@ export function PasswordResetVerify({
                 </div>
               </div>
             </div>
-            <Button asChild className="w-full">
+            <Button
+              asChild
+              className="w-full bg-orange-600 text-white hover:bg-orange-700"
+            >
               <Link href="/signin">Sign in with new password</Link>
             </Button>
           </div>
         ) : (
-          <form className="space-y-4" onSubmit={handleFormSubmit}>
+          <form
+            className="space-y-4 overflow-hidden px-1"
+            onSubmit={handleFormSubmit}
+          >
             <div className="grid gap-2">
               <Label htmlFor="password">New Password</Label>
               <div className="relative">
@@ -343,16 +357,18 @@ export function PasswordResetVerify({
             )}
 
             {enabled && (
-              <TurnstileWidget
-                className="mt-2"
-                execute={executeTurnstile}
-                onStatusChange={setTurnstileStatus}
-                onToken={async (token) => await handleSubmit(token)}
-              />
+              <div className="w-full">
+                <TurnstileWidget
+                  className="mt-2 w-full"
+                  execute={executeTurnstile}
+                  onStatusChange={setTurnstileStatus}
+                  onToken={async (token) => await handleSubmit(token)}
+                />
+              </div>
             )}
 
             <Button
-              className="w-full"
+              className="w-full bg-orange-600 text-white hover:bg-orange-700"
               disabled={isSubmitDisabled}
               isLoading={isLoading || isVerifying}
               type="submit"

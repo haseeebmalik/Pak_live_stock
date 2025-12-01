@@ -1,6 +1,7 @@
+/* eslint-disable react/jsx-max-depth,  @typescript-eslint/no-unnecessary-condition, max-lines */
 "use client"
 
-import { useEffect, useState } from "react"
+import { useId, useRef, useState } from "react"
 
 import { Button } from "@package/ui/button"
 import {
@@ -10,204 +11,119 @@ import {
   CardHeader,
   CardTitle,
 } from "@package/ui/card"
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@package/ui/form"
+import { Form } from "@package/ui/form"
 import { Input } from "@package/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@package/ui/select"
 import { AlertCircle, ArrowLeft, Save } from "lucide-react"
-import { useForm } from "react-hook-form"
 
-import { checkAddressRestriction } from "@/lib/addressRestrictionUtils"
-import { mockFarms } from "@/lib/mock/sellerData"
+import type { TurnstileStatus } from "@/hooks/useTurnstile"
+
+import { TurnstileWidget } from "@/components/Security/Turnstile/TurnstileWidget"
+import { type EditFarmFormData, useEditFarmForm } from "@/hooks/useEditFarmForm"
+import { isTurnstileEnabled } from "@/lib/turnstile.client"
 
 import { AddressRestrictionAlert } from "./AddressRestrictionAlert"
-import { FarmAddressInput } from "./FarmAddressInput"
-import { FarmEditHeader } from "./FarmEditHeader"
-import { FarmLocationFields } from "./FarmLocationFields"
+import { FarmGoogleMapsLocation } from "./FarmGoogleMapsLocation"
+import { FarmLocationSelector } from "./FarmLocationSelector"
 import { FarmStatusToggle } from "./FarmStatusToggle"
-import { FarmTypeSelect } from "./FarmTypeSelect"
 import { ProductionCapacityFields } from "./ProductionCapacityFields"
 
 interface EditFarmFormProps {
   farmId: string
   onBack: () => void
-  onSuccess?: (farmId: string) => void
-}
-
-interface EditFarmFormData {
-  name: string
-  type: "CHICKEN" | "EGG" | "MILK"
-  address: string
-  province: string
-  tehsil: string
-  district: string
-  latitude?: number
-  longitude?: number
-  placeId?: string
-  availableSellingCapacity: number
-  totalDailyCapacity?: number
-  capacityUnit: "KG" | "DOZEN" | "LITER"
-  farmStatus: "ACTIVE" | "INACTIVE" | "SUSPENDED"
 }
 
 export function EditFarmForm({
   farmId,
   onBack,
-  onSuccess,
 }: EditFarmFormProps): JSX.Element {
-  const [loading, setLoading] = useState(false)
-  const [initialLoading, setInitialLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [farmType, setFarmType] = useState<"CHICKEN" | "EGG" | "MILK">(
-    "CHICKEN"
-  )
-  const [addressRestriction, setAddressRestriction] = useState<{
-    isRestricted: boolean
-    remainingDays: number
-    message: string | null
-  }>({ isRestricted: false, remainingDays: 0, message: null })
+  const [capacityDelta, setCapacityDelta] = useState<string>("")
+  const farmNameId = useId()
+  const {
+    form,
+    loading,
+    initialLoading,
+    error,
+    farmType,
+    addressRestriction,
+    watchedProvince,
+    watchedDistrict,
+    watchedTehsil,
+    watchedAddress,
+    handleProvinceChange,
+    handleDistrictChange,
+    handleTehsilChange,
+    handleFormSubmit,
+  } = useEditFarmForm(farmId)
 
-  const form = useForm<EditFarmFormData>({
-    defaultValues: {
-      name: "",
-      type: "CHICKEN",
-      address: "",
-      province: "",
-      tehsil: "",
-      district: "",
-      latitude: undefined,
-      longitude: undefined,
-      placeId: undefined,
-      availableSellingCapacity: 0,
-      totalDailyCapacity: 0,
-      capacityUnit: "KG",
-      farmStatus: "ACTIVE",
-    },
-  })
+  // Turnstile state management
+  const enabled = isTurnstileEnabled()
+  const executeRef = useRef<() => void>()
+  const [turnstileStatus, setTurnstileStatus] =
+    useState<TurnstileStatus>("idle")
+  const [isVerifying, setIsVerifying] = useState(false)
 
-  // Load farm data
-  useEffect(() => {
-    const loadFarmData = async () => {
-      try {
-        setInitialLoading(true)
-        setError(null)
+  // Handle Turnstile token - directly submit form with token
+  const handleTurnstileToken = async (token: string) => {
+    setIsVerifying(false)
+    // Get current form data and submit with token
+    const formData = form.getValues()
+    const formDataWithCapacity: EditFarmFormData & {
+      capacityAdjustment?: number
+      capacityAdjustmentReason?: string
+      "cf-turnstile-response": string
+    } = { ...formData, "cf-turnstile-response": token }
 
-        // Get mock farm data
-        const mockFarm = mockFarms.find((farm) => farm.id === farmId)
-
-        if (!mockFarm) {
-          setError("Farm not found")
-          return
-        }
-
-        // Populate form with existing data
-        const formData: EditFarmFormData = {
-          name: mockFarm.name,
-          type: mockFarm.type,
-          address: mockFarm.location?.fullAddress || "",
-          province: mockFarm.location?.province || "",
-          tehsil: mockFarm.location?.city || "",
-          district: mockFarm.location?.city || "",
-          latitude: mockFarm.location?.coordinates?.lat,
-          longitude: mockFarm.location?.coordinates?.lng,
-          placeId: undefined,
-          availableSellingCapacity: mockFarm.currentCapacity,
-          totalDailyCapacity: mockFarm.totalCapacityDaily ?? 0,
-          capacityUnit: mockFarm.capacityUnit,
-          farmStatus: mockFarm.isVerified ? "ACTIVE" : "INACTIVE",
-        }
-
-        // Set form values
-        Object.entries(formData).forEach(([key, value]) => {
-          if (value !== undefined) {
-            form.setValue(key as keyof EditFarmFormData, value)
-          }
-        })
-
-        setFarmType(mockFarm.type)
-
-        // Check address restriction
-        const restriction = checkAddressRestriction(mockFarm.lastAddressUpdate)
-        setAddressRestriction(restriction)
-
-        // Simulate API delay
-        await new Promise((resolve) => setTimeout(resolve, 500))
-      } catch (err) {
-        setError("Failed to load farm data")
-      } finally {
-        setInitialLoading(false)
+    if (capacityDelta.trim() !== "") {
+      const amount = Number(capacityDelta)
+      if (Number.isFinite(amount)) {
+        formDataWithCapacity.capacityAdjustment = amount
+        formDataWithCapacity.capacityAdjustmentReason =
+          "Capacity adjustment from Edit Farm form"
       }
     }
 
-    void loadFarmData()
-  }, [farmId, form])
+    await handleFormSubmit(formDataWithCapacity)
+    // Clear capacity delta after submission
+    setCapacityDelta("")
+  }
 
-  const onSubmit = async () =>
-    // data: EditFarmFormData
-    {
-      setLoading(true)
-      try {
-        // Simulate API call to update farm
-        await new Promise((resolve) => setTimeout(resolve, 1000))
+  // Handle Turnstile status change
+  const handleTurnstileStatusChange = (status: TurnstileStatus) => {
+    setTurnstileStatus(status)
+    if (status === "verifying") {
+      setIsVerifying(true)
+    }
+  }
 
-        // Show success message (in a real app, this would update the backend)
-        onSuccess?.(farmId)
-      } catch (error) {
-        setError("Failed to update farm")
-      } finally {
-        setLoading(false)
+  // Handle form submission with Turnstile
+  const handleSubmit = async (data: EditFarmFormData) => {
+    // Prepare form data with capacity adjustment if provided
+    const formDataWithCapacity: EditFarmFormData & {
+      capacityAdjustment?: number
+      capacityAdjustmentReason?: string
+    } = { ...data }
+
+    if (capacityDelta.trim() !== "") {
+      const amount = Number(capacityDelta)
+      if (Number.isFinite(amount)) {
+        formDataWithCapacity.capacityAdjustment = amount
+        formDataWithCapacity.capacityAdjustmentReason =
+          "Capacity adjustment from Edit Farm form"
       }
     }
 
-  const handleFarmTypeChange = (value: "CHICKEN" | "EGG" | "MILK") => {
-    setFarmType(value)
-    form.setValue("type", value)
-
-    // Update capacity unit based on farm type
-    const unitMap = {
-      CHICKEN: "KG" as const,
-      EGG: "DOZEN" as const,
-      MILK: "LITER" as const,
+    if (enabled) {
+      // If Turnstile is enabled, trigger verification
+      // The actual submission will happen in handleTurnstileToken
+      setIsVerifying(true)
+      executeRef.current?.()
+      return
     }
-    form.setValue("capacityUnit", unitMap[value])
-  }
 
-  const getCapacityUnitOptions = () => {
-    switch (farmType) {
-      case "CHICKEN":
-        return [{ value: "KG", label: "Kilograms (KG)" }]
-      case "EGG":
-        return [{ value: "DOZEN", label: "Dozen" }]
-      case "MILK":
-        return [{ value: "LITER", label: "Liters" }]
-      default:
-        return []
-    }
-  }
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "ACTIVE":
-        return "bg-green-100 text-green-800"
-      case "INACTIVE":
-        return "bg-gray-100 text-gray-800"
-      case "SUSPENDED":
-        return "bg-red-100 text-red-800"
-      default:
-        return "bg-gray-100 text-gray-800"
-    }
+    // Submit without Turnstile (only when Turnstile is disabled)
+    await handleFormSubmit(formDataWithCapacity)
+    // Clear capacity delta after submission
+    setCapacityDelta("")
   }
 
   if (initialLoading) {
@@ -215,7 +131,6 @@ export function EditFarmForm({
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
           <div className="mx-auto mb-4 size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-          <p className="text-muted-foreground">Loading farm data...</p>
         </div>
       </div>
     )
@@ -236,192 +151,313 @@ export function EditFarmForm({
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-      <FarmEditHeader
-        farmStatus={form.watch("farmStatus")}
-        getStatusColor={getStatusColor}
-        onBack={onBack}
-      />
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-orange-50/30">
+      <div className="container mx-auto space-y-8 p-4 pb-28">
+        {/* Attractive Header */}
+        <div className="relative overflow-hidden rounded-2xl bg-orange-600 p-4 text-white shadow-2xl sm:p-6 lg:p-8">
+          <div
+            className="absolute inset-0 opacity-20"
+            style={{
+              backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Ccircle cx='30' cy='30' r='2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
+            }}
+          />
 
-      <Card className="border-0 bg-gradient-to-br from-white to-gray-50 shadow-xl">
-        <CardHeader className="border-b border-gray-100 bg-gradient-to-r from-blue-50 to-green-50">
-          <CardTitle className="flex items-center gap-3 text-2xl font-semibold text-gray-900">
-            <div className="flex size-10 items-center justify-center rounded-lg bg-gradient-to-r from-blue-500 to-green-500">
-              <Save className="size-6 text-white" />
-            </div>
-            Farm Information
-          </CardTitle>
-          <CardDescription className="text-gray-600">
-            Update your farm details and settings
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="p-8">
-          <Form {...form}>
-            <form className="space-y-8" onSubmit={form.handleSubmit(onSubmit)}>
-              {/* Farm Status Toggle */}
-              <FarmStatusToggle control={form.control} />
-
-              {/* Farm Name */}
-              <FormField
-                control={form.control}
-                name="name"
-                rules={{ required: "Farm name is required" }}
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                      <svg
-                        className="size-4 text-green-600"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                        />
-                      </svg>
-                      Farm Name
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        className="h-12 border-gray-300 text-base focus:border-green-500 focus:ring-green-500"
-                        placeholder="Enter your farm name"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {/* Farm Type */}
-              <FarmTypeSelect
-                control={form.control}
-                onFarmTypeChange={handleFarmTypeChange}
-              />
-
-              {/* Farm Address */}
-              <AddressRestrictionAlert restriction={addressRestriction} />
-
-              <FormField
-                control={form.control}
-                name="address"
-                render={({ field }) => (
-                  <FormItem>
-                    <FarmAddressInput
-                      farmAddress={field.value}
-                      latitude={form.watch("latitude")}
-                      longitude={form.watch("longitude")}
-                      onAddressChange={(value) => {
-                        field.onChange(value)
-                        void form.trigger("address") // Trigger validation
-                      }}
-                      onCoordinatesChange={(lat, lng) => {
-                        form.setValue("latitude", lat)
-                        form.setValue("longitude", lng)
-                      }}
-                      onCoordinatesReset={() => {
-                        form.setValue("latitude", undefined)
-                        form.setValue("longitude", undefined)
-                        form.setValue("placeId", undefined)
-                      }}
-                    />
-                    <FormMessage />
-                  </FormItem>
-                )}
-                rules={{
-                  required: "Farm address is required",
-                  validate: (value) => {
-                    if (!value) return "Farm address is required"
-                    // Check if it's a valid Google Maps URL
-                    const urlPattern =
-                      /^https?:\/\/(www\.)?(maps\.google\.|google\.com\/maps)/
-                    if (!urlPattern.test(value)) {
-                      return "Please provide a valid Google Maps URL"
-                    }
-                    return true
-                  },
-                }}
-              />
-
-              {/* Location Fields */}
-              <FarmLocationFields
-                control={form.control}
-                disabled={addressRestriction.isRestricted}
-              />
-
-              {/* Capacity Unit */}
-              <FormField
-                control={form.control}
-                name="capacityUnit"
-                rules={{ required: "Capacity unit is required" }}
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                      <svg
-                        className="size-4 text-indigo-600"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                        />
-                      </svg>
-                      Capacity Unit
-                    </FormLabel>
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <FormControl>
-                        <SelectTrigger className="h-12 border-gray-300 text-base focus:border-indigo-500 focus:ring-indigo-500">
-                          <SelectValue placeholder="Select capacity unit" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {getCapacityUnitOptions().map((option) => (
-                          <SelectItem
-                            key={option.value}
-                            className="py-3"
-                            value={option.value}
-                          >
-                            <div className="flex items-center gap-3">
-                              <div className="flex size-8 items-center justify-center rounded-full bg-indigo-100">
-                                <svg
-                                  className="size-4 text-indigo-600"
-                                  fill="currentColor"
-                                  viewBox="0 0 24 24"
-                                >
-                                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
-                                </svg>
-                              </div>
-                              <div className="font-medium">{option.label}</div>
-                            </div>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {/* Capacity Fields - extracted to child component to reduce depth */}
-              <ProductionCapacityFields
-                control={form.control}
-                farmType={farmType}
-              />
-
-              <div className="flex justify-center border-t border-gray-200 pt-8 sm:justify-end">
-                <Button
-                  className="h-12 bg-gradient-to-r from-orange-500 via-orange-600 to-red-600 px-8 text-base font-medium text-white shadow-lg transition-all duration-200 hover:from-orange-600 hover:via-orange-700 hover:to-red-700 hover:shadow-xl"
-                  disabled={loading}
-                  type="submit"
+          <div className="relative mb-4 sm:mb-6">
+            <div className="flex items-center justify-between">
+              <Button
+                className="border-white/20 bg-white/10 text-sm text-white backdrop-blur-sm hover:bg-white/20 hover:text-white sm:text-base"
+                variant="outline"
+                onClick={onBack}
+              >
+                <svg
+                  className="mr-2 size-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
                 >
-                  {loading ? (
+                  <path
+                    d="M10 19l-7-7m0 0l7-7m-7 7h18"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                  />
+                </svg>
+                <span className="hidden sm:inline">Back</span>
+                <span className="sm:hidden">Back</span>
+              </Button>
+              <div
+                className={`flex items-center gap-2 rounded-full border px-3 py-1.5 backdrop-blur-sm ${
+                  form.watch("farmStatus") === "ACTIVE"
+                    ? "border-green-400/30 bg-green-500/20"
+                    : "border-red-400/30 bg-red-500/20"
+                }`}
+              >
+                <div
+                  className={`size-2 rounded-full ${
+                    form.watch("farmStatus") === "ACTIVE"
+                      ? "bg-green-400"
+                      : "bg-red-400"
+                  }`}
+                />
+                <span
+                  className={`text-sm font-medium ${
+                    form.watch("farmStatus") === "ACTIVE"
+                      ? "text-green-100"
+                      : "text-red-100"
+                  }`}
+                >
+                  {form.watch("farmStatus")}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="relative space-y-3 sm:space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="flex size-10 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm sm:size-12">
+                <Save className="size-5 text-white sm:size-6" />
+              </div>
+              <div className="flex-1">
+                <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
+                  {form.watch("name") || "Edit Farm"}
+                </h1>
+                <p className="text-lg font-medium text-orange-100 sm:text-xl">
+                  Update your farm details
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <Card className="border-0 bg-gradient-to-br from-white to-gray-50 shadow-xl">
+          <CardHeader className="border-b border-gray-100 bg-gradient-to-r from-orange-50 to-orange-100">
+            <CardTitle className="flex items-center gap-3 text-2xl font-semibold text-gray-900">
+              <div className="flex size-10 items-center justify-center rounded-lg bg-gradient-to-r from-orange-500 to-orange-600">
+                <Save className="size-6 text-white" />
+              </div>
+              Farm Information
+            </CardTitle>
+            <CardDescription className="text-gray-600">
+              Update your farm details and settings
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-8">
+            <Form {...form}>
+              <form
+                className="space-y-8"
+                onSubmit={form.handleSubmit(handleSubmit)}
+              >
+                {/* Farm Name */}
+                <div className="space-y-2">
+                  <label
+                    className="flex items-center gap-2 text-sm font-semibold text-gray-700"
+                    htmlFor={farmNameId}
+                  >
+                    <svg
+                      className="size-4 text-green-600"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                      />
+                    </svg>
+                    Farm Name
+                  </label>
+                  <Input
+                    className="h-12 border-gray-300 text-base focus:border-green-500 focus:ring-green-500"
+                    id={farmNameId}
+                    placeholder="Enter your farm name"
+                    {...form.register("name")}
+                  />
+                  {form.formState.errors.name && (
+                    <p className="text-sm text-red-600">
+                      {form.formState.errors.name.message}
+                    </p>
+                  )}
+                </div>
+
+                {/* Farm Status Toggle */}
+                <FarmStatusToggle control={form.control} />
+
+                {/* Farm Location Details */}
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                  {/* Location Fields Section - Left side, takes 2 columns on large screens */}
+                  <div className="space-y-4 lg:col-span-2">
+                    <div className="space-y-2">
+                      <h3 className="text-lg font-semibold">
+                        Farm Location Details
+                      </h3>
+                      <p className="text-sm text-muted-foreground">
+                        Select your province, district, and tehsil for better
+                        location coordination.
+                      </p>
+                    </div>
+                    <FarmLocationSelector
+                      control={form.control}
+                      disabled={addressRestriction.isRestricted}
+                      district={watchedDistrict}
+                      province={watchedProvince}
+                      tehsil={watchedTehsil}
+                      onDistrictChange={handleDistrictChange}
+                      onProvinceChange={handleProvinceChange}
+                      onTehsilChange={handleTehsilChange}
+                    />
+                  </div>
+
+                  {/* Address Restriction Alert - Right side, takes 1 column on large screens */}
+                  <div className="space-y-4">
+                    <AddressRestrictionAlert restriction={addressRestriction} />
+                  </div>
+                </div>
+
+                {/* Google Maps Location */}
+                <FarmGoogleMapsLocation
+                  control={form.control}
+                  disabled={addressRestriction.isRestricted}
+                  farmAddress={watchedAddress}
+                  farmDistrict={watchedDistrict}
+                  farmProvince={watchedProvince}
+                  farmTehsil={watchedTehsil}
+                  onFormTrigger={() => form.trigger("location")}
+                  onAddressChange={(value) => {
+                    form.setValue("location", value)
+                  }}
+                />
+
+                {/* Capacity Fields - extracted to child component to reduce depth */}
+                <ProductionCapacityFields
+                  farmType={farmType}
+                  form={form}
+                  readOnly={true}
+                />
+
+                {/* Capacity adjustment section */}
+                <div className="mt-6 space-y-4 rounded-xl border-2 border-green-200 bg-gradient-to-br from-green-50 to-emerald-50 p-6 shadow-sm">
+                  <div className="space-y-3">
+                    <div>
+                      <h3 className="text-base font-semibold text-gray-900 sm:text-lg">
+                        Adjust Capacity
+                      </h3>
+                      <p className="mt-1 text-sm text-gray-600">
+                        Modify your available capacity. Changes will be saved
+                        when you click{" "}
+                        <span className="font-medium text-green-700">
+                          Update Farm
+                        </span>
+                        .
+                      </p>
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="space-y-2">
+                        <p className="text-sm font-medium text-gray-700">
+                          Current Available Capacity
+                        </p>
+                        <div className="flex items-center gap-2 rounded-lg bg-white px-4 py-3 text-base font-semibold text-gray-900 shadow-sm">
+                          <span className="text-green-600">
+                            {farmType === "CHICKEN"
+                              ? form.watch("availableSellingCapacity")
+                              : form.watch("availableDailyCapacity")}
+                          </span>
+                          <span className="text-sm font-normal text-gray-500">
+                            {form.watch("capacityUnit")}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        Adjustment Amount
+                        <div className="relative">
+                          <Input
+                            className="h-12 border-gray-300 text-base focus:border-green-500 focus:ring-green-500"
+                            placeholder="Enter amount (e.g., +100 or -50)"
+                            step="1"
+                            type="number"
+                            value={capacityDelta}
+                            onChange={(event) =>
+                              setCapacityDelta(event.target.value)
+                            }
+                          />
+                          {capacityDelta &&
+                            Number.isFinite(Number(capacityDelta)) && (
+                              <div className="mt-2 flex items-center gap-2 text-sm">
+                                <span className="text-gray-600">
+                                  New capacity will be:
+                                </span>
+                                <span className="font-semibold text-green-700">
+                                  {(() => {
+                                    const current =
+                                      farmType === "CHICKEN"
+                                        ? (form.watch(
+                                            "availableSellingCapacity"
+                                          ) ?? 0)
+                                        : (form.watch(
+                                            "availableDailyCapacity"
+                                          ) ?? 0)
+                                    const delta = Number(capacityDelta) || 0
+                                    return current + delta
+                                  })()}{" "}
+                                  {form.watch("capacityUnit")}
+                                </span>
+                              </div>
+                            )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Turnstile Widget */}
+                {enabled && (
+                  <div className="flex justify-center">
+                    <TurnstileWidget
+                      className="w-full max-w-md"
+                      execute={executeRef}
+                      onStatusChange={handleTurnstileStatusChange}
+                      onToken={handleTurnstileToken}
+                    />
+                  </div>
+                )}
+
+                {/* Hidden submit button so Enter key still submits the form */}
+                <button
+                  aria-hidden="true"
+                  className="hidden"
+                  tabIndex={-1}
+                  type="submit"
+                />
+              </form>
+            </Form>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Sticky bottom action bar - always visible Update Farm button */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/90 backdrop-blur">
+        <div className="container mx-auto flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs font-medium text-gray-600 sm:text-sm">
+            Don&apos;t forget to{" "}
+            <span className="font-semibold text-green-700">Update Farm</span>{" "}
+            after making any changes.
+          </p>
+          <div className="flex justify-end">
+            <Button
+              className="h-11 bg-gradient-to-r from-green-500 to-green-600 px-6 text-sm font-medium text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100 sm:h-12 sm:px-8 sm:text-base"
+              disabled={
+                loading ||
+                isVerifying ||
+                (enabled && turnstileStatus === "error")
+              }
+              onClick={form.handleSubmit(handleSubmit)}
+            >
+              {(() => {
+                if (loading) {
+                  return (
                     <div className="flex items-center gap-2">
                       <svg
                         className="size-4 animate-spin"
@@ -444,18 +480,47 @@ export function EditFarmForm({
                       </svg>
                       Updating Farm...
                     </div>
-                  ) : (
+                  )
+                }
+
+                if (isVerifying) {
+                  return (
                     <div className="flex items-center gap-2">
-                      <Save className="size-4" />
-                      Update Farm
+                      <svg
+                        className="size-4 animate-spin"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                      >
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                        />
+                        <path
+                          className="opacity-75"
+                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                          fill="currentColor"
+                        />
+                      </svg>
+                      Verifying...
                     </div>
-                  )}
-                </Button>
-              </div>
-            </form>
-          </Form>
-        </CardContent>
-      </Card>
+                  )
+                }
+
+                return (
+                  <div className="flex items-center gap-2">
+                    <Save className="size-4" />
+                    Update Farm
+                  </div>
+                )
+              })()}
+            </Button>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }

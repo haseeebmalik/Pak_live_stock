@@ -1,3 +1,4 @@
+import { db } from "@package/db"
 import { TRPCError } from "@trpc/server"
 
 import type {
@@ -54,6 +55,18 @@ class UserService {
   }
 
   public async changePhone(args: ChangePhoneArgs) {
+    // Check if phone number is already taken by another user
+    const existingUser = await db.user.findUnique({
+      where: { phone: args.input.phone },
+    })
+
+    if (existingUser && existingUser.id !== args.session.id) {
+      throw new TRPCError({
+        message: "This phone number is already registered to another account.",
+        code: "CONFLICT",
+      })
+    }
+
     await userRepository.changePhoneById({
       phone: args.input.phone,
       userId: args.session.id,
@@ -61,6 +74,23 @@ class UserService {
   }
 
   public async updateProfile(args: UpdateProfileArgs) {
+    // Check if phone number is already taken by another user (only if phone is being changed)
+    const currentUser = await userRepository.getUserById(args.session.id)
+
+    if (currentUser?.phone !== args.input.phone) {
+      const existingUser = await db.user.findUnique({
+        where: { phone: args.input.phone },
+      })
+
+      if (existingUser && existingUser.id !== args.session.id) {
+        throw new TRPCError({
+          message:
+            "This phone number is already registered to another account.",
+          code: "CONFLICT",
+        })
+      }
+    }
+
     await userRepository.updateProfileById({
       name: args.input.name,
       phone: args.input.phone,

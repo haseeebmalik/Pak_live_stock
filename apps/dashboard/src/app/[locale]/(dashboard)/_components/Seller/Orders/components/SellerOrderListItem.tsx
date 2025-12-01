@@ -3,7 +3,11 @@
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import { normalizeQuantityToProperUnits, parseQuantity } from "@package/utils"
+import {
+  getUnitFor,
+  normalizeQuantityToProperUnits,
+  parseQuantity,
+} from "@package/utils"
 import { Eye, MapPin, Package } from "lucide-react"
 import { useRouter } from "next/navigation"
 
@@ -29,11 +33,13 @@ interface SellerOrderListItemProps {
   deliveryTimeSlot?: { startTime: string; endTime: string; timezone: string }
   buyerName: string
   buyerLocation: string
-  bidsCount?: number
+  deliveryTehsil?: string
+  deliveryDistrict?: string
+  deliveryProvince?: string
 
-  // Bid-related props for seller experience
-  myBidStatus?: string
-  bidExpiresAt?: string
+  // Offer-related props for seller experience
+  myOfferStatus?: string
+  offerExpiresAt?: string
   expiresAt?: string
 
   // Transport information
@@ -45,14 +51,17 @@ export function SellerOrderListItem({
   productType,
   quantity,
   status,
+  hasOwnVehicle,
   totalAmount,
   deliveryDate,
   deliveryTimeSlot,
   buyerName,
   buyerLocation,
-  bidsCount = 0,
-  myBidStatus = "NO_BID",
-  bidExpiresAt,
+  deliveryTehsil,
+  deliveryDistrict,
+  deliveryProvince,
+  myOfferStatus = "NO_OFFER",
+  offerExpiresAt,
   expiresAt,
 }: SellerOrderListItemProps) {
   const router = useRouter()
@@ -67,7 +76,31 @@ export function SellerOrderListItem({
       unit: qtyUnit,
     }
   )
-  const displayQuantity = `${normalizedQuantity.value} ${normalizedQuantity.unit}`
+  // Ensure unit is always present - use default unit for product type if missing
+  const finalUnit =
+    normalizedQuantity.unit ||
+    getUnitFor(productType as "EGG" | "CHICKEN" | "MILK")
+  // Format unit for display (convert "liter" to "L" for consistency)
+  const displayUnit = finalUnit === "liter" ? "L" : finalUnit
+  const displayQuantity = `${normalizedQuantity.value} ${displayUnit}`
+
+  // Format delivery location: capitalize first letter, lowercase rest for each word
+  // Format: "Tehsil, District, Province" (e.g., "Jand, Attock, Punjab")
+  const formatLocation = (str: string): string => {
+    if (!str) return ""
+    return str
+      .split(" ")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(" ")
+  }
+
+  const formattedLocation = (() => {
+    const parts: string[] = []
+    if (deliveryTehsil) parts.push(formatLocation(deliveryTehsil))
+    if (deliveryDistrict) parts.push(formatLocation(deliveryDistrict))
+    if (deliveryProvince) parts.push(formatLocation(deliveryProvince))
+    return parts.length > 0 ? parts.join(", ") : buyerLocation
+  })()
 
   const handleViewDetails = () => {
     router.push(`/${locale}/seller/orders/${id}`)
@@ -82,23 +115,24 @@ export function SellerOrderListItem({
     return null
   }
 
-  // Get the bid-aware status for display using the new comprehensive function
+  // Get the offer-aware status for display using the new comprehensive function
   const getDisplayStatus = () => {
     // Create a mock order object for the new display status function
     const orderForStatus = {
       id,
       status,
-      myBidStatus: myBidStatus as
-        | "NO_BID"
-        | "BID_SENT"
-        | "BID_PENDING"
-        | "BID_ACCEPTED"
-        | "BID_REJECTED"
-        | "BID_COUNTERED"
-        | "BID_EXPIRED"
-        | "BID_WITHDRAWN",
-      bidsCount,
-      bidExpiresAt,
+      hasOwnVehicle,
+      myOfferStatus: myOfferStatus as
+        | "NO_OFFER"
+        | "OFFER_SENT"
+        | "OFFER_PENDING"
+        | "OFFER_ACCEPTED"
+        | "OFFER_REJECTED"
+        | "OFFER_COUNTERED"
+        | "OFFER_EXPIRED"
+        | "OFFER_WITHDRAWN",
+
+      offerExpiresAt,
       expiresAt,
       createdAt: new Date().toISOString(), // Mock creation date
     }
@@ -135,7 +169,7 @@ export function SellerOrderListItem({
               </div>
               <div className="flex items-center gap-1">
                 <MapPin className="size-3 sm:size-4" />
-                <span className="truncate">{buyerLocation}</span>
+                <span className="truncate">{formattedLocation}</span>
               </div>
             </div>
           </div>

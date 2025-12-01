@@ -1,7 +1,10 @@
+/* eslint-disable react/jsx-max-depth */
+/* eslint-disable @typescript-eslint/no-unnecessary-condition */
 "use client"
 
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useId, useState } from "react"
 
+import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Input } from "@package/ui/input"
@@ -13,16 +16,13 @@ import {
   SelectValue,
 } from "@package/ui/select"
 import { Separator } from "@package/ui/separator"
-import { ArrowLeft, Calendar, Filter } from "lucide-react"
+import { ArrowLeft, Calendar, Filter, X } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 import type { $Enums } from "@package/db"
 
-import {
-  getAllSellerOrders,
-  SELLER_ORDER_STATUS_FILTER_OPTIONS,
-  shouldShowOrderInSellerList,
-} from "@/lib/sellerStatusAndDateUtils"
+import { SELLER_ORDER_STATUS_FILTER_OPTIONS } from "@/lib/sellerStatusAndDateUtils"
+import { api } from "@/lib/trpc/react"
 
 import { SellerOrderListItem } from "../../../_components/Seller/Orders/components/SellerOrderListItem"
 
@@ -32,11 +32,15 @@ export default function AllSellerOrdersPage() {
   const [statusFilter, setStatusFilter] = useState<"all" | $Enums.OrderStatus>(
     "all"
   )
-  const [searchQuery, setSearchQuery] = useState("")
+  const [productTypeFilter, setProductTypeFilter] = useState<
+    "all" | "CHICKEN" | "EGG" | "MILK"
+  >("CHICKEN") // Default to CHICKEN - product type selector is commented out for now
+  const [orderIdFilter, setOrderIdFilter] = useState("")
+  const [debouncedOrderId, setDebouncedOrderId] = useState("")
+  const [, setIsDebouncingOrderId] = useState(false)
   const [dateFilter, setDateFilter] = useState<string>("all")
   const [startDate, setStartDate] = useState("")
   const [endDate, setEndDate] = useState("")
-  const [farmFilter, setFarmFilter] = useState<string>("all")
   const [isClient, setIsClient] = useState(false)
   const ordersPerPage = 10
 
@@ -45,118 +49,132 @@ export default function AllSellerOrdersPage() {
     setIsClient(true)
   }, [])
 
-  // Helper function to create consistent dates (prevents hydration issues)
-  const createConsistentDate = (dateString: string) => {
-    // Parse date string consistently regardless of timezone
-    const [year, month, day] = dateString.split("-").map(Number)
-    return new Date(year, month - 1, day) // month is 0-indexed
-  }
+  // Debounce orderId filter (3 seconds delay) - same pattern as marketing page
+  useEffect(() => {
+    // If empty, clear immediately
+    if (orderIdFilter === "") {
+      setDebouncedOrderId("")
+      setIsDebouncingOrderId(false)
+      return
+    }
 
-  // Filter orders - FIRST apply seller filtering logic, THEN apply UI filters
-  const filteredOrders = getAllSellerOrders()
-    .filter((order) => {
-      // CRITICAL: Apply seller business logic filtering first
-      if (!shouldShowOrderInSellerList(order)) {
-        return false
-      }
+    // Show debouncing indicator
+    setIsDebouncingOrderId(true)
 
-      const matchesStatus =
-        statusFilter === "all" || order.status === statusFilter
-      const matchesSearch =
-        searchQuery === "" ||
-        order.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        order.productType.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        order.productSubtype
-          .toLowerCase()
-          .includes(searchQuery.toLowerCase()) ||
-        order.buyerName.toLowerCase().includes(searchQuery.toLowerCase())
+    // Set timeout - will be cleared if user types again (cleanup function handles it)
+    const t = setTimeout(() => {
+      setDebouncedOrderId(orderIdFilter.trim())
+      setIsDebouncingOrderId(false)
+    }, 3000) // 3 seconds debounce delay
 
-      const matchesFarm =
-        farmFilter === "all" ||
-        order.farm.name.toLowerCase().includes(farmFilter.toLowerCase())
+    // Cleanup: clear timeout if orderIdFilter changes before 3 seconds
+    // This is the key - every time orderIdFilter changes, we clear the old timeout
+    // and start a new 3-second timer
+    return () => clearTimeout(t)
+  }, [orderIdFilter])
 
-      // Date filtering - only run on client side to prevent hydration issues
-      let matchesDate = true
-      if (
-        isClient &&
-        dateFilter === "custom" &&
-        (startDate.length > 0 || endDate.length > 0)
-      ) {
-        const orderDate = createConsistentDate(order.createdAt)
-        if (startDate.length > 0) {
-          const start = createConsistentDate(startDate)
-          matchesDate = orderDate >= start
-        }
-        if (endDate.length > 0) {
-          const end = createConsistentDate(endDate)
-          end.setHours(23, 59, 59, 999) // Include the entire end date
-          matchesDate = orderDate <= end
-        }
-      } else if (isClient && dateFilter && dateFilter !== "all") {
-        const today = new Date()
-        switch (dateFilter) {
-          case "today": {
-            const todayStr = today.toISOString().split("T")[0]
-            matchesDate = order.createdAt === todayStr
-            break
-          }
-          case "week": {
-            const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000)
-            const weekAgoStr = weekAgo.toISOString().split("T")[0]
-            matchesDate = order.createdAt >= weekAgoStr
-            break
-          }
-          case "month": {
-            const monthAgo = new Date(
-              today.getTime() - 30 * 24 * 60 * 60 * 1000
-            )
-            const monthAgoStr = monthAgo.toISOString().split("T")[0]
-            matchesDate = order.createdAt >= monthAgoStr
-            break
-          }
-          case "last3months": {
-            const threeMonthsAgo = new Date(
-              today.getTime() - 90 * 24 * 60 * 60 * 1000
-            )
-            const threeMonthsAgoStr = threeMonthsAgo.toISOString().split("T")[0]
-            matchesDate = order.createdAt >= threeMonthsAgoStr
-            break
-          }
-        }
-      }
-
-      return matchesStatus && matchesSearch && matchesDate && matchesFarm
-    })
-    // Ensure most recent orders first
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-
-  // Pagination
-  const totalPages = Math.ceil(filteredOrders.length / ordersPerPage)
-  const startIndex = (currentPage - 1) * ordersPerPage
-  const currentOrders = filteredOrders.slice(
-    startIndex,
-    startIndex + ordersPerPage
+  // Fetch orders from API with pagination and filtering
+  // Only use debouncedOrderId to prevent API calls on every keystroke
+  const { data: ordersData, isLoading } = api.seller.getOrders.useQuery(
+    {
+      page: currentPage,
+      limit: ordersPerPage,
+      orderId: debouncedOrderId || undefined,
+      productType: productTypeFilter === "all" ? undefined : productTypeFilter, // Defaults to CHICKEN
+      dateFilter: dateFilter === "all" ? undefined : dateFilter,
+      startDate: startDate || undefined,
+      endDate: endDate || undefined,
+      status: statusFilter === "all" ? undefined : statusFilter,
+    },
+    {
+      // Keep previous data visible during refetch
+      placeholderData: (prev) => prev,
+      // Refetch on window focus for fresh data
+      refetchOnWindowFocus: true,
+      // Prevent refetch on mount if data exists (reduces unnecessary API calls)
+      refetchOnMount: false,
+      // Prevent automatic refetching - only refetch when query key changes
+      refetchOnReconnect: false,
+    }
   )
 
-  // Show loading state during hydration
-  if (!isClient) {
+  // Get orders and pagination info from API response
+  // Status filtering is now handled by the API, so no client-side filtering needed
+  const orders = ordersData?.orders || []
+  const totalCount = ordersData?.totalCount || 0
+  const totalPages = ordersData?.totalPages || 0
+  const hasNextPage = ordersData?.hasNextPage || false
+  const hasPreviousPage = ordersData?.hasPreviousPage || false
+
+  // Handle immediate filter updates (status, product type, order ID, date filters)
+  const handleStatusFilterChange = useCallback(
+    (value: "all" | $Enums.OrderStatus) => {
+      setStatusFilter(value)
+      setCurrentPage(1)
+    },
+    []
+  )
+
+  // const handleProductTypeFilterChange = useCallback(
+  //   (value: "all" | "CHICKEN" | "EGG" | "MILK") => {
+  //     setProductTypeFilter(value)
+  //     setCurrentPage(1)
+  //   },
+  //   []
+  // )
+
+  const handleOrderIdFilterChange = useCallback((value: string) => {
+    setOrderIdFilter(value)
+    setCurrentPage(1)
+  }, [])
+
+  const handleDateFilterChange = useCallback((value: string) => {
+    setDateFilter(value)
+    setCurrentPage(1)
+  }, [])
+
+  const handleCustomDateChange = useCallback(
+    (field: "startDate" | "endDate", value: string) => {
+      if (field === "startDate") {
+        setStartDate(value)
+      } else {
+        setEndDate(value)
+      }
+      setCurrentPage(1)
+    },
+    []
+  )
+
+  // Clear all filters
+  const handleClearFilters = useCallback(() => {
+    setStatusFilter("all")
+    setProductTypeFilter("CHICKEN") // Reset to CHICKEN (default) instead of "all"
+    setOrderIdFilter("")
+    setDateFilter("all")
+    setStartDate("")
+    setEndDate("")
+    setCurrentPage(1)
+  }, [])
+
+  // Check if any filters are active
+  const hasActiveFilters =
+    statusFilter !== "all" ||
+    // productTypeFilter !== "all" || // Commented out - product type is fixed to CHICKEN for now
+    orderIdFilter !== "" ||
+    dateFilter !== "all" ||
+    startDate !== "" ||
+    endDate !== ""
+
+  // IDs for accessible labels
+  const orderIdInputId = useId()
+  // const productTypeSelectId = useId()
+
+  // Show loading state during hydration or initial API loading
+  if (!isClient || (isLoading && !ordersData)) {
     return (
-      <div className="container mx-auto space-y-6 p-4">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <Button disabled className="w-full sm:w-fit" variant="outline">
-            <ArrowLeft className="mr-2 size-4" />
-            Back
-          </Button>
-          <div>
-            <h1 className="text-2xl font-bold">All Orders</h1>
-            <p className="text-muted-foreground">
-              Manage and track all your orders
-            </p>
-          </div>
-        </div>
-        <div className="space-y-4">
-          <div className="h-32 animate-pulse rounded-lg bg-gray-100" />
-          <div className="h-96 animate-pulse rounded-lg bg-gray-100" />
+      <div className="flex min-h-[400px] items-center justify-center">
+        <div className="text-center">
+          <div className="mx-auto mb-4 size-8 animate-spin rounded-full border-b-2 border-gray-900" />
         </div>
       </div>
     )
@@ -185,97 +203,177 @@ export default function AllSellerOrdersPage() {
       {/* Filters */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Filter className="size-5" />
-            Filters
-          </CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2">
+              <Filter className="size-5" />
+              Filters
+              {hasActiveFilters && (
+                <Badge className="ml-2" variant="secondary">
+                  {
+                    [
+                      statusFilter !== "all",
+                      // productTypeFilter !== "all", // Commented out - product type is fixed to CHICKEN for now
+                      orderIdFilter !== "",
+                      dateFilter !== "all",
+                      startDate !== "",
+                      endDate !== "",
+                    ].filter(Boolean).length
+                  }{" "}
+                  active
+                </Badge>
+              )}
+            </CardTitle>
+            {hasActiveFilters && (
+              <Button
+                className="text-muted-foreground hover:text-foreground"
+                size="sm"
+                variant="ghost"
+                onClick={handleClearFilters}
+              >
+                <X className="mr-1 size-4" />
+                Clear all
+              </Button>
+            )}
+          </div>
         </CardHeader>
-        <CardContent className="space-y-4">
-          {/* Search and Status Filters */}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            <Input
-              className="max-w-sm"
-              placeholder="Search by order ID, product type, buyer name..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-            <Select
-              value={statusFilter}
-              onValueChange={(v) =>
-                setStatusFilter(v as "all" | $Enums.OrderStatus)
-              }
-            >
-              <SelectTrigger className="w-48">
-                <SelectValue placeholder="Filter by status" />
-              </SelectTrigger>
-              <SelectContent>
-                {SELLER_ORDER_STATUS_FILTER_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+        <CardContent className="space-y-6">
+          {/* Order ID and Product Type Filters */}
+          <div className="grid grid-cols-1 gap-4">
+            <div className="space-y-2">
+              <label
+                className="text-sm font-medium text-muted-foreground"
+                htmlFor={orderIdInputId}
+              >
+                Order ID
+              </label>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Enter exact order ID for direct lookup
+              </p>
+              <div className="relative">
+                <Input
+                  id={orderIdInputId}
+                  placeholder="Enter order ID..."
+                  value={orderIdFilter}
+                  onChange={(e) => handleOrderIdFilterChange(e.target.value)}
+                />
+                {orderIdFilter && (
+                  <Button
+                    className="absolute right-1 top-1/2 size-6 -translate-y-1/2 p-0"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => handleOrderIdFilterChange("")}
+                  >
+                    <X className="size-3" />
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {/* Product Type Filter - Commented out for now, defaulting to CHICKEN */}
+            {/* <div className="space-y-2">
+              <label
+                className="text-sm font-medium text-muted-foreground"
+                htmlFor={productTypeSelectId}
+              >
+                Product Type
+              </label>
+              <Select
+                value={productTypeFilter}
+                onValueChange={handleProductTypeFilterChange}
+              >
+                <SelectTrigger id={productTypeSelectId}>
+                  <SelectValue placeholder="All Product Types" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Product Types</SelectItem>
+                  <SelectItem value="CHICKEN">Chicken</SelectItem>
+                  <SelectItem value="EGG">Egg</SelectItem>
+                  <SelectItem value="MILK">Milk</SelectItem>
+                </SelectContent>
+              </Select>
+            </div> */}
           </div>
 
-          {/* Farm Name Filter */}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            <Input
-              className="max-w-sm"
-              placeholder="Filter by farm name..."
-              value={farmFilter === "all" ? "" : farmFilter}
-              onChange={(e) => setFarmFilter(e.target.value || "all")}
-            />
+          {/* Status Filter */}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <span className="text-sm font-medium text-muted-foreground">
+                Order Status
+              </span>
+              <Select
+                value={statusFilter}
+                onValueChange={handleStatusFilterChange}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Filter by status" />
+                </SelectTrigger>
+                <SelectContent>
+                  {SELLER_ORDER_STATUS_FILTER_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           {/* Date Filters */}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div className="space-y-4">
             <div className="flex items-center gap-2">
               <Calendar className="size-4 text-muted-foreground" />
-              <span className="text-sm font-medium">Date Range:</span>
+              <span className="text-sm font-medium text-muted-foreground">
+                Date Range
+              </span>
             </div>
-            <Select value={dateFilter} onValueChange={setDateFilter}>
-              <SelectTrigger className="w-48">
-                <SelectValue placeholder="Select date range" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Time</SelectItem>
-                <SelectItem value="today">Today</SelectItem>
-                <SelectItem value="week">Last 7 Days</SelectItem>
-                <SelectItem value="month">Last 30 Days</SelectItem>
-                <SelectItem value="last3months">Last 3 Months</SelectItem>
-                <SelectItem value="custom">Custom Range</SelectItem>
-              </SelectContent>
-            </Select>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Select value={dateFilter} onValueChange={handleDateFilterChange}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select date range" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Time</SelectItem>
+                  <SelectItem value="today">Today</SelectItem>
+                  <SelectItem value="week">Last 7 Days</SelectItem>
+                  <SelectItem value="month">Last 30 Days</SelectItem>
+                  <SelectItem value="last3months">Last 3 Months</SelectItem>
+                  <SelectItem value="custom">Custom Range</SelectItem>
+                </SelectContent>
+              </Select>
 
-            {dateFilter === "custom" && (
-              <div className="flex gap-2">
-                <Input
-                  className="w-40"
-                  placeholder="Start Date"
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                />
-                <Input
-                  className="w-40"
-                  placeholder="End Date"
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                />
-              </div>
-            )}
+              {dateFilter === "custom" && (
+                <div className="flex gap-2">
+                  <Input
+                    className="flex-1"
+                    placeholder="Start Date"
+                    type="date"
+                    value={startDate}
+                    onChange={(e) =>
+                      handleCustomDateChange("startDate", e.target.value)
+                    }
+                  />
+                  <Input
+                    className="flex-1"
+                    placeholder="End Date"
+                    type="date"
+                    value={endDate}
+                    onChange={(e) =>
+                      handleCustomDateChange("endDate", e.target.value)
+                    }
+                  />
+                </div>
+              )}
+            </div>
           </div>
 
           <Separator />
 
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div className="text-sm text-muted-foreground">
-              Showing {currentOrders.length} of {filteredOrders.length} orders
+              Showing {orders.length} of {totalCount} orders
             </div>
             <div className="text-sm text-muted-foreground">
-              Page {currentPage} of {totalPages}
+              Page {currentPage} of {totalPages || 1}
             </div>
           </div>
         </CardContent>
@@ -289,64 +387,72 @@ export default function AllSellerOrdersPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            {currentOrders.map((order) => (
-              <SellerOrderListItem
-                key={order.id}
-                bidExpiresAt={order.bidExpiresAt}
-                bidsCount={order.bidsCount}
-                buyerLocation={order.buyerLocation}
-                buyerName={order.buyerName}
-                deliveryDate={order.deliveryDateFormatted || order.deliveryDate}
-                deliveryTimeSlot={order.deliveryTimeSlot}
-                expiresAt={order.expiresAt}
-                hasOwnVehicle={order.hasOwnVehicle}
-                id={order.id}
-                myBidStatus={order.myBidStatus}
-                productType={order.productType}
-                status={order.status}
-                quantity={
-                  order.quantityFormatted ||
-                  `${order.quantity.value} ${order.quantity.unit}`
-                }
-                totalAmount={
-                  order.totalAmountFormatted || `$${order.totalAmount}`
-                }
-              />
-            ))}
-          </div>
-
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="mt-6 flex items-center justify-between">
-              <div className="text-sm text-muted-foreground">
-                Showing {startIndex + 1}-
-                {Math.min(startIndex + ordersPerPage, filteredOrders.length)} of{" "}
-                {filteredOrders.length} orders
-              </div>
-              <div className="flex gap-2">
-                <Button
-                  disabled={currentPage === 1}
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.max(1, prev - 1))
-                  }
-                >
-                  Previous
-                </Button>
-                <Button
-                  disabled={currentPage === totalPages}
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.min(totalPages, prev + 1))
-                  }
-                >
-                  Next
-                </Button>
-              </div>
+          {orders.length === 0 ? (
+            <div className="py-12 text-center">
+              <p className="text-muted-foreground">
+                {isLoading
+                  ? "Loading orders..."
+                  : "No orders found matching your filters."}
+              </p>
             </div>
+          ) : (
+            <>
+              <div className="space-y-4">
+                {orders.map((order) => (
+                  <SellerOrderListItem
+                    key={order.id}
+                    buyerLocation={order.buyerLocation}
+                    buyerName={order.buyerName}
+                    deliveryDate={order.deliveryDate}
+                    deliveryDistrict={order.deliveryDistrict}
+                    deliveryProvince={order.deliveryProvince}
+                    deliveryTehsil={order.deliveryTehsil}
+                    deliveryTimeSlot={order.deliveryTimeSlot}
+                    expiresAt={order.expiresAt}
+                    id={order.id}
+                    myOfferStatus={order.myOfferStatus}
+                    offerExpiresAt={order.offerExpiresAt}
+                    productType={order.productType}
+                    quantity={order.quantity}
+                    status={order.status}
+                    totalAmount={order.totalAmount}
+                  />
+                ))}
+              </div>
+
+              {/* Pagination */}
+              {totalPages > 1 && (
+                <div className="mt-6 flex items-center justify-between">
+                  <div className="text-sm text-muted-foreground">
+                    Showing {(currentPage - 1) * ordersPerPage + 1}-
+                    {Math.min(currentPage * ordersPerPage, totalCount)} of{" "}
+                    {totalCount} orders
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      disabled={!hasPreviousPage}
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        setCurrentPage((prev) => Math.max(1, prev - 1))
+                      }
+                    >
+                      Previous
+                    </Button>
+                    <Button
+                      disabled={!hasNextPage}
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        setCurrentPage((prev) => Math.min(totalPages, prev + 1))
+                      }
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </CardContent>
       </Card>

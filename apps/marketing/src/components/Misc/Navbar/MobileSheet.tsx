@@ -26,7 +26,7 @@ export function MobileSheet({ docsPageTree }: MobileSheetProps) {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button className="shrink-0 lg:hidden" size="icon" variant="outline">
+        <Button className="shrink-0" size="icon" variant="outline">
           <Menu className="size-5" />
           <span className="sr-only">Toggle navigation menu</span>
         </Button>

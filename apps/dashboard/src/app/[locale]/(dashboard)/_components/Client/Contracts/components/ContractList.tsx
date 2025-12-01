@@ -151,10 +151,11 @@ export function ContractList() {
                           {getContractStatusText(c.status)}
                         </Badge>
                         {c.status === "CONTRACT_PENDING" &&
-                        (c.bidsCount ?? 0) > 0 ? (
+                        (c.offersCount ?? 0) > 0 ? (
                           <span className="inline-flex items-center gap-1.5 rounded bg-green-200 px-2.5 py-0.5 text-[12px] font-semibold text-green-900 ring-1 ring-green-300">
                             <Bell className="size-3" />
-                            {c.bidsCount} Bid{(c.bidsCount ?? 0) > 1 ? "s" : ""}
+                            {c.offersCount} Offer
+                            {(c.offersCount ?? 0) > 1 ? "s" : ""}
                           </span>
                         ) : null}
                       </div>
@@ -220,7 +221,7 @@ export function ContractList() {
                   <div className="mt-4">
                     {fullContract && (
                       <ContractActionButtons
-                        activeBidsCount={c.bidsCount ?? 0}
+                        activeOffersCount={c.offersCount ?? 0}
                         contractId={c.id}
                       />
                     )}

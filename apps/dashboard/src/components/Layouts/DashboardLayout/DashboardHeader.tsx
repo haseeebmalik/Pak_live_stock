@@ -9,15 +9,12 @@ import {
 import { Logo } from "@package/ui/logo"
 import { ThemeToggle } from "@package/ui/theme-toggle"
 import { featureFlags } from "@package/utils"
-import {
-  BarChart3Icon,
-  ChevronDownIcon,
-  PackageIcon,
-  ShoppingCartIcon,
-} from "lucide-react"
+import { ChevronDownIcon, PackageIcon, Plus, Warehouse } from "lucide-react"
 import Link from "next/link"
 
-import { LanguageSwitcher } from "@/components/LanguageSwitcher"
+// import { LanguageSwitcher } from "@/components/LanguageSwitcher"
+
+import { Authorization } from "@/components/Misc"
 
 import { DashboardMobileSidebar } from "./DashboardMobileSidebar"
 import { UserMenu } from "./UserMenu"
@@ -45,11 +42,33 @@ function OrdersMenu() {
         Orders <ChevronDownIcon className="size-4" />
       </DropdownMenuTrigger>
       <DropdownMenuContent>
-        <MenuLinkItem href="/client/orders/all">
-          <PackageIcon className="mr-2 size-4" /> All Orders
+        <Authorization allowedRoles={["CLIENT"]}>
+          <MenuLinkItem href="/client/orders/all">
+            <PackageIcon className="mr-2 size-4" /> My Orders
+          </MenuLinkItem>
+        </Authorization>
+        <Authorization allowedRoles={["SELLER"]}>
+          <MenuLinkItem href="/seller/orders/all">
+            <PackageIcon className="mr-2 size-4" /> My Orders
+          </MenuLinkItem>
+        </Authorization>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+function FarmsMenu() {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className="flex items-center gap-1 transition-colors hover:text-primary">
+        Farms <ChevronDownIcon className="size-4" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent>
+        <MenuLinkItem href="/seller/farms/all">
+          <Warehouse className="mr-2 size-4" /> My Farms
         </MenuLinkItem>
-        <MenuLinkItem href="/client/orders/new">
-          <ShoppingCartIcon className="mr-2 size-4" /> Create Order
+        <MenuLinkItem href="/seller/farms/new">
+          <Plus className="mr-2 size-4" /> Create Farm
         </MenuLinkItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -59,9 +78,9 @@ function OrdersMenu() {
 export function DashboardHeader() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background">
-      <div className="container flex h-16 items-center justify-between py-2">
+      <div className="container flex h-20 items-center justify-between py-2">
         <Link href="/">
-          <Logo />
+          <Logo size="lg" />
         </Link>
 
         {/* Desktop Navigation */}
@@ -70,18 +89,15 @@ export function DashboardHeader() {
             Dashboard
           </Link>
           <OrdersMenu />
-          <Link
-            className="flex items-center gap-1 transition-colors hover:text-primary"
-            href="/"
-          >
-            <BarChart3Icon className="size-4" />
-            Analytics
-          </Link>
+          <Authorization allowedRoles={["SELLER"]}>
+            <FarmsMenu />
+          </Authorization>
         </nav>
 
         {/* Mobile and Desktop Actions */}
         <div className="flex items-center gap-2">
-          <LanguageSwitcher />
+          {/** Language switcher temporarily hidden */}
+          {/** <LanguageSwitcher /> */}
           {featureFlags.themeToggle && <ThemeToggle />}
           <DashboardMobileSidebar />
           <UserMenu />

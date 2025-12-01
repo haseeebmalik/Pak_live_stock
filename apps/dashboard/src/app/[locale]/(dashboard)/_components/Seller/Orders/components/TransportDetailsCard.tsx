@@ -1,10 +1,14 @@
+import { useState } from "react"
+
+import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import { Phone, Truck, User } from "lucide-react"
+import { Copy, Phone, Truck, User } from "lucide-react"
 
 type TransportDetailsCardProps = {
   driverName?: string
   driverPhone?: string
   vehicleNumber?: string
+  driverCountryCode?: string
 }
 
 type DetailItemProps = {
@@ -47,7 +51,24 @@ export function TransportDetailsCard({
   driverName,
   driverPhone,
   vehicleNumber,
+  driverCountryCode = "+92",
 }: TransportDetailsCardProps) {
+  const [copied, setCopied] = useState(false)
+
+  const handleCopyPhone = async () => {
+    if (!driverPhone) return
+    const fullPhone = driverPhone.startsWith("+")
+      ? driverPhone
+      : `${driverCountryCode}${driverPhone}`
+    try {
+      await navigator.clipboard.writeText(fullPhone)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch (err) {
+      // Failed to copy
+    }
+  }
+
   return (
     <Card className="border-l-4 border-l-orange-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
       <CardHeader className="border-b bg-gradient-to-r from-orange-50 to-amber-50">
@@ -91,6 +112,17 @@ export function TransportDetailsCard({
                   <span className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1 text-base font-semibold text-amber-800">
                     {driverPhone}
                   </span>
+                  <Button
+                    className="size-7 p-0 hover:bg-amber-100"
+                    size="sm"
+                    title={copied ? "Copied!" : "Copy phone number"}
+                    variant="ghost"
+                    onClick={handleCopyPhone}
+                  >
+                    <Copy
+                      className={`size-3.5 ${copied ? "text-green-600" : "text-amber-600"}`}
+                    />
+                  </Button>
                 </div>
               }
             />
@@ -98,7 +130,7 @@ export function TransportDetailsCard({
           {vehicleNumber && (
             <DetailItem
               containerClassName="p-4 bg-yellow-50/50 rounded-lg border border-yellow-100"
-              label="Vehicle"
+              label="Vehicle Number"
               value={
                 <div className="flex items-center gap-3">
                   <div className="rounded-full bg-yellow-100 p-2">

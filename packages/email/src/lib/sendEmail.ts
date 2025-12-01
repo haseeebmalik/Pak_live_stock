@@ -9,7 +9,7 @@ type EmailOptions = {
 
 export function sendEmail(options: EmailOptions) {
   return resend.emails.send({
-    from: options.from ?? `Acme <${process.env.RESEND_EMAIL_DOMAIN}>`,
+    from: options.from ?? `VitoFarms <${process.env.RESEND_EMAIL_DOMAIN}>`,
     to: options.email,
     subject: options.subject,
     react: options.react,

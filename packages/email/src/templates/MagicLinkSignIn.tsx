@@ -10,6 +10,7 @@ import {
 } from "@react-email/components"
 
 import Footer from "./components/footer"
+import { Logo } from "./components/Logo"
 
 type TrialEndingSoonProps = {
   email: string
@@ -24,12 +25,13 @@ export default function MagicLinkSignIn({ email, url }: TrialEndingSoonProps) {
       <Tailwind>
         <Body className="m-auto bg-white font-sans">
           <Container className="my-10 flex max-w-[500px] rounded border border-solid border-gray-200 px-10 py-5">
+            <Logo />
             <Text className="text-2xl font-extrabold">
               Magic Link Sign In/Register
             </Text>
             <Text className="text-sm leading-6 text-black">Dear user,</Text>
             <Text className="text-sm leading-6 text-black">
-              Click and confirm that you want to sign in to Acme.
+              Click and confirm that you want to sign in to VitoFarms.
             </Text>
             <Link
               className="mt-4 inline-block cursor-pointer rounded bg-green-600 px-4 py-2 text-white"
@@ -48,7 +50,7 @@ export default function MagicLinkSignIn({ email, url }: TrialEndingSoonProps) {
               happy to help!
             </Text>
             <Text className="text-sm font-light leading-6 text-gray-400">
-              Your friends at Acme
+              Your friends at VitoFarms
             </Text>
             <Footer email={email} />
           </Container>

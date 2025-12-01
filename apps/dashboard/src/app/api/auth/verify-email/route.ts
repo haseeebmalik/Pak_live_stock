@@ -40,7 +40,11 @@ export async function GET(req: Request) {
       })
 
       return NextResponse.json(
-        { message: "Verification token has expired" },
+        {
+          message: "Verification token has expired",
+          email: verificationToken.identifier, // Return email so user can resend
+          expired: true,
+        },
         { status: 400 }
       )
     }
@@ -155,7 +159,7 @@ export async function POST(req: Request) {
 
     // Send verification email
     try {
-      if (process.env.NEXT_PUBLIC_APP_ENV === "development") {
+      if (process.env.NEXT_PUBLIC_APP_ENV !== "production") {
         // eslint-disable-next-line no-console
         console.log(
           `[DEV][Auth] Email verification resent for ${email} → ${verificationUrl}`

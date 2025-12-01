@@ -29,7 +29,7 @@ interface SellerContractListItemProps {
   totalContractValue: string
   timeSlot: { startTime: string; endTime: string; timezone?: string }
   status: string
-  bidsCount: number
+  offersCount: number
   ordersGenerated: number
   nextDelivery: string
   createdAt: string
@@ -53,7 +53,7 @@ export function SellerContractListItem({
   const { locale } = useLocale()
   type SellerStatus = SellerContractListItemType["status"]
   const normalizedStatus =
-    status === "PENDING_BID" ? "BID_SENT" : (status as SellerStatus)
+    status === "PENDING_OFFER" ? "OFFER_SENT" : (status as SellerStatus)
   const statusDisplay = getSellerContractStatusDisplay(normalizedStatus)
 
   const nextDeliveryDisplay = useMemo(() => {
@@ -129,8 +129,8 @@ export function SellerContractListItem({
                 <span>
                   {formatTimeRange(
                     timeSlot.startTime,
-                    timeSlot.endTime,
-                    timeSlot.timezone
+                    timeSlot.endTime
+                    // timeSlot.timezone
                   )}
                 </span>
               </div>

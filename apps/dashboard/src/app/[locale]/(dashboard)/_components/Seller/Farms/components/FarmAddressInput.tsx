@@ -6,15 +6,10 @@ import { Input } from "@package/ui/input"
 import { Label } from "@package/ui/label"
 
 import { FarmAddressHelpCard } from "./FarmAddressHelpCard"
-import { FarmLocationConfirmedBanner } from "./FarmLocationConfirmedBanner"
 
 type FarmAddressInputProps = {
   farmAddress: string
-  latitude?: number
-  longitude?: number
   onAddressChange: (value: string) => void
-  onCoordinatesChange: (lat: number, lng: number) => void
-  onCoordinatesReset: () => void
 }
 
 // Parse coordinates from various Google Maps URL formats
@@ -44,24 +39,12 @@ function parseGoogleMapsUrl(url: string): { lat: number; lng: number } | null {
 
 export function FarmAddressInput({
   farmAddress,
-  latitude,
-  longitude,
   onAddressChange,
-  onCoordinatesChange,
-  onCoordinatesReset,
 }: FarmAddressInputProps) {
   const addressInputRef = useRef<HTMLInputElement | null>(null)
 
   const handleAddressChange = (value: string) => {
     onAddressChange(value)
-
-    // Only accept Google Maps URLs
-    const coords = parseGoogleMapsUrl(value)
-    if (coords) {
-      onCoordinatesChange(coords.lat, coords.lng)
-    } else {
-      onCoordinatesReset()
-    }
   }
 
   return (
@@ -142,13 +125,6 @@ export function FarmAddressInput({
       </div>
 
       <FarmAddressHelpCard />
-
-      {typeof latitude === "number" && typeof longitude === "number" && (
-        <FarmLocationConfirmedBanner
-          latitude={latitude}
-          longitude={longitude}
-        />
-      )}
     </div>
   )
 }

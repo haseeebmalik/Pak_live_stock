@@ -14,26 +14,24 @@ import {
 } from "lucide-react"
 
 interface FarmMetricsCardProps {
-  totalOrders: number
+  totalCompletedOrders: number
   totalRevenue: number
-  averageOrderValue: number
   averageRating: number
   ordersThisMonth: number
   capacityUtilization: number
   lastOrderDate: string | null
-  totalContracts: number
+  totalCompletedContracts: number
   className?: string
 }
 
 export function FarmMetricsCard({
-  totalOrders,
+  totalCompletedOrders,
   totalRevenue,
-  averageOrderValue,
   averageRating,
   ordersThisMonth,
   capacityUtilization,
   lastOrderDate,
-  totalContracts,
+  totalCompletedContracts,
   className = "",
 }: FarmMetricsCardProps) {
   const formatCurrency = (amount: number) => {
@@ -87,9 +85,9 @@ export function FarmMetricsCard({
               <Package className="size-5 text-blue-600" />
             </div>
             <div className="text-2xl font-bold text-blue-600">
-              {totalOrders}
+              {totalCompletedOrders}
             </div>
-            <div className="text-sm text-blue-600">Total Orders</div>
+            <div className="text-sm text-blue-600">Completed Orders</div>
           </div>
 
           <div className="rounded-lg bg-green-50 p-4 text-center">
@@ -127,18 +125,11 @@ export function FarmMetricsCard({
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium text-gray-600">
-              Average Order Value
-            </span>
-            <span className="text-lg font-semibold">
-              {formatCurrency(averageOrderValue)}
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-600">
               Total Contracts
             </span>
-            <span className="text-lg font-semibold">{totalContracts}</span>
+            <span className="text-lg font-semibold">
+              {totalCompletedContracts}
+            </span>
           </div>
 
           <div className="flex items-center justify-between">
@@ -193,7 +184,7 @@ export function FarmMetricsCard({
             <div>
               <p className="text-sm font-medium">Customer Satisfaction</p>
               <p className="text-xs text-gray-500">
-                Based on {totalOrders} orders
+                Based on {totalCompletedOrders} orders
               </p>
             </div>
           </div>

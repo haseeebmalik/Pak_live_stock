@@ -13,12 +13,12 @@ import {
   getContractBadgeClass,
   getContractStatusText,
   getEffectiveContractStatus,
-  isContractBidExpired,
+  isContractOfferExpired,
 } from "@/lib/buyerStatusAndDateUtils"
 import {
-  getBidsForContract,
   getContractById,
   getExtensionsForContract,
+  getOffersForContract,
   MockContracts,
 } from "@/lib/mock/contracts"
 
@@ -51,13 +51,13 @@ export function ContractDetail() {
     return getExtensionsForContract(contract.id)
   }, [contract])
 
-  const activeBidsCount = useMemo(() => {
+  const activeOffersCount = useMemo(() => {
     if (!contract) return 0
     try {
-      const bids = getBidsForContract(contract.id)
-      return bids.filter((b) => {
-        const isPending = b.status === "CONTRACT_BID_PENDING"
-        const notExpired = !isContractBidExpired(b.expiresAt, b.createdAt)
+      const offers = getOffersForContract(contract.id)
+      return offers.filter((b) => {
+        const isPending = b.status === "CONTRACT_OFFER_PENDING"
+        const notExpired = !isContractOfferExpired(b.expiresAt, b.createdAt)
         return isPending && notExpired
       }).length
     } catch {
@@ -121,7 +121,7 @@ export function ContractDetail() {
       {/* Action buttons placed directly under the status header */}
       <div className="flex flex-wrap gap-2">
         <ContractActionButtons
-          activeBidsCount={activeBidsCount}
+          activeOffersCount={activeOffersCount}
           contractId={contract.id}
         />
       </div>

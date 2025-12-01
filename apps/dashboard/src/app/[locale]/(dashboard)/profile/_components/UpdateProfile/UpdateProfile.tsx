@@ -1,4 +1,7 @@
+/* eslint-disable react/jsx-max-depth */
 "use client"
+
+import { useState } from "react"
 
 import { Button } from "@package/ui/button"
 import {
@@ -20,6 +23,11 @@ import {
 import { Input } from "@package/ui/input"
 
 import { useAuth } from "@/hooks/useAuth"
+import {
+  getPhoneHelpText,
+  getPhonePlaceholder,
+  validatePhoneNumber,
+} from "@/lib/phoneUtils"
 
 import { useUpdateProfile } from "../../_hooks/useUpdateProfile"
 import { CountryCodeSelector } from "../CountryCodeSelector/CountryCodeSelector"
@@ -27,6 +35,34 @@ import { CountryCodeSelector } from "../CountryCodeSelector/CountryCodeSelector"
 export function UpdateProfile() {
   const { user, userQuery } = useAuth()
   const { form, onUpdateProfile, updateProfileMutation } = useUpdateProfile()
+  const [phoneError, setPhoneError] = useState<string>("")
+
+  // Watch country code and phone number for real-time validation
+  const watchedCountryCode = form.watch("countryCode")
+
+  // Handle phone number input with country-specific formatting
+  const handlePhoneChange = (value: string) => {
+    setPhoneError("")
+
+    // Validate the phone number
+    const validation = validatePhoneNumber(watchedCountryCode, value)
+    if (!validation.isValid) {
+      setPhoneError(validation.errorMessage || "Invalid phone number")
+    }
+
+    form.setValue("phone", value)
+  }
+
+  // Handle country code change
+  const handleCountryCodeChange = (countryCode: string) => {
+    setPhoneError("")
+    form.setValue("countryCode", countryCode)
+
+    // Clear phone number when country changes to avoid confusion
+    form.setValue("phone", "")
+  }
+
+  // Format phone number for display - this will be handled in the useEffect in the hook
 
   return (
     <Card className="mx-auto w-full max-w-2xl">
@@ -63,40 +99,55 @@ export function UpdateProfile() {
               <FormLabel className="text-sm font-medium">
                 Phone Number
               </FormLabel>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <FormField
-                  control={form.control}
-                  name="countryCode"
-                  render={({ field }) => (
-                    <FormItem className="w-full sm:w-auto sm:min-w-[140px]">
-                      <FormControl>
-                        <CountryCodeSelector
-                          disabled={userQuery.isPending}
-                          value={field.value}
-                          onValueChange={field.onChange}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="phone"
-                  render={({ field }) => (
-                    <FormItem className="min-w-0 flex-1">
-                      <FormControl>
-                        <Input
-                          className="h-11 w-full"
-                          disabled={userQuery.isPending}
-                          placeholder="Enter phone number"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+              <div className="space-y-2">
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <FormField
+                    control={form.control}
+                    name="countryCode"
+                    render={({ field }) => (
+                      <FormItem className="w-full sm:w-auto sm:min-w-[140px]">
+                        <FormControl>
+                          <CountryCodeSelector
+                            disabled={userQuery.isPending}
+                            value={field.value}
+                            onValueChange={handleCountryCodeChange}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="phone"
+                    render={({ field }) => (
+                      <FormItem className="min-w-0 flex-1">
+                        <FormControl>
+                          <Input
+                            className="h-11 w-full"
+                            disabled={userQuery.isPending}
+                            value={field.value}
+                            placeholder={getPhonePlaceholder(
+                              watchedCountryCode
+                            )}
+                            onChange={(e) => handlePhoneChange(e.target.value)}
+                          />
+                        </FormControl>
+                        {phoneError && (
+                          <p className="text-sm text-red-600">{phoneError}</p>
+                        )}
+                        <p className="text-xs text-muted-foreground">
+                          {getPhoneHelpText(watchedCountryCode)}
+                        </p>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                <div className="rounded-md border border-blue-200 bg-blue-50 p-3 text-xs text-blue-700">
+                  <p className="font-medium">💡 Note:</p>
+                  <p>WhatsApp number is preferred for easy communication.</p>
+                </div>
               </div>
             </div>
           </form>
@@ -104,7 +155,7 @@ export function UpdateProfile() {
       </CardContent>
       <CardFooter className="border-t bg-muted/30 p-6">
         <Button
-          className="h-11 w-full px-8 sm:w-auto"
+          className="h-11 w-full bg-orange-600 px-8 text-white shadow-lg transition-all duration-200 hover:bg-orange-700 hover:shadow-xl disabled:opacity-50 sm:w-auto"
           disabled={updateProfileMutation.isPending}
           isLoading={updateProfileMutation.isPending}
           size="lg"

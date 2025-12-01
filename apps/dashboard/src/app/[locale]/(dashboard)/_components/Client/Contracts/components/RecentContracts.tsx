@@ -32,10 +32,10 @@ export function RecentContracts() {
           {recentContracts.map((contract) => (
             <ContractListItem
               key={contract.id}
-              bidsCount={contract.bidsCount}
               deliveryFrequency={contract.deliveryFrequency}
               id={contract.id}
               nextDelivery={contract.nextDelivery}
+              offersCount={contract.offersCount}
               ordersGenerated={contract.ordersGenerated}
               period={contract.period}
               pricePerUnit={contract.pricePerUnit}

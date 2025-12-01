@@ -12,8 +12,10 @@ export const metadata: Metadata = {
 
 export default function ResetPasswordPage() {
   return (
-    <Container className="flex flex-col items-center justify-center min-h-dynamic-screen">
-      <ClientWrapper />
+    <Container className="flex flex-col items-center justify-center px-6 min-h-dynamic-screen sm:px-4">
+      <div className="w-full max-w-sm">
+        <ClientWrapper />
+      </div>
     </Container>
   )
 }

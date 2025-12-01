@@ -11,9 +11,9 @@ import {
   formatTimeSlot,
 } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 
-import { ContractBidSentDetails } from "./ContractBidSentDetails"
 import { ContractCounterResponse } from "./ContractCounterResponse"
-import { ContractSimpleBidForm } from "./ContractSimpleBidForm"
+import { ContractOfferSentDetails } from "./ContractOfferSentDetails"
+import { ContractSimpleOfferForm } from "./ContractSimpleOfferForm"
 
 export function SellerContractNegotiationPanel({
   contractId,
@@ -22,11 +22,11 @@ export function SellerContractNegotiationPanel({
 }) {
   const contract = getSellerContractById(contractId)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  // Allow local override of state after submitting a bid in mock flow
+  // Allow local override of state after submitting a offer in mock flow
   const [overrideState, setOverrideState] = useState<
-    "NO_BID" | "BID_SENT" | "BUYER_COUNTER" | undefined
+    "NO_OFFER" | "OFFER_SENT" | "BUYER_COUNTER" | undefined
   >(undefined)
-  const [submittedBid, setSubmittedBid] = useState<
+  const [submittedOffer, setSubmittedOffer] = useState<
     | {
         pricePerUnit: number
         offersTransport: boolean
@@ -46,18 +46,19 @@ export function SellerContractNegotiationPanel({
     )
   }
 
-  const derivedState: "NO_BID" | "BID_SENT" | "BUYER_COUNTER" = (function () {
-    switch (contract.status) {
-      case "PENDING_BID":
-        return "NO_BID"
-      case "BUYER_COUNTER":
-        return "BUYER_COUNTER"
-      case "BID_SENT":
-      default:
-        return "BID_SENT"
-    }
-  })()
-  const state: "NO_BID" | "BID_SENT" | "BUYER_COUNTER" =
+  const derivedState: "NO_OFFER" | "OFFER_SENT" | "BUYER_COUNTER" =
+    (function () {
+      switch (contract.status) {
+        case "PENDING_OFFER":
+          return "NO_OFFER"
+        case "BUYER_COUNTER":
+          return "BUYER_COUNTER"
+        case "OFFER_SENT":
+        default:
+          return "OFFER_SENT"
+      }
+    })()
+  const state: "NO_OFFER" | "OFFER_SENT" | "BUYER_COUNTER" =
     overrideState ?? derivedState
 
   const unitLabel: string = (function () {
@@ -76,8 +77,8 @@ export function SellerContractNegotiationPanel({
   const ampmTimeSlot = formatTimeSlot(contract.timeSlot)
   const formattedPeriodDmy = formatPeriodDmy(contract.period)
 
-  // Build a synthetic bid from contract mock data so negotiation UI has data
-  const bid = (function () {
+  // Build a synthetic offer from contract mock data so negotiation UI has data
+  const offer = (function () {
     // Parse numeric price from strings like "PKR 20/egg" or "PKR 540/kg"
     const pricePerUnit = (() => {
       const match = (contract.pricePerUnit || "").replace(/[^0-9]/g, "")
@@ -98,14 +99,16 @@ export function SellerContractNegotiationPanel({
       ? Math.max(1, Math.round(pricePerUnit * 0.95))
       : undefined
 
-    if (submittedBid) {
+    if (submittedOffer) {
       return {
-        pricePerUnit: submittedBid.pricePerUnit,
+        pricePerUnit: submittedOffer.pricePerUnit,
         totalAmount,
-        offersTransport: submittedBid.offersTransport,
-        createdAt: submittedBid.createdAt || new Date().toISOString(),
+        offersTransport: submittedOffer.offersTransport,
+        createdAt: submittedOffer.createdAt || new Date().toISOString(),
         expiresAt:
-          submittedBid.expiresAt || contract.expiresAtIso || contract.expiresAt,
+          submittedOffer.expiresAt ||
+          contract.expiresAtIso ||
+          contract.expiresAt,
         counterPricePerUnit,
         counterTransportOffer: hasCounterOffer ? false : undefined,
       }
@@ -134,31 +137,31 @@ export function SellerContractNegotiationPanel({
     setIsSubmitting(false)
   }
 
-  const handleCreateBid = async (data: {
+  const handleCreateOffer = async (data: {
     pricePerUnit: number
     offersTransport: boolean
   }) => {
     setIsSubmitting(true)
     // Simulate API call
     await new Promise((r) => setTimeout(r, 1200))
-    setSubmittedBid({
+    setSubmittedOffer({
       pricePerUnit: data.pricePerUnit,
       offersTransport: data.offersTransport,
       createdAt: new Date().toISOString(),
       expiresAt: contract.expiresAtIso || contract.expiresAt,
     })
-    setOverrideState("BID_SENT")
+    setOverrideState("OFFER_SENT")
     setIsSubmitting(false)
   }
 
   return (
     <div className="space-y-6">
-      <GovernmentPortals />
+      <GovernmentPortals closable />
 
       {(() => {
-        if (state === "NO_BID") {
+        if (state === "NO_OFFER") {
           return (
-            <ContractSimpleBidForm
+            <ContractSimpleOfferForm
               isSubmitting={isSubmitting}
               unitLabel={unitLabel}
               contract={{
@@ -167,12 +170,12 @@ export function SellerContractNegotiationPanel({
                 subtype: contract.subtype,
                 quantityText: contract.quantity,
                 buyerName: contract.buyerName,
-                deliveryAddress: contract.buyerLocation,
+                deliveryLocation: contract.buyerLocation,
                 timeSlotText: ampmTimeSlot,
                 periodText: formattedPeriodDmy,
                 transportNeeded: !contract.hasOwnVehicle,
               }}
-              onSubmit={handleCreateBid}
+              onSubmit={handleCreateOffer}
             />
           )
         }
@@ -181,14 +184,6 @@ export function SellerContractNegotiationPanel({
           return (
             <ContractCounterResponse
               isSubmitting={isSubmitting}
-              bid={{
-                pricePerUnit: bid.pricePerUnit,
-                counterPricePerUnit:
-                  bid.counterPricePerUnit || bid.pricePerUnit,
-                offersTransport: bid.offersTransport,
-                counterTransportOffer: bid.counterTransportOffer,
-                expiresAt: bid.expiresAt,
-              }}
               contract={{
                 id: contract.id,
                 productType: contract.productType,
@@ -199,21 +194,22 @@ export function SellerContractNegotiationPanel({
                 periodText: formattedPeriodDmy,
                 transportNeeded: !contract.hasOwnVehicle,
               }}
+              offer={{
+                pricePerUnit: offer.pricePerUnit,
+                counterPricePerUnit:
+                  offer.counterPricePerUnit || offer.pricePerUnit,
+                offersTransport: offer.offersTransport,
+                counterTransportOffer: offer.counterTransportOffer,
+                expiresAt: offer.expiresAt,
+              }}
               onResponse={handleRespondToCounter}
             />
           )
         }
 
         return (
-          <ContractBidSentDetails
+          <ContractOfferSentDetails
             isWithdrawing={isSubmitting}
-            bid={{
-              pricePerUnit: bid.pricePerUnit,
-              totalAmount: bid.totalAmount,
-              offersTransport: bid.offersTransport,
-              createdAt: bid.createdAt,
-              expiresAt: bid.expiresAt,
-            }}
             contract={{
               id: contract.id,
               productType: contract.productType,
@@ -225,6 +221,13 @@ export function SellerContractNegotiationPanel({
               periodText: formattedPeriodDmy,
               transportNeeded: !contract.hasOwnVehicle,
             }}
+            offer={{
+              pricePerUnit: offer.pricePerUnit,
+              totalAmount: offer.totalAmount,
+              offersTransport: offer.offersTransport,
+              createdAt: offer.createdAt,
+              expiresAt: offer.expiresAt,
+            }}
             onWithdraw={handleWithdraw}
           />
         )
@@ -233,4 +236,4 @@ export function SellerContractNegotiationPanel({
   )
 }
 
-// Removed extra header, grid layout, and unused SellerBidsList to match order negotiation UI
+// Removed extra header, grid layout, and unused SellerOffersList to match order negotiation UI

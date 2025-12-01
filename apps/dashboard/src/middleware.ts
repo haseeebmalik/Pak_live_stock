@@ -61,11 +61,14 @@ export default async function middleware(request: NextRequest) {
   // Define route categories for security
   const publicRoutePatterns = [
     /^\/[^/]+\/signin$/, // Auth routes: /en/signin
+    /^\/[^/]+\/signin\/orderId\/[^/]+\/[^/]+$/, // Marketing redirect: /en/signin/orderId/[orderId]/[action]
     /^\/[^/]+\/signup$/, // Auth routes: /en/signup
+    /^\/[^/]+\/ref\/[^/]+$/, // Referral routes: /en/ref/[refCode]
     /^\/[^/]+\/reset-password$/, // Password reset request: /en/reset-password
     /^\/[^/]+\/reset-password\/[^/]+$/, // Password reset with token: /en/reset-password/[token]
     /^\/[^/]+\/verify-email$/, // Email verification: /en/verify-email
     /^\/[^/]+\/error$/, // Error routes: /en/error
+    /^\/[^/]+\/transport\/verify\/[^/]+$/, // Transport verification: /en/transport/verify/[code]
   ]
 
   const protectedRoutePatterns = [
@@ -74,9 +77,11 @@ export default async function middleware(request: NextRequest) {
     /^\/[^/]+\/banned$/, // Banned routes: /en/banned
     /^\/[^/]+\/dashboard/, // Dashboard routes: /en/dashboard/*
     /^\/[^/]+\/profile$/, // Profile routes: /en/profile
-    /^\/[^/]+\/billing$/, // Billing routes: /en/billing
     /^\/[^/]+\/admin/, // Admin routes: /en/admin/*
     /^\/[^/]+\/feedback$/, // Feedback routes: /en/feedback
+    /^\/[^/]+\/referrals/, // Referral routes: /en/referrals/*
+    /^\/[^/]+\/service-fee/, // Service fee routes: /en/service-fee/*
+    /^\/[^/]+\/not-found$/, // Custom 404 page: /en/not-found
     /^\/[^/]+\/client/, // Buyer-specific routes: /en/client/*
     /^\/[^/]+\/seller/, // Seller-specific routes: /en/seller/*
   ]
@@ -87,6 +92,22 @@ export default async function middleware(request: NextRequest) {
   const isProtectedRoutePattern = protectedRoutePatterns.some((pattern) =>
     pattern.test(pathname)
   )
+
+  // Define inaccessible/unused routes that should redirect to dashboard
+  const inaccessibleRoutePatterns = [
+    /^\/[^/]+\/billing$/, // Billing page - not ready for production
+    /^\/[^/]+\/client\/contracts/, // Client contracts - not ready for production
+    /^\/[^/]+\/seller\/contracts/, // Seller contracts - not ready for production
+  ]
+
+  const isInaccessibleRoute = inaccessibleRoutePatterns.some((pattern) =>
+    pattern.test(pathname)
+  )
+
+  // SECURITY: Redirect inaccessible routes to dashboard
+  if (isInaccessibleRoute) {
+    return NextResponse.redirect(createRedirectUrl(request, `/${locale}/`))
+  }
 
   // SECURITY: If route doesn't match any known pattern, treat as invalid
   if (!isPublicRoutePattern && !isProtectedRoutePattern) {
@@ -152,6 +173,13 @@ export default async function middleware(request: NextRequest) {
     }
   }
 
+  // SECURITY: Service fee routes are seller-only (sellers pay service fees)
+  if (pathname.match(/^\/[^/]+\/service-fee/)) {
+    if (userRole !== "SELLER" && userRole !== "ADMIN") {
+      return NextResponse.redirect(createRedirectUrl(request, `/${locale}/`))
+    }
+  }
+
   // SECURITY: Redirect users who haven't onboarded (except to allowed pages)
   if (
     !hasOnboarded &&
@@ -181,9 +209,12 @@ export const config = {
    * - _next/static (static files)
    * - _next/image (image optimization files)
    * - favicon.ico (favicon file)
+   * - logo.png, logo.svg, favcon-192.svg, favicon-simple.svg, favicon-vitofarms.svg (logo files)
    * - api/ (API routes)
    * - signin, signup (auth routes) - for all locales
    * - Root routes (/) - for all locales
    */
-  matcher: ["/((?!favicon.ico|_next/static|_next/image/|api/|^/$).*)"],
+  matcher: [
+    "/((?!favicon.ico|logo.png|logo.svg|favicon-vitofarms.svg|_next/static|_next/image/|api/|^/$).*)",
+  ],
 }

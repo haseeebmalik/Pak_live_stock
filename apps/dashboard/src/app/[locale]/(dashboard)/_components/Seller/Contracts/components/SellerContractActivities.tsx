@@ -36,6 +36,46 @@ type ActivityItem = {
   status?: ContractStatus
 }
 
+// Helper function to transform seller-facing descriptions to use "you" instead of "seller" where appropriate
+function transformSellerDescription(description: string): string {
+  if (!description) return description
+
+  // Replace "seller" with "you" in various contexts (from seller's perspective)
+  return description
+    .replace(
+      /Order has been delivered to buyer\.?/gi,
+      "You have delivered the order."
+    )
+    .replace(
+      /Seller has arrived at buyer location/gi,
+      "You have arrived at buyer location"
+    )
+    .replace(
+      /Seller \(([^)]+)\) has arrived at buyer location/gi,
+      "You ($1) have arrived at buyer location"
+    )
+    .replace(
+      /Seller has started dispatch of the order/gi,
+      "You have started dispatch of the order"
+    )
+    .replace(
+      /Driver \(([^)]+)\) has arrived at buyer location/gi,
+      "Your driver ($1) has arrived at buyer location"
+    )
+    .replace(
+      /Driver has arrived at buyer location/gi,
+      "Your driver has arrived at buyer location"
+    )
+    .replace(
+      /Driver \(([^)]+)\) has delivered the order to buyer/gi,
+      "Your driver ($1) has delivered the order"
+    )
+    .replace(
+      /Driver has delivered the order to buyer/gi,
+      "Your driver has delivered the order"
+    )
+}
+
 const recentContractActivities: ActivityItem[] = (() => {
   const recent = SellerMockContracts.getRecentContracts()
   const items: ActivityItem[] = []
@@ -83,6 +123,12 @@ export function SellerContractActivities({
 
   const getActivityIcon = (type: SellerContractActivityType): JSX.Element => {
     const t = String(type)
+    if (t.includes("OFFER_ACCEPTED"))
+      return <FileText className="size-4 text-white" />
+    if (t.includes("OFFER_COUNTERED") || t.includes("BUYER_COUNTER"))
+      return <TrendingUp className="size-4 text-white" />
+    if (t.includes("OFFER_SUBMITTED") || t.includes("OFFER_SENT"))
+      return <Clock className="size-4 text-white" />
     if (t.includes("PAUSED")) return <Clock className="size-4 text-white" />
     if (t.includes("CANCELLED") || t.includes("EXPIRED"))
       return <TrendingUp className="size-4 text-white" />
@@ -100,15 +146,27 @@ export function SellerContractActivities({
     )
       return "bg-red-500"
     if (t.includes("PAUSED")) return "bg-yellow-500"
-    if (t.includes("CONFIRMED") || t.includes("ACTIVE")) return "bg-green-500"
+    if (
+      t.includes("OFFER_ACCEPTED") ||
+      t.includes("CONFIRMED") ||
+      t.includes("ACTIVE")
+    )
+      return "bg-green-500"
+    if (t.includes("OFFER_COUNTERED") || t.includes("BUYER_COUNTER"))
+      return "bg-emerald-500"
+    if (t.includes("OFFER_SUBMITTED") || t.includes("OFFER_SENT"))
+      return "bg-blue-500"
     return "bg-gray-500"
   }
 
   const displayActivities = recentContractActivities
     .filter(
       (a) =>
-        ALLOWED_CONTRACT_ACTIVITY_TYPES.length === 0 ||
-        ALLOWED_CONTRACT_ACTIVITY_TYPES.includes(a.type)
+        (ALLOWED_CONTRACT_ACTIVITY_TYPES.length === 0 ||
+          ALLOWED_CONTRACT_ACTIVITY_TYPES.includes(a.type)) &&
+        // Do not show seller-side activities for OFFER_SUBMITTED/SENT
+        !String(a.type).includes("OFFER_SUBMITTED") &&
+        !String(a.type).includes("OFFER_SENT")
     )
     .slice(0, visibleCount)
 
@@ -118,14 +176,14 @@ export function SellerContractActivities({
     if (t.includes("ACTIVE")) return "ACTIVE"
     if (t.includes("PAUSED")) return "PAUSED"
     if (t.includes("CANCELLED")) return "CANCELLED"
-    if (t.includes("CONFIRMED")) return "BID_ACCEPTED"
+    if (t.includes("CONFIRMED")) return "OFFER_ACCEPTED"
     if (
       t.includes("TERMINATED") ||
       t.includes("ENDED") ||
       t.includes("EXPIRED")
     )
       return "COMPLETED"
-    return "PENDING_BID"
+    return "PENDING_OFFER"
   }
 
   const handleViewContract = (contractId: string): void => {
@@ -146,7 +204,7 @@ export function SellerContractActivities({
         </CardTitle>
         <p className="mt-1 text-xs text-muted-foreground">
           Includes both contract events and their generated order activities.
-          Contract orders are auto-created after a bid is accepted with status
+          Contract orders are auto-created after a offer is accepted with status
           Scheduled, and auto-confirmed 24 hours before delivery unless
           cancelled.
         </p>
@@ -174,7 +232,7 @@ export function SellerContractActivities({
                         activity.description.trim().toLowerCase() !==
                           activity.title.trim().toLowerCase() && (
                           <p className="mt-1 text-xs text-muted-foreground">
-                            {activity.description}
+                            {transformSellerDescription(activity.description)}
                           </p>
                         )}
 
@@ -196,6 +254,34 @@ export function SellerContractActivities({
                       <div>{formatRelativeTimeSeller(activity.timestamp)}</div>
                       <div className="mt-1 flex items-center justify-end gap-2">
                         {(() => {
+                          const t = String(activity.type)
+                          if (
+                            t.includes("OFFER_SUBMITTED") ||
+                            t.includes("OFFER_SENT")
+                          ) {
+                            return (
+                              <Badge className="bg-blue-100 text-xs text-blue-800">
+                                Offer Sent
+                              </Badge>
+                            )
+                          }
+                          if (t.includes("OFFER_ACCEPTED")) {
+                            return (
+                              <Badge className="bg-green-100 text-xs text-green-800">
+                                Offer Accepted
+                              </Badge>
+                            )
+                          }
+                          if (
+                            t.includes("OFFER_COUNTERED") ||
+                            t.includes("BUYER_COUNTER")
+                          ) {
+                            return (
+                              <Badge className="bg-emerald-100 text-xs text-emerald-800">
+                                Offer Countered
+                              </Badge>
+                            )
+                          }
                           const sellerStatus = mapToSellerStatus(activity.type)
                           const label = activity.type.includes("CONFIRMED")
                             ? "Confirmed"

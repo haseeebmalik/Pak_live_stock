@@ -18,7 +18,7 @@ import {
   getContractStatusText,
   getEffectiveContractStatus,
 } from "@/lib/buyerStatusAndDateUtils"
-import { getBidsForContract } from "@/lib/mock/contracts"
+import { getOffersForContract } from "@/lib/mock/contracts"
 
 import { ContractActionButtons } from "./ContractActionButtons"
 
@@ -35,7 +35,7 @@ export type ContractListItemProps = {
   period: string
   nextDelivery: string
   ordersGenerated: number
-  bidsCount?: number
+  offersCount?: number
   expiresAt?: string
   expiresAtIso?: string
   // Dates for effective end detection
@@ -74,17 +74,17 @@ export function ContractListItem({
     return nextDelivery
   }, [effectiveStatus, nextDelivery])
 
-  // Compute active bids count dynamically from mock, matching KPI logic
-  const activeBidsCount = useMemo(() => {
+  // Compute active offers count dynamically from mock, matching KPI logic
+  const activeOffersCount = useMemo(() => {
     try {
-      const bids = getBidsForContract(id)
+      const offers = getOffersForContract(id)
       const now = Date.now()
       const contractExpired = expiresAtIso
         ? new Date(expiresAtIso).getTime() <= now
         : false
       if (contractExpired) return 0
-      return bids.filter((b) => {
-        const isPending = b.status === "CONTRACT_BID_PENDING"
+      return offers.filter((b) => {
+        const isPending = b.status === "CONTRACT_OFFER_PENDING"
         const created = new Date(b.createdAt).getTime()
         const expires = new Date(b.expiresAt).getTime()
         const hasValidWindow = created < expires && now < expires
@@ -152,12 +152,13 @@ export function ContractListItem({
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
             {renderTotalValue()}
-            {effectiveStatus === "CONTRACT_PENDING" && activeBidsCount > 0 && (
-              <span className="inline-flex items-center gap-1.5 rounded bg-green-200 px-2.5 py-0.5 text-[12px] font-semibold text-green-900 ring-1 ring-green-300">
-                <Bell className="size-3" />
-                {activeBidsCount} Bid{activeBidsCount > 1 ? "s" : ""}
-              </span>
-            )}
+            {effectiveStatus === "CONTRACT_PENDING" &&
+              activeOffersCount > 0 && (
+                <span className="inline-flex items-center gap-1.5 rounded bg-green-200 px-2.5 py-0.5 text-[12px] font-semibold text-green-900 ring-1 ring-green-300">
+                  <Bell className="size-3" />
+                  {activeOffersCount} Offer{activeOffersCount > 1 ? "s" : ""}
+                </span>
+              )}
           </div>
         </div>
       </CardHeader>

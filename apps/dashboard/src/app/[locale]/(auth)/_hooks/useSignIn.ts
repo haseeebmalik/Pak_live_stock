@@ -13,16 +13,23 @@ import { getSession, signIn } from "next-auth/react"
 import type { BuiltInProviderType } from "next-auth/providers/index"
 import type { LiteralUnion } from "next-auth/react"
 
+import { useLocale } from "@/hooks/useLocale"
+
 type UseSignInProps = {
   isSignUp?: boolean
+  acceptTerms?: boolean
 }
 
-export function useSignIn({ isSignUp = false }: UseSignInProps) {
+export function useSignIn({
+  isSignUp = false,
+  acceptTerms = false,
+}: UseSignInProps) {
   const [email, setEmail] = useState("")
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
   const [showModal, setshowModal] = useState(false)
   const router = useRouter()
+  const { locale } = useLocale()
 
   // For magic link authentication
   const handleLoginWithEmail = useCallback(
@@ -94,8 +101,9 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
           // Wait for session to be properly loaded
           await getSession()
 
-          // Now redirect with router.push
-          router.push("/")
+          // Redirect to signin page so PostSigninRedirect component can handle the redirect
+          // This ensures pending actions from marketing site are properly handled
+          router.push(`/${locale}/signin`)
           return // Don't set loading to false as we're redirecting
         }
       } catch (error) {
@@ -105,7 +113,7 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
         setLoading(false)
       }
     },
-    [router]
+    [router, locale]
   )
 
   // For email/password registration
@@ -115,10 +123,15 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
       password: string
       name: string
       turnstileToken?: string
+      acceptTerms: boolean
     }) => {
       try {
         setError("")
         setLoading(true)
+
+        // Get parentRef from localStorage if available
+        const { getParentRef } = await import("@/lib/marketing-auth")
+        const parentRef = getParentRef()
 
         // Client-side validation
         const parsed = signupSchema.safeParse({
@@ -126,6 +139,8 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
           password: signUpData.password,
           name: signUpData.name,
           "cf-turnstile-response": signUpData.turnstileToken,
+          parentRef: parentRef || undefined,
+          acceptTerms: signUpData.acceptTerms,
         })
         if (!parsed.success) {
           setError("Please check your name, email, and password requirements.")
@@ -144,6 +159,8 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
             name: signUpData.name,
             // REST field name per plan
             "cf-turnstile-response": signUpData.turnstileToken,
+            parentRef: parentRef || undefined,
+            acceptTerms: signUpData.acceptTerms,
           }),
         })
 
@@ -176,16 +193,51 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
 
   // For OAuth providers
   const handleLoginWithProvider = useCallback(
-    async (provider: LiteralUnion<BuiltInProviderType> | undefined) => {
+    async (
+      provider: LiteralUnion<BuiltInProviderType> | undefined,
+      turnstileToken?: string
+    ) => {
       try {
+        // Validate terms acceptance for signup
+        if (isSignUp && !acceptTerms) {
+          setError(
+            "You must accept the Terms of Service and Privacy Policy to continue."
+          )
+          return
+        }
+
         setLoading(true)
-        await signIn(provider, { callbackUrl: "/" })
+
+        // Store terms acceptance in sessionStorage for OAuth callback validation
+        if (isSignUp && acceptTerms) {
+          sessionStorage.setItem("oauth_acceptTerms", "true")
+        }
+
+        // Store Turnstile token in cookie for server-side verification during OAuth callback
+        // The cookie will be accessible in the JWT callback on the server
+        if (turnstileToken) {
+          // Set cookie with 5 minute expiry (enough time for OAuth redirect)
+          document.cookie = `oauth_turnstileToken=${encodeURIComponent(turnstileToken)}; path=/; max-age=300; SameSite=Lax`
+        }
+
+        // Store parentRef in cookie for server-side processing during OAuth callback
+        // Get parentRef from localStorage if available (same as email/password signup)
+        const { getParentRef } = await import("@/lib/marketing-auth")
+        const parentRef = getParentRef()
+        if (parentRef) {
+          // Set cookie with 5 minute expiry (enough time for OAuth redirect)
+          document.cookie = `oauth_parentRef=${encodeURIComponent(parentRef)}; path=/; max-age=300; SameSite=Lax`
+        }
+
+        // Redirect to signin page after OAuth callback so PostSigninRedirect component can handle the redirect
+        // This ensures pending actions from marketing site are properly handled
+        await signIn(provider, { callbackUrl: `/${locale}/signin` })
       } catch (error) {
         setError("An error occurred. Please try again.")
         setLoading(false)
       }
     },
-    []
+    [isSignUp, acceptTerms, locale]
   )
 
   // For password reset request
@@ -273,6 +325,45 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
     []
   )
 
+  // For resending verification email
+  const handleResendVerification = useCallback(async () => {
+    try {
+      setError("")
+      setLoading(true)
+
+      if (!email) {
+        setError("Email is required")
+        return
+      }
+
+      const response = await fetch("/api/auth/verify-email", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to resend verification email")
+      }
+
+      // Success - email sent
+      return { success: true, message: data.message }
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Failed to resend verification email"
+      setError(errorMessage)
+      throw error
+    } finally {
+      setLoading(false)
+    }
+  }, [email])
+
   return {
     error,
     email,
@@ -285,6 +376,7 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
     handleLoginWithProvider,
     handlePasswordResetRequest,
     handlePasswordReset,
+    handleResendVerification,
     loading,
   }
 }

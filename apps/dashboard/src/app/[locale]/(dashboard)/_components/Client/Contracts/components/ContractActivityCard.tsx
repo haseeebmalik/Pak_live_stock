@@ -13,7 +13,6 @@ import {
   FileText,
   Package,
   TrendingUp,
-  Users,
 } from "lucide-react"
 import { useRouter } from "next/navigation"
 
@@ -47,8 +46,27 @@ type ActivityItem = {
     quantity?: string
     amount?: string
     deliveryDate?: string
-    bidsCount?: number
+    offersCount?: number
   }
+}
+
+// Helper function to transform buyer-facing descriptions to use "you" instead of "buyer"
+function transformBuyerDescription(description: string): string {
+  if (!description) return description
+
+  // Replace "buyer" with "you" in various contexts
+  return description
+    .replace(
+      /Order has been delivered to buyer\.?/gi,
+      "Order has been delivered to you."
+    )
+    .replace(/has arrived at buyer location/gi, "has arrived at your location")
+    .replace(
+      /has delivered the order to buyer/gi,
+      "has delivered the order to you"
+    )
+    .replace(/arrived at buyer location/gi, "arrived at your location")
+    .replace(/delivered to buyer/gi, "delivered to you")
 }
 
 // Build activities from centralized mock data to keep IDs in sync
@@ -112,7 +130,12 @@ export function ContractActivityCard({
   ): JSX.Element => {
     const t = String(type)
     if (t === "ORDER_ACTIVITY") return <Package className="size-4 text-white" />
-    if (t.includes("BID_")) return <Users className="size-4 text-white" />
+    if (t.includes("OFFER_ACCEPTED"))
+      return <FileText className="size-4 text-white" />
+    if (t.includes("OFFER_COUNTERED") || t.includes("BUYER_COUNTER"))
+      return <TrendingUp className="size-4 text-white" />
+    if (t.includes("OFFER_SUBMITTED") || t.includes("OFFER_SENT"))
+      return <Clock className="size-4 text-white" />
     if (t.includes("PAUSED")) return <Clock className="size-4 text-white" />
     if (t.includes("CANCELLED") || t.includes("EXPIRED"))
       return <TrendingUp className="size-4 text-white" />
@@ -136,10 +159,14 @@ export function ContractActivityCard({
     if (
       t.includes("CONFIRMED") ||
       t.includes("ACTIVE") ||
-      t.includes("ACCEPTED")
+      t.includes("ACCEPTED") ||
+      t.includes("OFFER_ACCEPTED")
     )
       return "bg-green-500"
-    if (t.includes("BID_")) return "bg-blue-500"
+    if (t.includes("OFFER_COUNTERED") || t.includes("BUYER_COUNTER"))
+      return "bg-emerald-500"
+    if (t.includes("OFFER_SUBMITTED") || t.includes("OFFER_SENT"))
+      return "bg-blue-500"
     return "bg-gray-500"
   }
 
@@ -226,7 +253,7 @@ export function ContractActivityCard({
         </CardTitle>
         <p className="mt-1 text-xs text-muted-foreground">
           Includes both contract events and their generated order activities.
-          Contract orders are auto-created after a bid is accepted with status
+          Contract orders are auto-created after a offer is accepted with status
           Scheduled, and auto-confirmed 24 hours before delivery unless
           cancelled.
         </p>
@@ -279,7 +306,9 @@ export function ContractActivityCard({
                             normalize(activity.title)
                         return showDesc ? (
                           <p className="mt-1 text-xs text-muted-foreground">
-                            {activity.description}
+                            {transformBuyerDescription(
+                              activity.description as string
+                            )}
                           </p>
                         ) : null
                       })()}
@@ -335,6 +364,39 @@ export function ContractActivityCard({
                     <div className="text-right text-xs text-muted-foreground">
                       <div>{formatTimestamp(activity.timestamp)}</div>
                       {(() => {
+                        // Activity-specific tag labels (scoped to this UI only)
+                        const t = String(activity.type)
+                        if (
+                          t.includes("OFFER_SUBMITTED") ||
+                          t.includes("OFFER_SENT")
+                        ) {
+                          // Show offer count UI with green background - always "1 Offer" since each activity is one offer
+                          return (
+                            <span className="inline-flex items-center gap-1.5 rounded bg-green-200 px-2.5 py-0.5 text-[12px] font-semibold text-green-900 ring-1 ring-green-300">
+                              <Bell className="size-3" />1 Offer
+                            </span>
+                          )
+                        }
+                        // If OFFER_ACCEPTED is in the context of a counter, it's the seller accepting buyer's counter → notify buyer
+                        if (t.includes("OFFER_ACCEPTED")) {
+                          const desc = String(activity.description || "")
+                          if (/counter/i.test(desc)) {
+                            return (
+                              <Badge className="bg-green-100 text-xs text-green-800">
+                                Offer Accepted
+                              </Badge>
+                            )
+                          }
+                          // Otherwise, it's buyer accepting seller's original offer → notify seller only
+                          return null
+                        }
+                        // Seller-notified only events should not render special buyer-side tags
+                        if (
+                          t.includes("OFFER_COUNTERED") ||
+                          t.includes("BUYER_COUNTER")
+                        ) {
+                          return null
+                        }
                         const hasExplicit = Boolean(activity.status)
                         const derived = hasExplicit
                           ? (() => {
@@ -354,9 +416,9 @@ export function ContractActivityCard({
                             })()
                           : deriveStatusFromType(activity.type)
                         const { kind, status } = derived
-                        const bidsCount = activity.metadata?.bidsCount ?? 0
+                        const offersCount = activity.metadata?.offersCount ?? 0
                         return (
-                          <div className="mt-1 flex items-center justify-end gap-2">
+                          <>
                             {kind === "order" ? (
                               <Badge
                                 className={`${getOrderBadgeClass(status as OrderStatus)} text-xs`}
@@ -376,13 +438,13 @@ export function ContractActivityCard({
                               status === "ORDER_PENDING") ||
                               (kind === "contract" &&
                                 status === "CONTRACT_PENDING")) &&
-                            bidsCount > 0 ? (
+                            offersCount > 0 ? (
                               <span className="inline-flex items-center gap-1.5 rounded bg-green-200 px-2.5 py-0.5 text-[12px] font-semibold text-green-900 ring-1 ring-green-300">
                                 <Bell className="size-3" />
-                                {bidsCount} Bid{bidsCount > 1 ? "s" : ""}
+                                {offersCount} Offer{offersCount > 1 ? "s" : ""}
                               </span>
                             ) : null}
-                          </div>
+                          </>
                         )
                       })()}
                     </div>

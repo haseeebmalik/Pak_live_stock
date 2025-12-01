@@ -1,7 +1,7 @@
-import { createHash, randomUUID } from "crypto"
+import { createHash, randomBytes, randomUUID } from "crypto"
 
 import { hashPassword, verifyTurnstileToken } from "@package/auth"
-import { db } from "@package/db"
+import { db, ReferralType } from "@package/db"
 import { EmailVerificationEmail, sendEmail } from "@package/email"
 import { signupSchema } from "@package/validations"
 import { NextResponse } from "next/server"
@@ -27,11 +27,15 @@ export async function POST(req: Request) {
       password,
       name,
       "cf-turnstile-response": turnstileToken,
+      parentRef,
+      acceptTerms,
     } = parsed.data as {
       email: string
       password: string
       name?: string
       "cf-turnstile-response"?: string | null
+      parentRef?: string
+      acceptTerms: boolean
     }
 
     // Verify Turnstile token
@@ -39,8 +43,20 @@ export async function POST(req: Request) {
       token: turnstileToken || undefined,
     })
     if (!verify.success) {
+      // Log Turnstile verification failure for debugging
+      // console.log("Turnstile verification failed in register:", {
+      //   errorCodes: verify["error-codes"],
+      //   errorMessage: verify.errorMessage,
+      //   skipped: verify.skipped,
+      //   bypassed: verify.bypassed,
+      // })
+
       return NextResponse.json(
-        { message: "Verification failed. Please try again." },
+        {
+          message:
+            verify.errorMessage || "Verification failed. Please try again.",
+          code: "TURNSTILE_VERIFICATION_FAILED",
+        },
         { status: 400 }
       )
     }
@@ -52,30 +68,114 @@ export async function POST(req: Request) {
       )
     }
 
+    if (!acceptTerms) {
+      return NextResponse.json(
+        { message: "You must accept the Terms of Service and Privacy Policy" },
+        { status: 400 }
+      )
+    }
+
     // Check if user already exists
+    // Note: email is already trimmed and lowercased by signupSchema validation
     const existingUser = await db.user.findUnique({
       where: { email },
     })
 
+    // If user exists but email is not verified, delete the old record to allow re-signup
     if (existingUser) {
-      return NextResponse.json(
-        { message: "User with this email already exists" },
-        { status: 409 }
-      )
+      if (existingUser.emailVerified === null) {
+        // User exists but email is not verified - delete old record and allow re-signup
+        // This handles the case where verification link expired and user wants to try again
+        await db.$transaction(async (tx) => {
+          // Delete all verification tokens for this email
+          await tx.verificationToken.deleteMany({
+            where: { identifier: email },
+          })
+          // Delete the unverified user (cascade will handle related records)
+          await tx.user.delete({
+            where: { id: existingUser.id },
+          })
+        })
+      } else {
+        // User exists and email is verified - cannot sign up again
+        // Check if user has a password (OAuth-only users can set password via forgot password)
+        const hasPassword = !!existingUser.password
+        const message = hasPassword
+          ? "User with this email already exists. Please sign in instead."
+          : "An account with this email already exists. If you signed up with Google, you can set a password using the 'Forgot Password' option."
+
+        return NextResponse.json({ message }, { status: 409 })
+      }
     }
 
     // Hash the password
     const hashedPassword = await hashPassword(password)
 
-    // Create new user
+    // Generate unique referral key for the new user
+    const generateRefKey = (): string => {
+      const randomPart = randomBytes(8).toString("hex").toUpperCase()
+      return `PK-${randomPart}`
+    }
+
+    let refKey = generateRefKey()
+    // Ensure refKey is unique (retry if collision)
+    let refKeyExists = await db.user.findUnique({
+      where: { refKey },
+    })
+    while (refKeyExists) {
+      refKey = generateRefKey()
+      refKeyExists = await db.user.findUnique({
+        where: { refKey },
+      })
+    }
+
+    // Validate and find parent referrer if parentRef is provided
+    let parentRefKey: string | undefined = undefined
+    let referrerId: string | undefined = undefined
+    let referralType: ReferralType | undefined = undefined
+
+    if (parentRef) {
+      // Find the user with this refKey
+      const parentUser = await db.user.findUnique({
+        where: { refKey: parentRef },
+        select: { id: true, role: true },
+      })
+
+      if (parentUser) {
+        parentRefKey = parentRef
+        referrerId = parentUser.id
+        // Determine referral type based on parent's role
+        // If parent is SELLER, referral type is SELLER, otherwise BUYER
+        referralType =
+          parentUser.role === "SELLER"
+            ? ReferralType.SELLER
+            : ReferralType.BUYER
+      }
+      // If parentRef is invalid, silently ignore it (don't fail registration)
+    }
+
+    // Create new user with referral information
     const user = await db.user.create({
       data: {
         email,
         password: hashedPassword,
         name: name || email.split("@")[0], // Use part of email as name if not provided
         emailVerified: null, // Email not verified yet
+        refKey,
+        parentRefKey,
       },
     })
+
+    // Create Referral record if parent referrer exists
+    if (referrerId && referralType) {
+      await db.referral.create({
+        data: {
+          referrerId,
+          refereeId: user.id,
+          referralType,
+        },
+      })
+    }
 
     // Generate verification token
     const verificationToken = randomUUID()
@@ -99,12 +199,13 @@ export async function POST(req: Request) {
 
     // Send verification email
     try {
-      if (process.env.NEXT_PUBLIC_APP_ENV === "development") {
-        // In development, we skip sending emails and just log for debugging
+      // In development, we skip sending emails and just log for debugging
+      if (process.env.NEXT_PUBLIC_APP_ENV !== "production") {
         // TODO: Replace with proper logging service in production
-        const devLog = `[Auth] Email verification for ${email} → ${verificationUrl}`
         // eslint-disable-next-line no-console
-        console.info(devLog)
+        console.log(
+          `[DEV][Auth] Email verification for ${email} → ${verificationUrl}`
+        )
       } else {
         await sendEmail({
           email: [email],

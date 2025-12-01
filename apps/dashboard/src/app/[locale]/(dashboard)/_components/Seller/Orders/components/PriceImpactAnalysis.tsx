@@ -49,7 +49,7 @@ export function PriceImpactAnalysis({
 
       <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
         <Label className="text-xs uppercase tracking-wide text-gray-600">
-          vs Your Original Bid
+          vs Your Original Offer
         </Label>
         <div className="mt-1 flex items-center gap-2">
           {getComparisonIcon(vsOriginalDiff)}

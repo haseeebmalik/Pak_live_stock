@@ -1,5 +1,6 @@
 import { useState } from "react"
 
+import { OrderStatus } from "@package/db"
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
@@ -10,6 +11,7 @@ import {
   MapPin,
   Navigation,
   Phone,
+  Truck,
   User,
 } from "lucide-react"
 
@@ -17,6 +19,7 @@ import type { $Enums } from "@package/db"
 
 import {
   formatDateConsistent,
+  formatLocationName,
   formatTimeSlot,
 } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 
@@ -33,12 +36,16 @@ type DeliveryTimeSlot = {
 }
 
 type DeliveryDetailsCardProps = {
-  deliveryAddress: DeliveryAddress
+  deliveryLocation: DeliveryAddress
   deliveryDate: string
   deliveryTimeSlot: DeliveryTimeSlot
   orderStatus: $Enums.OrderStatus
   buyerName?: string
   buyerPhone?: string
+  deliveryProvince?: string
+  deliveryDistrict?: string
+  deliveryTehsil?: string
+  hasOwnVehicle?: boolean
 }
 
 function ViewOnMapButton({ googleMapsUrl }: { googleMapsUrl: string }) {
@@ -55,9 +62,15 @@ function ViewOnMapButton({ googleMapsUrl }: { googleMapsUrl: string }) {
 }
 
 function DeliveryAddressSection({
-  deliveryAddress,
+  deliveryLocation,
+  deliveryProvince,
+  deliveryDistrict,
+  deliveryTehsil,
 }: {
-  deliveryAddress: DeliveryAddress
+  deliveryLocation: DeliveryAddress
+  deliveryProvince?: string
+  deliveryDistrict?: string
+  deliveryTehsil?: string
 }) {
   return (
     <div className="space-y-2">
@@ -68,11 +81,20 @@ function DeliveryAddressSection({
         </p>
       </div>
       <div className="rounded-lg bg-gray-50 p-3">
-        <p className="text-sm font-medium text-gray-900">
-          {deliveryAddress.fullAddress}
-        </p>
+        {/* Address breakdown */}
+        {(deliveryProvince || deliveryDistrict || deliveryTehsil) && (
+          <div className="mb-3 text-sm text-gray-700">
+            {[
+              formatLocationName(deliveryTehsil),
+              formatLocationName(deliveryDistrict),
+              formatLocationName(deliveryProvince),
+            ]
+              .filter(Boolean)
+              .join(", ")}
+          </div>
+        )}
         <div className="mt-2 flex gap-2">
-          <ViewOnMapButton googleMapsUrl={deliveryAddress.googleMapsUrl} />
+          <ViewOnMapButton googleMapsUrl={deliveryLocation.googleMapsUrl} />
         </div>
       </div>
     </div>
@@ -147,6 +169,50 @@ function CopyPhoneButton({ phoneNumber }: { phoneNumber: string }) {
   )
 }
 
+function TransportProviderSection({
+  orderStatus,
+  hasOwnVehicle,
+}: {
+  orderStatus: $Enums.OrderStatus
+  hasOwnVehicle?: boolean
+}) {
+  // Check if order is confirmed or beyond
+  const confirmedStatuses: OrderStatus[] = [
+    OrderStatus.ORDER_CONFIRMED,
+    OrderStatus.ORDER_DISPATCHED,
+    OrderStatus.ORDER_ARRIVED,
+    OrderStatus.ORDER_DELIVERED,
+    OrderStatus.BUYER_ON_WAY,
+    OrderStatus.BUYER_ARRIVED,
+  ]
+  const isOrderConfirmed = confirmedStatuses.includes(
+    orderStatus as OrderStatus
+  )
+
+  // Only show when order is confirmed
+  if (!isOrderConfirmed || typeof hasOwnVehicle === "undefined") {
+    return null
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <Truck className="size-4 text-muted-foreground" />
+        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+          Transport Provider
+        </p>
+      </div>
+      <div className="flex items-center gap-2">
+        <Badge className="px-3 py-1" variant="outline">
+          {hasOwnVehicle
+            ? "Buyer providing transport"
+            : "Seller providing transport"}
+        </Badge>
+      </div>
+    </div>
+  )
+}
+
 function BuyerInfoSection({
   orderStatus,
   buyerName,
@@ -162,7 +228,14 @@ function BuyerInfoSection({
     "ORDER_DISPATCHED",
     "ORDER_ARRIVED",
     "ORDER_DELIVERED",
+    "BUYER_ON_WAY",
+    "BUYER_ARRIVED",
   ].includes(orderStatus)
+
+  // Generate a blurred placeholder phone number (format: +92 XXX XXX XXXX)
+  const generateBlurredPhone = () => {
+    return "+92 XXX XXX XXXX"
+  }
 
   if (!buyerName && !buyerPhone) {
     return null
@@ -190,11 +263,17 @@ function BuyerInfoSection({
             <CopyPhoneButton phoneNumber={buyerPhone} />
           </div>
         )}
-        {buyerPhone && !shouldShowBuyerPhone && (
+        {!shouldShowBuyerPhone && (
           <div className="flex items-center gap-2">
             <Phone className="size-4 text-gray-400" />
-            <p className="text-sm italic text-gray-500">
-              Phone number will be available after order confirmation
+            <p
+              className="select-none text-sm font-medium text-gray-400 blur-[2px]"
+              style={{
+                textShadow: "0 0 8px rgba(0,0,0,0.5)",
+                letterSpacing: "0.05em",
+              }}
+            >
+              {generateBlurredPhone()}
             </p>
           </div>
         )}
@@ -221,12 +300,16 @@ function DeliveryDetailsHeader() {
 }
 
 export function DeliveryDetailsCard({
-  deliveryAddress,
+  deliveryLocation,
   deliveryDate,
   deliveryTimeSlot,
   orderStatus,
   buyerName,
   buyerPhone,
+  deliveryProvince,
+  deliveryDistrict,
+  deliveryTehsil,
+  hasOwnVehicle,
 }: DeliveryDetailsCardProps) {
   return (
     <Card className="h-full border-l-4 border-l-green-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
@@ -238,9 +321,18 @@ export function DeliveryDetailsCard({
       </CardHeader>
       <CardContent className="p-4">
         <div className="space-y-4">
-          <DeliveryAddressSection deliveryAddress={deliveryAddress} />
+          <DeliveryAddressSection
+            deliveryDistrict={deliveryDistrict}
+            deliveryLocation={deliveryLocation}
+            deliveryProvince={deliveryProvince}
+            deliveryTehsil={deliveryTehsil}
+          />
           <DeliveryDateSection deliveryDate={deliveryDate} />
           <DeliveryTimeSection deliveryTimeSlot={deliveryTimeSlot} />
+          <TransportProviderSection
+            hasOwnVehicle={hasOwnVehicle}
+            orderStatus={orderStatus}
+          />
           <BuyerInfoSection
             buyerName={buyerName}
             buyerPhone={buyerPhone}

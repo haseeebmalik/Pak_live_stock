@@ -31,7 +31,6 @@ export function RecentContracts() {
           {recentContracts.map((contract) => (
             <SellerContractListItem
               key={contract.id}
-              bidsCount={contract.bidsCount}
               buyerLocation={contract.buyerLocation}
               createdAt={contract.createdAt}
               deliveryFrequency={contract.deliveryFrequency}
@@ -39,6 +38,7 @@ export function RecentContracts() {
               expiresAtIso={contract.expiresAtIso}
               id={contract.id}
               nextDelivery={contract.nextDelivery}
+              offersCount={contract.offersCount}
               ordersGenerated={contract.ordersGenerated}
               period={contract.period}
               pricePerUnit={contract.pricePerUnit}

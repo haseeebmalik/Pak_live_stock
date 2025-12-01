@@ -113,7 +113,6 @@ UI Components (@package/ui)
    - Earnings: PKR 2.45M/2.5M
    - Average rating: 4.7/4.7 ⭐
    - Completion rate: 95.5%/95%
-   - On-time delivery: 93.2%/92%
    - Reports: 1/2 (max allowed)
    - **Note**: Metrics are tracked from last evaluation date, not fixed 60-day window
 
@@ -134,8 +133,8 @@ UI Components (@package/ui)
 - [ ] List all pending orders
 - [ ] Filter by product type
 - [ ] Sort by delivery date / potential earnings
-- [ ] Show bid status for each order
-- [ ] Quick action buttons (View, Bid, Counter)
+- [ ] Show offer status for each order
+- [ ] Quick action buttons (View, Offer, Counter)
 - [ ] Expiry countdown timers
 - [ ] Contract order indicator
 - [ ] Responsive table/card layout
@@ -146,8 +145,8 @@ UI Components (@package/ui)
 - Buyer location
 - Delivery date & time slot
 - Transport requirement
-- My bid status (NO_BID, PENDING, COUNTERED)
-- Number of competing bids
+- My offer status (NO_OFFER, PENDING, COUNTERED)
+- Number of competing offers
 - Potential earnings
 - Time until expiry
 - Quick actions
@@ -346,7 +345,7 @@ export const sellerRouter = createTRPCRouter({
     }),
   
   getPendingOrders: protectedProcedure.query(async ({ ctx }) => {
-    // Return pending orders where user can bid
+    // Return pending orders where user can offer
   }),
   
   createFarm: protectedProcedure
@@ -394,7 +393,7 @@ export const sellerRouter = createTRPCRouter({
 - [ ] Charts/graphs for analytics visualization
 - [ ] Export analytics reports
 - [ ] Notification system for new orders
-- [ ] Bulk bid actions
+- [ ] Bulk offer actions
 - [ ] Farm comparison view
 - [ ] Advanced filtering options
 - [ ] Print-friendly views
@@ -465,7 +464,7 @@ export const sellerRouter = createTRPCRouter({
   - Filter by product type (Chicken/Egg/Milk)
   - Sort by delivery date or potential earnings
   - Individual order cards with full details
-  - Bid status tracking (No Bid, Pending, Countered, Rejected)
+  - Offer status tracking (No Offer, Pending, Countered, Rejected)
   - Real-time expiry countdown
   - Contract order indicators
   - Quick action buttons

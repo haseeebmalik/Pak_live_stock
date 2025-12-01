@@ -1,6 +1,12 @@
 "use client"
 
-import { Label } from "@package/ui/label"
+import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@package/ui/form"
 import {
   Select,
   SelectContent,
@@ -14,14 +20,18 @@ import {
   type ChickenWeightRange,
 } from "@package/utils"
 
+import type { OrderInput } from "@package/validations"
+import type { Control } from "react-hook-form"
+
 type WeightRangeSelectionProps = {
   weightRange: ChickenWeightRange | undefined
+  control: Control<OrderInput>
   onWeightRangeChange: (range: ChickenWeightRange | undefined) => void
   productType: "CHICKEN" | "EGG" | "MILK"
 }
 
 export function WeightRangeSelection({
-  weightRange,
+  control,
   onWeightRangeChange,
   productType,
 }: WeightRangeSelectionProps) {
@@ -31,28 +41,35 @@ export function WeightRangeSelection({
   }
 
   return (
-    <div className="space-y-2">
-      <Label htmlFor="weightRange">Weight Range (per chicken)</Label>
-      <Select
-        value={weightRange}
-        onValueChange={(value) =>
-          onWeightRangeChange(value as ChickenWeightRange)
-        }
-      >
-        <SelectTrigger>
-          <SelectValue placeholder="Select weight range per chicken" />
-        </SelectTrigger>
-        <SelectContent>
-          {CHICKEN_WEIGHT_RANGES.map((range) => (
-            <SelectItem key={range} value={range}>
-              {CHICKEN_WEIGHT_RANGE_LABELS[range]} kg
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <p className="text-sm text-muted-foreground">
-        Choose the weight range per chicken piece you prefer (in kg)
-      </p>
-    </div>
+    <FormField
+      control={control}
+      name="weightRangeInKgPerUnit"
+      render={({ field }) => (
+        <FormItem data-field="weightRangeInKgPerUnit">
+          <FormLabel>Weight Range (per chick)</FormLabel>
+          <Select
+            value={field.value}
+            onValueChange={(value) => {
+              field.onChange(value)
+              onWeightRangeChange(value as ChickenWeightRange)
+            }}
+          >
+            <FormControl>
+              <SelectTrigger>
+                <SelectValue placeholder="Select weight range per chicken" />
+              </SelectTrigger>
+            </FormControl>
+            <SelectContent>
+              {CHICKEN_WEIGHT_RANGES.map((range) => (
+                <SelectItem key={range} value={range}>
+                  {CHICKEN_WEIGHT_RANGE_LABELS[range]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
   )
 }

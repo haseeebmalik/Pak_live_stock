@@ -15,8 +15,8 @@ function BuyerInfoSection({
   buyerPhone?: string
 }) {
   const shouldShowBuyerPhone =
-    contractStatus !== "PENDING_BID" &&
-    contractStatus !== "BID_SENT" &&
+    contractStatus !== "PENDING_OFFER" &&
+    contractStatus !== "OFFER_SENT" &&
     contractStatus !== "BUYER_COUNTER"
 
   if (!buyerName && !buyerPhone) {

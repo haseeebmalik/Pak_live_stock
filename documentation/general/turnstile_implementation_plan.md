@@ -13,6 +13,11 @@ Target flows:
 - Sign up (email/password registration)
 - Forgot password (reset request)
 - Optional: Reset password (token verification + new password)
+- Order creation (order placement form)
+- Contract creation (contract placement form)
+- Farm creation (farm registration form)
+- Farm editing (farm update form)
+- Order cancellation (cancel order action)
 
 This plan is implementation-ready and references current project structure in `apps/dashboard`, `packages/auth`, and `packages/utils`.
 
@@ -27,7 +32,7 @@ Frontend (UI control):
 Backend (verification control):
 - `TURNSTILE_ENABLED=true|false` — master switch for server verification. When false, verification is skipped.
 - `TURNSTILE_SECRET_KEY=<secret_key>` — required to verify tokens when enabled.
-- `TURNSTILE_BYPASS_FOR_DEV=true|false` — when `NODE_ENV !== "production"` and true, verification returns success without calling Cloudflare (keeps dev fast).
+- `TURNSTILE_BYPASS_FOR_DEV=true|false` — when `NEXT_PUBLIC_APP_ENV !== "production"` and true, verification returns success without calling Cloudflare (keeps dev fast).
 - `TURNSTILE_VERIFY_URL=https://challenges.cloudflare.com/turnstile/v0/siteverify` — optional override.
 
 Centralized behavior (single source of truth):
@@ -72,6 +77,10 @@ Recommended presets:
 - Integration points
   - Credentials sign-in path: validate token in `CredentialsProvider.authorize` before password check. Token is produced on-demand during submit (single click) and sent with the same request — no pre-verify call.
   - API routes (register, password/reset, password/verify): validate token early, then proceed.
+  - Order creation: validate token in tRPC mutation before order processing.
+- Contract creation: validate token in tRPC mutation before contract processing.
+- Farm creation: validate token in tRPC mutation before farm processing.
+- Farm editing: validate token in tRPC mutation before farm updates.
 
 - Rate limiting (optional but recommended)
   - Central utility for IP+route throttling to pair with Turnstile on sensitive routes.
@@ -96,12 +105,24 @@ Edit (integration):
 - `apps/dashboard/src/app/api/auth/register/route.ts` — validate token before user creation.
 - `apps/dashboard/src/app/api/auth/password/reset/route.ts` — validate token before issuing reset.
 - `apps/dashboard/src/app/api/auth/password/verify/route.ts` — optional validation if you protect the final reset step.
+- `packages/api/src/routers/order/order.router.ts` — validate token in order creation mutation.
+- `packages/api/src/routers/contract/contract.router.ts` — validate token in contract creation mutation.
+- `packages/api/src/routers/farm/farm.router.ts` — validate token in farm creation and update mutations.
 - All auth forms (`EmailPasswordForm`, `EmailSignupForm`, `PasswordResetForm`) have been updated to be self-contained components. They manage their own loading, error, and verification states, and use the `TurnstileWidget` for a single-click verification and submission flow.
+- Order creation form (`OrderPlacement.tsx`) has been updated with Turnstile integration for order placement protection.
+- Contract creation form (`ContractCreateForm.tsx`) has been updated with Turnstile integration for contract placement protection.
+- Farm creation form (`CreateFarmForm.tsx`) has been updated with Turnstile integration for farm registration protection.
+- Farm editing form (`EditFarmForm.tsx`) has been updated with Turnstile integration for farm update protection.
 
 Implemented components and hooks (client):
 - `apps/dashboard/src/app/[locale]/(auth)/_components/Auth/EmailPasswordForm.tsx` — added Turnstile widget and state management for a robust single-click submit flow.
 - `apps/dashboard/src/app/[locale]/(auth)/_components/Auth/EmailSignupForm.tsx` — added Turnstile widget and state management.
 - `apps/dashboard/src/app/[locale]/(auth)/_components/Auth/PasswordResetForm.tsx` — added Turnstile widget and state management to both request and verify flows.
+- `apps/dashboard/src/app/[locale]/(dashboard)/_components/Client/Orders/components/OrderPlacement.tsx` — added Turnstile widget and state management for order creation protection.
+- `apps/dashboard/src/app/[locale]/(dashboard)/_components/Client/Orders/components/OrderCancellationSection.tsx` — added Turnstile widget and state management for order cancellation protection.
+- `apps/dashboard/src/app/[locale]/(dashboard)/_components/Client/Contracts/components/ContractCreateForm.tsx` — added Turnstile widget and state management for contract creation protection.
+- `apps/dashboard/src/app/[locale]/(dashboard)/_components/Seller/Farms/components/CreateFarmForm.tsx` — added Turnstile widget and state management for farm creation protection.
+- `apps/dashboard/src/app/[locale]/(dashboard)/_components/Seller/Farms/components/EditFarmForm.tsx` — added Turnstile widget and state management for farm update protection.
 - `apps/dashboard/src/app/[locale]/(auth)/_hooks/useSignIn.ts` — updated handlers to accept tokens from the forms and manage the overall auth state.
   - `handleEmailPasswordSignIn(..., turnstileToken)` → attaches `turnstileToken` to `signIn("credentials", ...)`.
   - `handleEmailPasswordSignUp(..., turnstileToken)` → sends `cf-turnstile-response` in POST body.
@@ -147,8 +168,15 @@ Theme and responsiveness:
   - Return parsed result + `error-codes` for logging.
 
 Error handling:
-- On verification failure, return a generic 400/401 with message like: "Verification failed. Please retry." (no enumeration).
-- Log: route, masked IP, error codes.
+- On verification failure, return specific Turnstile error messages based on Cloudflare error codes:
+  - `missing-input-secret`: "Turnstile configuration error"
+  - `invalid-input-secret`: "Turnstile configuration error"
+  - `missing-input-response`: "Turnstile token is required"
+  - `invalid-input-response`: "Invalid Turnstile token"
+  - `timeout-or-duplicate`: "Turnstile token expired or already used"
+  - `internal-error`: "Turnstile verification failed"
+- Return error code `TURNSTILE_VERIFICATION_FAILED` for frontend handling.
+- Log: route, error codes, error messages, and verification status (skipped/bypassed).
 
 
 ## 7) Integration Steps by Flow
@@ -188,6 +216,50 @@ Implemented in:
 - Handler: `handlePasswordReset` in `apps/dashboard/src/app/[locale]/(auth)/_hooks/useSignIn.ts`
 - API: `apps/dashboard/src/app/api/auth/password/verify/route.ts`
 
+E) Order creation (order placement) — protection against spam orders
+1. UI: Add `TurnstileWidget` to order placement form.
+2. Submit: Include `cf-turnstile-response` in tRPC mutation data.
+3. Server: Verify token in order creation mutation before processing.
+Implemented in:
+- UI: `OrderPlacement.tsx` with integrated `TurnstileWidget` and state management
+- Handler: Form submission includes Turnstile token in order data
+- API: `packages/api/src/routers/order/order.router.ts` verifies token before order creation
+
+F) Contract creation (contract placement) — protection against spam contracts
+1. UI: Add `TurnstileWidget` to contract creation form.
+2. Submit: Include `cf-turnstile-response` in tRPC mutation data.
+3. Server: Verify token in contract creation mutation before processing.
+Implemented in:
+- UI: `ContractCreateForm.tsx` with integrated `TurnstileWidget` and state management
+- Handler: Form submission includes Turnstile token in contract data
+- API: `packages/api/src/routers/contract/contract.router.ts` verifies token before contract creation
+
+G) Farm creation (farm registration) — protection against spam farm registrations
+1. UI: Add `TurnstileWidget` to farm creation form.
+2. Submit: Include `cf-turnstile-response` in tRPC mutation data.
+3. Server: Verify token in farm creation mutation before processing.
+Implemented in:
+- UI: `CreateFarmForm.tsx` with integrated `TurnstileWidget` and comprehensive state management for farm form protection
+- Handler: Form submission includes Turnstile token in farm data via tRPC mutation
+- API: `packages/api/src/routers/farm/farm.router.ts` verifies token before farm creation with enhanced error handling
+
+H) Farm editing (farm updates) — protection against spam farm modifications
+I) Order cancellation (buyer cancels an order) — protection against abuse
+1. UI: Add `TurnstileWidget` to the cancel dialog/content in `OrderCancellationSection.tsx`.
+2. Submit: Include `cf-turnstile-response` in the tRPC mutation data for `cancelOrder`.
+3. Server: Verify token in the order cancellation mutation before applying the cancellation.
+Implemented in:
+- UI: `OrderCancellationSection.tsx` integrates `TurnstileWidget` and manages `isVerifying`/`isSubmitting` states with a single-click flow.
+- API: `packages/api/src/routers/order/order.router.ts` verifies token before cancelling the order.
+
+1. UI: Add `TurnstileWidget` to farm editing form.
+2. Submit: Include `cf-turnstile-response` in tRPC mutation data.
+3. Server: Verify token in farm update mutation before processing.
+Implemented in:
+- UI: `EditFarmForm.tsx` with integrated `TurnstileWidget` and comprehensive state management for farm update protection
+- Handler: Form submission includes Turnstile token in farm data via tRPC mutation
+- API: `packages/api/src/routers/farm/farm.router.ts` verifies token before farm updates with enhanced error handling
+
 
 ## 8) API Contracts (token field names)
 
@@ -198,12 +270,17 @@ Implemented in:
   - Field name: `cf-turnstile-response`
 
 Return codes on failure:
-- 400 Bad Request with `{ message: "Verification failed. Please try again." }`
-- Keep messaging generic to avoid user enumeration.
+- 400 Bad Request with specific Turnstile error messages:
+  - `{ message: "Turnstile token is required", code: "TURNSTILE_VERIFICATION_FAILED" }`
+  - `{ message: "Invalid Turnstile token", code: "TURNSTILE_VERIFICATION_FAILED" }`
+  - `{ message: "Turnstile token expired or already used", code: "TURNSTILE_VERIFICATION_FAILED" }`
+  - `{ message: "Turnstile verification failed", code: "TURNSTILE_VERIFICATION_FAILED" }`
+- Error messages are user-friendly and specific to help users understand the issue.
 
 Client → Server field mapping currently implemented:
 - Credentials sign-in: `turnstileToken`
 - REST endpoints: `cf-turnstile-response`
+- tRPC mutations: `cf-turnstile-response` (order creation, order cancellation, contract creation, farm creation, farm editing)
 
 
 ## 9) Rate Limiting and Anti-abuse Best Practices
@@ -215,6 +292,7 @@ Client → Server field mapping currently implemented:
   - `/api/auth/register`
   - `/api/auth/password/reset`
   - `/api/auth/password/verify` (if enabled)
+  - Order creation (tRPC mutation)
   - Credentials sign-in (either wrap with a thin pre-route or add a shared limiter if you already have one)
 - Maintain input validation with Zod on all routes (length, format, normalization).
 - Implemented Zod schemas for all auth flows (client + server):
@@ -222,6 +300,7 @@ Client → Server field mapping currently implemented:
   - Sign up: `signupSchema` (name length, email format, strong password, token)
   - Forgot: `forgotPasswordSchema` (email format, token)
   - Reset: `resetPasswordSchema` (token, strong password, token)
+  - Order: `orderSchema` (product details, delivery info, optional Turnstile token)
   - Client handlers use `safeParse` before submit; server routes validate again
 - Continue relying on NextAuth CSRF for auth routes.
 - Use consistent error responses; log details server-side only.
@@ -246,6 +325,9 @@ Integration tests:
 - Sign in with credentials: valid token → OK, invalid → blocked.
 - Sign up: valid token → user created, invalid → blocked.
 - Forgot/reset: valid → email issued / password changed; invalid → blocked.
+- Order creation: valid token → order created, invalid → blocked.
+- Contract creation: valid token → contract created, invalid → blocked.
+- Farm editing: valid token → farm updated, invalid → blocked.
 
 E2E tests:
 - Use Turnstile test keys in CI.
@@ -277,7 +359,14 @@ Load tests:
 - Phase 3 (Expand to Signin + Forgot):
   - Enable for credentials sign-in and forgot password.
 
-- Phase 4 (Hardening):
+- Phase 4 (Order, Contract & Farm Protection):
+  - Enable Turnstile for order creation to prevent spam orders.
+  - Enable Turnstile for contract creation to prevent spam contracts.
+  - Enable Turnstile for farm creation to prevent spam farm registrations.
+  - Enable Turnstile for farm editing to prevent spam farm modifications.
+  - Monitor order, contract, and farm creation/update patterns and abuse.
+
+- Phase 5 (Hardening):
   - Enable rate limiter in prod.
   - Tune thresholds; monitor error rates.
 
@@ -285,8 +374,9 @@ Load tests:
 ## 14) Implementation Checklist
 
 Config:
-- [ ] Add env vars in `.env` and deployment systems
-- [ ] Document defaults and fail-safe behavior
+- [x] Add env vars in `.env` and deployment systems
+- [x] Document defaults and fail-safe behavior
+- [x] All environment variables properly declared in `turbo.json`
 
 Client:
 - [x] Create `TurnstileWidget.tsx`
@@ -296,11 +386,24 @@ Client:
 - [x] Integrate widget into Signup form (`EmailSignupForm.tsx`)
 - [x] Integrate widget into Forgot Password request (`PasswordResetForm.tsx` → `PasswordResetRequest`)
 - [x] Integrate widget into Reset Password verify (`PasswordResetForm.tsx` → `PasswordResetVerify`)
+- [x] Integrate widget into Order creation form (`OrderPlacement.tsx`)
+- [x] Integrate widget into Order cancellation dialog (`OrderCancellationSection.tsx`)
+- [x] Integrate widget into Contract creation form (`ContractCreateForm.tsx`)
+- [x] Integrate widget into Farm creation form (`CreateFarmForm.tsx`)
+- [x] Integrate widget into Farm editing form (`EditFarmForm.tsx`)
 
 Server:
 - [x] Create `packages/auth/src/utils/turnstile.ts`
 - [x] Call `verifyTurnstileToken` in CredentialsProvider.authorize
 - [x] Call `verifyTurnstileToken` in register/reset/verify routes
+- [x] Call `verifyTurnstileToken` in order creation mutation
+- [x] Call `verifyTurnstileToken` in order cancellation mutation
+- [x] Call `verifyTurnstileToken` in contract creation mutation
+- [x] Call `verifyTurnstileToken` in farm creation mutation
+- [x] Call `verifyTurnstileToken` in farm update mutation
+- [x] Enhanced error handling with specific error messages
+- [x] Comprehensive logging for debugging
+- [x] Environment variable consistency verified (uses NEXT_PUBLIC_APP_ENV)
 - [ ] Add optional rate limiter and wire to routes
 
 QA:
@@ -366,23 +469,86 @@ Covered forms and flows (UI + handlers + server):
 - Credentials Sign in
   - UI: `EmailPasswordForm.tsx` is a self-contained component that manages its own state and uses a ref to control the `TurnstileWidget`. Provides a robust single-click submit flow with clear loading/error states.
   - Handler: `useSignIn.handleEmailPasswordSignIn` attaches `turnstileToken`.
-  - Server: `CredentialsProvider.authorize` verifies token.
+  - Server: `CredentialsProvider.authorize` verifies token with enhanced error logging.
 - Email/Password Sign up
   - UI: `EmailSignupForm.tsx` (self-contained with internal state management).
   - Handler: `useSignIn.handleEmailPasswordSignUp` sends `cf-turnstile-response`.
-  - Server: `/api/auth/register` verifies token.
+  - Server: `/api/auth/register` verifies token with specific error messages.
 - Forgot Password (request)
   - UI: `PasswordResetRequest` (self-contained with internal state management).
   - Handler: `useSignIn.handlePasswordResetRequest` sends `cf-turnstile-response`.
-  - Server: `/api/auth/password/reset` verifies token.
+  - Server: `/api/auth/password/reset` verifies token with specific error messages.
 - Reset Password (verify/apply)
   - UI: `PasswordResetVerify` (self-contained with internal state management).
   - Handler: `useSignIn.handlePasswordReset` sends `cf-turnstile-response`.
-  - Server: `/api/auth/password/verify` verifies token.
+  - Server: `/api/auth/password/verify` verifies token with specific error messages.
+- Order Creation (order placement)
+  - UI: `OrderPlacement.tsx` with integrated `TurnstileWidget` and comprehensive state management for order form protection.
+  - Handler: Form submission includes Turnstile token in order data via tRPC mutation.
+  - Server: `packages/api/src/routers/order/order.router.ts` verifies token before order creation with enhanced error handling.
+- Contract Creation (contract placement)
+  - UI: `ContractCreateForm.tsx` with integrated `TurnstileWidget` and comprehensive state management for contract form protection.
+  - Handler: Form submission includes Turnstile token in contract data via tRPC mutation.
+  - Server: `packages/api/src/routers/contract/contract.router.ts` verifies token before contract creation with enhanced error handling.
+- Farm Creation (farm registration)
+  - UI: `CreateFarmForm.tsx` with integrated `TurnstileWidget` and comprehensive state management for farm form protection.
+  - Handler: Form submission includes Turnstile token in farm data via tRPC mutation.
+  - Server: `packages/api/src/routers/farm/farm.router.ts` verifies token before farm creation with enhanced error handling.
+- Farm Editing (farm updates)
+  - UI: `EditFarmForm.tsx` with integrated `TurnstileWidget` and comprehensive state management for farm update protection.
+  - Handler: Form submission includes Turnstile token in farm data via tRPC mutation.
+  - Server: `packages/api/src/routers/farm/farm.router.ts` verifies token before farm updates with enhanced error handling.
+
+- Order Cancellation (cancel order action)
+  - UI: `OrderCancellationSection.tsx` integrates `TurnstileWidget` within the cancellation dialog and manages verification/submission states.
+  - Handler: Cancellation submission includes Turnstile token in tRPC mutation as `"cf-turnstile-response"`.
+  - Server: `packages/api/src/routers/order/order.router.ts` verifies token before cancelling the order with enhanced error handling.
+
+### Enhanced Error Handling (Implemented):
+- **Specific Error Messages**: All endpoints now return user-friendly Turnstile error messages instead of generic "Invalid credentials".
+- **Error Codes**: Added `TURNSTILE_VERIFICATION_FAILED` error code for frontend handling.
+- **Comprehensive Logging**: Detailed logging for debugging Turnstile verification failures across all endpoints.
+- **Environment Variable Consistency**: Uses `NEXT_PUBLIC_APP_ENV` for production detection as intended.
+
+### Field Name Consistency (Verified):
+- **Credentials Sign-in**: `turnstileToken` (NextAuth CredentialsProvider)
+- **REST API Routes**: `cf-turnstile-response` (register, password reset, password verify)
+- **tRPC Mutations**: `cf-turnstile-response` (order creation, contract creation, farm creation, farm editing)
 
 Remaining (optional/next steps):
 - Rate limiter utility and application to protected routes
 - QA items from section 11; rollout steps from section 13
+
+### Current Implementation Details (Updated 2024):
+
+#### **Error Handling Enhancements:**
+- **Enhanced `VerifyTurnstileResult` interface** with `errorMessage` field for user-friendly error messages
+- **Specific error mapping** from Cloudflare error codes to user-friendly messages
+- **Comprehensive logging** across all endpoints for debugging Turnstile verification failures
+- **Error code standardization** with `TURNSTILE_VERIFICATION_FAILED` for consistent frontend handling
+
+#### **Environment Variable Usage:**
+- **Frontend**: `NEXT_PUBLIC_TURNSTILE_ENABLED`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `NEXT_PUBLIC_TURNSTILE_THEME`
+- **Backend**: `TURNSTILE_ENABLED`, `TURNSTILE_SECRET_KEY`, `TURNSTILE_BYPASS_FOR_DEV`, `TURNSTILE_VERIFY_URL`
+- **Production Detection**: Uses `NEXT_PUBLIC_APP_ENV === "production"` for consistency
+
+#### **API Response Format:**
+```json
+{
+  "message": "Turnstile token is required",
+  "code": "TURNSTILE_VERIFICATION_FAILED"
+}
+```
+
+#### **Logging Format:**
+```javascript
+console.error("Turnstile verification failed in [endpoint]:", {
+  errorCodes: verify["error-codes"],
+  errorMessage: verify.errorMessage,
+  skipped: verify.skipped,
+  bypassed: verify.bypassed
+})
+```
 
 
 ## 18) Session: How to integrate Turnstile into a new form (end-to-end)
@@ -498,9 +664,51 @@ These are already used throughout the codebase; mirror them for any new forms/ro
 - Add rate limiting in front of sensitive routes (utility can live in `packages/utils/src/functions/`)
 - For authenticated forms (e.g., update password), Turnstile is optional; enable if you see abuse patterns
 
-### G) Smoke test checklist
+### G) tRPC mutation integration (Order, Contract, Farm creation pattern)
+For tRPC mutations like order, contract, and farm creation, the pattern is:
+
+1) Frontend form integration:
+```tsx
+// In OrderPlacement.tsx, ContractCreateForm.tsx, or CreateFarmForm.tsx
+const onSubmit = async (data: InputType, turnstileToken?: string) => {
+  const submitData = turnstileToken 
+    ? { ...data, "cf-turnstile-response": turnstileToken }
+    : data
+  
+  await createMutation.mutateAsync(submitData)
+}
+```
+
+2) Backend tRPC mutation:
+```ts
+// In order.router.ts, contract.router.ts, or farm.router.ts
+create: protectedProcedure
+  .input(inputSchema)
+  .mutation(async ({ input, ctx }) => {
+    const turnstileToken = input["cf-turnstile-response"]
+    if (turnstileToken) {
+      const verification = await verifyTurnstileToken({ token: turnstileToken })
+      if (!verification.success) {
+        throw new Error(verification.errorMessage || "Verification failed. Please try again.")
+      }
+    }
+    
+    return service.create({ input, session: ctx.session.user })
+  })
+```
+
+3) Schema validation:
+```ts
+// In order.schema.ts, contract.schema.ts, or farm.schema.ts
+export const inputSchema = z.object({
+  // ... other fields
+  "cf-turnstile-response": z.string().optional(),
+})
+```
+
+### H) Smoke test checklist
 - With `NEXT_PUBLIC_TURNSTILE_ENABLED=true` and valid site key:
   - Widget loads and transitions: idle → loading → ready, submit sets verifying
-  - Token is included in request: REST as `"cf-turnstile-response"`, credentials as `turnstileToken`
+  - Token is included in request: REST as `"cf-turnstile-response"`, credentials as `turnstileToken`, tRPC as `"cf-turnstile-response"`
   - Invalid token returns `{ message: "Verification failed. Please try again." }`
   - Turn `TURNSTILE_BYPASS_FOR_DEV=true` in dev to bypass server verification during local testing

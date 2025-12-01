@@ -60,13 +60,15 @@ class UserRepository {
   }
 
   public updateUserOnboardingById(data: UpdateUserOnboardingByIdData) {
+    const selectedRole = data.onboardingData.role as Role
     return db.user.update({
       where: { id: data.userId },
       data: {
         hasOnboarded: true,
         name: data.onboardingData.name,
-        // THIS IS COMMENTED: Persist selected role if provided during single-step onboarding
-        role: data.onboardingData.role as Role,
+        // Persist selected role and set sellerLevel conditionally
+        role: selectedRole,
+        sellerLevel: selectedRole === "SELLER" ? "NEW_SELLER" : null,
       },
     })
   }

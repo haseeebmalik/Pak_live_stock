@@ -1,17 +1,43 @@
 "use client"
 
+import { usePathname } from "next/navigation"
+
 import { FooterFeatures } from "./FooterFeatures"
 import { FooterNav } from "./FooterNav"
 
 export function FooterMenu() {
+  const getAppBaseUrl = () => {
+    const url = new URL(process.env.NEXT_PUBLIC_APP_URL!)
+    if (process.env.NEXT_PUBLIC_APP_ENV === "production") {
+      url.hostname = `app.${url.hostname}`
+    }
+    return url.toString()
+  }
+
+  const pathname = usePathname()
+  const locale = pathname.split("/")[1] || "en"
+
+  const defaultRedirectToSignup = () => {
+    const base = getAppBaseUrl()
+    window.location.href = `${base}${locale}/signup`
+  }
+
   return (
-    <div className="grid grid-cols-1 gap-8 md:grid-cols-3 lg:col-span-3 lg:gap-12">
+    <div className="grid grid-cols-1 gap-8 md:grid-cols-3 lg:col-span-4 lg:gap-12">
       <FooterFeatures />
       <FooterNav
         title="For Business"
         links={[
-          { href: "/become-buyer", title: "Become a Buyer" },
-          { href: "/become-seller", title: "Become a Seller" },
+          {
+            href: "/become-buyer",
+            title: "Become a Buyer",
+            onClick: defaultRedirectToSignup,
+          },
+          {
+            href: "/become-seller",
+            title: "Become a Seller",
+            onClick: defaultRedirectToSignup,
+          },
           { href: "/partnership", title: "Partnership" },
         ]}
       />

@@ -26,13 +26,16 @@ type TrackingInfo = {
   dispatchedAt?: string
   deliveredAt?: string
   arrivedAt?: string
+  buyerOnWayAt?: string
+  buyerArrivedAt?: string
   cancelledAt?: string
   cancelledAtStage?: string
   driverName?: string
   driverPhone?: string
   vehicleNumber?: string
-  whatsappLocationLink?: string
-  myBidStatus?: string
+  buyerPhone?: string
+  myOfferStatus?: string
+  hasOwnVehicle?: boolean
 }
 
 type OrderTrackingHistoryProps = {
@@ -50,6 +53,13 @@ type TrackingStep = {
 
 export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
   const getTrackingSteps = (): TrackingStep[] => {
+    // Check if this is buyer transport (status or timestamps indicate buyer transport)
+    const isBuyerTransport =
+      tracking.status === "BUYER_ON_WAY" ||
+      tracking.status === "BUYER_ARRIVED" ||
+      tracking.buyerOnWayAt !== undefined ||
+      tracking.buyerArrivedAt !== undefined
+
     const steps: TrackingStep[] = [
       {
         id: "order-placed",
@@ -67,27 +77,58 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
         timestamp: tracking.confirmedAt,
         icon: <CheckCircle className="size-4" />,
       },
-      {
-        id: "order-dispatched",
-        title: "Dispatched",
-        description: "Order has been dispatched for delivery",
-        status: tracking.dispatchedAt ? "completed" : "pending",
-        timestamp: tracking.dispatchedAt,
-        icon: <Truck className="size-4" />,
-      },
-      {
-        id: "order-arrived",
-        title: "Reached",
-        description: "Order has reached at destination",
-        status: tracking.arrivedAt ? "completed" : "pending",
-        timestamp: tracking.arrivedAt,
-        icon: <MapPin className="size-4" />,
-      },
+      ...(isBuyerTransport
+        ? [
+            {
+              id: "buyer-on-way",
+              title: "Buyer On Way",
+              description: "Buyer is on the way to pick up the order",
+              status: (tracking.buyerOnWayAt ? "completed" : "pending") as
+                | "completed"
+                | "pending",
+              timestamp: tracking.buyerOnWayAt,
+              icon: <Truck className="size-4" />,
+            },
+            {
+              id: "buyer-arrived",
+              title: "Buyer Arrived",
+              description: "Buyer has arrived at pickup location",
+              status: (tracking.buyerArrivedAt ? "completed" : "pending") as
+                | "completed"
+                | "pending",
+              timestamp: tracking.buyerArrivedAt,
+              icon: <MapPin className="size-4" />,
+            },
+          ]
+        : [
+            {
+              id: "order-dispatched",
+              title: "Dispatched",
+              description: "Order has been dispatched for delivery",
+              status: (tracking.dispatchedAt ? "completed" : "pending") as
+                | "completed"
+                | "pending",
+              timestamp: tracking.dispatchedAt,
+              icon: <Truck className="size-4" />,
+            },
+            {
+              id: "order-arrived",
+              title: "Reached",
+              description: "Order has reached at destination",
+              status: (tracking.arrivedAt ? "completed" : "pending") as
+                | "completed"
+                | "pending",
+              timestamp: tracking.arrivedAt,
+              icon: <MapPin className="size-4" />,
+            },
+          ]),
       {
         id: "order-delivered",
         title: "Delivered",
         description: "Order has been delivered to buyer",
-        status: tracking.deliveredAt ? "completed" : "pending",
+        status: (tracking.deliveredAt ? "completed" : "pending") as
+          | "completed"
+          | "pending",
         timestamp: tracking.deliveredAt,
         icon: <CheckCircle className="size-4" />,
       },
@@ -103,11 +144,22 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
     }
 
     // Set current step based on status
+    // Check if this is buyer transport based on status or timestamps
+    const isBuyerTransportStatus =
+      tracking.status === "BUYER_ON_WAY" ||
+      tracking.status === "BUYER_ARRIVED" ||
+      tracking.buyerOnWayAt !== undefined ||
+      tracking.buyerArrivedAt !== undefined
+
     const currentStepMap: Record<OrderStatus, string> = {
       ORDER_PENDING: "order-confirmed",
-      ORDER_CONFIRMED: "order-dispatched",
+      ORDER_CONFIRMED: isBuyerTransportStatus
+        ? "buyer-on-way"
+        : "order-dispatched",
       ORDER_DISPATCHED: "order-arrived",
       ORDER_ARRIVED: "order-delivered",
+      BUYER_ON_WAY: "buyer-arrived",
+      BUYER_ARRIVED: "order-delivered",
       ORDER_DELIVERED: "order-delivered",
       ORDER_CANCELLED: "order-cancelled",
       ORDER_EXPIRED: "order-expired",
@@ -124,13 +176,21 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
       }
 
       // Otherwise, determine status based on order status
-      const stepOrder = [
-        "order-placed",
-        "order-confirmed",
-        "order-dispatched",
-        "order-arrived",
-        "order-delivered",
-      ]
+      const stepOrder = isBuyerTransportStatus
+        ? [
+            "order-placed",
+            "order-confirmed",
+            "buyer-on-way",
+            "buyer-arrived",
+            "order-delivered",
+          ]
+        : [
+            "order-placed",
+            "order-confirmed",
+            "order-dispatched",
+            "order-arrived",
+            "order-delivered",
+          ]
       const currentStepIndex = stepOrder.indexOf(currentStepId)
       const stepIndex = stepOrder.indexOf(step.id)
 
@@ -151,28 +211,28 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
     status: OrderStatus
   ): SellerOrderStatus | OrderStatus => status
 
-  const normalizeBidStatus = (
+  const normalizeOfferStatus = (
     status?: string
   ):
-    | "NO_BID"
-    | "BID_SENT"
-    | "BID_PENDING"
-    | "BID_ACCEPTED"
-    | "BID_REJECTED"
-    | "BID_COUNTERED"
-    | "BID_EXPIRED"
-    | "BID_WITHDRAWN" => {
+    | "NO_OFFER"
+    | "OFFER_SENT"
+    | "OFFER_PENDING"
+    | "OFFER_ACCEPTED"
+    | "OFFER_REJECTED"
+    | "OFFER_COUNTERED"
+    | "OFFER_EXPIRED"
+    | "OFFER_WITHDRAWN" => {
     switch (status) {
-      case "BID_SENT":
-      case "BID_PENDING":
-      case "BID_ACCEPTED":
-      case "BID_REJECTED":
-      case "BID_COUNTERED":
-      case "BID_EXPIRED":
-      case "BID_WITHDRAWN":
+      case "OFFER_SENT":
+      case "OFFER_PENDING":
+      case "OFFER_ACCEPTED":
+      case "OFFER_REJECTED":
+      case "OFFER_COUNTERED":
+      case "OFFER_EXPIRED":
+      case "OFFER_WITHDRAWN":
         return status
       default:
-        return "NO_BID"
+        return "NO_OFFER"
     }
   }
 
@@ -197,9 +257,9 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
                 const orderForStatus = {
                   id: tracking.orderId,
                   status: normalizeOrderStatus(tracking.status),
-                  myBidStatus: normalizeBidStatus(tracking.myBidStatus),
-                  bidsCount: 0, // Not needed for display status
-                  bidExpiresAt: undefined,
+                  myOfferStatus: normalizeOfferStatus(tracking.myOfferStatus),
+                  offersCount: 0, // Not needed for display status
+                  offerExpiresAt: undefined,
                   expiresAt: undefined,
                   createdAt: tracking.createdAt,
                 }
@@ -217,67 +277,6 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
                 Last updated: {formatDateTimeConsistent(tracking.updatedAt)}
               </p>
             </div>
-
-            {/* WhatsApp Location Tracking for Dispatched and Arrived Orders */}
-            {(tracking.status === "ORDER_DISPATCHED" ||
-              tracking.status === "ORDER_ARRIVED") && (
-              <>
-                {tracking.whatsappLocationLink ||
-                tracking.status === "ORDER_ARRIVED" ? (
-                  <div className="mt-3 space-y-2">
-                    <a
-                      className="inline-block"
-                      href={tracking.whatsappLocationLink}
-                      rel="noreferrer noopener"
-                      target="_blank"
-                    >
-                      <span className="inline-flex items-center rounded-md bg-green-600 px-4 py-2 text-sm text-white transition-colors hover:bg-green-700">
-                        Open WhatsApp Live Location
-                      </span>
-                    </a>
-                    <p className="text-xs text-muted-foreground">
-                      Driver shares live location via WhatsApp. If the link is
-                      missing, ask the driver to share it.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3">
-                    <p className="text-sm text-amber-900">
-                      Ask the driver to share their WhatsApp live location so
-                      you can track the delivery in real time. Once shared, the
-                      link will appear here.
-                    </p>
-                    {(() => {
-                      const phoneDigits = (tracking.driverPhone || "").replace(
-                        /\D/g,
-                        ""
-                      )
-                      const text = encodeURIComponent(
-                        `Hello, please share your WhatsApp live location for order ${tracking.orderId}.`
-                      )
-                      const waUrl = phoneDigits
-                        ? `https://wa.me/${phoneDigits}?text=${text}`
-                        : null
-                      if (!waUrl) return null
-                      return (
-                        <div className="mt-2">
-                          <a
-                            className="inline-block"
-                            href={waUrl}
-                            rel="noreferrer noopener"
-                            target="_blank"
-                          >
-                            <span className="inline-flex items-center rounded-md bg-green-600 px-4 py-2 text-sm text-white transition-colors hover:bg-green-700">
-                              Message Driver on WhatsApp
-                            </span>
-                          </a>
-                        </div>
-                      )
-                    })()}
-                  </div>
-                )}
-              </>
-            )}
           </div>
 
           {/* Timeline */}

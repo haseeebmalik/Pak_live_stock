@@ -1,7 +1,8 @@
 /* eslint-disable max-lines */
+/* eslint-disable react/jsx-max-depth */
 "use client"
 
-import { useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 
 import { Button } from "@package/ui/button"
 import {
@@ -11,27 +12,28 @@ import {
   CardHeader,
   CardTitle,
 } from "@package/ui/card"
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@package/ui/form"
+import { Form } from "@package/ui/form"
 import { Input } from "@package/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@package/ui/select"
-import { useForm } from "react-hook-form"
-// removed unused Textarea import per lint rules
+// import {
+//   Select,
+//   SelectContent,
+//   SelectItem,
+//   SelectTrigger,
+//   SelectValue,
+// } from "@package/ui/select"
 
-import { FarmAddressInput } from "./FarmAddressInput"
+import type { FarmFormData } from "@/hooks/useFarmForm"
+import type { TurnstileStatus } from "@/hooks/useTurnstile"
+
+import { PhoneUpdateDialog } from "@/components/PhoneUpdateDialog/PhoneUpdateDialog"
+import { TurnstileWidget } from "@/components/Security/Turnstile/TurnstileWidget"
+import { useAuth } from "@/hooks/useAuth"
+import { useFarmForm } from "@/hooks/useFarmForm"
+import { isTurnstileEnabled } from "@/lib/turnstile.client"
+
 import { FarmAddressPolicy } from "./FarmAddressPolicy"
+import { FarmGoogleMapsLocation } from "./FarmGoogleMapsLocation"
+import { FarmLocationSelector } from "./FarmLocationSelector"
 import { ProductionCapacityFields } from "./ProductionCapacityFields"
 
 interface CreateFarmFormProps {
@@ -39,510 +41,556 @@ interface CreateFarmFormProps {
   onSuccess?: (farmId: string) => void
 }
 
-interface FarmFormData {
-  name: string
-  type: "CHICKEN" | "EGG" | "MILK"
-  address: string
-  province: string
-  tehsil: string
-  district: string
-  latitude?: number
-  longitude?: number
-  placeId?: string
-  availableSellingCapacity: number
-  totalDailyCapacity?: number
-  capacityUnit: "KG" | "DOZEN" | "LITER"
-}
+export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
+  const { user, userQuery } = useAuth()
+  const farmNameId = useId()
+  const [isPhoneDialogOpen, setIsPhoneDialogOpen] = useState(false)
+  // const farmTypeId = useId()
+  const {
+    form,
+    loading,
+    farmType,
+    watchedProvince,
+    watchedDistrict,
+    watchedTehsil,
+    watchedAddress,
+    // handleFarmTypeChange,
+    handleProvinceChange,
+    handleDistrictChange,
+    handleTehsilChange,
+    handleAddressChange,
+    handleFormSubmit,
+  } = useFarmForm()
 
-export function CreateFarmForm({
-  onBack,
-  onSuccess,
-}: CreateFarmFormProps): JSX.Element {
-  const [loading, setLoading] = useState(false)
-  const [farmType, setFarmType] = useState<"CHICKEN" | "EGG" | "MILK">(
-    "CHICKEN"
-  )
-
-  const form = useForm<FarmFormData>({
-    defaultValues: {
-      name: "",
-      type: "CHICKEN",
-      address: "",
-      province: "",
-      tehsil: "",
-      district: "",
-      latitude: undefined,
-      longitude: undefined,
-      placeId: undefined,
-      availableSellingCapacity: 0,
-      totalDailyCapacity: 0,
-      capacityUnit: "KG",
-    },
-  })
-
-  const onSubmit = async () =>
-    // data: FarmFormData
-    {
-      setLoading(true)
-      try {
-        // TODO: Implement API call to create farm
-        await new Promise((resolve) => setTimeout(resolve, 1000))
-        onSuccess?.("FARM-123")
-      } catch (error) {
-        // Swallow error for now; replace with proper error handling/toast later
-      } finally {
-        setLoading(false)
+  // Sync form's ownerPhone with user's phone when it changes
+  // Watch userQuery.data?.phone specifically to catch updates after refetch
+  useEffect(() => {
+    const currentPhone = userQuery.data?.phone
+    if (currentPhone) {
+      const currentFormPhone = form.getValues("ownerPhone")
+      // Only update if the phone has actually changed to avoid unnecessary updates
+      if (currentFormPhone !== currentPhone) {
+        form.setValue("ownerPhone", currentPhone, {
+          shouldValidate: false, // Don't trigger validation on sync
+          shouldDirty: false, // Don't mark as dirty when syncing
+        })
+        // Clear any validation errors when phone is updated
+        form.clearErrors("ownerPhone")
       }
     }
+  }, [userQuery.data?.phone, form])
 
-  const handleFarmTypeChange = (value: "CHICKEN" | "EGG" | "MILK") => {
-    setFarmType(value)
-    form.setValue("type", value)
+  // Turnstile state management
+  const enabled = isTurnstileEnabled()
+  const executeRef = useRef<() => void>()
+  const [turnstileStatus, setTurnstileStatus] =
+    useState<TurnstileStatus>("idle")
+  const [isVerifying, setIsVerifying] = useState(false)
+  // const [, setTurnstileToken] = useState<string | null>(null)
 
-    // Reset capacity fields when type changes
-    form.setValue("availableSellingCapacity", 0)
-    form.setValue("totalDailyCapacity", 0)
+  // Handle Turnstile token - directly submit form with token
+  const handleTurnstileToken = async (token: string) => {
+    // setTurnstileToken(token)
+    setIsVerifying(false)
+    // Get current form data and submit with token
+    const formData = form.getValues()
+    await handleFormSubmit({ ...formData, "cf-turnstile-response": token })
   }
 
-  const getCapacityUnitOptions = () => {
-    switch (farmType) {
-      case "CHICKEN":
-        return [{ value: "KG", label: "Kilograms (KG)" }]
-      case "EGG":
-        return [{ value: "DOZEN", label: "Dozen" }]
-      case "MILK":
-        return [{ value: "LITER", label: "Liters" }]
-      default:
-        return []
+  // Handle Turnstile status change
+  const handleTurnstileStatusChange = (status: TurnstileStatus) => {
+    setTurnstileStatus(status)
+    if (status === "verifying") {
+      setIsVerifying(true)
     }
+  }
+
+  // Handle form submission with Turnstile
+  const handleSubmit = async (data: FarmFormData) => {
+    if (enabled) {
+      // If Turnstile is enabled, trigger verification
+      setIsVerifying(true)
+      executeRef.current?.()
+      return
+    }
+
+    // Submit without Turnstile
+    await handleFormSubmit(data)
+  }
+
+  // Helper function to render button content
+  const renderButtonContent = () => {
+    if (loading) {
+      return (
+        <div className="flex items-center gap-2">
+          <svg className="size-4 animate-spin" fill="none" viewBox="0 0 24 24">
+            <circle
+              className="opacity-25"
+              cx="12"
+              cy="12"
+              r="10"
+              stroke="currentColor"
+              strokeWidth="4"
+            />
+            <path
+              className="opacity-75"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+              fill="currentColor"
+            />
+          </svg>
+          Creating Farm...
+        </div>
+      )
+    }
+
+    if (isVerifying) {
+      return (
+        <div className="flex items-center gap-2">
+          <svg className="size-4 animate-spin" fill="none" viewBox="0 0 24 24">
+            <circle
+              className="opacity-25"
+              cx="12"
+              cy="12"
+              r="10"
+              stroke="currentColor"
+              strokeWidth="4"
+            />
+            <path
+              className="opacity-75"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+              fill="currentColor"
+            />
+          </svg>
+          Verifying...
+        </div>
+      )
+    }
+
+    return (
+      <div className="flex items-center gap-2">
+        <svg
+          className="size-4"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+          />
+        </svg>
+        Create Farm
+      </div>
+    )
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-      {/* Header with Back Button */}
-      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center">
-        <Button
-          className="mt-4 h-12 w-full border-gray-300 px-8 text-base font-medium hover:border-gray-400 hover:bg-gray-50 sm:mt-0 sm:w-auto"
-          type="button"
-          variant="outline"
-          onClick={onBack}
-        >
-          <svg
-            className="mr-2 size-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              d="M10 19l-7-7m0 0l7-7m-7 7h18"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-            />
-          </svg>
-          Back
-        </Button>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-orange-50/30">
+      <div className="container mx-auto space-y-8 p-4">
+        {/* Attractive Header */}
+        <div className="relative overflow-hidden rounded-2xl bg-orange-600 p-4 text-white shadow-2xl sm:p-6 lg:p-8">
+          <div
+            className="absolute inset-0 opacity-20"
+            style={{
+              backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Ccircle cx='30' cy='30' r='2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
+            }}
+          />
 
-        <div className="min-w-0 flex-1 text-center sm:text-left">
-          <h1 className="text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
-            Create New Farm
-          </h1>
-          <p className="mt-4 text-lg text-gray-600">
-            Set up your farm to start selling your products on our marketplace
-          </p>
-        </div>
-      </div>
-
-      <Card className="border-0 bg-gradient-to-br from-white to-gray-50 shadow-xl">
-        <CardHeader className="border-b border-gray-100 bg-gradient-to-r from-green-50 to-blue-50">
-          <CardTitle className="flex items-center gap-3 text-2xl font-semibold text-gray-900">
-            <div className="flex size-10 items-center justify-center rounded-lg bg-gradient-to-r from-green-500 to-blue-500">
+          <div className="relative mb-4 sm:mb-6">
+            <Button
+              className="border-white/20 bg-white/10 text-sm text-white backdrop-blur-sm hover:bg-white/20 hover:text-white sm:text-base"
+              variant="outline"
+              onClick={onBack}
+            >
               <svg
-                className="size-6 text-white"
+                className="mr-2 size-4"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
               >
                 <path
-                  d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+                  d="M10 19l-7-7m0 0l7-7m-7 7h18"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   strokeWidth={2}
                 />
               </svg>
-            </div>
-            Farm Information
-          </CardTitle>
-          <CardDescription className="text-gray-600">
-            Provide details about your farm to get started
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="p-8">
-          <Form {...form}>
-            <form className="space-y-8" onSubmit={form.handleSubmit(onSubmit)}>
-              {/* Farm Name */}
-              <FormField
-                control={form.control}
-                name="name"
-                rules={{ required: "Farm name is required" }}
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                      <svg
-                        className="size-4 text-green-600"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                        />
-                      </svg>
-                      Farm Name
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        className="h-12 border-gray-300 text-base focus:border-green-500 focus:ring-green-500"
-                        placeholder="Enter your farm name"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <span className="hidden sm:inline">Back</span>
+              <span className="sm:hidden">Back</span>
+            </Button>
+          </div>
 
-              {/* Farm Type */}
-              <FormField
-                control={form.control}
-                name="type"
-                rules={{ required: "Farm type is required" }}
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                      <svg
-                        className="size-4 text-blue-600"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                        />
-                      </svg>
-                      Farm Type
-                    </FormLabel>
-                    <Select
-                      defaultValue={field.value}
-                      onValueChange={handleFarmTypeChange}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="h-12 border-gray-300 text-base focus:border-blue-500 focus:ring-blue-500">
-                          <SelectValue placeholder="Select your farm type" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="CHICKEN">Chicken Farm</SelectItem>
-                        <SelectItem value="EGG">Egg Farm</SelectItem>
-                        <SelectItem value="MILK">Milk Farm</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {/* Farm Address */}
-              <FarmAddressPolicy />
-
-              <FormField
-                control={form.control}
-                name="address"
-                render={({ field }) => (
-                  <FormItem>
-                    <FarmAddressInput
-                      farmAddress={field.value}
-                      latitude={form.watch("latitude")}
-                      longitude={form.watch("longitude")}
-                      onAddressChange={(value) => {
-                        field.onChange(value)
-                        void form.trigger("address")
-                      }}
-                      onCoordinatesChange={(lat, lng) => {
-                        form.setValue("latitude", lat)
-                        form.setValue("longitude", lng)
-                      }}
-                      onCoordinatesReset={() => {
-                        form.setValue("latitude", undefined)
-                        form.setValue("longitude", undefined)
-                        form.setValue("placeId", undefined)
-                      }}
+          <div className="relative space-y-3 sm:space-y-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+              <div className="flex items-center gap-3">
+                <div className="flex size-10 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm sm:size-12">
+                  <svg
+                    className="size-5 text-white sm:size-6"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
                     />
-                    <FormMessage />
-                  </FormItem>
-                )}
-                rules={{
-                  required: "Farm address is required",
-                  validate: (value) => {
-                    if (!value) return "Farm address is required"
-                    // Check if it's a valid Google Maps URL
-                    const urlPattern =
-                      /^https?:\/\/(www\.)?(maps\.google\.|google\.com\/maps)/
-                    if (!urlPattern.test(value)) {
-                      return "Please provide a valid Google Maps URL"
-                    }
-                    return true
-                  },
-                }}
-              />
+                  </svg>
+                </div>
+                <div>
+                  <h1 className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
+                    Create New Farm
+                  </h1>
+                  <p className="text-lg font-medium text-orange-100 sm:text-xl">
+                    Set up your farm to start selling
+                  </p>
+                </div>
+              </div>
+            </div>
 
-              {/* Tehsil */}
-              <FormField
-                control={form.control}
-                name="tehsil"
-                rules={{ required: "Tehsil is required" }}
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                      <svg
-                        className="size-4 text-purple-600"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                        />
-                        <path
-                          d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                        />
-                      </svg>
-                      Tehsil
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        className="h-12 border-gray-300 text-base focus:border-purple-500 focus:ring-purple-500"
-                        placeholder="Enter your tehsil"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+            <p className="max-w-2xl text-base text-orange-100/90 sm:text-lg">
+              Provide details about your farm to get started on our marketplace.
+            </p>
+          </div>
+        </div>
 
-              {/* District */}
-              <FormField
-                control={form.control}
-                name="district"
-                rules={{ required: "District is required" }}
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                      <svg
-                        className="size-4 text-indigo-600"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                        />
-                      </svg>
-                      District
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        className="h-12 border-gray-300 text-base focus:border-indigo-500 focus:ring-indigo-500"
-                        placeholder="Enter your district"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {/* Province */}
-              <FormField
-                control={form.control}
-                name="province"
-                rules={{ required: "Province is required" }}
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                      <svg
-                        className="size-4 text-emerald-600"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                        />
-                      </svg>
-                      Province
-                    </FormLabel>
-                    <Select
-                      defaultValue={field.value}
-                      onValueChange={field.onChange}
+        <Card className="border-0 bg-gradient-to-br from-white to-gray-50 shadow-xl">
+          <CardHeader className="border-b border-gray-100 bg-gradient-to-r from-orange-50 to-orange-100">
+            <CardTitle className="flex items-center gap-3 text-2xl font-semibold text-gray-900">
+              <div className="flex size-10 items-center justify-center rounded-lg bg-gradient-to-r from-orange-500 to-orange-600">
+                <svg
+                  className="size-6 text-white"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                  />
+                </svg>
+              </div>
+              Farm Information
+            </CardTitle>
+            <CardDescription className="text-gray-600">
+              Provide details about your farm to get started
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-8">
+            <Form {...form}>
+              <form
+                className="space-y-8"
+                onSubmit={form.handleSubmit(handleSubmit)}
+              >
+                {/* Farm Name */}
+                <div className="space-y-2">
+                  <label
+                    className="flex items-center gap-2 text-sm font-semibold text-gray-700"
+                    htmlFor={farmNameId}
+                  >
+                    <svg
+                      className="size-4 text-green-600"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
                     >
-                      <FormControl>
-                        <SelectTrigger className="h-12 border-gray-300 text-base focus:border-emerald-500 focus:ring-emerald-500">
-                          <SelectValue placeholder="Select your province" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="PUNJAB">Punjab</SelectItem>
-                        <SelectItem value="KP">
-                          Khyber Pakhtunkhwa (KP)
-                        </SelectItem>
-                        <SelectItem value="SINDH">Sindh</SelectItem>
-                        <SelectItem value="BALOCHISTAN">Balochistan</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                      <path
+                        d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                      />
+                    </svg>
+                    Farm Name
+                  </label>
+                  <Input
+                    className="h-12 border-gray-300 text-base focus:border-green-500 focus:ring-green-500"
+                    id={farmNameId}
+                    placeholder="Enter your farm name"
+                    {...form.register("name")}
+                  />
+                  {form.formState.errors.name && (
+                    <p className="text-sm text-red-600">
+                      {form.formState.errors.name.message}
+                    </p>
+                  )}
+                </div>
 
-              {/* Capacity Unit */}
-              <FormField
-                control={form.control}
-                name="capacityUnit"
-                rules={{ required: "Capacity unit is required" }}
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                      <svg
-                        className="size-4 text-indigo-600"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                        />
-                      </svg>
-                      Capacity Unit
-                    </FormLabel>
-                    <Select
-                      defaultValue={field.value}
-                      onValueChange={field.onChange}
+                {/* Notice: Only Chicken Farms Supported */}
+                <div className="rounded-lg border border-orange-200 bg-orange-50 p-4">
+                  <div className="flex items-start gap-3">
+                    <svg
+                      className="mt-0.5 size-5 shrink-0 text-orange-600"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
                     >
-                      <FormControl>
-                        <SelectTrigger className="h-12 border-gray-300 text-base focus:border-indigo-500 focus:ring-indigo-500">
-                          <SelectValue placeholder="Select capacity unit" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {getCapacityUnitOptions().map((option) => (
-                          <SelectItem
-                            key={option.value}
-                            className="py-3"
-                            value={option.value}
-                          >
-                            <div className="flex items-center gap-3">
-                              <div className="flex size-8 items-center justify-center rounded-full bg-indigo-100">
+                      <path
+                        d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                      />
+                    </svg>
+                    <div className="flex-1">
+                      <h4 className="text-sm font-semibold text-orange-900">
+                        Currently Supporting Chicken Farms Only
+                      </h4>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Farm Type - Commented out for MVP (defaulting to CHICKEN) */}
+                {/* TODO: Uncomment when ready to support multiple product types */}
+                {/* <div className="space-y-2">
+                  <label
+                    className="flex items-center gap-2 text-sm font-semibold text-gray-700"
+                    htmlFor={farmTypeId}
+                  >
+                    <svg
+                      className="size-4 text-blue-600"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                      />
+                    </svg>
+                    Farm Type
+                  </label>
+                  <Select
+                    defaultValue={form.watch("type")}
+                    onValueChange={handleFarmTypeChange}
+                  >
+                    <SelectTrigger
+                      className="h-12 border-gray-300 text-base focus:border-blue-500 focus:ring-blue-500"
+                      id={farmTypeId}
+                    >
+                      <SelectValue placeholder="Select your farm type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="CHICKEN">Chicken Farm</SelectItem>
+                      <SelectItem value="EGG">Egg Farm</SelectItem>
+                      <SelectItem value="MILK">Milk Farm</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {form.formState.errors.type && (
+                    <p className="text-sm text-red-600">
+                      {form.formState.errors.type.message}
+                    </p>
+                  )}
+                </div> */}
+
+                {/* Farm Location Details */}
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                  {/* Location Fields Section - Left side, takes 2 columns on large screens */}
+                  <div className="space-y-4 lg:col-span-2">
+                    <div className="space-y-2">
+                      <h3 className="text-lg font-semibold">
+                        Farm Location Details
+                      </h3>
+                      <p className="text-sm text-muted-foreground">
+                        Select your province, district, and tehsil for better
+                        location coordination.
+                      </p>
+                    </div>
+                    <FarmLocationSelector
+                      control={form.control}
+                      district={watchedDistrict}
+                      province={watchedProvince}
+                      tehsil={watchedTehsil}
+                      onDistrictChange={handleDistrictChange}
+                      onProvinceChange={handleProvinceChange}
+                      onTehsilChange={handleTehsilChange}
+                    />
+                  </div>
+
+                  {/* Farm Address Policy - Right side, takes 1 column on large screens */}
+                  <div className="space-y-4">
+                    <FarmAddressPolicy />
+                  </div>
+                </div>
+
+                {/* Google Maps Location */}
+                <FarmGoogleMapsLocation
+                  control={form.control}
+                  farmAddress={watchedAddress}
+                  farmDistrict={watchedDistrict}
+                  farmProvince={watchedProvince}
+                  farmTehsil={watchedTehsil}
+                  onAddressChange={handleAddressChange}
+                  onFormTrigger={() => form.trigger("location")}
+                />
+
+                {/* Capacity Fields - Conditional based on farm type */}
+                <ProductionCapacityFields farmType={farmType} form={form} />
+
+                {/* Contact Information Section */}
+                <div className="rounded-lg border border-gray-200 bg-gray-50 p-6">
+                  <div className="space-y-4">
+                    <h3 className="text-lg font-semibold text-gray-900">
+                      Contact Information
+                    </h3>
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-gray-700">
+                          Phone Number:
+                        </span>
+                        <div className="flex items-center gap-2">
+                          {user?.phone ? (
+                            <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-1">
                                 <svg
-                                  className="size-4 text-indigo-600"
-                                  fill="currentColor"
+                                  className="size-3 text-green-600"
+                                  fill="none"
+                                  stroke="currentColor"
                                   viewBox="0 0 24 24"
                                 >
-                                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
+                                  <path
+                                    d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                  />
                                 </svg>
+                                <span className="text-sm font-medium text-gray-900">
+                                  {(() => {
+                                    if (user.phone.startsWith("+92")) {
+                                      return user.phone.replace(/^\+92/, "0")
+                                    }
+                                    if (user.phone.startsWith("0")) {
+                                      return user.phone
+                                    }
+                                    return `0${user.phone}`
+                                  })()}
+                                </span>
                               </div>
-                              <div className="font-medium">{option.label}</div>
+                              <Button
+                                className="size-6 p-0 text-orange-600 hover:text-orange-700"
+                                size="sm"
+                                title="Update phone number"
+                                type="button"
+                                variant="ghost"
+                                onClick={(e) => {
+                                  e.preventDefault()
+                                  e.stopPropagation()
+                                  setIsPhoneDialogOpen(true)
+                                }}
+                              >
+                                <svg
+                                  className="size-3"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <path
+                                    d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                  />
+                                </svg>
+                              </Button>
                             </div>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
+                          ) : (
+                            <Button
+                              className="h-6 px-2 text-xs text-orange-600 hover:text-orange-700"
+                              size="sm"
+                              type="button"
+                              variant="ghost"
+                              onClick={(e) => {
+                                e.preventDefault()
+                                e.stopPropagation()
+                                setIsPhoneDialogOpen(true)
+                              }}
+                            >
+                              <svg
+                                className="mr-1 size-3"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                              >
+                                <path
+                                  d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                />
+                              </svg>
+                              Add Phone Number
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                      {form.formState.errors.ownerPhone && (
+                        <div className="mt-1 text-xs text-red-600">
+                          {form.formState.errors.ownerPhone.message}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <div className="mt-4 rounded-md border border-blue-200 bg-blue-50 p-3 text-xs text-blue-700">
+                    <p className="font-medium">💡 Note:</p>
+                    <p>WhatsApp number is preferred for easy communication.</p>
+                  </div>
+                </div>
+
+                {/* Turnstile Widget */}
+                {enabled && (
+                  <div className="flex justify-center">
+                    <TurnstileWidget
+                      className="w-full max-w-md"
+                      execute={executeRef}
+                      onStatusChange={handleTurnstileStatusChange}
+                      onToken={handleTurnstileToken}
+                    />
+                  </div>
                 )}
-              />
 
-              {/* Capacity Fields - Conditional based on farm type */}
-              <ProductionCapacityFields
-                control={form.control}
-                farmType={farmType}
-              />
+                <div className="flex justify-center border-t border-gray-200 pt-8 sm:justify-end">
+                  <Button
+                    className="h-12 bg-gradient-to-r from-green-500 to-green-600 px-8 text-base font-medium text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100"
+                    type="submit"
+                    disabled={
+                      loading ||
+                      isVerifying ||
+                      (enabled && turnstileStatus === "error")
+                    }
+                  >
+                    {renderButtonContent()}
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          </CardContent>
+        </Card>
 
-              <div className="flex justify-center border-t border-gray-200 pt-8 sm:justify-end">
-                <Button
-                  className="h-12 bg-gradient-to-r from-orange-500 via-orange-600 to-red-600 px-8 text-base font-medium text-white shadow-lg transition-all duration-200 hover:from-orange-600 hover:via-orange-700 hover:to-red-700 hover:shadow-xl"
-                  disabled={loading}
-                  type="submit"
-                >
-                  {loading ? (
-                    <div className="flex items-center gap-2">
-                      <svg
-                        className="size-4 animate-spin"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                      >
-                        <circle
-                          className="opacity-25"
-                          cx="12"
-                          cy="12"
-                          r="10"
-                          stroke="currentColor"
-                          strokeWidth="4"
-                        />
-                        <path
-                          className="opacity-75"
-                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                          fill="currentColor"
-                        />
-                      </svg>
-                      Creating Farm...
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      <svg
-                        className="size-4"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                        />
-                      </svg>
-                      Create Farm
-                    </div>
-                  )}
-                </Button>
-              </div>
-            </form>
-          </Form>
-        </CardContent>
-      </Card>
+        <PhoneUpdateDialog
+          open={isPhoneDialogOpen}
+          onOpenChange={setIsPhoneDialogOpen}
+          onSuccess={(newPhone) => {
+            // Update form immediately with the new phone number from the dialog
+            if (newPhone) {
+              form.setValue("ownerPhone", newPhone, {
+                shouldValidate: true, // Validate the new phone number
+              })
+              // Clear any validation errors
+              form.clearErrors("ownerPhone")
+            }
+            // Also refetch to ensure user data is in sync
+            void userQuery.refetch()
+          }}
+        />
+      </div>
     </div>
   )
 }

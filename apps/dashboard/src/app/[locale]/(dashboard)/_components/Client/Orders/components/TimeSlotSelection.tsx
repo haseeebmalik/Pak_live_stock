@@ -1,6 +1,12 @@
 "use client"
 
-import { Label } from "@package/ui/label"
+import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@package/ui/form"
 import {
   Select,
   SelectContent,
@@ -9,9 +15,13 @@ import {
   SelectValue,
 } from "@package/ui/select"
 
+import type { OrderInput } from "@package/validations"
+import type { Control } from "react-hook-form"
+
 type TimeSlotSelectionProps = {
   deliveryTimeStart?: string
   deliveryTimeEnd?: string
+  control: Control<OrderInput>
   onTimeStartChange: (value: string) => void
   onTimeEndChange: (value: string) => void
   isTimeSlotSelected: boolean
@@ -28,53 +38,88 @@ const TIME_OPTIONS = Array.from({ length: 24 }, (_, h) => {
 })
 
 export function TimeSlotSelection({
-  deliveryTimeStart,
-  deliveryTimeEnd,
+  control,
   onTimeStartChange,
   onTimeEndChange,
   isTimeSlotSelected,
   isTimeSlotValid,
 }: TimeSlotSelectionProps) {
   return (
-    <div className="mt-4 grid grid-cols-2 gap-3">
-      <div className="space-y-2">
-        <Label htmlFor="timeStart">Time Slot Start</Label>
-        <Select value={deliveryTimeStart} onValueChange={onTimeStartChange}>
-          <SelectTrigger>
-            <SelectValue placeholder="Select start" />
-          </SelectTrigger>
-          <SelectContent>
-            {TIME_OPTIONS.map((t) => (
-              <SelectItem key={t.value} value={t.value}>
-                {t.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-3">
+        <FormField
+          control={control}
+          name="deliveryTimeSlotStart"
+          render={({ field }) => (
+            <FormItem data-field="deliveryTimeStart">
+              <FormLabel className="text-sm font-medium">
+                Start Time *
+              </FormLabel>
+              <Select
+                value={field.value}
+                onValueChange={(value) => {
+                  field.onChange(value)
+                  onTimeStartChange(value)
+                }}
+              >
+                <FormControl>
+                  <SelectTrigger className="h-12 text-sm">
+                    <SelectValue placeholder="Start" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {TIME_OPTIONS.map((t) => (
+                    <SelectItem key={t.value} value={t.value}>
+                      {t.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={control}
+          name="deliveryTimeSlotEnd"
+          render={({ field }) => (
+            <FormItem data-field="deliveryTimeEnd">
+              <FormLabel className="text-sm font-medium">End Time *</FormLabel>
+              <Select
+                value={field.value}
+                onValueChange={(value) => {
+                  field.onChange(value)
+                  onTimeEndChange(value)
+                }}
+              >
+                <FormControl>
+                  <SelectTrigger className="h-12 text-sm">
+                    <SelectValue placeholder="End" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {TIME_OPTIONS.map((t) => (
+                    <SelectItem key={t.value} value={t.value}>
+                      {t.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
       </div>
-      <div className="space-y-2">
-        <Label htmlFor="timeEnd">Time Slot End</Label>
-        <Select value={deliveryTimeEnd} onValueChange={onTimeEndChange}>
-          <SelectTrigger>
-            <SelectValue placeholder="Select end" />
-          </SelectTrigger>
-          <SelectContent>
-            {TIME_OPTIONS.map((t) => (
-              <SelectItem key={t.value} value={t.value}>
-                {t.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+
       {isTimeSlotSelected && !isTimeSlotValid && (
-        <p className="mt-2 text-xs font-medium text-red-600">
+        <p className="text-xs font-medium text-destructive">
           Time slot must be at least 2 hours.
         </p>
       )}
       {!isTimeSlotSelected && (
-        <p className="mt-2 text-xs text-muted-foreground">
-          Choose a start and end time (e.g., 8:00 AM – 10:00 AM).
+        <p className="text-xs text-muted-foreground">
+          Choose start and end times (e.g., 8:00 AM – 10:00 AM).
         </p>
       )}
     </div>

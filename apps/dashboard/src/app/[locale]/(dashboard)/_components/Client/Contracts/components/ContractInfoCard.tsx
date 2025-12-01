@@ -205,8 +205,8 @@ export function ContractInfoCard({ contract }: { contract: ContractDetails }) {
                       /^(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})(?:\s+([A-Za-z+/_-]+))?$/
                     )
                     if (!m) return contract.timeSlot
-                    const [, start, end, tz] = m
-                    return formatTimeRange(start, end, tz)
+                    const [start, end] = m
+                    return formatTimeRange(start, end)
                   })()}
                 </span>
               </div>

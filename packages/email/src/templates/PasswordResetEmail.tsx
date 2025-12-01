@@ -10,34 +10,64 @@ import {
   Text,
 } from "@react-email/components"
 
+import { Logo } from "./components/Logo"
+
 interface PasswordResetEmailProps {
   resetLink: string
   userName: string
+  isSettingPassword?: boolean
 }
 
 export function PasswordResetEmail({
   resetLink,
   userName,
+  isSettingPassword = false,
 }: PasswordResetEmailProps) {
+  const actionTextCapitalized = isSettingPassword ? "Set" : "Reset"
+
   return (
     <Html>
       <Head />
-      <Preview>Reset your password</Preview>
+      <Preview>{actionTextCapitalized} your password</Preview>
       <Body style={main}>
         <Container style={container}>
-          <Heading style={heading}>Password Reset Request</Heading>
+          <Logo />
+          <Heading style={heading}>
+            {isSettingPassword ? "Set Your Password" : "Password Reset Request"}
+          </Heading>
           <Section>
             <Text style={paragraph}>Hi {userName},</Text>
             <Text style={paragraph}>
-              Someone (hopefully you) has requested to reset the password for
-              your account. Click the button below to reset your password:
+              {isSettingPassword ? (
+                <>
+                  You can now set a password for your account. This will allow
+                  you to sign in with your email and password in addition to
+                  using Google sign-in. Click the button below to set your
+                  password:
+                </>
+              ) : (
+                <>
+                  Someone (hopefully you) has requested to reset the password
+                  for your account. Click the button below to reset your
+                  password:
+                </>
+              )}
             </Text>
             <Button href={resetLink} style={button}>
-              Reset Password
+              {actionTextCapitalized} Password
             </Button>
             <Text style={paragraph}>
-              If you did not request a password reset, please ignore this email
-              or contact support if you have concerns.
+              {isSettingPassword ? (
+                <>
+                  If you did not request to set a password, please ignore this
+                  email or contact support if you have concerns.
+                </>
+              ) : (
+                <>
+                  If you did not request a password reset, please ignore this
+                  email or contact support if you have concerns.
+                </>
+              )}
             </Text>
             <Text style={paragraph}>
               This password reset link will expire in 1 hour.
