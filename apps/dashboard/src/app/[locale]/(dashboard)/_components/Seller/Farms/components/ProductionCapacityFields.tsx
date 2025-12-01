@@ -32,10 +32,14 @@ export function ProductionCapacityFields({
             strokeWidth={2}
           />
         </svg>
-        Production Capacity
+        {farmType === "CHICKEN"
+          ? "Available Selling Capacity"
+          : "Production Capacity"}
       </h3>
       <p className="mb-6 text-sm text-gray-600">
-        Specify your farm&apos;s current production and selling capacity
+        {farmType === "CHICKEN"
+          ? "Specify your farm's current available selling capacity"
+          : "Specify your farm's current production and selling capacity"}
       </p>
 
       {farmType === "CHICKEN" ? (
@@ -63,13 +67,16 @@ export function ProductionCapacityFields({
             <Input
               className="h-10 w-32 border-gray-300 text-base focus:border-green-500 focus:ring-green-500"
               id="availableSellingCapacity"
-              min="100"
-              placeholder="300"
+              min="0"
+              placeholder="0"
               type="number"
               {...form.register("availableSellingCapacity", {
                 valueAsNumber: true,
                 required: "Available selling capacity is required",
-                min: { value: 100, message: "Minimum capacity is 100kg" },
+                min: {
+                  value: 0,
+                  message: "Capacity cannot be negative",
+                },
               })}
             />
             <span className="text-sm font-medium text-gray-600">
@@ -108,18 +115,15 @@ export function ProductionCapacityFields({
             <Input
               className="h-10 w-32 border-gray-300 text-base focus:border-green-500 focus:ring-green-500"
               id="totalDailyCapacity"
-              min="100"
-              placeholder="300"
+              min="0"
+              placeholder="0"
               type="number"
               {...form.register("totalDailyCapacity", {
                 valueAsNumber: true,
                 required: "Total daily capacity is required",
                 min: {
-                  value: 100,
-                  message:
-                    farmType === "EGG"
-                      ? "Minimum capacity is 100 Dozen"
-                      : "Minimum capacity is 100L",
+                  value: 0,
+                  message: "Capacity cannot be negative",
                 },
               })}
             />

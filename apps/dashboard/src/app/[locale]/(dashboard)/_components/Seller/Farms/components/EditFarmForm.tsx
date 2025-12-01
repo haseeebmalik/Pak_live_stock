@@ -96,7 +96,6 @@ export function EditFarmForm({
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
           <div className="mx-auto mb-4 size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-          <p className="text-muted-foreground">Loading farm data...</p>
         </div>
       </div>
     )
@@ -312,7 +311,7 @@ export function EditFarmForm({
 
                 <div className="flex justify-center border-t border-gray-200 pt-8 sm:justify-end">
                   <Button
-                    className="h-12 bg-orange-600 px-8 text-base font-medium text-white shadow-lg transition-all duration-200 hover:bg-orange-700 hover:shadow-xl"
+                    className="h-12 bg-gradient-to-r from-green-500 to-green-600 px-8 text-base font-medium text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100"
                     type="submit"
                     disabled={
                       loading ||

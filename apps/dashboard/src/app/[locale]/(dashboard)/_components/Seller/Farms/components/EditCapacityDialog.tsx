@@ -212,7 +212,6 @@ export function EditCapacityDialog({
           <div className="flex min-h-[200px] items-center justify-center">
             <div className="text-center">
               <div className="mx-auto mb-4 size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-              <p className="text-muted-foreground">Loading farm data...</p>
             </div>
           </div>
         </DialogContent>

@@ -208,8 +208,10 @@ export function FarmDetailView({
     if (capacityInfo.capacityMode === "ONE_TIME") {
       return {
         label: capacityDate
-          ? `Available Stock (${formatDateConsistent(capacityDate.toISOString())})`
-          : "Available Stock",
+          ? `Available Selling Capacity (${formatDateConsistent(
+              capacityDate.toISOString()
+            )})`
+          : "Available Selling Capacity",
         value: `${capacityInfo.availableSellingCapacity.toLocaleString()} ${capacityInfo.capacityUnit}`,
         showProgress: false,
       }
@@ -364,7 +366,7 @@ export function FarmDetailView({
             </div>
             <div className="flex items-center gap-3">
               <Button
-                className="bg-orange-600 text-white hover:bg-orange-700"
+                className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100 sm:w-auto"
                 disabled={!marketingUrl}
                 onClick={() => {
                   if (marketingUrl) window.open(marketingUrl, "_blank")
@@ -514,12 +516,14 @@ export function FarmDetailView({
                   <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <h3 className="flex items-center gap-2 text-lg font-semibold">
                       <BarChart3 className="size-5" />
-                      Production Capacity
+                      {farm.capacityMode === "ONE_TIME"
+                        ? "Available Selling Capacity"
+                        : "Production Capacity"}
                     </h3>
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                       {onEdit && (
                         <Button
-                          className="w-full bg-orange-600 text-white hover:bg-orange-700 sm:w-auto"
+                          className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100 sm:w-auto"
                           size="sm"
                           onClick={() => onEdit(farmId)}
                         >
