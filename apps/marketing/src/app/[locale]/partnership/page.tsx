@@ -169,7 +169,7 @@ function HowItWorks({ locale }: { locale: string }) {
             title="Share & Earn"
           />
           <FeatureCard
-            description="Earn commission automatically on every completed order from your referrals"
+            description="Earn passive income on every completed order from your referrals"
             icon={DollarSign}
             title="Get Paid"
           />

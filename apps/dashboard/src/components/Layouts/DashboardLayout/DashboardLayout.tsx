@@ -8,11 +8,36 @@ type DashboardLayoutProps = {
   hideSideMenu?: boolean
 }
 
+// Helper to build partnership URL on marketing site
+function getPartnershipUrl() {
+  // Use explicit marketing URL if provided
+  if (process.env.NEXT_PUBLIC_MARKETING_APP_URL) {
+    const url = new URL(process.env.NEXT_PUBLIC_MARKETING_APP_URL)
+    // Ensure no trailing slash, then append partnership path
+    return url.toString().replace(/\/$/, "") + "/partnership"
+  }
+
+  // Derive from app URL as fallback
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
+  const url = new URL(appUrl)
+
+  if (process.env.NEXT_PUBLIC_APP_ENV === "production") {
+    // Remove 'app.' subdomain to get marketing site
+    url.hostname = url.hostname.replace(/^app\./, "")
+  } else {
+    // In development, marketing site is typically on port 3001
+    url.port = "3001"
+  }
+
+  return url.toString().replace(/\/$/, "") + "/partnership"
+}
+
 export function DashboardLayout({
   children,
   hideSideMenu,
 }: DashboardLayoutProps) {
   const ordersOpen = areOrdersOpen()
+  const partnershipUrl = getPartnershipUrl()
 
   return (
     <div className="flex flex-col overflow-x-hidden min-h-dynamic-screen">
@@ -47,6 +72,16 @@ export function DashboardLayout({
                     too.
                   </span>
                 </p>
+                <div className="mt-2 flex flex-col items-center justify-center gap-2 sm:flex-row sm:gap-3">
+                  <a
+                    className="inline-flex items-center justify-center rounded-full bg-black/80 px-4 py-1.5 text-xs font-semibold text-white shadow-md transition hover:bg-black sm:text-sm"
+                    href={partnershipUrl}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    Become a partner
+                  </a>
+                </div>
               </div>
             </section>
           </div>
