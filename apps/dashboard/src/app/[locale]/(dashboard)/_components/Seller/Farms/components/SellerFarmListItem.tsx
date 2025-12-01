@@ -323,7 +323,7 @@ export function SellerFarmListItem({
         {/* Action Buttons - responsive sizing */}
         <div className="mt-4 flex flex-wrap justify-start gap-2">
           <Button
-            className="w-auto bg-orange-600 px-3 text-xs text-white hover:bg-orange-700 sm:px-4 sm:text-sm"
+            className="w-auto bg-gradient-to-r from-green-500 to-green-600 px-3 text-xs text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100 sm:px-4 sm:text-sm"
             size="sm"
             onClick={() => setShowAddCapacityDialog(true)}
           >

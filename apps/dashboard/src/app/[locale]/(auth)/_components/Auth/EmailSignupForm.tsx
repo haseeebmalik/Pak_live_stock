@@ -279,7 +279,7 @@ export function EmailSignupForm({
       {turnstileWidget}
 
       <Button
-        className="w-full bg-orange-600 text-white hover:bg-orange-700"
+        className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100"
         disabled={isSubmitDisabled}
         isLoading={isLoading || isVerifying}
         type="submit"
