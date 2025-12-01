@@ -15,7 +15,7 @@ import { CallToAction } from "./_components/CallToAction"
 export const metadata: Metadata = {
   title: "Partnership | Earn with vitofarms Poultry Marketplace",
   description:
-    "Join our affiliate/partner program. Share your link and earn commission on every completed order.",
+    "Join our affiliate/partner program. Share your link and earn money on every completed order.",
 }
 
 function HeroSection() {
@@ -200,7 +200,7 @@ function HowItWorks({ locale }: { locale: string }) {
             </div>
             <p className="mt-4 text-sm text-slate-700 sm:text-base">
               Share that link with anyone in the poultry business. When they
-              sign up and complete orders, you earn commission on every
+              sign up and complete orders, you earn money on every
               order—it&apos;s that simple!
             </p>
             <div className="mt-6 text-center sm:text-left">

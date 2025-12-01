@@ -142,8 +142,8 @@ export function StepOne() {
                           <span className="font-semibold text-green-700">
                             💰 Earn More:
                           </span>{" "}
-                          Share your referral link with others and earn
-                          commission on every order they complete.
+                          Share your referral link with others and earn money on
+                          every order they complete.
                         </p>
                       </div>
                     </div>

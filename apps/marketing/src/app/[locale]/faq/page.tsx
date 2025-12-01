@@ -327,7 +327,7 @@ export default function FAQPage() {
               value="referral-commissions"
             >
               <AccordionTrigger className="px-6 py-5 text-left font-semibold text-slate-900 hover:text-slate-700 hover:no-underline">
-                How does the referral commission system work?
+                How does the referral payment system work?
               </AccordionTrigger>
               <AccordionContent className="px-6 pb-6">
                 <div className="space-y-3">
@@ -336,9 +336,9 @@ export default function FAQPage() {
                     variant="body"
                   >
                     <strong className="font-semibold text-slate-900">
-                      Commission Structure:
+                      Referral Payment Structure:
                     </strong>{" "}
-                    Earn commissions for bringing new users to the platform:
+                    Earn money from bringing new users to the platform:
                   </Typography>
                   <ul className="ml-6 space-y-2 text-slate-700">
                     <li>
