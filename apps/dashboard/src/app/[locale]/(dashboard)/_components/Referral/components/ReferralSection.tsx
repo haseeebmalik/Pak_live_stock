@@ -34,7 +34,11 @@ export function ReferralSection({
     const url = new URL(
       process.env.NEXT_PUBLIC_APP_URL || "https://vitofarms.com"
     )
+    // Remove any existing "app." prefix to prevent duplication
+    url.hostname = url.hostname.replace(/^app\./i, "")
+
     if (process.env.NEXT_PUBLIC_APP_ENV === "production") {
+      // Add "app." prefix for production
       url.hostname = `app.${url.hostname}`
     }
     return url.toString().replace(/\/$/, "")
