@@ -171,17 +171,23 @@ export class SellerRepository {
    * CRITICAL FINANCIAL FUNCTION: Create Payment record and manage CommissionPaymentCycle
    *
    * When an order is delivered:
-   * 1. Create a Payment record with status NOT_PAYABLE (commission = 498)
+   * 1. Create a Payment record with status NOT_PAYABLE (commission based on order service fees)
    * 2. Check if seller has an active payment cycle
-   * 3. If no active cycle and total unpaid commission >= 2000:
-   *    - Create a new CommissionPaymentCycle
-   *    - Mark all NOT_PAYABLE payments as PAYABLE and link them to the cycle
+   * 3. If there is NO active cycle:
+   *    - Create a new CommissionPaymentCycle immediately (no 2000 threshold)
+   *    - Set due date to 3 days from now
+   *    - Mark ALL NOT_PAYABLE payments for this seller as PAYABLE and link them to the new cycle
+   *
+   * Notes:
+   * - This ensures the seller must pay within 3 days of the first delivered order that starts a cycle.
+   * - Only ONE active cycle per seller is allowed (enforced by unique constraint).
+   * - New commissions created while a cycle is ACTIVE remain NOT_PAYABLE and will be included in the next cycle.
    *
    * Security measures:
    * 1. Uses transaction to ensure atomicity
    * 2. Prevents duplicate Payment records (check if Payment already exists for order)
    * 3. Only ONE active cycle per seller (enforced by unique constraint)
-   * 4. All available commissions (>= 2000) are included in the cycle when created
+   * 4. All available NOT_PAYABLE commissions are included in the cycle when created
    *
    * @param tx - Transaction client
    * @param orderId - Order ID
@@ -250,12 +256,13 @@ export class SellerRepository {
       })
 
       // If there's an active cycle, new commissions remain NOT_PAYABLE
-      // (They won't be added to the active cycle - per schema rules)
+      // (They won't be added to the active cycle - per schema rules).
+      // This guarantees a single ACTIVE commission cycle per seller at any time.
       if (activeCycle) {
         return
       }
 
-      // No active cycle - check if total unpaid commission >= 2000
+      // No active cycle - gather all unpaid commissions for this seller
       const unpaidPayments = await tx.payment.findMany({
         where: {
           sellerId,
@@ -272,35 +279,37 @@ export class SellerRepository {
         0
       )
 
-      const COMMISSION_THRESHOLD = 2000
-
-      // If total unpaid >= 2000, create a new payment cycle
-      if (totalUnpaid >= COMMISSION_THRESHOLD) {
-        // Create new payment cycle with 3-day due date
-        const dueDate = new Date()
-        dueDate.setDate(dueDate.getDate() + 3)
-
-        const newCycle = await tx.commissionPaymentCycle.create({
-          data: {
-            sellerId,
-            payableAmount: totalUnpaid,
-            status: CommissionPaymentStatus.ACTIVE,
-            dueDate,
-          },
-        })
-
-        // Mark all NOT_PAYABLE payments as PAYABLE and link them to the cycle
-        await tx.payment.updateMany({
-          where: {
-            sellerId,
-            status: PaymentStatus.NOT_PAYABLE,
-          },
-          data: {
-            status: PaymentStatus.PAYABLE,
-            cycleId: newCycle.id,
-          },
-        })
+      // If there are no unpaid payments (should be rare), don't create a cycle
+      if (unpaidPayments.length === 0 || totalUnpaid <= 0) {
+        return
       }
+
+      // Create new payment cycle with 3-day due date, regardless of total amount
+      const dueDate = new Date()
+      dueDate.setDate(dueDate.getDate() + 3)
+
+      const newCycle = await tx.commissionPaymentCycle.create({
+        data: {
+          sellerId,
+          payableAmount: totalUnpaid,
+          status: CommissionPaymentStatus.ACTIVE,
+          dueDate,
+        },
+      })
+
+      // Mark all NOT_PAYABLE payments as PAYABLE and link them to the cycle
+      // This includes the payment just created for this delivered order,
+      // plus any previous unpaid commissions.
+      await tx.payment.updateMany({
+        where: {
+          sellerId,
+          status: PaymentStatus.NOT_PAYABLE,
+        },
+        data: {
+          status: PaymentStatus.PAYABLE,
+          cycleId: newCycle.id,
+        },
+      })
     } catch (error) {
       // Log error but don't fail order delivery
       // Payment creation is important but shouldn't block order completion
@@ -603,14 +612,14 @@ export class SellerRepository {
    * Get commission/service fee data for seller dashboard
    * Returns unpaid commission, active payment cycle, and total paid
    *
-   * PAYMENT FLEXIBILITY:
-   * - totalPending: All NOT_PAYABLE commissions (can be < 2000 for optional payment)
-   * - activeCycle: Only exists when >= 2000 (required payment with 3-day deadline)
-   * - Sellers can optionally pay any amount < 2000 anytime
-   * - When >= 2000, cycle is created and payment becomes required
+   * SERVICE FEE OVERVIEW:
+   * - totalPending: All NOT_PAYABLE commissions that are not yet part of an active cycle
+   * - activeCycle: Current ACTIVE/OVERDUE commission cycle (must be paid within 3 days of creation)
+   * - Sellers can optionally pay pending amounts early (UX-level), but once a cycle starts it is required
+   * - When a new cycle is created after order delivery, all NOT_PAYABLE commissions are included
    */
   public async getCommissionData(sellerId: string): Promise<{
-    totalPending: number // Total NOT_PAYABLE commissions (can be < 2000 for optional payment)
+    totalPending: number // Total NOT_PAYABLE commissions (not yet included in an active cycle)
     activeCycle: {
       id: string
       payableAmount: number
@@ -621,8 +630,8 @@ export class SellerRepository {
       totalAmount: number
       status: "ACTIVE" | "OVERDUE"
       ordersCount: number
-    } | null // Only exists when totalPending >= 2000 (required payment)
-    nextCycleAmount: number // Amount that will trigger next cycle (NOT_PAYABLE if no active cycle)
+    } | null // Current required payment cycle, if any
+    nextCycleAmount: number // Amount that will be included in the next cycle (current NOT_PAYABLE if no active cycle)
     totalPaid: number // Total commission paid
   }> {
     const LATE_FEE_PER_DAY = 20
@@ -716,8 +725,8 @@ export class SellerRepository {
     }
 
     // Calculate next cycle amount
-    // If there's an active cycle, this is the amount that will trigger next cycle after current one is paid
-    // If no active cycle, this is the current NOT_PAYABLE amount
+    // Represents the NOT_PAYABLE amount that will be included in the next cycle
+    // Whether or not there is an active cycle, this is simply the current NOT_PAYABLE total
     const nextCycleAmount = activeCycle ? totalPending : totalPending
 
     return {

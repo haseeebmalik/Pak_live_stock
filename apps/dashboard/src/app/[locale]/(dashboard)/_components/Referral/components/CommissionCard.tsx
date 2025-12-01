@@ -84,7 +84,7 @@ export function CommissionCard({
               Service Fee
             </CardTitle>
             <CardDescription className="text-sm text-gray-600">
-              Pay when you want, focus on your sales
+              Service fee is payable within 3 days after order delivery
             </CardDescription>
           </div>
           <Button asChild size="sm" variant="secondary">
@@ -163,9 +163,9 @@ export function CommissionCard({
               <div className="flex items-center gap-2 text-white/90">
                 <CheckCircle2 className="size-4" />
                 <span className="text-sm">
-                  {totalPending < 2000
-                    ? `Not payable yet (need ${formatCurrency(2000 - totalPending)} more to reach Rs 2,000)`
-                    : "Ready for payment cycle"}
+                  You have {formatCurrency(totalPending)} in unpaid service
+                  fees. Your next delivered order will start a payment cycle
+                  with a 3-day deadline for payment.
                 </span>
               </div>
             ) : (
@@ -206,10 +206,10 @@ export function CommissionCard({
             </div>
             <div className="flex-1">
               <p className="text-sm leading-relaxed text-gray-700">
-                <strong className="text-orange-700">Flexible Payment:</strong>{" "}
-                You can pay anytime before your service fee reaches Rs 2,000.
-                Once it reaches Rs 2,000, you must pay within 3 days. Late fees
-                will be charged if you pay after the deadline.
+                <strong className="text-orange-700">Service Fee Policy:</strong>{" "}
+                Every service fee cycle started after order delivery must be
+                paid within 3 days. After the due date, a late fee of Rs 20 per
+                day is applied until payment is completed.
               </p>
             </div>
           </div>
@@ -262,8 +262,9 @@ export function CommissionCard({
                 </p>
                 <p className="mt-1 text-xs text-blue-700">
                   You can pay your service fee now to keep your balance low.
-                  Payment is optional until it reaches Rs 2,000, at which point
-                  it becomes required with a 3-day deadline.
+                  When a new cycle starts after order delivery, any unpaid
+                  amount will be included and must be paid within 3 days to
+                  avoid late fees.
                 </p>
               </div>
             </div>
