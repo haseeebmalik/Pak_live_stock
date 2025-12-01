@@ -42,7 +42,7 @@ function HeroSection() {
           Become a Partner
         </h1>
         <p className="mx-auto mb-8 max-w-2xl text-lg text-white/90 sm:text-xl">
-          Earn money by referring poultry farms and poultry transporters to
+          Earn money by referring poultry farmers and poultry transporters to
           VitoFarms Poultry Marketplace. Share your unique link with them and
           get paid on every completed order.
         </p>

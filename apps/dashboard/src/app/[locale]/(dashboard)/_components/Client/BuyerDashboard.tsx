@@ -5,6 +5,7 @@
 import { Button } from "@package/ui/button"
 import { Card, CardHeader, CardTitle } from "@package/ui/card"
 // import { Tabs, TabsContent, TabsList, TabsTrigger } from "@package/ui/tabs"
+import { areOrdersOpen } from "@package/utils"
 import {
   //  usePathname,
   useRouter,
@@ -62,6 +63,9 @@ export function BuyerDashboard() {
   // No time restrictions - users can withdraw anytime as long as they meet the minimum amount
   const MINIMUM_WITHDRAWAL_AMOUNT = 1000
   const canWithdraw = availableToWithdraw >= MINIMUM_WITHDRAWAL_AMOUNT
+
+  // Check if orders are open based on global business rule
+  const ordersOpen = areOrdersOpen()
 
   // Tabs commented out for MVP - only showing orders
   // Keep state in sync if the URL changes (e.g., via back/forward navigation)
@@ -125,34 +129,48 @@ export function BuyerDashboard() {
 
         <TabsContent className="space-y-6" value="orders"> */}
       <div className="space-y-6">
-        {/* Create Order Button */}
+        {/* Order Management Card */}
         <Card>
           <CardHeader>
             <CardTitle className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <span className="text-lg sm:text-xl">Order Management</span>
-              <Button
-                className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100 sm:w-auto"
-                onClick={() => router.push(`/${locale}/client/orders/new`)}
-              >
-                Order Now
-              </Button>
+              {ordersOpen ? (
+                <Button
+                  className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:from-green-600 hover:to-green-700 hover:shadow-xl sm:w-auto"
+                  onClick={() => router.push(`/${locale}/client/orders/new`)}
+                >
+                  Order now
+                </Button>
+              ) : (
+                <Button
+                  aria-disabled="true"
+                  className="w-full cursor-not-allowed bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:from-green-600 hover:to-green-700 hover:shadow-xl sm:w-auto"
+                >
+                  Orders opening soon
+                </Button>
+              )}
             </CardTitle>
-            {/* <p className="text-sm text-muted-foreground">
-              Note: Recent Orders below show only independent orders.
-              Contract-generated scheduled orders are listed under each
-              contract detail page.
-            </p> */}
-            <p className="text-sm text-muted-foreground">
-              💰 Order now and{" "}
-              <button
-                className="cursor-pointer border-0 bg-transparent p-0 font-semibold text-orange-600 underline transition-colors hover:text-orange-700"
-                onClick={() => router.push(`/${locale}/client/orders/new`)}
-              >
-                save money
-              </button>
-              ! Get better prices directly from nearby farms on bulk orders—no
-              middlemen, no delays.
-            </p>
+            {ordersOpen ? (
+              <p className="text-sm text-muted-foreground">
+                💰 Order now and{" "}
+                <button
+                  className="cursor-pointer border-0 bg-transparent p-0 font-semibold text-green-600 underline-offset-2 hover:underline"
+                  type="button"
+                  onClick={() => router.push(`/${locale}/client/orders/new`)}
+                >
+                  save money
+                </button>
+                ! Get better prices directly from nearby farms on bulk orders—no
+                middlemen, no delays.
+              </p>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                From <span className="font-semibold">1 January 2026</span>, tap
+                this button to create order and receive multiple offers from
+                verified poultry farmers. Until then, build your network, invite
+                friends, and warm up your referral earnings.
+              </p>
+            )}
           </CardHeader>
         </Card>
 

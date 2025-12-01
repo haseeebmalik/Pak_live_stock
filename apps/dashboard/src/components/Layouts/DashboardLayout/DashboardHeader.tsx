@@ -9,13 +9,7 @@ import {
 import { Logo } from "@package/ui/logo"
 import { ThemeToggle } from "@package/ui/theme-toggle"
 import { featureFlags } from "@package/utils"
-import {
-  ChevronDownIcon,
-  PackageIcon,
-  Plus,
-  ShoppingCartIcon,
-  Warehouse,
-} from "lucide-react"
+import { ChevronDownIcon, PackageIcon, Plus, Warehouse } from "lucide-react"
 import Link from "next/link"
 
 // import { LanguageSwitcher } from "@/components/LanguageSwitcher"
@@ -51,9 +45,6 @@ function OrdersMenu() {
         <Authorization allowedRoles={["CLIENT"]}>
           <MenuLinkItem href="/client/orders/all">
             <PackageIcon className="mr-2 size-4" /> My Orders
-          </MenuLinkItem>
-          <MenuLinkItem href="/client/orders/new">
-            <ShoppingCartIcon className="mr-2 size-4" /> Create Order
           </MenuLinkItem>
         </Authorization>
         <Authorization allowedRoles={["SELLER"]}>

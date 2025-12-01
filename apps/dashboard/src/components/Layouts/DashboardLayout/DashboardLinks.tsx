@@ -40,11 +40,8 @@ export function DashboardLinks({ onLinkClick }: LinksProps) {
             <DashboardLink
               icon={<PackageIcon className="size-5" />}
               iconTitle="Orders"
-              itemNumber={2}
-              links={[
-                { href: "/client/orders/all", text: "My Orders" },
-                { href: "/client/orders/new", text: "Create Order" },
-              ]}
+              itemNumber={1}
+              links={[{ href: "/client/orders/all", text: "My Orders" }]}
               onClick={onLinkClick}
             />
           </Authorization>

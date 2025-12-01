@@ -88,8 +88,8 @@ export function ReferralEarnings({
               {isLoading ? <LoadingValue /> : formatCurrency(lifetime)}
             </p>
             <p className="mt-2 text-sm text-emerald-100">
-              Total commission you earn from all delivered orders you helped
-              close.
+              Total referral earnings you earn from all delivered orders you
+              helped close.
             </p>
           </div>
 

@@ -1,3 +1,4 @@
+import { ORDERS_OPEN_FROM } from "@package/utils"
 import { TRPCError } from "@trpc/server"
 
 import type {
@@ -16,6 +17,16 @@ class OrderService {
       throw new TRPCError({
         message: "You need to be logged in to create an order.",
         code: "UNAUTHORIZED",
+      })
+    }
+
+    // Global business rule: orders can only be created from ORDERS_OPEN_FROM onwards
+    const now = new Date()
+    if (now < ORDERS_OPEN_FROM) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message:
+          "Order placement will open on 1 January 2026. Please come back then to place your first order.",
       })
     }
 
