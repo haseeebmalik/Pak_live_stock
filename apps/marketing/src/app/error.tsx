@@ -1,20 +1,22 @@
 "use client" // Error components must be Client Components
 
 export default function Error({
-  // error,
+  error,
   reset,
 }: {
   error: Error & { digest?: string }
   reset: () => void
 }) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  void error
   return (
     <div>
       <h2>Something went wrong!</h2>
       <button
-        onClick={
+        onClick={() => {
           // Attempt to recover by trying to re-render the segment
-          () => reset()
-        }
+          reset()
+        }}
       >
         Try again
       </button>
