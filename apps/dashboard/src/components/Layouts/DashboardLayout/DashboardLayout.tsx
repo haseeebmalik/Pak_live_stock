@@ -68,8 +68,8 @@ export function DashboardLayout({
                   Start earning from the start of New Year 2026.
                   <span className="mt-1 block">
                     Till then, share your referral link with poultry farmers and
-                    poultry transporters so the day we start, you start earning
-                    too.
+                    poultry transporters so the day they start, you start
+                    earning too.
                   </span>
                 </p>
                 <div className="mt-2 flex flex-col items-center justify-center gap-2 sm:flex-row sm:gap-3">
