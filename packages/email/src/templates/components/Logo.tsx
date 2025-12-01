@@ -1,4 +1,4 @@
-import { Img, Link } from "@react-email/components"
+import { Text } from "@react-email/components"
 
 interface LogoProps {
   size?: "sm" | "md" | "lg"
@@ -6,34 +6,14 @@ interface LogoProps {
 }
 
 export function Logo({ size = "lg", alt = "VitoFarms" }: LogoProps) {
-  // Use server-side environment variables (no NEXT_PUBLIC_ prefix needed on server)
-  const marketingUrl = process.env.NEXTAUTH_URL
-
-  // IMPORTANT: Gmail cannot load localhost images!
-  // Use production URL even in development for email images
-  const isLocalhost = marketingUrl?.includes("localhost")
-
-  let logoBaseUrl: string | undefined
-  if (isLocalhost) {
-    // Use server-side environment variable
-    logoBaseUrl = process.env.NEXTAUTH_URL
-  } else if (marketingUrl?.includes("app.")) {
-    logoBaseUrl = marketingUrl.replace("app.", "")
-  } else {
-    logoBaseUrl = marketingUrl
-  }
-
-  const logoUrl = `${logoBaseUrl}/logo.svg`
-
-  // Industry standard: Use fluid/percentage-based sizing instead of fixed pixels
-  // This creates inherent responsiveness without relying on media queries
+  // Font size configuration based on size prop
   const sizeConfig = {
-    sm: { width: "60px", maxWidth: "60px" }, // 60px base, scales down naturally
-    md: { width: "80px", maxWidth: "80px" }, // 80px base, scales down naturally
-    lg: { width: "100px", maxWidth: "100px" }, // 100px base, scales down naturally (mobile-first)
+    sm: { fontSize: "24px", fontWeight: "500" },
+    md: { fontSize: "28px", fontWeight: "500" },
+    lg: { fontSize: "32px", fontWeight: "500" },
   }
 
-  const { width, maxWidth } = sizeConfig[size]
+  const { fontSize, fontWeight } = sizeConfig[size]
 
   // Industry standard: Table-based layout for maximum email client compatibility
   return (
@@ -55,31 +35,17 @@ export function Logo({ size = "lg", alt = "VitoFarms" }: LogoProps) {
             lineHeight: "1",
           }}
         >
-          <Link
-            href={marketingUrl}
+          <Text
             style={{
-              display: "inline-block",
-              textDecoration: "none",
-              border: "none",
+              fontSize: fontSize,
+              fontWeight: fontWeight,
+              margin: "0",
+              color: "#000000",
+              fontFamily: "Arial, sans-serif",
             }}
           >
-            <Img
-              alt={alt}
-              src={logoUrl}
-              width={width}
-              style={{
-                display: "block",
-                maxWidth: maxWidth,
-                width: width,
-                height: "auto",
-                margin: "0 auto",
-                border: "none",
-                outline: "none",
-                // Fluid scaling: Image naturally scales down on smaller screens
-                // No media queries needed - this works across all email clients
-              }}
-            />
-          </Link>
+            {alt}
+          </Text>
         </td>
       </tr>
     </table>
