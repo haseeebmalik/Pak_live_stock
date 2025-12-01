@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from "@package/ui/select"
 import {
+  areOrdersOpen,
   CHICKEN_WEIGHT_RANGE_LABELS,
   // EGG_CATEGORIES,
   // EGG_SIZES,
@@ -29,6 +30,210 @@ import { OrderCard } from "./OrderCard"
 import { parseQuantity, parseWeightRange } from "./utils"
 
 // Types moved to ./types
+
+// Pre-launch dummy orders shown on marketing site until orders go live
+const PRELAUNCH_ORDERS: OrderListItem[] = [
+  {
+    id: "PL-1001",
+    productType: "CHICKEN",
+    productSubType: "BROILER",
+    quantity: { unit: "KG", value: 1000 },
+    deliveryDate: "2026-01-05",
+    deliveryTimeSlot: {
+      startTime: "08:00",
+      endTime: "12:00",
+      timezone: "Asia/Karachi",
+    },
+    deliveryProvince: "punjab",
+    deliveryDistrict: "Lahore",
+    deliveryTehsil: "Raiwind",
+    pricePerUnit: "Market rate",
+    isRecurringOrder: false,
+    contractId: null,
+    weightRangeInKgPerUnit: { min: 1, max: 2 },
+    hasOwnVehicle: false,
+  },
+  {
+    id: "PL-1002",
+    productType: "CHICKEN",
+    productSubType: "BROILER",
+    quantity: { unit: "KG", value: 800 },
+    deliveryDate: "2026-01-06",
+    deliveryTimeSlot: {
+      startTime: "06:00",
+      endTime: "10:00",
+      timezone: "Asia/Karachi",
+    },
+    deliveryProvince: "punjab",
+    deliveryDistrict: "Faisalabad",
+    deliveryTehsil: "Jaranwala",
+    pricePerUnit: "Market rate",
+    isRecurringOrder: false,
+    contractId: null,
+    weightRangeInKgPerUnit: { min: 1, max: 2 },
+    hasOwnVehicle: true,
+  },
+  {
+    id: "PL-1003",
+    productType: "CHICKEN",
+    productSubType: "BROILER",
+    quantity: { unit: "KG", value: 1200 },
+    deliveryDate: "2026-01-07",
+    deliveryTimeSlot: {
+      startTime: "07:00",
+      endTime: "11:00",
+      timezone: "Asia/Karachi",
+    },
+    deliveryProvince: "punjab",
+    deliveryDistrict: "Rawalpindi",
+    deliveryTehsil: "Rawalpindi",
+    pricePerUnit: "Market rate",
+    isRecurringOrder: false,
+    contractId: null,
+    weightRangeInKgPerUnit: { min: 2, max: 3 },
+    hasOwnVehicle: false,
+  },
+  {
+    id: "PL-1004",
+    productType: "CHICKEN",
+    productSubType: "BROILER",
+    quantity: { unit: "KG", value: 600 },
+    deliveryDate: "2026-01-08",
+    deliveryTimeSlot: {
+      startTime: "09:00",
+      endTime: "13:00",
+      timezone: "Asia/Karachi",
+    },
+    deliveryProvince: "sindh",
+    deliveryDistrict: "Karachi",
+    deliveryTehsil: "Korangi",
+    pricePerUnit: "Market rate",
+    isRecurringOrder: false,
+    contractId: null,
+    weightRangeInKgPerUnit: { min: 1, max: 2 },
+    hasOwnVehicle: true,
+  },
+  {
+    id: "PL-1005",
+    productType: "CHICKEN",
+    productSubType: "BROILER",
+    quantity: { unit: "KG", value: 900 },
+    deliveryDate: "2026-01-09",
+    deliveryTimeSlot: {
+      startTime: "05:00",
+      endTime: "09:00",
+      timezone: "Asia/Karachi",
+    },
+    deliveryProvince: "sindh",
+    deliveryDistrict: "Hyderabad",
+    deliveryTehsil: "Latifabad",
+    pricePerUnit: "Market rate",
+    isRecurringOrder: false,
+    contractId: null,
+    weightRangeInKgPerUnit: { min: 2, max: 3 },
+    hasOwnVehicle: false,
+  },
+  {
+    id: "PL-1006",
+    productType: "CHICKEN",
+    productSubType: "BROILER",
+    quantity: { unit: "KG", value: 700 },
+    deliveryDate: "2026-01-10",
+    deliveryTimeSlot: {
+      startTime: "08:00",
+      endTime: "12:00",
+      timezone: "Asia/Karachi",
+    },
+    deliveryProvince: "khyber-pakhtunkhwa",
+    deliveryDistrict: "Peshawar",
+    deliveryTehsil: "Peshawar",
+    pricePerUnit: "Market rate",
+    isRecurringOrder: false,
+    contractId: null,
+    weightRangeInKgPerUnit: { min: 1, max: 2 },
+    hasOwnVehicle: true,
+  },
+  {
+    id: "PL-1007",
+    productType: "CHICKEN",
+    productSubType: "BROILER",
+    quantity: { unit: "KG", value: 1100 },
+    deliveryDate: "2026-01-11",
+    deliveryTimeSlot: {
+      startTime: "06:00",
+      endTime: "10:00",
+      timezone: "Asia/Karachi",
+    },
+    deliveryProvince: "khyber-pakhtunkhwa",
+    deliveryDistrict: "Mardan",
+    deliveryTehsil: "Mardan",
+    pricePerUnit: "Market rate",
+    isRecurringOrder: false,
+    contractId: null,
+    weightRangeInKgPerUnit: { min: 2, max: 3 },
+    hasOwnVehicle: false,
+  },
+  {
+    id: "PL-1008",
+    productType: "CHICKEN",
+    productSubType: "BROILER",
+    quantity: { unit: "KG", value: 500 },
+    deliveryDate: "2026-01-12",
+    deliveryTimeSlot: {
+      startTime: "07:00",
+      endTime: "11:00",
+      timezone: "Asia/Karachi",
+    },
+    deliveryProvince: "balochistan",
+    deliveryDistrict: "Quetta",
+    deliveryTehsil: "Quetta",
+    pricePerUnit: "Market rate",
+    isRecurringOrder: false,
+    contractId: null,
+    weightRangeInKgPerUnit: { min: 1, max: 2 },
+    hasOwnVehicle: true,
+  },
+  {
+    id: "PL-1009",
+    productType: "CHICKEN",
+    productSubType: "BROILER",
+    quantity: { unit: "KG", value: 950 },
+    deliveryDate: "2026-01-13",
+    deliveryTimeSlot: {
+      startTime: "09:00",
+      endTime: "13:00",
+      timezone: "Asia/Karachi",
+    },
+    deliveryProvince: "punjab",
+    deliveryDistrict: "Multan",
+    deliveryTehsil: "Multan",
+    pricePerUnit: "Market rate",
+    isRecurringOrder: false,
+    contractId: null,
+    weightRangeInKgPerUnit: { min: 2, max: 3 },
+    hasOwnVehicle: false,
+  },
+  {
+    id: "PL-1010",
+    productType: "CHICKEN",
+    productSubType: "BROILER",
+    quantity: { unit: "KG", value: 1050 },
+    deliveryDate: "2026-01-14",
+    deliveryTimeSlot: {
+      startTime: "05:00",
+      endTime: "09:00",
+      timezone: "Asia/Karachi",
+    },
+    deliveryProvince: "sindh",
+    deliveryDistrict: "Sukkur",
+    deliveryTehsil: "Sukkur",
+    pricePerUnit: "Market rate",
+    isRecurringOrder: false,
+    contractId: null,
+    weightRangeInKgPerUnit: { min: 2, max: 3 },
+    hasOwnVehicle: true,
+  },
+]
 
 type OrdersFeedProps = {
   onPostOffer?: (orderId: string) => void
@@ -59,6 +264,8 @@ export function OrdersFeed({
   const [hasNextPage, setHasNextPage] = useState(true)
   const [totalCount, setTotalCount] = useState(0)
   const [, setIsMobile] = useState(false)
+
+  const ordersOpen = areOrdersOpen()
 
   // Detect mobile viewport
   useEffect(() => {
@@ -147,6 +354,10 @@ export function OrdersFeed({
   // Fetch data from public APIs based on filters
   const fetchData = useCallback(
     async (page: number, isLoadMore: boolean = false) => {
+      if (!ordersOpen) {
+        // Before launch, we only show pre-launch dummy orders and skip API calls
+        return
+      }
       if (isLoadMore) {
         setIsLoadingMore(true)
       } else {
@@ -254,21 +465,36 @@ export function OrdersFeed({
         setIsLoadingMore(false)
       }
     },
-    [createApiUrl]
+    [createApiUrl, ordersOpen]
     // MVP: modeFilter always "Order", removed from dependencies
   )
 
   // Load more function for infinite scroll
   const handleLoadMore = useCallback(() => {
+    if (!ordersOpen) return
     if (hasNextPage && !isLoading && !isLoadingMore) {
       const nextPage = currentPage + 1
       setCurrentPage(nextPage)
       void fetchData(nextPage, true)
     }
-  }, [hasNextPage, isLoading, isLoadingMore, currentPage, fetchData])
+  }, [
+    ordersOpen,
+    hasNextPage,
+    isLoading,
+    isLoadingMore,
+    currentPage,
+    fetchData,
+  ])
 
   // Reset pagination when filters change
   useEffect(() => {
+    if (!ordersOpen) {
+      setCurrentPage(1)
+      setOrders(PRELAUNCH_ORDERS)
+      setHasNextPage(false)
+      setTotalCount(PRELAUNCH_ORDERS.length)
+      return
+    }
     setCurrentPage(1)
     setOrders([])
     setHasNextPage(true)
@@ -281,10 +507,12 @@ export function OrdersFeed({
     productSubtypeFilter,
     weightRangeFilter,
     debouncedId,
+    ordersOpen,
   ])
 
   // Initial data fetch
   useEffect(() => {
+    if (!ordersOpen) return
     const timeout = setTimeout(() => {
       void fetchData(1, false)
     }, 200)
@@ -298,6 +526,7 @@ export function OrdersFeed({
     weightRangeFilter,
     debouncedId,
     fetchData,
+    ordersOpen,
   ])
 
   // Infinite scroll hook
@@ -563,6 +792,7 @@ export function OrdersFeed({
             {filtered.map((o) => (
               <OrderCard
                 key={o.id}
+                isActionsDisabled={!ordersOpen}
                 order={o}
                 onPostOffer={onPostOffer}
                 onViewDetails={onViewDetails}

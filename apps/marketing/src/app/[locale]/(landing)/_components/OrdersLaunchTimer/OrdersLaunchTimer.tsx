@@ -146,9 +146,9 @@ export function OrdersLaunchTimer({
 
             {/* Main Heading */}
             <h1 className="mb-3 text-2xl font-black leading-tight text-black drop-shadow-lg sm:text-3xl lg:text-4xl">
-              <span className="block">Registration is OPEN NOW!</span>
+              <span className="block">Registration is Open Now!</span>
               <span className="block text-black">
-                Orders Launch January 1, 2026
+                Orders launch on January 1, 2026
               </span>
             </h1>
 

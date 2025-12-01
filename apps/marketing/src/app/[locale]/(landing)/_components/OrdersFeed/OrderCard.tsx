@@ -41,13 +41,24 @@ type Props = {
   order: OrderListItem
   onPostOffer?: (orderId: string) => void
   onViewDetails?: (orderId: string) => void
+  // When true, primary actions are disabled (used before orders launch)
+  isActionsDisabled?: boolean
 }
 
-export function OrderCard({ order: o, onPostOffer, onViewDetails }: Props) {
+export function OrderCard({
+  order: o,
+  onPostOffer,
+  onViewDetails,
+  isActionsDisabled,
+}: Props) {
   return (
     <Card
       key={o.id}
-      className="group overflow-hidden border-0 bg-white shadow-sm ring-1 ring-gray-200/60 transition-all duration-200 hover:shadow-md hover:ring-gray-300/60"
+      className={`group overflow-hidden border-0 bg-white shadow-sm ring-1 ring-gray-200/60 transition-all duration-200 ${
+        isActionsDisabled
+          ? "cursor-not-allowed opacity-70"
+          : "hover:shadow-md hover:ring-gray-300/60"
+      }`}
     >
       <div className="border-b border-gray-100 bg-gray-50/50 px-6 py-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -157,7 +168,7 @@ export function OrderCard({ order: o, onPostOffer, onViewDetails }: Props) {
             >
               {o.hasOwnVehicle
                 ? "Transport provided by buyer"
-                : "Transport required from seller"}
+                : "Need Transport"}
             </Badge>
           </div>
         </div>
@@ -166,7 +177,9 @@ export function OrderCard({ order: o, onPostOffer, onViewDetails }: Props) {
           <Button
             className="flex-1 border-green-200 bg-green-50 font-medium text-green-700 shadow-sm transition-all duration-200 hover:border-green-300 hover:bg-green-100 hover:text-green-800"
             variant="outline"
-            onClick={() => onPostOffer?.(o.id)}
+            onClick={() => {
+              if (!isActionsDisabled) onPostOffer?.(o.id)
+            }}
           >
             <Send className="mr-2 size-4" />
             Send Offer
@@ -174,7 +187,9 @@ export function OrderCard({ order: o, onPostOffer, onViewDetails }: Props) {
           <Button
             className="flex-1 border-gray-300 text-gray-700 transition-all duration-200 hover:border-gray-400 hover:bg-gray-50"
             variant="outline"
-            onClick={() => onViewDetails?.(o.id)}
+            onClick={() => {
+              if (!isActionsDisabled) onViewDetails?.(o.id)
+            }}
           >
             View Details
           </Button>
