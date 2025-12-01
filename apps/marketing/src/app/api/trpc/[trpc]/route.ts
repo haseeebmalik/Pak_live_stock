@@ -18,13 +18,7 @@ const handler = (req: NextRequest) =>
     req,
     router: appRouter,
     createContext: () => createContext(req),
-    onError: ({ path, error }) => {
-      if (process.env.NEXT_PUBLIC_APP_ENV === "development") {
-        console.error(
-          `❌ tRPC failed on ${path ?? "<no-path>"}: ${error.message}`
-        )
-      }
-    },
+    onError: () => {},
   })
 
 export { handler as GET, handler as POST }

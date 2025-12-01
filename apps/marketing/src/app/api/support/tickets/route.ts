@@ -37,15 +37,7 @@ export async function POST(request: Request) {
     // Verify Turnstile token first (if enabled)
     const verification = await verifyTurnstileToken({ token: turnstileToken })
     if (!verification.success) {
-      console.error(
-        "Turnstile verification failed in support ticket creation:",
-        {
-          errorCodes: verification["error-codes"],
-          errorMessage: verification.errorMessage,
-          skipped: verification.skipped,
-          bypassed: verification.bypassed,
-        }
-      )
+      // eslint-disable-next-line no-console
 
       return NextResponse.json(
         {
