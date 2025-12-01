@@ -1,4 +1,4 @@
-/* eslint-disable react/jsx-max-depth */
+/* eslint-disable react/jsx-max-depth,  @typescript-eslint/no-unnecessary-condition, max-lines */
 "use client"
 
 import { useId, useRef, useState } from "react"
@@ -36,6 +36,7 @@ export function EditFarmForm({
   farmId,
   onBack,
 }: EditFarmFormProps): JSX.Element {
+  const [capacityDelta, setCapacityDelta] = useState<string>("")
   const farmNameId = useId()
   const {
     form,
@@ -66,7 +67,24 @@ export function EditFarmForm({
     setIsVerifying(false)
     // Get current form data and submit with token
     const formData = form.getValues()
-    await handleFormSubmit({ ...formData, "cf-turnstile-response": token })
+    const formDataWithCapacity: EditFarmFormData & {
+      capacityAdjustment?: number
+      capacityAdjustmentReason?: string
+      "cf-turnstile-response": string
+    } = { ...formData, "cf-turnstile-response": token }
+
+    if (capacityDelta.trim() !== "") {
+      const amount = Number(capacityDelta)
+      if (Number.isFinite(amount)) {
+        formDataWithCapacity.capacityAdjustment = amount
+        formDataWithCapacity.capacityAdjustmentReason =
+          "Capacity adjustment from Edit Farm form"
+      }
+    }
+
+    await handleFormSubmit(formDataWithCapacity)
+    // Clear capacity delta after submission
+    setCapacityDelta("")
   }
 
   // Handle Turnstile status change
@@ -79,6 +97,21 @@ export function EditFarmForm({
 
   // Handle form submission with Turnstile
   const handleSubmit = async (data: EditFarmFormData) => {
+    // Prepare form data with capacity adjustment if provided
+    const formDataWithCapacity: EditFarmFormData & {
+      capacityAdjustment?: number
+      capacityAdjustmentReason?: string
+    } = { ...data }
+
+    if (capacityDelta.trim() !== "") {
+      const amount = Number(capacityDelta)
+      if (Number.isFinite(amount)) {
+        formDataWithCapacity.capacityAdjustment = amount
+        formDataWithCapacity.capacityAdjustmentReason =
+          "Capacity adjustment from Edit Farm form"
+      }
+    }
+
     if (enabled) {
       // If Turnstile is enabled, trigger verification
       // The actual submission will happen in handleTurnstileToken
@@ -88,7 +121,9 @@ export function EditFarmForm({
     }
 
     // Submit without Turnstile (only when Turnstile is disabled)
-    await handleFormSubmit(data)
+    await handleFormSubmit(formDataWithCapacity)
+    // Clear capacity delta after submission
+    setCapacityDelta("")
   }
 
   if (initialLoading) {
@@ -117,7 +152,7 @@ export function EditFarmForm({
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-orange-50/30">
-      <div className="container mx-auto space-y-8 p-4">
+      <div className="container mx-auto space-y-8 p-4 pb-28">
         {/* Attractive Header */}
         <div className="relative overflow-hidden rounded-2xl bg-orange-600 p-4 text-white shadow-2xl sm:p-6 lg:p-8">
           <div
@@ -295,7 +330,87 @@ export function EditFarmForm({
                 />
 
                 {/* Capacity Fields - extracted to child component to reduce depth */}
-                <ProductionCapacityFields farmType={farmType} form={form} />
+                <ProductionCapacityFields
+                  farmType={farmType}
+                  form={form}
+                  readOnly={true}
+                />
+
+                {/* Capacity adjustment section */}
+                <div className="mt-6 space-y-4 rounded-xl border-2 border-green-200 bg-gradient-to-br from-green-50 to-emerald-50 p-6 shadow-sm">
+                  <div className="space-y-3">
+                    <div>
+                      <h3 className="text-base font-semibold text-gray-900 sm:text-lg">
+                        Adjust Capacity
+                      </h3>
+                      <p className="mt-1 text-sm text-gray-600">
+                        Modify your available capacity. Changes will be saved
+                        when you click{" "}
+                        <span className="font-medium text-green-700">
+                          Update Farm
+                        </span>
+                        .
+                      </p>
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="space-y-2">
+                        <p className="text-sm font-medium text-gray-700">
+                          Current Available Capacity
+                        </p>
+                        <div className="flex items-center gap-2 rounded-lg bg-white px-4 py-3 text-base font-semibold text-gray-900 shadow-sm">
+                          <span className="text-green-600">
+                            {farmType === "CHICKEN"
+                              ? form.watch("availableSellingCapacity")
+                              : form.watch("availableDailyCapacity")}
+                          </span>
+                          <span className="text-sm font-normal text-gray-500">
+                            {form.watch("capacityUnit")}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        Adjustment Amount
+                        <div className="relative">
+                          <Input
+                            className="h-12 border-gray-300 text-base focus:border-green-500 focus:ring-green-500"
+                            placeholder="Enter amount (e.g., +100 or -50)"
+                            step="1"
+                            type="number"
+                            value={capacityDelta}
+                            onChange={(event) =>
+                              setCapacityDelta(event.target.value)
+                            }
+                          />
+                          {capacityDelta &&
+                            Number.isFinite(Number(capacityDelta)) && (
+                              <div className="mt-2 flex items-center gap-2 text-sm">
+                                <span className="text-gray-600">
+                                  New capacity will be:
+                                </span>
+                                <span className="font-semibold text-green-700">
+                                  {(() => {
+                                    const current =
+                                      farmType === "CHICKEN"
+                                        ? (form.watch(
+                                            "availableSellingCapacity"
+                                          ) ?? 0)
+                                        : (form.watch(
+                                            "availableDailyCapacity"
+                                          ) ?? 0)
+                                    const delta = Number(capacityDelta) || 0
+                                    return current + delta
+                                  })()}{" "}
+                                  {form.watch("capacityUnit")}
+                                </span>
+                              </div>
+                            )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
 
                 {/* Turnstile Widget */}
                 {enabled && (
@@ -309,84 +424,102 @@ export function EditFarmForm({
                   </div>
                 )}
 
-                <div className="flex justify-center border-t border-gray-200 pt-8 sm:justify-end">
-                  <Button
-                    className="h-12 bg-gradient-to-r from-green-500 to-green-600 px-8 text-base font-medium text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100"
-                    type="submit"
-                    disabled={
-                      loading ||
-                      isVerifying ||
-                      (enabled && turnstileStatus === "error")
-                    }
-                  >
-                    {(() => {
-                      if (loading) {
-                        return (
-                          <div className="flex items-center gap-2">
-                            <svg
-                              className="size-4 animate-spin"
-                              fill="none"
-                              viewBox="0 0 24 24"
-                            >
-                              <circle
-                                className="opacity-25"
-                                cx="12"
-                                cy="12"
-                                r="10"
-                                stroke="currentColor"
-                                strokeWidth="4"
-                              />
-                              <path
-                                className="opacity-75"
-                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                                fill="currentColor"
-                              />
-                            </svg>
-                            Updating Farm...
-                          </div>
-                        )
-                      }
-
-                      if (isVerifying) {
-                        return (
-                          <div className="flex items-center gap-2">
-                            <svg
-                              className="size-4 animate-spin"
-                              fill="none"
-                              viewBox="0 0 24 24"
-                            >
-                              <circle
-                                className="opacity-25"
-                                cx="12"
-                                cy="12"
-                                r="10"
-                                stroke="currentColor"
-                                strokeWidth="4"
-                              />
-                              <path
-                                className="opacity-75"
-                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                                fill="currentColor"
-                              />
-                            </svg>
-                            Verifying...
-                          </div>
-                        )
-                      }
-
-                      return (
-                        <div className="flex items-center gap-2">
-                          <Save className="size-4" />
-                          Update Farm
-                        </div>
-                      )
-                    })()}
-                  </Button>
-                </div>
+                {/* Hidden submit button so Enter key still submits the form */}
+                <button
+                  aria-hidden="true"
+                  className="hidden"
+                  tabIndex={-1}
+                  type="submit"
+                />
               </form>
             </Form>
           </CardContent>
         </Card>
+      </div>
+
+      {/* Sticky bottom action bar - always visible Update Farm button */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/90 backdrop-blur">
+        <div className="container mx-auto flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs font-medium text-gray-600 sm:text-sm">
+            Don&apos;t forget to{" "}
+            <span className="font-semibold text-green-700">Update Farm</span>{" "}
+            after making any changes.
+          </p>
+          <div className="flex justify-end">
+            <Button
+              className="h-11 bg-gradient-to-r from-green-500 to-green-600 px-6 text-sm font-medium text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100 sm:h-12 sm:px-8 sm:text-base"
+              disabled={
+                loading ||
+                isVerifying ||
+                (enabled && turnstileStatus === "error")
+              }
+              onClick={form.handleSubmit(handleSubmit)}
+            >
+              {(() => {
+                if (loading) {
+                  return (
+                    <div className="flex items-center gap-2">
+                      <svg
+                        className="size-4 animate-spin"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                      >
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                        />
+                        <path
+                          className="opacity-75"
+                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                          fill="currentColor"
+                        />
+                      </svg>
+                      Updating Farm...
+                    </div>
+                  )
+                }
+
+                if (isVerifying) {
+                  return (
+                    <div className="flex items-center gap-2">
+                      <svg
+                        className="size-4 animate-spin"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                      >
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                        />
+                        <path
+                          className="opacity-75"
+                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                          fill="currentColor"
+                        />
+                      </svg>
+                      Verifying...
+                    </div>
+                  )
+                }
+
+                return (
+                  <div className="flex items-center gap-2">
+                    <Save className="size-4" />
+                    Update Farm
+                  </div>
+                )
+              })()}
+            </Button>
+          </div>
+        </div>
       </div>
     </div>
   )

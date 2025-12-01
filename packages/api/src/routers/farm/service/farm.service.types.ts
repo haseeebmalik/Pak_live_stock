@@ -19,6 +19,8 @@ export interface GetFarmsByOwnerArgs {
 export interface UpdateFarmArgs {
   farmId: string
   input: Partial<CreateFarmInput>
+  capacityAdjustment?: number
+  capacityAdjustmentReason?: string
   session: UserSession
 }
 

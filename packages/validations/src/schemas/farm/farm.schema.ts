@@ -174,6 +174,16 @@ export const editFarmSchema = farmBaseSchema
   .extend({
     // Turnstile token for spam protection
     "cf-turnstile-response": z.string().optional(),
+    // Optional capacity adjustment (positive to add, negative to reduce)
+    capacityAdjustment: z
+      .number()
+      .refine(
+        (value) => Number.isFinite(value),
+        "Capacity adjustment must be a valid number (use positive to add, negative to reduce)."
+      )
+      .optional(),
+    // Optional reason for capacity adjustment
+    capacityAdjustmentReason: z.string().optional(),
   })
   .refine(
     (data) => {

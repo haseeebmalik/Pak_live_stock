@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unnecessary-condition */
+/* eslint-disable @typescript-eslint/no-unnecessary-condition, max-lines */
 import { db } from "@package/db"
 import { TRPCError } from "@trpc/server"
 
@@ -14,6 +14,7 @@ import type {
   GetFarmStatsArgs,
   UpdateFarmArgs,
 } from "./farm.service.types"
+import type { UpdateFarmData } from "../repository/farm.repository.types"
 
 import { farmRepository } from "../repository/farm.repository"
 
@@ -184,11 +185,91 @@ class FarmService {
       }
     }
 
-    const updatedFarm = await farmRepository.updateFarm({
+    // Handle capacity adjustment if provided
+    let capacityAdjustmentAmount: number | undefined
+    let capacityAdjustmentReason: string | undefined
+    let capacityUpdateType: string | undefined
+
+    if (
+      args.capacityAdjustment !== undefined &&
+      args.capacityAdjustment !== null
+    ) {
+      if (!Number.isFinite(args.capacityAdjustment)) {
+        throw new TRPCError({
+          message: "Capacity adjustment must be a valid number.",
+          code: "BAD_REQUEST",
+        })
+      }
+
+      // Read the latest farm capacity from the database to avoid relying on stale frontend values
+      const farm = await db.farm.findFirst({
+        where: {
+          id: args.farmId,
+          ownerId: args.session.id,
+        },
+        select: {
+          id: true,
+          ownerId: true,
+          capacityMode: true,
+          availableSellingCapacity: true,
+          availableDailyCapacity: true,
+          totalDailyCapacity: true,
+        },
+      })
+
+      if (!farm) {
+        throw new TRPCError({
+          message: "Farm not found.",
+          code: "NOT_FOUND",
+        })
+      }
+
+      // Validate capacity adjustment won't result in negative capacity
+      if (farm.capacityMode === "ONE_TIME") {
+        const current = Number(farm.availableSellingCapacity)
+        const next = current + args.capacityAdjustment
+
+        if (next < 0) {
+          throw new TRPCError({
+            message:
+              "You cannot reduce capacity below zero. Please enter a smaller decrease.",
+            code: "BAD_REQUEST",
+          })
+        }
+      } else {
+        // PER_DAY capacity mode
+        const current = Number(farm.availableDailyCapacity)
+        const next = current + args.capacityAdjustment
+
+        if (next < 0) {
+          throw new TRPCError({
+            message:
+              "You cannot reduce capacity below zero. Please enter a smaller decrease.",
+            code: "BAD_REQUEST",
+          })
+        }
+      }
+
+      capacityAdjustmentAmount = args.capacityAdjustment
+      capacityAdjustmentReason =
+        args.capacityAdjustmentReason ||
+        "Capacity adjustment from farm edit form"
+      capacityUpdateType =
+        args.capacityAdjustment > 0 ? "MANUAL_INCREMENT" : "MANUAL_DECREMENT"
+    }
+
+    const updateData: UpdateFarmData = {
       farmId: args.farmId,
       farmData: args.input,
       updatedBy: args.session.id,
-    })
+      ...(capacityAdjustmentAmount !== undefined && {
+        capacityAdjustment: capacityAdjustmentAmount,
+        capacityUpdateReason: capacityAdjustmentReason,
+        capacityUpdateType,
+      }),
+    }
+
+    const updatedFarm = await farmRepository.updateFarm(updateData)
 
     return updatedFarm
   }

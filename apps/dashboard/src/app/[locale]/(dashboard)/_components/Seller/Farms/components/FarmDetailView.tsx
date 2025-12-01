@@ -77,12 +77,31 @@ export function FarmDetailView({
     useState<LocalDateRange>(undefined)
   const [capacityDate, setCapacityDate] = useState<Date | undefined>(undefined)
 
-  // Use tRPC to fetch farm details
+  // Use tRPC to fetch farm details - make sure we always get fresh data
   const {
     data: farm,
     isLoading: loading,
     error: apiError,
-  } = api.farm.getDetail.useQuery({ farmId })
+    refetch: refetchFarmDetail,
+  } = api.farm.getDetail.useQuery(
+    { farmId },
+    {
+      enabled: !!farmId,
+      // Consider data immediately stale so every mount / focus will refetch
+      staleTime: 0,
+      // Match how dashboards handle freshness: refetch when mounted / focused / reconnected
+      refetchOnMount: true,
+      refetchOnWindowFocus: true,
+      refetchOnReconnect: true,
+    }
+  )
+
+  // Explicitly refetch farm detail when farmId changes
+  useEffect(() => {
+    if (farmId) {
+      void refetchFarmDetail()
+    }
+  }, [farmId, refetchFarmDetail])
 
   // Fetch performance metrics with date filtering
   const {
@@ -95,15 +114,23 @@ export function FarmDetailView({
     toDate: performanceRange?.to,
   })
 
-  // Fetch capacity data with date filtering
-  const {
-    data: capacityData,
-    isLoading: capacityLoading,
-    refetch: refetchCapacity,
-  } = api.farm.getCapacityData.useQuery({
-    farmId,
-    date: capacityDate,
-  })
+  // Only fetch historical capacity when a specific date is selected.
+  // For "today" (no date), we rely on the main farm detail query.
+  const useHistoricalCapacity = !!capacityDate
+  const { data: capacityData, refetch: refetchCapacity } =
+    api.farm.getCapacityData.useQuery(
+      {
+        farmId,
+        date: capacityDate as Date,
+      },
+      {
+        enabled: !!farmId && useHistoricalCapacity,
+        staleTime: 0,
+        refetchOnMount: true,
+        refetchOnWindowFocus: true,
+        refetchOnReconnect: true,
+      }
+    )
 
   // Delete farm mutation
   const deleteFarmMutation = api.farm.delete.useMutation({
@@ -193,7 +220,7 @@ export function FarmDetailView({
 
   const getCapacityDisplay = () => {
     // Handle null capacity data (no records before query date)
-    if (capacityData === null && capacityDate) {
+    if (useHistoricalCapacity && capacityData === null) {
       return {
         label: `Capacity Data (${formatDateConsistent(capacityDate.toISOString())})`,
         value: "No capacity data available for this date",
@@ -202,8 +229,9 @@ export function FarmDetailView({
       }
     }
 
-    // Use filtered capacity data if available, otherwise use farm data for current capacity
-    const capacityInfo = capacityData || farm
+    // For historical view, use filtered capacity data.
+    // For "today" view, always use farm detail data (latest snapshot).
+    const capacityInfo = useHistoricalCapacity ? capacityData || farm : farm
 
     if (capacityInfo.capacityMode === "ONE_TIME") {
       return {
@@ -579,11 +607,9 @@ export function FarmDetailView({
                       </span>
                       {capacityInfo.showProgress && !capacityInfo.isNoData && (
                         <span className="text-sm font-medium text-slate-600">
-                          {capacityLoading ? (
-                            <div className="size-4 animate-spin rounded-full border-2 border-slate-600 border-t-transparent" />
-                          ) : (
-                            `${capacityInfo.percentage?.toFixed(0)}% remaining`
-                          )}
+                          {capacityInfo.percentage !== undefined
+                            ? `${capacityInfo.percentage.toFixed(0)}% remaining`
+                            : ""}
                         </span>
                       )}
                     </div>
@@ -594,38 +620,21 @@ export function FarmDetailView({
                           : "text-slate-700"
                       }`}
                     >
-                      {(() => {
-                        if (capacityLoading) {
-                          return (
-                            <div className="flex items-center gap-2">
-                              <div className="size-6 animate-spin rounded-full border-2 border-slate-600 border-t-transparent" />
-                              <span className="text-sm text-slate-500">
-                                Loading capacity...
-                              </span>
-                            </div>
-                          )
-                        }
-                        if (capacityInfo.isNoData) {
-                          return (
-                            <div className="flex items-center gap-2">
-                              <AlertCircle className="size-5 text-amber-600" />
-                              <span className="text-lg">
-                                {capacityInfo.value}
-                              </span>
-                            </div>
-                          )
-                        }
-                        return capacityInfo.value
-                      })()}
-                    </p>
-                    {capacityInfo.showProgress &&
-                      !capacityLoading &&
-                      !capacityInfo.isNoData && (
-                        <Progress
-                          className="h-1 bg-slate-100"
-                          value={capacityInfo.percentage}
-                        />
+                      {capacityInfo.isNoData ? (
+                        <div className="flex items-center gap-2">
+                          <AlertCircle className="size-5 text-amber-600" />
+                          <span className="text-lg">{capacityInfo.value}</span>
+                        </div>
+                      ) : (
+                        capacityInfo.value
                       )}
+                    </p>
+                    {capacityInfo.showProgress && !capacityInfo.isNoData && (
+                      <Progress
+                        className="h-1 bg-slate-100"
+                        value={capacityInfo.percentage}
+                      />
+                    )}
                     {capacityInfo.isNoData && (
                       <p className="mt-2 text-sm text-amber-600">
                         No capacity records exist before this date. Try

@@ -27,53 +27,58 @@ type DateTimeFilter = {
 
 class FarmRepository {
   public async createFarm(data: CreateFarmData) {
-    // Create the farm first
-    const farm = await db.farm.create({
-      data: {
-        ownerId: data.ownerId,
-        name: data.farmData.name,
-        type: data.farmData.type,
-        subType: data.farmData.subType,
-        location: data.farmData.location,
-        province: data.farmData.province,
-        district: data.farmData.district,
-        tehsil: data.farmData.tehsil,
-        capacityMode: data.farmData.capacityMode,
-        capacityUnit: data.farmData.capacityUnit,
-        availableSellingCapacity: data.farmData.availableSellingCapacity,
-        availableDailyCapacity: data.farmData.availableDailyCapacity,
-        totalDailyCapacity: data.farmData.totalDailyCapacity,
-        ownerPhone: data.farmData.ownerPhone,
-        farmStatus: "ACTIVE",
-      },
-      include: {
-        owner: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            phone: true,
+    // Use transaction to ensure atomicity: both farm creation and capacity history record succeed or fail together
+    const farm = await db.$transaction(async (tx) => {
+      // Create the farm first
+      const createdFarm = await tx.farm.create({
+        data: {
+          ownerId: data.ownerId,
+          name: data.farmData.name,
+          type: data.farmData.type,
+          subType: data.farmData.subType,
+          location: data.farmData.location,
+          province: data.farmData.province,
+          district: data.farmData.district,
+          tehsil: data.farmData.tehsil,
+          capacityMode: data.farmData.capacityMode,
+          capacityUnit: data.farmData.capacityUnit,
+          availableSellingCapacity: data.farmData.availableSellingCapacity,
+          availableDailyCapacity: data.farmData.availableDailyCapacity,
+          totalDailyCapacity: data.farmData.totalDailyCapacity,
+          ownerPhone: data.farmData.ownerPhone,
+          farmStatus: "ACTIVE",
+        },
+        include: {
+          owner: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              phone: true,
+            },
           },
         },
-      },
-    })
+      })
 
-    // Record initial capacity in capacity updates with explicit timestamp
-    const now = new Date()
-    await db.farmCapacityUpdate.create({
-      data: {
-        farmId: farm.id,
-        updatedBy: data.ownerId,
-        previousAvailableSellingCapacity: null,
-        previousAvailableDailyCapacity: null,
-        previousTotalDailyCapacity: null,
-        newAvailableSellingCapacity: data.farmData.availableSellingCapacity,
-        newAvailableDailyCapacity: data.farmData.availableDailyCapacity,
-        newTotalDailyCapacity: data.farmData.totalDailyCapacity,
-        updateReason: "Initial farm creation",
-        updateType: "INITIAL",
-        createdAt: now, // Explicitly set the timestamp
-      },
+      // Record initial capacity in capacity updates with explicit timestamp
+      const now = new Date()
+      await tx.farmCapacityUpdate.create({
+        data: {
+          farmId: createdFarm.id,
+          updatedBy: data.ownerId,
+          previousAvailableSellingCapacity: null,
+          previousAvailableDailyCapacity: null,
+          previousTotalDailyCapacity: null,
+          newAvailableSellingCapacity: data.farmData.availableSellingCapacity,
+          newAvailableDailyCapacity: data.farmData.availableDailyCapacity,
+          newTotalDailyCapacity: data.farmData.totalDailyCapacity,
+          updateReason: "Initial farm creation",
+          updateType: "INITIAL",
+          createdAt: now, // Explicitly set the timestamp
+        },
+      })
+
+      return createdFarm
     })
 
     return farm
@@ -274,6 +279,7 @@ class FarmRepository {
         availableSellingCapacity: true,
         availableDailyCapacity: true,
         totalDailyCapacity: true,
+        capacityMode: true,
         ownerId: true,
         // Address fields for change detection
         location: true,
@@ -287,15 +293,6 @@ class FarmRepository {
       throw new Error("Farm not found")
     }
 
-    // Check if capacity values have changed
-    const capacityChanged =
-      Number(currentFarm.availableSellingCapacity) !==
-        Number(data.farmData.availableSellingCapacity) ||
-      Number(currentFarm.availableDailyCapacity) !==
-        Number(data.farmData.availableDailyCapacity) ||
-      Number(currentFarm.totalDailyCapacity) !==
-        Number(data.farmData.totalDailyCapacity)
-
     // Determine if address actually changed
     const addressChanged =
       (typeof data.farmData.location === "string" &&
@@ -307,61 +304,107 @@ class FarmRepository {
       (typeof data.farmData.tehsil === "string" &&
         data.farmData.tehsil !== currentFarm.tehsil)
 
-    // Update the farm
-    const updatedFarm = await db.farm.update({
-      where: {
-        id: data.farmId,
-      },
-      data: {
-        name: data.farmData.name,
-        type: data.farmData.type,
-        subType: data.farmData.subType,
-        location: data.farmData.location,
-        province: data.farmData.province,
-        district: data.farmData.district,
-        tehsil: data.farmData.tehsil,
-        capacityMode: data.farmData.capacityMode,
-        capacityUnit: data.farmData.capacityUnit,
-        availableSellingCapacity: data.farmData.availableSellingCapacity,
-        availableDailyCapacity: data.farmData.availableDailyCapacity,
-        totalDailyCapacity: data.farmData.totalDailyCapacity,
-        ownerPhone: data.farmData.ownerPhone,
-        farmStatus: data.farmData.farmStatus,
-        // Only update timestamp if any address field truly changed
-        locationUpdatedAt: addressChanged ? new Date() : undefined,
-      },
-      include: {
-        owner: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            phone: true,
+    // Build update data object
+    const updateData: Parameters<typeof db.farm.update>[0]["data"] = {
+      name: data.farmData.name,
+      type: data.farmData.type,
+      subType: data.farmData.subType,
+      location: data.farmData.location,
+      province: data.farmData.province,
+      district: data.farmData.district,
+      tehsil: data.farmData.tehsil,
+      capacityMode: data.farmData.capacityMode,
+      capacityUnit: data.farmData.capacityUnit,
+      ownerPhone: data.farmData.ownerPhone,
+      farmStatus: data.farmData.farmStatus,
+      // Only update timestamp if any address field truly changed
+      locationUpdatedAt: addressChanged ? new Date() : undefined,
+    }
+
+    // Handle capacity adjustment if provided (use increment/decrement)
+    // Otherwise use direct values from farmData
+    const capacityAdjustment: number | undefined =
+      "capacityAdjustment" in data
+        ? (data.capacityAdjustment as number | undefined)
+        : undefined
+    if (capacityAdjustment !== undefined && capacityAdjustment !== null) {
+      // Use increment/decrement for capacity adjustment
+      if (currentFarm.capacityMode === "ONE_TIME") {
+        updateData.availableSellingCapacity = {
+          increment: capacityAdjustment,
+        }
+      } else {
+        // PER_DAY capacity mode
+        updateData.availableDailyCapacity = {
+          increment: capacityAdjustment,
+        }
+      }
+      // Don't update capacity fields from farmData when using adjustment
+      // They will be calculated by the database
+    } else {
+      // Use direct values from farmData (existing behavior)
+      updateData.availableSellingCapacity =
+        data.farmData.availableSellingCapacity
+      updateData.availableDailyCapacity = data.farmData.availableDailyCapacity
+      updateData.totalDailyCapacity = data.farmData.totalDailyCapacity
+    }
+
+    // Determine if capacity will change before updating
+    const willCapacityChange =
+      capacityAdjustment !== undefined && capacityAdjustment !== null
+
+    // Use transaction to ensure atomicity: both farm update and capacity history record succeed or fail together
+    const [updatedFarm] = await db.$transaction(async (tx) => {
+      // Update the farm
+      const farm = await tx.farm.update({
+        where: {
+          id: data.farmId,
+        },
+        data: updateData,
+        include: {
+          owner: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              phone: true,
+            },
           },
         },
-      },
-    })
-
-    // Record capacity update if capacity changed
-    if (capacityChanged) {
-      const now = new Date()
-      await db.farmCapacityUpdate.create({
-        data: {
-          farmId: data.farmId,
-          updatedBy: data.updatedBy || currentFarm.ownerId,
-          previousAvailableSellingCapacity:
-            currentFarm.availableSellingCapacity,
-          previousAvailableDailyCapacity: currentFarm.availableDailyCapacity,
-          previousTotalDailyCapacity: currentFarm.totalDailyCapacity,
-          newAvailableSellingCapacity: data.farmData.availableSellingCapacity,
-          newAvailableDailyCapacity: data.farmData.availableDailyCapacity,
-          newTotalDailyCapacity: data.farmData.totalDailyCapacity,
-          updateReason: data.capacityUpdateReason || "Farm capacity updated",
-          updateType: data.capacityUpdateType || "MANUAL",
-          createdAt: now, // Explicitly set the timestamp
-        },
       })
-    }
+
+      // Record capacity update if capacity changed or was adjusted
+      const capacityChanged = willCapacityChange
+        ? true // Always record if adjustment was made
+        : Number(currentFarm.availableSellingCapacity) !==
+            Number(farm.availableSellingCapacity) ||
+          Number(currentFarm.availableDailyCapacity) !==
+            Number(farm.availableDailyCapacity) ||
+          Number(currentFarm.totalDailyCapacity) !==
+            Number(farm.totalDailyCapacity)
+
+      if (capacityChanged) {
+        const now = new Date()
+        await tx.farmCapacityUpdate.create({
+          data: {
+            farmId: data.farmId,
+            updatedBy: data.updatedBy || currentFarm.ownerId,
+            previousAvailableSellingCapacity:
+              currentFarm.availableSellingCapacity,
+            previousAvailableDailyCapacity: currentFarm.availableDailyCapacity,
+            previousTotalDailyCapacity: currentFarm.totalDailyCapacity,
+            newAvailableSellingCapacity: farm.availableSellingCapacity,
+            newAvailableDailyCapacity: farm.availableDailyCapacity,
+            newTotalDailyCapacity: farm.totalDailyCapacity,
+            updateReason: data.capacityUpdateReason || "Farm capacity updated",
+            updateType: data.capacityUpdateType || "MANUAL",
+            createdAt: now, // Explicitly set the timestamp
+          },
+        })
+      }
+
+      return [farm]
+    })
 
     return updatedFarm
   }

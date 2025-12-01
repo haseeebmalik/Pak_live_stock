@@ -63,6 +63,11 @@ export const farmRouter = createTRPCRouter({
       })
     )
     .mutation(async ({ input, ctx }) => {
+      // Narrow input type to include optional capacity adjustment fields
+      type EditFarmInputWithCapacity = z.infer<typeof editFarmSchema> & {
+        capacityAdjustment?: number
+        capacityAdjustmentReason?: string
+      }
       // Verify Turnstile token if present
       const turnstileToken = input.data["cf-turnstile-response"]
       if (turnstileToken) {
@@ -77,13 +82,22 @@ export const farmRouter = createTRPCRouter({
         }
       }
 
-      // Remove Turnstile token from data before passing to service
-      // eslint-disable-next-line @typescript-eslint/naming-convention, @typescript-eslint/no-unused-vars
-      const { "cf-turnstile-response": _, ...farmData } = input.data
+      // Remove Turnstile token and capacity adjustment fields from data before passing to service
+      const {
+        "cf-turnstile-response": cfTurnstileResponse,
+        capacityAdjustment,
+        capacityAdjustmentReason,
+        ...farmData
+      } = input.data as EditFarmInputWithCapacity
+
+      // Explicitly mark the removed Turnstile response as used to satisfy lint rules
+      void cfTurnstileResponse
 
       return farmService.updateFarm({
         farmId: input.farmId,
         input: farmData,
+        capacityAdjustment,
+        capacityAdjustmentReason,
         session: ctx.session.user,
       })
     }),

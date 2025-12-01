@@ -18,6 +18,7 @@ export interface UpdateFarmData {
   farmId: string
   farmData: Partial<EditFarmInput>
   updatedBy?: string
+  capacityAdjustment?: number
   capacityUpdateReason?: string
   capacityUpdateType?: string
 }

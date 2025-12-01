@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unnecessary-condition */
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useToast } from "@package/ui/toast"
@@ -9,6 +9,7 @@ import { editFarmSchema } from "@package/validations"
 import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
 
+import type { UseFormReturn } from "react-hook-form"
 import type { z } from "zod"
 
 import { useLocale } from "@/hooks/useLocale"
@@ -17,11 +18,35 @@ import { api } from "@/lib/trpc/react"
 
 export type EditFarmFormData = z.infer<typeof editFarmSchema>
 
-export function useEditFarmForm(farmId: string) {
+export type UseEditFarmFormReturn = {
+  form: UseFormReturn<EditFarmFormData>
+  loading: boolean
+  initialLoading: boolean
+  error: string | null
+  farmType: "CHICKEN" | "EGG" | "MILK"
+  addressRestriction: {
+    isRestricted: boolean
+    remainingDays: number
+    message: string | null
+  }
+  watchedProvince: string
+  watchedDistrict: string
+  watchedTehsil: string
+  watchedAddress: string
+  handleFarmTypeChange: (value: "CHICKEN" | "EGG" | "MILK") => void
+  handleProvinceChange: (value: string) => void
+  handleDistrictChange: (value: string) => void
+  handleTehsilChange: (value: string) => void
+  handleAddressChange: (value: string) => void
+  getStatusColor: (status: string) => string
+  onSubmit: (data: EditFarmFormData) => Promise<void>
+  handleFormSubmit: (data: EditFarmFormData) => Promise<void>
+}
+
+export function useEditFarmForm(farmId: string): UseEditFarmFormReturn {
   const router = useRouter()
   const { toast } = useToast()
   const { locale } = useLocale()
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null)
   const utils = api.useUtils()
 
   const [initialLoading, setInitialLoading] = useState(true)
@@ -107,21 +132,20 @@ export function useEditFarmForm(farmId: string) {
     }
   }, [form.formState.isSubmitted, form.formState.errors, scrollToFirstError])
 
-  // Cleanup timeout on unmount
-  useEffect(() => {
-    return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current)
-      }
-    }
-  }, [])
-
-  // Load farm data using real API
+  // Load farm data using real API - always refetch fresh data when component mounts
   const {
     data: farmData,
     isLoading: farmLoading,
     error: farmError,
-  } = api.farm.getById.useQuery({ farmId }, { enabled: !!farmId })
+  } = api.farm.getById.useQuery(
+    { farmId },
+    {
+      enabled: !!farmId,
+      refetchOnMount: "always", // Always refetch regardless of staleTime
+      refetchOnWindowFocus: false,
+      staleTime: 0, // Always consider data stale to force refetch
+    }
+  )
 
   useEffect(() => {
     if (farmData) {
@@ -235,19 +259,14 @@ export function useEditFarmForm(farmId: string) {
         description: "Your farm details have been updated successfully!",
       })
 
-      // Clear any existing timeout to prevent bugs
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current)
-      }
-
       // Invalidate and refetch farm queries
       await utils.farm.getMyFarms.invalidate()
       await utils.farm.getById.invalidate({ farmId })
+      await utils.farm.getDetail.invalidate({ farmId })
+      await utils.farm.getCapacityData.invalidate({ farmId })
 
-      // Navigate to farm detail page after toast disappears (default is 5 seconds)
-      timeoutRef.current = setTimeout(() => {
-        router.push(`/${locale}/seller/farms/${farmId}`)
-      }, 5000)
+      // Navigate to farm detail page immediately - queries are invalidated so fresh data will be fetched
+      router.push(`/${locale}/seller/farms/${farmId}`)
     },
     onError: (error) => {
       toast({
@@ -261,10 +280,21 @@ export function useEditFarmForm(farmId: string) {
   })
 
   // Handle form submission
-  const onSubmit = async (data: EditFarmFormData) => {
+  const onSubmit = async (
+    data: EditFarmFormData & {
+      capacityAdjustment?: number
+      capacityAdjustmentReason?: string
+    }
+  ) => {
     try {
       // Transform form data to match API schema
-      const updateFarmData = {
+      // IMPORTANT:
+      // We MUST send the current capacity fields, otherwise the server-side schema
+      // will default them to 0 and overwrite the real values.
+      const updateFarmData: EditFarmFormData & {
+        capacityAdjustment?: number
+        capacityAdjustmentReason?: string
+      } = {
         name: data.name,
         type: data.type,
         subType: data.subType,
@@ -274,11 +304,21 @@ export function useEditFarmForm(farmId: string) {
         tehsil: data.tehsil,
         capacityMode: data.capacityMode,
         capacityUnit: data.capacityUnit,
+        // Keep existing capacity values so they are not reset to defaults
         availableSellingCapacity: data.availableSellingCapacity,
         availableDailyCapacity: data.availableDailyCapacity,
         totalDailyCapacity: data.totalDailyCapacity,
         ownerPhone: data.ownerPhone,
         farmStatus: data.farmStatus,
+      }
+
+      // Include capacity adjustment if provided
+      if (data.capacityAdjustment !== undefined) {
+        updateFarmData.capacityAdjustment = data.capacityAdjustment
+        if (data.capacityAdjustmentReason) {
+          updateFarmData.capacityAdjustmentReason =
+            data.capacityAdjustmentReason
+        }
       }
 
       await updateFarmMutation.mutateAsync({
@@ -299,7 +339,7 @@ export function useEditFarmForm(farmId: string) {
     }
   }
 
-  return {
+  const returnValue: UseEditFarmFormReturn = {
     form,
     loading: updateFarmMutation.isPending,
     initialLoading,
@@ -319,4 +359,5 @@ export function useEditFarmForm(farmId: string) {
     onSubmit,
     handleFormSubmit,
   }
+  return returnValue
 }
