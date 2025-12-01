@@ -3,7 +3,7 @@
  * Following the same pattern as existing signin buttons on marketing site
  * Uses URL parameters instead of localStorage for better browser compatibility
  */
-
+//
 export function getAppBaseUrl(): string {
   const url = new URL(process.env.NEXT_PUBLIC_APP_URL!)
   if (process.env.NEXT_PUBLIC_APP_ENV === "production") {
