@@ -4,6 +4,9 @@ import { NextResponse } from "next/server"
 
 import type { SupportTicketCategory, SupportTicketPriority } from "@package/db"
 
+// Force dynamic rendering to prevent build-time analysis
+export const dynamic = "force-dynamic"
+
 function derivePriority(
   category: SupportTicketCategory | undefined
 ): SupportTicketPriority {
