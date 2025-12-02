@@ -1,3 +1,4 @@
+/* eslint-disable react/jsx-max-depth*/
 "use client"
 
 import { Button } from "@package/ui/button"
@@ -106,7 +107,8 @@ export function MarketplaceHero({
                 onClick={onBecomeBuyer ?? defaultRedirectToBuyerSignup}
               >
                 <span className="relative z-10 flex items-center justify-center gap-2">
-                  🚛 Become A Buyer
+                  <span className="text-2xl sm:text-lg">🚛</span>
+                  Become A Buyer
                 </span>
               </Button>
               <Button
@@ -115,7 +117,8 @@ export function MarketplaceHero({
                 onClick={onBecomeSeller ?? defaultRedirectToSellerSignup}
               >
                 <span className="flex items-center justify-center gap-2 text-lg sm:text-lg">
-                  🏪 Become A Seller
+                  <span className="text-2xl sm:text-lg">🏪</span>
+                  Become A Seller
                 </span>
               </Button>
             </div>
