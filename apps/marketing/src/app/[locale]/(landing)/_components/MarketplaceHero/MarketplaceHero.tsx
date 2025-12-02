@@ -25,7 +25,7 @@ function AnimatedRoad() {
 
 export function MarketplaceHero({
   onBecomeBuyer,
-  // onBecomeSeller,
+  onBecomeSeller,
 }: MarketplaceHeroProps) {
   const getAppBaseUrl = () => {
     const url = new URL(process.env.NEXT_PUBLIC_APP_URL!)
@@ -38,9 +38,14 @@ export function MarketplaceHero({
   const pathname = usePathname()
   const locale = pathname.split("/")[1] || "en"
 
-  const defaultRedirectToSignup = () => {
+  const defaultRedirectToBuyerSignup = () => {
     const base = getAppBaseUrl()
     window.location.href = `${base}${locale}/signup`
+  }
+
+  const defaultRedirectToSellerSignup = () => {
+    const base = getAppBaseUrl()
+    window.location.href = `${base}${locale}/signup?seller=true`
   }
 
   return (
@@ -95,22 +100,22 @@ export function MarketplaceHero({
             </p>
 
             <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-center sm:gap-3 sm:pt-4">
-              {/* <Button
-                className="group border-2 border-white bg-white text-base font-extrabold text-orange-600 transition-all hover:scale-105 hover:bg-orange-50 hover:text-orange-700 sm:text-lg"
-                size="lg"
-                onClick={onBecomeSeller ?? defaultRedirectToSignin}
-              >
-                <span className="flex items-center gap-2 text-lg sm:text-lg">
-                  🏪 Start Selling
-                </span>
-              </Button> */}
               <Button
-                className="group relative overflow-hidden border border-yellow-600 bg-yellow-500 text-base font-extrabold text-black shadow-lg transition-all hover:bg-yellow-400 hover:shadow-xl sm:text-lg"
+                className="group relative w-full overflow-hidden border border-yellow-400 bg-yellow-200 text-base font-extrabold text-black shadow-lg transition-all hover:bg-yellow-300 hover:shadow-xl sm:w-auto sm:text-lg"
                 size="lg"
-                onClick={onBecomeBuyer ?? defaultRedirectToSignup}
+                onClick={onBecomeBuyer ?? defaultRedirectToBuyerSignup}
               >
-                <span className="relative z-10 flex items-center gap-2">
-                  ✨ Sign Up Now
+                <span className="relative z-10 flex items-center justify-center gap-2">
+                  🚛 Become A Buyer
+                </span>
+              </Button>
+              <Button
+                className="group relative w-full overflow-hidden border-2 border-orange-200 bg-gradient-to-br from-orange-50 via-orange-100 to-orange-200 text-base font-extrabold text-black transition-all hover:scale-105 hover:from-orange-100 hover:via-orange-200 hover:to-orange-300 sm:w-auto sm:text-lg"
+                size="lg"
+                onClick={onBecomeSeller ?? defaultRedirectToSellerSignup}
+              >
+                <span className="flex items-center justify-center gap-2 text-lg sm:text-lg">
+                  🏪 Become A Seller
                 </span>
               </Button>
             </div>
