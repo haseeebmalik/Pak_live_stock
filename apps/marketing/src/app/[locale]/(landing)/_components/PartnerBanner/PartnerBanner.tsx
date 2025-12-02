@@ -27,7 +27,7 @@ export function PartnerBanner({ onClick }: PartnerBannerProps) {
           </p>
         </div>
         <Button
-          className="w-full border border-yellow-600 bg-yellow-500 text-sm font-extrabold text-slate-900 hover:bg-yellow-400 sm:w-auto sm:text-base"
+          className="w-full border border-yellow-600 bg-yellow-500 text-base font-extrabold text-slate-900 hover:bg-yellow-400 sm:w-auto sm:text-lg"
           size="sm"
           onClick={onClick ?? defaultRedirect}
         >

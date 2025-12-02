@@ -13,14 +13,16 @@ export const metadata: Metadata = {
 export default function ProfilePage() {
   return (
     <div className="container mx-auto max-w-4xl px-4 py-6">
-      <div className="mb-8">
-        <Typography className="mb-2" variant="h1">
-          Profile
-        </Typography>
-        <Typography className="text-muted-foreground" variant="body">
-          Manage your account settings and personal information.
-        </Typography>
-      </div>
+      <header className="mb-8 border-b pb-4">
+        <div className="space-y-1.5">
+          <Typography className="font-semibold" variant="h1">
+            Profile
+          </Typography>
+          <Typography className="text-muted-foreground" variant="body">
+            Manage your account settings and personal information.
+          </Typography>
+        </div>
+      </header>
 
       <div className="space-y-6">
         <UpdateProfile />
