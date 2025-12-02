@@ -13,10 +13,10 @@ export function InstallPwaBanner() {
 
   return (
     <section className="relative mb-4 w-full overflow-hidden rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm shadow-sm backdrop-blur">
-      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-center justify-between gap-3">
         <div className="flex flex-col">
           <Typography
-            className="mb-1 font-semibold text-primary"
+            className="mb-2 font-semibold text-primary"
             variant="small"
           >
             Install VitoFarms App
