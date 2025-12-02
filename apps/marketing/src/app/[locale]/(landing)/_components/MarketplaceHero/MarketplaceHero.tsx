@@ -55,7 +55,7 @@ export function MarketplaceHero({
           }
         }
       `}</style>
-      <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-r from-slate-50 via-slate-100 to-slate-50 p-4 text-slate-900 shadow-md sm:p-6">
+      <section className="relative overflow-hidden rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 via-orange-100 to-orange-200 p-4 text-slate-900 shadow-md sm:p-6">
         {/* Static background elements */}
         <div className="absolute -right-6 -top-6 size-20 rotate-12 rounded-full bg-white/30 blur-2xl" />
         <div className="absolute -bottom-8 -left-6 size-24 rounded-full bg-white/30 blur-2xl" />
