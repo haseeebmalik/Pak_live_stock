@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Button } from "@package/ui/button"
@@ -133,6 +133,25 @@ export function SupportChatbot() {
       setError(null)
     }
   }
+
+  useEffect(() => {
+    const handleOpenFromFooter = () => {
+      setIsOpen(true)
+      setIsSubmitted(false)
+      setShowQuickResponses(true)
+      setError(null)
+    }
+
+    if (typeof window !== "undefined") {
+      window.addEventListener("open-support-chat", handleOpenFromFooter)
+    }
+
+    return () => {
+      if (typeof window !== "undefined") {
+        window.removeEventListener("open-support-chat", handleOpenFromFooter)
+      }
+    }
+  }, [])
 
   const renderChatContent = () => {
     if (isSubmitted) {

@@ -6,6 +6,7 @@ import Script from "next/script"
 
 import { Providers } from "@/app/providers"
 import { LandingLayout } from "@/components/Layouts/LandingLayout/LandingLayout"
+import { SupportChatbot } from "@/components/SupportChatbot"
 
 import "@/app/globals.css"
 
@@ -39,7 +40,10 @@ export function RootLayout({ children }: { children: React.ReactNode }) {
       <meta content="#020817" name="theme-color" />
       <body>
         <Providers>
-          <LandingLayout>{children}</LandingLayout>
+          <LandingLayout>
+            {children}
+            <SupportChatbot />
+          </LandingLayout>
         </Providers>
         <Analytics />
       </body>

@@ -22,6 +22,12 @@ export function FooterMenu() {
     window.location.href = `${base}${locale}/signup`
   }
 
+  const openSupportChat = () => {
+    if (typeof window === "undefined") return
+
+    window.dispatchEvent(new CustomEvent("open-support-chat"))
+  }
+
   return (
     <div className="grid grid-cols-1 gap-8 md:grid-cols-3 lg:col-span-4 lg:gap-12">
       <FooterFeatures />
@@ -46,7 +52,11 @@ export function FooterMenu() {
         links={[
           { href: "/faq", title: "FAQ" },
 
-          { href: "/contact", title: "Contact Support" },
+          {
+            href: "/contact",
+            title: "Contact Support",
+            onClick: openSupportChat,
+          },
 
           { href: "/legal/terms-of-service", title: "Terms of Service" },
           { href: "/legal/privacy-policy", title: "Privacy Policy" },
