@@ -116,7 +116,7 @@ export function MarketplaceHero({
                 size="lg"
                 onClick={onBecomeSeller ?? defaultRedirectToSellerSignup}
               >
-                <span className="flex items-center justify-center gap-2 text-lg sm:text-lg">
+                <span className="flex items-center justify-center gap-2">
                   <span className="text-2xl sm:text-lg">🏪</span>
                   Become A Seller
                 </span>
