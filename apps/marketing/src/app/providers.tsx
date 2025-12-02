@@ -16,9 +16,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <TRPCReactProvider>
         <ThemeProvider
           disableTransitionOnChange
-          enableSystem
           attribute="class"
-          defaultTheme="system"
+          defaultTheme="light"
+          enableSystem={false}
+          forcedTheme="light"
         >
           <HtmlLangSetter />
           <RootProvider>{children}</RootProvider>
