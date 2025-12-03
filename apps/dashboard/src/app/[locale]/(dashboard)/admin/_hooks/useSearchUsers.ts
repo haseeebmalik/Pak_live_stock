@@ -28,9 +28,15 @@ export function useSearchUsers() {
   )
 
   const debouncedChangeHandler = useMemo(
-    () => _.debounce(searchUsersQuery.refetch, 400),
+    () => _.debounce(searchUsersQuery.refetch, 2000),
     [searchUsersQuery.refetch]
   )
+
+  useEffect(() => {
+    if (inputValue === "") {
+      debouncedChangeHandler.cancel()
+    }
+  }, [inputValue, debouncedChangeHandler])
 
   useEffect(
     () => () => {

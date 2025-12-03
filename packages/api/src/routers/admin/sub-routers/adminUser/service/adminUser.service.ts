@@ -48,7 +48,13 @@ class AdminUserService {
       throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid page." })
     }
 
-    const totalUsers = await adminUserRepository.getTotalUsers()
+    const [totalUsers, totalSellers, totalBuyers, totalReferredUsers] =
+      await Promise.all([
+        adminUserRepository.getTotalUsers(),
+        adminUserRepository.getTotalUsersByRole("SELLER"),
+        adminUserRepository.getTotalUsersByRole("CLIENT"),
+        adminUserRepository.getTotalReferredUsers(),
+      ])
     const totalPages = Math.ceil(totalUsers / limit)
     const hasMore = page < totalPages
 
@@ -61,8 +67,9 @@ class AdminUserService {
 
     const users = await adminUserRepository.getPaginatedUsers(args.input)
     const pagination = { totalPages, hasMore, currentPage: page, limit }
+    const counts = { totalUsers, totalSellers, totalBuyers, totalReferredUsers }
 
-    return { users, pagination }
+    return { users, pagination, counts }
   }
 
   public async banUserById(args: BanUserByIdArgs) {

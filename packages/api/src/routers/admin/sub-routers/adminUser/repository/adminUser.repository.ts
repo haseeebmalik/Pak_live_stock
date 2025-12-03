@@ -10,6 +10,7 @@ import type {
   CreateVerificationTokenArgs,
   GetPaginatedUsersArgs,
 } from "../service/adminUser.service.types"
+import type { Role } from "@package/db"
 
 class AdminUserRepository {
   public getUserById(userId: string) {
@@ -78,6 +79,24 @@ class AdminUserRepository {
 
   public getTotalUsers() {
     return db.user.count()
+  }
+
+  public getTotalReferredUsers() {
+    return db.user.count({
+      where: {
+        parentRefKey: {
+          not: null,
+        },
+      },
+    })
+  }
+
+  public getTotalUsersByRole(role: Role) {
+    return db.user.count({
+      where: {
+        role,
+      },
+    })
   }
 
   public async banUserById(data: BanUserByIdData) {

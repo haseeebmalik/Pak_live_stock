@@ -134,6 +134,8 @@ model User {
   sellerPayments                 Payment[]                       @relation("SellerPayments")
   commissionPaymentsTransactions CommissionPaymentTransactions[] @relation("SellerCommissionPayments")
   paymentCycles                  CommissionPaymentCycle[]        @relation("SellerPaymentCycles")
+
+  @@index([role])
 }
 
 // Added PasswordReset model

@@ -26,6 +26,10 @@ export function UserAccountInfo({ user }: UserAccountInfoProps) {
               {user.accounts.length > 0 && user.accounts[0].provider}
             </Typography>
           </section>
+          <section className="flex flex-col">
+            <Typography className="font-bold">Phone Number</Typography>
+            <Typography>{user.phone ?? "—"}</Typography>
+          </section>
         </section>
 
         <section className="flex flex-col gap-4">
@@ -38,6 +42,16 @@ export function UserAccountInfo({ user }: UserAccountInfoProps) {
               <Typography className="font-bold">Role</Typography>
               <Typography>{user.role}</Typography>
             </section>
+          </section>
+
+          <section className="flex flex-col">
+            <Typography className="font-bold">Referral Key</Typography>
+            <Typography>{user.refKey}</Typography>
+          </section>
+
+          <section className="flex flex-col">
+            <Typography className="font-bold">Parent Referral Key</Typography>
+            <Typography>{user.parentRefKey ?? "—"}</Typography>
           </section>
         </section>
 
