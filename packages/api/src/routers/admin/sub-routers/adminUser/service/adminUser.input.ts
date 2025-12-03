@@ -15,7 +15,13 @@ export type UserEmailInput = z.infer<typeof userEmailInput>
 
 export const usersPaginationInput = z.object({
   page: z.number().int(),
-  limit: z.number().int().positive(),
+  limit: z
+    .number()
+    .int()
+    .positive()
+    .refine((val) => [10, 20, 30, 40, 50, 100].includes(val), {
+      message: "Invalid limit. Allowed values are: 10, 20, 30, 40, 50, 100",
+    }),
 })
 
 export type UsersPaginationInput = z.infer<typeof usersPaginationInput>

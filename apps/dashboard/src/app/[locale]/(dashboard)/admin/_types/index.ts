@@ -65,8 +65,12 @@ export type UserProfile = Prisma.UserGetPayload<{
       }
     }
   }
-}>
+}> & {
+  referralCount: number
+}
 
 export type Statistics = RouterOutputs["admin"]["statistics"]
 
 export type PaginatedUsers = RouterOutputs["admin"]["users"]["list"]
+
+export * from "./support"

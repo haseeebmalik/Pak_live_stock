@@ -77,7 +77,7 @@ export default async function middleware(request: NextRequest) {
     /^\/[^/]+\/banned$/, // Banned routes: /en/banned
     /^\/[^/]+\/dashboard/, // Dashboard routes: /en/dashboard/*
     /^\/[^/]+\/profile$/, // Profile routes: /en/profile
-    /^\/[^/]+\/admin/, // Admin routes: /en/admin/*
+    /^\/[^/]+\/admin/, // Admin routes: /en/admin/* (includes /admin/support, /admin/users, etc.)
     /^\/[^/]+\/feedback$/, // Feedback routes: /en/feedback
     /^\/[^/]+\/referrals/, // Referral routes: /en/referrals/*
     /^\/[^/]+\/service-fee/, // Service fee routes: /en/service-fee/*

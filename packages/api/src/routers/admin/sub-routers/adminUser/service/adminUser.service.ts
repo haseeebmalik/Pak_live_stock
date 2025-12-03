@@ -23,7 +23,15 @@ class AdminUserService {
       throw new TRPCError({ code: "NOT_FOUND", message: "User not found." })
     }
 
-    return user
+    const referralCount =
+      await adminUserRepository.getReferralCountWithOnboarding(
+        args.input.userId
+      )
+
+    return {
+      ...user,
+      referralCount,
+    }
   }
 
   public async getUsersByEmail(args: GetUsersByEmailArgs) {
@@ -37,7 +45,7 @@ class AdminUserService {
   }
 
   public async getPaginatedUsers(args: GetPaginatedUsersArgs) {
-    const allowedLimits = [10, 20, 30, 40, 50]
+    const allowedLimits = [10, 20, 30, 40, 50, 100]
     const { limit, page } = args.input
 
     if (!allowedLimits.includes(limit)) {

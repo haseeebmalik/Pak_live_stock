@@ -176,6 +176,17 @@ class AdminUserRepository {
       },
     })
   }
+
+  public getReferralCountWithOnboarding(userId: string) {
+    return db.referral.count({
+      where: {
+        referrerId: userId,
+        referee: {
+          hasOnboarded: true,
+        },
+      },
+    })
+  }
 }
 
 export const adminUserRepository = new AdminUserRepository()

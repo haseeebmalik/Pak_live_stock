@@ -63,6 +63,7 @@ export function SupportChatbot() {
       phone: "",
       subject: "",
       message: "",
+      category: undefined,
     },
   })
 
@@ -81,6 +82,7 @@ export function SupportChatbot() {
           phone: formData.phone || undefined,
           subject: formData.subject,
           message: formData.message,
+          category: formData.category,
           "cf-turnstile-response": turnstileToken,
         }),
       })
@@ -90,7 +92,14 @@ export function SupportChatbot() {
         setTimeout(() => {
           setIsSubmitted(false)
           setIsOpen(false)
-          reset({ name: "", email: "", phone: "", subject: "", message: "" })
+          reset({
+            name: "",
+            email: "",
+            phone: "",
+            subject: "",
+            message: "",
+            category: undefined,
+          })
           setShowQuickResponses(true)
         }, 6000)
       } else {
@@ -121,7 +130,14 @@ export function SupportChatbot() {
       payments: "Payments Inquiry",
       partnership: "Partnership Inquiry",
     }
+    const categories = {
+      general: "GENERAL" as const,
+      technical: "TECHNICAL" as const,
+      payments: "PAYMENTS" as const,
+      partnership: "PARTNERSHIP" as const,
+    }
     setValue("subject", subjects[type as keyof typeof subjects])
+    setValue("category", categories[type as keyof typeof categories])
     setShowQuickResponses(false)
   }
 

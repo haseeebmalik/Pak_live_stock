@@ -1,3 +1,4 @@
+/*eslint-disable  @typescript-eslint/no-unnecessary-condition*/
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Typography } from "@package/ui/typography"
 import { formatDateToMonthDayYear } from "@package/utils"
@@ -52,6 +53,15 @@ export function UserAccountInfo({ user }: UserAccountInfoProps) {
           <section className="flex flex-col">
             <Typography className="font-bold">Parent Referral Key</Typography>
             <Typography>{user.parentRefKey ?? "—"}</Typography>
+          </section>
+
+          <section className="flex flex-col">
+            <Typography className="font-bold">Referral Count</Typography>
+            <Typography>
+              {user.referralCount ?? 0}{" "}
+              {user.referralCount === 1 ? "referral" : "referrals"} completed
+              onboarding
+            </Typography>
           </section>
         </section>
 

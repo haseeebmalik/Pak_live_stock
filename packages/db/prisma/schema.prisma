@@ -187,7 +187,11 @@ model Subscription {
 enum Role {
   CLIENT
   SELLER
-  ADMIN
+  ADMIN //For now its the heighest Level of Access
+  SUB_ADMIN // For Partial Access to All Features(We do it later)
+  CUSTOMER_SUPPORT_AGENT // Support Agent for Customer Support
+  CUSTOMER_SUPPORT_MANAGER // Manager for Customer Support
+  SUPER_ADMIN // For Full Access to All Features(We do it later)
 }
 
 enum SellerLevel {
@@ -1141,7 +1145,7 @@ enum SupportTicketCategory {
 enum SupportTicketPriority {
   LOW // Non-urgent issues  General
   MEDIUM // Standard priority
-  HIGH // Important issues   Billing, Technical, Partnership
+  HIGH // Important Payments, Technical, Partnership
   URGENT // Critical issues requiring immediate attention
 }
 
@@ -1154,17 +1158,19 @@ model CustomerSupport {
   phone String?
 
   // Ticket Details
-  subject  String
-  message  String                @db.Text
-  category SupportTicketCategory @default(GENERAL)
-  priority SupportTicketPriority @default(MEDIUM)
-  status   SupportTicketStatus   @default(OPEN)
+  subject         String
+  message         String                @db.Text
+  category        SupportTicketCategory @default(GENERAL)
+  priority        SupportTicketPriority @default(MEDIUM)
+  status          SupportTicketStatus   @default(OPEN)
+  statusUpdatedAt DateTime? // When the status was last updated
 
   // Optional user association (if customer is registered)
   userId String?
 
   // Support team assignment
   assignedToId String? // Support agent assigned to this ticket
+  assignedAt   DateTime? // When the ticket was assigned
 
   // Response tracking
   lastResponseAt DateTime?
