@@ -24,67 +24,6 @@ function AnimatedRoad() {
   )
 }
 
-function WhiteChickIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 192 192"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      {/* White chicken body */}
-      <g transform="translate(96, 96)">
-        {/* Chicken body */}
-        <ellipse cx="0" cy="8" fill="#ffffff" rx="35" ry="28" />
-
-        {/* Chicken head */}
-        <circle cx="-15" cy="-25" fill="#ffffff" r="18" />
-
-        {/* Beak */}
-        <polygon fill="#f59e0b" points="-28,-25 -38,-22 -32,-28" />
-
-        {/* Comb (top of head) */}
-        <path
-          d="M -25,-40 Q -20,-45 -15,-40 Q -10,-45 -5,-40 Q 0,-45 5,-40"
-          fill="none"
-          stroke="#ef4444"
-          strokeLinecap="round"
-          strokeWidth="3"
-        />
-
-        {/* Eye */}
-        <circle cx="-20" cy="-28" fill="#020817" r="3" />
-
-        {/* Wing detail */}
-        <ellipse cx="8" cy="0" fill="#e5e7eb" opacity="0.7" rx="12" ry="20" />
-
-        {/* Tail feathers */}
-        <path
-          d="M 25,0 Q 35,-10 45,-5 Q 40,5 35,10 Q 30,5 25,8"
-          fill="#e5e7eb"
-        />
-
-        {/* Legs */}
-        <rect fill="#f59e0b" height="15" width="3" x="-8" y="32" />
-        <rect fill="#f59e0b" height="15" width="3" x="5" y="32" />
-
-        {/* Feet */}
-        <path
-          d="M -10,47 L -15,52 M -8,47 L -8,52 M -6,47 L -3,52"
-          stroke="#f59e0b"
-          strokeLinecap="round"
-          strokeWidth="2"
-        />
-        <path
-          d="M 3,47 L -2,52 M 5,47 L 5,52 M 7,47 L 10,52"
-          stroke="#f59e0b"
-          strokeLinecap="round"
-          strokeWidth="2"
-        />
-      </g>
-    </svg>
-  )
-}
-
 export function MarketplaceHero({
   onBecomeBuyer,
   onBecomeSeller,
@@ -178,8 +117,8 @@ export function MarketplaceHero({
                 onClick={onBecomeSeller ?? defaultRedirectToSellerSignup}
               >
                 <span className="flex items-center justify-center gap-2">
-                  <span className="flex size-6 items-center justify-center sm:size-5">
-                    <WhiteChickIcon className="size-full" />
+                  <span className="flex size-6 items-center justify-center text-lg sm:size-5">
+                    🐔
                   </span>
                   Become A Seller
                 </span>
