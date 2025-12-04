@@ -173,7 +173,7 @@ export function OrderSummary({
                   </div>
                 ) : (
                   <Button
-                    className="h-6 px-2 text-xs text-orange-600 hover:text-orange-700"
+                    className="h-6 px-2 text-xs text-green-600 hover:text-green-700"
                     size="sm"
                     type="button"
                     variant="ghost"

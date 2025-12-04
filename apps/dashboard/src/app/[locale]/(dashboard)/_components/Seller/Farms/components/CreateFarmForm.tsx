@@ -483,7 +483,7 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
                                 </span>
                               </div>
                               <Button
-                                className="size-6 p-0 text-orange-600 hover:text-orange-700"
+                                className="size-6 p-0 text-green-600 hover:text-green-700"
                                 size="sm"
                                 title="Update phone number"
                                 type="button"
@@ -511,7 +511,7 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
                             </div>
                           ) : (
                             <Button
-                              className="h-6 px-2 text-xs text-orange-600 hover:text-orange-700"
+                              className="h-6 px-2 text-xs text-green-600 hover:text-green-700"
                               size="sm"
                               type="button"
                               variant="ghost"

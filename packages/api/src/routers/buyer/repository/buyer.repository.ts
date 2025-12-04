@@ -51,17 +51,27 @@ class BuyerRepository {
     const [sellerReferrals, buyerReferrals, referralEarnings, lastWithdrawal] =
       await Promise.all([
         // Count seller referrals
+        // IMPORTANT: Only include referees who have successfully completed onboarding.
+        // This keeps the dashboard referral count consistent with admin analytics and
+        // avoids counting incomplete/abandoned signups.
         db.referral.count({
           where: {
             referrerId: userId,
             referralType: ReferralType.SELLER,
+            referee: {
+              hasOnboarded: true,
+            },
           },
         }),
         // Count buyer referrals
+        // Same onboarding gate as above – only fully onboarded buyers are counted.
         db.referral.count({
           where: {
             referrerId: userId,
             referralType: ReferralType.BUYER,
+            referee: {
+              hasOnboarded: true,
+            },
           },
         }),
         // Get all earnings available to withdraw

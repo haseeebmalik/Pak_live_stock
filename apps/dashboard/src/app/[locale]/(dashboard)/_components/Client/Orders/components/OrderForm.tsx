@@ -1,5 +1,6 @@
 "use client"
 
+import { Badge } from "@package/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import {
   FormControl,
@@ -128,7 +129,15 @@ export function OrderForm({
   return (
     <Card className="w-full">
       <CardHeader>
-        <CardTitle>Order Details</CardTitle>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <CardTitle>Order Details</CardTitle>
+          <Badge
+            className="w-fit border-green-200 bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700"
+            variant="secondary"
+          >
+            Cash on delivery only
+          </Badge>
+        </div>
       </CardHeader>
 
       <CardContent className="space-y-6">

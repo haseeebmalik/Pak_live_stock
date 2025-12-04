@@ -5,6 +5,38 @@ import { Typography } from "@package/ui/typography"
 
 import { usePwaInstallPrompt } from "../../_hooks/usePwaInstallPrompt"
 
+function IosShareIcon() {
+  return (
+    <span className="border-current/60 mr-1 inline-flex items-center justify-center rounded-md border px-1.5 py-0.5 align-middle text-[11px] leading-none">
+      <svg
+        aria-hidden="true"
+        className="size-4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        viewBox="0 0 24 24"
+      >
+        <path d="M12 3v12" strokeLinecap="round" strokeLinejoin="round" />
+        <path
+          d="M8.5 6.5 12 3l3.5 3.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <rect
+          height="12"
+          rx="2"
+          ry="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          width="14"
+          x="5"
+          y="9"
+        />
+      </svg>
+    </span>
+  )
+}
+
 export function InstallPwaBanner() {
   const { canInstall, install, isInstalled, isIos } = usePwaInstallPrompt()
 
@@ -24,8 +56,10 @@ export function InstallPwaBanner() {
           {isIos ? (
             <Typography variant="muted">
               On iPhone or iPad in Safari: tap the{" "}
-              <span className="font-semibold">Share</span> icon{" "}
-              <span className="text-xs">(square with arrow)</span>, then tap{" "}
+              <span className="inline-flex items-center font-semibold">
+                <IosShareIcon />
+              </span>{" "}
+              icon, then tap{" "}
               <span className="font-semibold">
                 &quot;Add to Home Screen&quot;
               </span>

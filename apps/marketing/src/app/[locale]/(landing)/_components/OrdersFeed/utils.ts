@@ -96,6 +96,14 @@ export const getProductTitle = (o: OrderListItem) => {
   return `Milk${o.productSubType ? ` • ${o.productSubType}` : ""}`
 }
 
+export const formatLocationName = (name: string | undefined): string => {
+  if (!name) return ""
+  // Convert to lowercase first, then capitalize first letter of each word
+  // Handles hyphenated names like "KHYBER-PAKHTUNKHWA" -> "Khyber-pakhtunkhwa"
+  // and simple names like "PUNJAB" -> "Punjab", "LAHORE" -> "Lahore"
+  return name.toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase())
+}
+
 export {
   FARM_PRODUCT_TYPES,
   EGG_CATEGORIES,

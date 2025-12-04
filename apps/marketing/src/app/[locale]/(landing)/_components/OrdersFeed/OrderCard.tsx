@@ -9,6 +9,7 @@ import type { OrderListItem } from "./types"
 import type { FarmProductType } from "@package/utils"
 
 import {
+  formatLocationName,
   formatPeriod,
   formatQuantityWithFrequency,
   formatTimeSlot,
@@ -140,7 +141,11 @@ export function OrderCard({
           <div className="flex items-center gap-2 text-sm text-gray-600">
             <MapPin className="size-4 text-gray-400" />
             <span className="truncate">
-              {[o.deliveryTehsil, o.deliveryDistrict, o.deliveryProvince]
+              {[
+                formatLocationName(o.deliveryTehsil),
+                formatLocationName(o.deliveryDistrict),
+                formatLocationName(o.deliveryProvince),
+              ]
                 .filter(Boolean)
                 .join(", ")}
             </span>

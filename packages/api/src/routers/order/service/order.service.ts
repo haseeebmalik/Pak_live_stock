@@ -1,4 +1,4 @@
-import { ORDERS_OPEN_FROM } from "@package/utils"
+import { areOrdersOpen } from "@package/utils"
 import { TRPCError } from "@trpc/server"
 
 import type {
@@ -21,8 +21,9 @@ class OrderService {
     }
 
     // Global business rule: orders can only be created from ORDERS_OPEN_FROM onwards
+    // In non-production environments, this check is bypassed via `areOrdersOpen`
     const now = new Date()
-    if (now < ORDERS_OPEN_FROM) {
+    if (!areOrdersOpen(now)) {
       throw new TRPCError({
         code: "FORBIDDEN",
         message:

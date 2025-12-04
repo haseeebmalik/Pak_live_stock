@@ -42,12 +42,12 @@ export default function RefPage({
     redirectToMarketing()
   }, [refCode, locale])
 
-  // Show a minimal loading state during redirect
+  // Show a very minimal loading state during redirect
   return (
-    <div className="flex min-h-screen items-center justify-center">
-      <div className="text-center">
-        <div className="mb-4 inline-block size-8 animate-spin rounded-full border-4 border-dashed border-orange-200 border-t-orange-500" />
-        <p className="text-sm text-gray-600">Redirecting...</p>
+    <div className="flex min-h-screen items-center justify-center bg-background">
+      <div className="flex flex-col items-center justify-center gap-3">
+        <p className="text-lg font-medium text-foreground">Redirecting</p>
+        <div className="inline-block size-8 animate-spin rounded-full border-4 border-dashed border-orange-200 border-t-orange-500" />
       </div>
     </div>
   )

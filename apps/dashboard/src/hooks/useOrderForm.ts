@@ -40,7 +40,7 @@ export function useOrderForm() {
       productType: "CHICKEN",
       productSubType: "BROILER",
       weightRangeInKgPerUnit: "1-2kg",
-      quantity: "300",
+      quantity: "250",
       deliveryDate: undefined,
       deliveryTimeSlotStart: "",
       deliveryTimeSlotEnd: "",
@@ -179,13 +179,13 @@ export function useOrderForm() {
   const getMinQuantity = (productType: $Enums.FarmType) => {
     switch (productType) {
       case "CHICKEN":
-        return "300"
+        return "250"
       case "EGG":
-        return "300"
+        return "250"
       case "MILK":
-        return "300"
+        return "250"
       default:
-        return "300"
+        return "250"
     }
   }
 
