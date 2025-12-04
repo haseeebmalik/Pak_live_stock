@@ -1,3 +1,4 @@
+/* eslint-disable max-lines*/
 "use client"
 
 import { useEffect, useRef, useState } from "react"
@@ -24,7 +25,14 @@ import { useForm } from "react-hook-form"
 
 import type { TurnstileStatus } from "@/hooks/useTurnstile"
 
+import { CountryCodeSelector } from "@/components/CountryCodeSelector/CountryCodeSelector"
 import { TurnstileWidget } from "@/components/Security/TurnstileWidget"
+import { defaultCountryCode } from "@/lib/countryCodes"
+import {
+  getPhoneHelpText,
+  getPhonePlaceholder,
+  validatePhoneNumber,
+} from "@/lib/phoneUtils"
 import { isTurnstileEnabled } from "@/lib/turnstile.client"
 
 const quickResponses = [
@@ -40,7 +48,11 @@ export function SupportChatbot() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [showQuickResponses, setShowQuickResponses] = useState(true)
-  const [contactMethod, setContactMethod] = useState<"email" | "phone">("email")
+  const [contactMethod, setContactMethod] = useState<"email" | "phone">("phone")
+  const [countryCode, setCountryCode] = useState<string>(
+    defaultCountryCode.phoneCode
+  )
+  const [phoneError, setPhoneError] = useState<string>("")
 
   // Turnstile integration
   const turnstileEnabled = isTurnstileEnabled()
@@ -54,6 +66,7 @@ export function SupportChatbot() {
     setValue,
     reset,
     getValues,
+    watch,
     formState: { errors },
   } = useForm<SupportTicketInput>({
     resolver: zodResolver(supportTicketSchema),
@@ -67,10 +80,27 @@ export function SupportChatbot() {
     },
   })
 
+  const watchedPhone = watch("phone")
+
   const submitForm = async (turnstileToken?: string) => {
     const formData = getValues()
     setIsLoading(true)
     setError(null)
+
+    // Format phone number (without country code, as it's stored separately)
+    let formattedPhone: string | undefined
+    if (contactMethod === "phone" && formData.phone) {
+      // Remove country code from phone number since we store it separately
+      let cleanNumber = formData.phone.replace(/\D/g, "")
+      if (formData.phone.startsWith(countryCode)) {
+        cleanNumber = formData.phone.replace(countryCode, "")
+      }
+      // For Pakistan, remove leading zero for storage
+      if (countryCode === "+92" && cleanNumber.startsWith("0")) {
+        cleanNumber = cleanNumber.substring(1)
+      }
+      formattedPhone = cleanNumber
+    }
 
     try {
       const response = await fetch("/api/support/tickets", {
@@ -78,8 +108,16 @@ export function SupportChatbot() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: formData.name,
-          email: formData.email || undefined,
-          phone: formData.phone || undefined,
+          email:
+            contactMethod === "email" && formData.email
+              ? formData.email
+              : undefined,
+          phone:
+            contactMethod === "phone" && formattedPhone
+              ? formattedPhone
+              : undefined,
+          countryCode:
+            contactMethod === "phone" && countryCode ? countryCode : undefined,
           subject: formData.subject,
           message: formData.message,
           category: formData.category,
@@ -100,6 +138,8 @@ export function SupportChatbot() {
             message: "",
             category: undefined,
           })
+          setCountryCode(defaultCountryCode.phoneCode)
+          setPhoneError("")
           setShowQuickResponses(true)
         }, 6000)
       } else {
@@ -281,6 +321,7 @@ export function SupportChatbot() {
                     value="email"
                     onChange={() => {
                       setContactMethod("email")
+                      setPhoneError("")
                       setValue("phone", "")
                     }}
                   />
@@ -295,6 +336,7 @@ export function SupportChatbot() {
                     value="phone"
                     onChange={() => {
                       setContactMethod("phone")
+                      setPhoneError("")
                       setValue("email", "")
                     }}
                   />
@@ -303,7 +345,66 @@ export function SupportChatbot() {
               </div>
             </div>
 
-            {contactMethod === "email" ? (
+            {contactMethod === "phone" ? (
+              <div>
+                <label
+                  className="mb-0.5 block text-xs font-medium text-gray-700"
+                  htmlFor="phone"
+                >
+                  Phone*
+                </label>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <div className="w-full sm:w-auto sm:min-w-[140px]">
+                    <CountryCodeSelector
+                      value={countryCode}
+                      onValueChange={(value) => {
+                        setCountryCode(value)
+                        setPhoneError("")
+                        setValue("phone", "")
+                      }}
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <Input
+                      className="h-8 w-full rounded-lg text-xs md:h-8"
+                      id="phone"
+                      placeholder={getPhonePlaceholder(countryCode)}
+                      type="tel"
+                      value={watchedPhone || ""}
+                      onChange={(e) => {
+                        const value = e.target.value
+                        setPhoneError("")
+                        const validation = validatePhoneNumber(
+                          countryCode,
+                          value
+                        )
+                        if (!validation.isValid && value) {
+                          setPhoneError(
+                            validation.errorMessage || "Invalid phone number"
+                          )
+                        }
+                        setValue("phone", value, { shouldValidate: false })
+                      }}
+                    />
+                    {phoneError && (
+                      <p className="mt-1 text-[10px] text-red-600">
+                        {phoneError}
+                      </p>
+                    )}
+                    {errors.phone && (
+                      <p className="mt-1 text-[10px] text-red-600">
+                        {errors.phone.message as string}
+                      </p>
+                    )}
+                    {getPhoneHelpText(countryCode) && (
+                      <p className="mt-1 text-[10px] text-gray-500">
+                        {getPhoneHelpText(countryCode)}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : (
               <div>
                 <label
                   className="mb-0.5 block text-xs font-medium text-gray-700"
@@ -321,27 +422,6 @@ export function SupportChatbot() {
                 {errors.email && (
                   <p className="mt-1 text-[10px] text-red-600">
                     {errors.email.message as string}
-                  </p>
-                )}
-              </div>
-            ) : (
-              <div>
-                <label
-                  className="mb-0.5 block text-xs font-medium text-gray-700"
-                  htmlFor="phone"
-                >
-                  Phone*
-                </label>
-                <Input
-                  className="h-8 w-full rounded-lg text-xs md:h-8"
-                  id="phone"
-                  placeholder="e.g. +92 300 1234567"
-                  type="tel"
-                  {...register("phone")}
-                />
-                {errors.phone && (
-                  <p className="mt-1 text-[10px] text-red-600">
-                    {errors.phone.message as string}
                   </p>
                 )}
               </div>

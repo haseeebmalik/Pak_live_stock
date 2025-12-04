@@ -541,6 +541,9 @@ export function OrdersFeed({
   })
 
   const filtered = orders.filter((o) => {
+    // When orders are not open, show all dummy orders without filtering
+    if (!ordersOpen) return true
+
     // MVP: Always filter by CHICKEN
     if (o.productType !== "CHICKEN") return false
     // MVP: Always filter by Order (contracts not supported)
@@ -686,6 +689,7 @@ export function OrdersFeed({
         {/* MVP: Non-egg subtype selector - only for CHICKEN now */}
         {/* {typeFilter !== "ALL" && typeFilter !== "EGG" && ( */}
         <Select
+          disabled={!ordersOpen}
           value={productSubtypeFilter}
           onValueChange={(v) =>
             setProductSubtypeFilter(v as typeof productSubtypeFilter)
@@ -710,6 +714,7 @@ export function OrdersFeed({
 
         {/* MVP: Chicken weight range - always shown since type is CHICKEN */}
         <Select
+          disabled={!ordersOpen}
           value={weightRangeFilter}
           onValueChange={(v) =>
             setWeightRangeFilter(v as typeof weightRangeFilter)
@@ -734,14 +739,19 @@ export function OrdersFeed({
 
         {/* Find by ID */}
         <input
-          className="h-10 rounded-md border border-gray-200 bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-orange-200 sm:col-span-2"
+          className="h-10 rounded-md border border-gray-200 bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-orange-200 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:opacity-50 sm:col-span-2"
+          disabled={!ordersOpen}
           placeholder="Order Id"
           value={idQuery}
           onChange={(e) => setIdQuery(e.target.value)}
         />
 
         {/* Province */}
-        <Select value={province} onValueChange={setProvince}>
+        <Select
+          disabled={!ordersOpen}
+          value={province}
+          onValueChange={setProvince}
+        >
           <SelectTrigger className="h-10">
             <SelectValue placeholder="Province" />
           </SelectTrigger>
@@ -756,7 +766,8 @@ export function OrdersFeed({
 
         {/* District */}
         <input
-          className="h-10 rounded-md border border-gray-200 bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-orange-200"
+          className="h-10 rounded-md border border-gray-200 bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-orange-200 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:opacity-50"
+          disabled={!ordersOpen}
           placeholder="District"
           value={district}
           onChange={(e) => setDistrict(e.target.value)}

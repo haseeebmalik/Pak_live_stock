@@ -29,6 +29,11 @@ import { PhoneUpdateDialog } from "@/components/PhoneUpdateDialog/PhoneUpdateDia
 import { TurnstileWidget } from "@/components/Security/Turnstile/TurnstileWidget"
 import { useAuth } from "@/hooks/useAuth"
 import { useFarmForm } from "@/hooks/useFarmForm"
+import {
+  formatPhoneForDisplay,
+  getPhoneHelpText,
+  parsePhoneNumber,
+} from "@/lib/phoneUtils"
 import { isTurnstileEnabled } from "@/lib/turnstile.client"
 
 import { FarmAddressPolicy } from "./FarmAddressPolicy"
@@ -185,6 +190,17 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
       </div>
     )
   }
+
+  // Format phone number for display using shared phone utils (same as profile)
+  const getDisplayPhoneNumber = (phone: string | null | undefined) => {
+    if (!phone) return ""
+    const { countryCode, phoneNumber } = parsePhoneNumber(phone)
+    return formatPhoneForDisplay(countryCode, phoneNumber)
+  }
+
+  const phoneHelpText = user?.phone
+    ? getPhoneHelpText(parsePhoneNumber(user.phone).countryCode)
+    : ""
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-orange-50/30">
@@ -463,15 +479,7 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
                                   />
                                 </svg>
                                 <span className="text-sm font-medium text-gray-900">
-                                  {(() => {
-                                    if (user.phone.startsWith("+92")) {
-                                      return user.phone.replace(/^\+92/, "0")
-                                    }
-                                    if (user.phone.startsWith("0")) {
-                                      return user.phone
-                                    }
-                                    return `0${user.phone}`
-                                  })()}
+                                  {getDisplayPhoneNumber(user.phone)}
                                 </span>
                               </div>
                               <Button
@@ -535,6 +543,11 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
                         <div className="mt-1 text-xs text-red-600">
                           {form.formState.errors.ownerPhone.message}
                         </div>
+                      )}
+                      {phoneHelpText && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {phoneHelpText}
+                        </p>
                       )}
                     </div>
                   </div>

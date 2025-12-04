@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unnecessary-condition*/
 import { countryCodes } from "./countryCodes"
 
 // Country-specific phone number formatting rules
@@ -184,7 +185,16 @@ export function validatePhoneNumber(
     return { isValid: false, errorMessage: "Phone number is required" }
   }
 
+  // Only validate for Pakistan (+92) - other countries not supported
+  if (countryCode !== "+92") {
+    return { isValid: true } // Allow other countries without validation
+  }
+
   const rules = countryPhoneRules[countryCode]
+  if (!rules) {
+    return { isValid: true } // Fallback if rules not found
+  }
+
   let cleanNumber = phoneNumber.replace(/\D/g, "")
 
   // Remove country code if present
@@ -233,22 +243,14 @@ export function getPhonePlaceholder(countryCode: string): string {
 /**
  * Get country-specific help text
  * @param countryCode - Country code
- * @returns Help text for the user
+ * @returns Help text for the user (only for Pakistan)
  */
 export function getPhoneHelpText(countryCode: string): string {
-  const rules = countryPhoneRules[countryCode]
-
+  // Only show help text for Pakistan since we have specific validation rules
   if (countryCode === "+92") {
     return "Enter your 10-digit Pakistani number (e.g., 03001234567)"
   }
 
-  if (countryCode === "+1") {
-    return "Enter your 10-digit US/Canada number (e.g., 1234567890)"
-  }
-
-  if (countryCode === "+44") {
-    return "Enter your UK number (e.g., 07123456789)"
-  }
-
-  return `Enter your ${rules.minLength}-${rules.maxLength} digit number`
+  // Return empty string for all other countries
+  return ""
 }

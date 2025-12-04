@@ -116,6 +116,12 @@ export function OrderCard({
               {o.productSubType}
             </Badge>
           )}
+          <Badge
+            className="border-green-200 bg-green-100 text-xs text-green-700"
+            variant="secondary"
+          >
+            Cash on Delivery
+          </Badge>
         </div>
       </div>
 

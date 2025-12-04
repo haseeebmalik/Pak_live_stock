@@ -42,12 +42,12 @@ function OrdersMenu() {
         Orders <ChevronDownIcon className="size-4" />
       </DropdownMenuTrigger>
       <DropdownMenuContent>
-        <Authorization allowedRoles={["CLIENT"]}>
+        <Authorization allowedRoles={["CLIENT", "ADMIN"]}>
           <MenuLinkItem href="/client/orders/all">
             <PackageIcon className="mr-2 size-4" /> My Orders
           </MenuLinkItem>
         </Authorization>
-        <Authorization allowedRoles={["SELLER"]}>
+        <Authorization allowedRoles={["SELLER", "ADMIN"]}>
           <MenuLinkItem href="/seller/orders/all">
             <PackageIcon className="mr-2 size-4" /> My Orders
           </MenuLinkItem>
@@ -88,8 +88,9 @@ export function DashboardHeader() {
           <Link className="transition-colors hover:text-primary" href="/">
             Dashboard
           </Link>
+          {/* Show Orders dropdown for all authenticated users; individual items are role-gated */}
           <OrdersMenu />
-          <Authorization allowedRoles={["SELLER"]}>
+          <Authorization allowedRoles={["SELLER", "ADMIN"]}>
             <FarmsMenu />
           </Authorization>
         </nav>

@@ -27,6 +27,7 @@ export async function POST(request: Request) {
       name,
       email,
       phone,
+      countryCode,
       subject,
       message,
       category,
@@ -75,13 +76,14 @@ export async function POST(request: Request) {
     const created = await db.customerSupport.create({
       data: {
         name,
-        email,
-        phone,
+        email: email || null,
+        phone: phone || null,
+        countryCode: phone && countryCode ? countryCode : null,
         subject,
         message,
         category: normalizedCategory,
         priority: computedPriority,
-        userId,
+        userId: userId || null,
         source: source ?? "marketing_site",
         tags: Array.isArray(tags) ? tags : [],
         attachments: Array.isArray(attachments) ? attachments : [],
@@ -91,6 +93,7 @@ export async function POST(request: Request) {
         name: true,
         email: true,
         phone: true,
+        countryCode: true,
         subject: true,
         message: true,
         category: true,
@@ -104,8 +107,13 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ticket: created }, { status: 201 })
   } catch (err) {
+    // eslint-disable-next-line no-console
+    console.error("Failed to create support ticket:", err)
     return NextResponse.json(
-      { error: "Failed to create ticket" },
+      {
+        error: "Failed to create ticket",
+        details: err instanceof Error ? err.message : "Unknown error",
+      },
       { status: 500 }
     )
   }

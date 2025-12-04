@@ -9,6 +9,11 @@ import { Phone, Plus } from "lucide-react"
 
 import { PhoneUpdateDialog } from "@/components/PhoneUpdateDialog/PhoneUpdateDialog"
 import { useAuth } from "@/hooks/useAuth"
+import {
+  formatPhoneForDisplay,
+  getPhoneHelpText,
+  parsePhoneNumber,
+} from "@/lib/phoneUtils"
 
 type Props = {
   productLabel: string
@@ -40,19 +45,11 @@ export function OrderSummary({
   const { user, userQuery } = useAuth()
   const [isPhoneDialogOpen, setIsPhoneDialogOpen] = useState(false)
 
-  // Format phone number for display
-  const formatPhoneForDisplay = (phone: string | null | undefined) => {
+  // Format phone number for display using shared phone utils (same as profile)
+  const getDisplayPhoneNumber = (phone: string | null | undefined) => {
     if (!phone) return ""
-    // For Pakistani numbers, keep the leading 0 but remove +92 country code
-    if (phone.startsWith("+92")) {
-      return phone.replace(/^\+92/, "0")
-    }
-    // If it already starts with 0, keep it as is
-    if (phone.startsWith("0")) {
-      return phone
-    }
-    // If it doesn't start with 0 or +92, assume it needs the leading 0
-    return `0${phone}`
+    const { countryCode, phoneNumber } = parsePhoneNumber(phone)
+    return formatPhoneForDisplay(countryCode, phoneNumber)
   }
 
   // Use form phone number if provided, otherwise fallback to user phone
@@ -63,6 +60,11 @@ export function OrderSummary({
   // Check if phone number is required and missing
   const isPhoneNumberRequired = isFormSubmitted && !hasPhoneNumber
   const showPhoneError = isPhoneNumberRequired || phoneNumberError
+
+  // Country-specific help text (only shown for supported countries like Pakistan)
+  const phoneHelpText = displayPhoneNumber
+    ? getPhoneHelpText(parsePhoneNumber(displayPhoneNumber).countryCode)
+    : ""
 
   return (
     <Card className="w-full">
@@ -151,7 +153,7 @@ export function OrderSummary({
                     <div className="flex items-center gap-1">
                       <Phone className="size-3" />
                       <span className="font-medium">
-                        {formatPhoneForDisplay(displayPhoneNumber)}
+                        {getDisplayPhoneNumber(displayPhoneNumber)}
                       </span>
                     </div>
                     <Button
@@ -192,9 +194,14 @@ export function OrderSummary({
                 Phone number is required for order processing
               </div>
             )}
-            <div className="mt-2 rounded-md border border-blue-200 bg-blue-50 p-2 text-xs text-blue-700">
-              <p className="font-medium">💡 Note:</p>
-              <p>WhatsApp number is preferred for easy communication.</p>
+            <div className="mt-2 space-y-1">
+              <div className="rounded-md border border-blue-200 bg-blue-50 p-2 text-xs text-blue-700">
+                <p className="font-medium">💡 Note:</p>
+                <p>WhatsApp number is preferred for easy communication.</p>
+              </div>
+              {phoneHelpText && (
+                <p className="text-xs text-muted-foreground">{phoneHelpText}</p>
+              )}
             </div>
           </div>
         </div>

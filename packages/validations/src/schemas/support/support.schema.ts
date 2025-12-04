@@ -13,7 +13,11 @@ export const supportTicketSchema = z
     phone: z
       .string()
       .min(7, "Phone too short")
-      .max(20, "Phone too long")
+      .max(15, "Phone too long")
+      .optional()
+      .or(z.literal("").transform(() => undefined)),
+    countryCode: z
+      .string()
       .optional()
       .or(z.literal("").transform(() => undefined)),
     category: z

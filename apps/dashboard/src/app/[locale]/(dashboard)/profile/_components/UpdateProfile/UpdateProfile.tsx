@@ -136,9 +136,11 @@ export function UpdateProfile() {
                         {phoneError && (
                           <p className="text-sm text-red-600">{phoneError}</p>
                         )}
-                        <p className="text-xs text-muted-foreground">
-                          {getPhoneHelpText(watchedCountryCode)}
-                        </p>
+                        {getPhoneHelpText(watchedCountryCode) && (
+                          <p className="text-xs text-muted-foreground">
+                            {getPhoneHelpText(watchedCountryCode)}
+                          </p>
+                        )}
                         <FormMessage />
                       </FormItem>
                     )}

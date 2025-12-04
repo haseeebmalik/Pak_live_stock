@@ -1155,6 +1155,7 @@ model CustomerSupport {
   // Customer Information
   name  String
   email String?
+  countryCode String?
   phone String?
 
   // Ticket Details
