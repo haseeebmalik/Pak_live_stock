@@ -87,7 +87,7 @@ export function OrderDetailsHeader({
         {status === "ORDER_DELIVERED" && canReview && (
           <Button onClick={onShowReviewModal}>
             <Star className="mr-2 size-4" />
-            Write Review
+            Give Review
           </Button>
         )}
 

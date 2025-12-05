@@ -40,6 +40,8 @@ import type { $Enums } from "@prisma/client"
 import { formatDateConsistent } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 import { api } from "@/lib/trpc/react"
 
+import { SimpleCapacityDialog } from "./SimpleCapacityDialog"
+
 // Helper function to get the best default month for calendar
 // If we're late in the month (after day 25), default to next month
 // Otherwise, default to current month
@@ -76,6 +78,7 @@ export function FarmDetailView({
   const [performanceRange, setPerformanceRange] =
     useState<LocalDateRange>(undefined)
   const [capacityDate, setCapacityDate] = useState<Date | undefined>(undefined)
+  const [showCapacityDialog, setShowCapacityDialog] = useState(false)
 
   const ordersOpen = areOrdersOpen()
 
@@ -553,15 +556,13 @@ export function FarmDetailView({
                         : "Production Capacity"}
                     </h3>
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                      {onEdit && (
-                        <Button
-                          className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100 sm:w-auto"
-                          size="sm"
-                          onClick={() => onEdit(farmId)}
-                        >
-                          Edit Capacity
-                        </Button>
-                      )}
+                      <Button
+                        className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100 sm:w-auto"
+                        size="sm"
+                        onClick={() => setShowCapacityDialog(true)}
+                      >
+                        Update Capacity
+                      </Button>
                       <Popover>
                         <PopoverTrigger asChild>
                           <Button
@@ -705,7 +706,7 @@ export function FarmDetailView({
                         )}
                       </Button>
                     </DialogTrigger>
-                    <DialogContent className="sm:max-w-md">
+                    <DialogContent className="w-[calc(100%-2rem)] max-w-md rounded-2xl sm:w-[calc(100%-3rem)]">
                       <DialogHeader>
                         <DialogTitle className="flex items-center gap-2 text-red-600">
                           <Trash2 className="size-5" />
@@ -771,6 +772,19 @@ export function FarmDetailView({
           </div>
         </div>
       </div>
+
+      {/* Edit Capacity Dialog */}
+      <SimpleCapacityDialog
+        farmId={farmId}
+        open={showCapacityDialog}
+        onOpenChange={setShowCapacityDialog}
+        onSuccess={async () => {
+          // Refetch farm detail and capacity data when capacity is updated
+          await refetchFarmDetail()
+          await refetchCapacity()
+          await refetchPerformance()
+        }}
+      />
     </div>
   )
 }

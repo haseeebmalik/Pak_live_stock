@@ -65,6 +65,7 @@ export function SimpleCapacityDialog({
       // Invalidate and refetch farm queries
       await utils.farm.getMyFarms.invalidate()
       await utils.farm.getById.invalidate({ farmId })
+      await utils.farm.getDetail.invalidate({ farmId })
       await utils.farm.getCapacityData.invalidate({ farmId })
 
       // Refetch current farm data to show updated capacity
