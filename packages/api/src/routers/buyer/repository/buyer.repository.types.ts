@@ -105,6 +105,7 @@ export type OrderDetailData = {
   quantity: string
   totalAmount: string
   pricePerUnit?: number
+  buyerServiceFee?: number
   status: OrderStatus
   createdAt: Date
   updatedAt: Date
