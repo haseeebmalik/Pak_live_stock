@@ -28,7 +28,6 @@ import {
   SimpleReportDialog,
   StartRideCard,
   StartRideModal,
-  TransportCodeDisplay,
   TransportDetailsCard,
 } from "../../../_components/Client/Orders"
 // Removed custom formatDate - using centralized time formatting
@@ -260,25 +259,6 @@ export default function OrderDetailsPage({
           <StartRideCard
             hasDriverCode={!!orderDetails.driverCode}
             onStartRide={() => setShowStartRideModal(true)}
-          />
-        )}
-
-      {/* Transport Code Display - Show at the top when code is generated (only for third-party drivers, not when buyer is driver) */}
-      {orderDetails.status === "ORDER_CONFIRMED" &&
-        orderDetails.hasOwnVehicle &&
-        orderDetails.driverCode &&
-        !isBuyerDriver && (
-          <TransportCodeDisplay
-            codeExpiresAt={orderDetails.codeExpiresAt}
-            codeGeneratedAt={orderDetails.codeGeneratedAt}
-            driverCode={orderDetails.driverCode}
-            driverName={orderDetails.driverName}
-            driverPhone={orderDetails.driverPhone}
-            isCodeVerified={orderDetails.isCodeVerified}
-            orderId={orderDetails.id}
-            onCodeRegenerated={() => {
-              // Refetch order details
-            }}
           />
         )}
 
