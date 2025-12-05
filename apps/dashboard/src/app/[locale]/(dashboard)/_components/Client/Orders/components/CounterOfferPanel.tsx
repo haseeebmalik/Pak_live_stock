@@ -252,7 +252,7 @@ export function CounterOfferPanel({
               <div className="flex items-center space-x-2">
                 <Switch disabled checked={false} id="counter-transport" />
                 <Label className="text-sm" htmlFor="counter-transport">
-                  Buyer provides transport (cannot be changed)
+                  Buyer provides transport
                 </Label>
               </div>
               <p className="mt-2 text-xs text-gray-600">

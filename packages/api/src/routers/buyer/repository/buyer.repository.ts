@@ -1664,40 +1664,144 @@ class BuyerRepository {
     })
   }
 
-  public createTransportAssignment(_options: {
+  /**
+   * Create transport assignment and start ride in a single atomic transaction
+   * Buyer side only supports buyer transporting themselves (no third-party drivers, no codes)
+   * This ensures atomicity - both operations succeed or both fail
+   */
+  public async createTransportAssignmentAndStartRide(options: {
     orderId: string
     buyerId: string
     driverName: string
     driverPhone: string
     vehicleNumber: string
-  }): Promise<{
-    driverCode: string
-    codeGeneratedAt: Date
-    codeExpiresAt: Date
-  }> {
-    return Promise.reject(
-      new Error("Method not implemented: createTransportAssignment")
-    )
-  }
+  }): Promise<{ success: true; orderId: string }> {
+    const { orderId, buyerId, driverName, driverPhone, vehicleNumber } = options
 
-  public regenerateTransportCode(_options: {
-    orderId: string
-    buyerId: string
-  }): Promise<{
-    driverCode: string
-    codeGeneratedAt: Date
-    codeExpiresAt: Date
-  }> {
-    return Promise.reject(
-      new Error("Method not implemented: regenerateTransportCode")
-    )
-  }
+    // Find order and verify buyer owns it
+    const order = await db.order.findUnique({
+      where: { id: orderId },
+      include: {
+        buyer: {
+          select: {
+            id: true,
+            name: true,
+            phone: true,
+          },
+        },
+        transportAssignment: true,
+      },
+    })
 
-  public startRide(_options: {
-    orderId: string
-    buyerId: string
-  }): Promise<unknown> {
-    return Promise.reject(new Error("Method not implemented: startRide"))
+    if (!order) {
+      throw new Error("Order not found")
+    }
+
+    // Verify buyer owns the order
+    if (order.buyerId !== buyerId) {
+      throw new Error(
+        "You do not have permission to create transport assignment for this order"
+      )
+    }
+
+    // Only allow for orders where buyer provides their own vehicle
+    if (!order.hasOwnVehicle) {
+      throw new Error(
+        "Cannot create transport assignment. This order requires seller to provide transport."
+      )
+    }
+
+    // Validate order status - must be ORDER_CONFIRMED
+    if (order.status !== OrderStatus.ORDER_CONFIRMED) {
+      throw new Error(
+        "Cannot create transport assignment. Order must be confirmed."
+      )
+    }
+
+    // Buyer side only supports buyer transporting themselves (no third-party drivers)
+    // No driver code is generated for buyer side
+
+    // Use transaction to ensure atomicity - both operations succeed or both fail
+    return await db.$transaction(
+      async (tx) => {
+        // Step 1: Create or update transport assignment
+        const existingAssignment = await tx.transportAssignment.findUnique({
+          where: { orderId },
+        })
+
+        if (existingAssignment) {
+          // Update existing transport assignment
+          await tx.transportAssignment.update({
+            where: { id: existingAssignment.id },
+            data: {
+              driverName,
+              driverPhone,
+              vehicleNumber,
+              // No driver code for buyer side
+              driverCode: null,
+              codeGeneratedAt: null,
+              codeExpiresAt: null,
+              isCodeVerified: false,
+              codeVerifiedAt: null,
+              deviceFingerprint: null,
+            },
+          })
+        } else {
+          // Create new transport assignment
+          await tx.transportAssignment.create({
+            data: {
+              orderId,
+              driverName,
+              driverPhone,
+              vehicleNumber,
+              // No driver code for buyer side
+              driverCode: null,
+              codeGeneratedAt: null,
+              codeExpiresAt: null,
+              isCodeVerified: false,
+              codeVerifiedAt: null,
+              deviceFingerprint: null,
+            },
+          })
+        }
+
+        // Step 2: Check if BUYER_ON_WAY activity already exists to prevent duplicates
+        const existingActivity = await tx.activity.findFirst({
+          where: {
+            orderId: order.id,
+            activityType: ActivityType.BUYER_ON_WAY,
+          },
+        })
+
+        if (existingActivity) {
+          // Already started, return success
+          return { success: true, orderId: order.id }
+        }
+
+        // Step 3: Update order status to BUYER_ON_WAY
+        await tx.order.update({
+          where: { id: order.id },
+          data: { status: OrderStatus.BUYER_ON_WAY },
+        })
+
+        // Step 4: Create activity
+        await tx.activity.create({
+          data: {
+            orderId: order.id,
+            activityType: ActivityType.BUYER_ON_WAY,
+            subjectType: ActivitySubjectType.ORDER,
+            description: "Buyer has started the ride to pick up the order",
+            performedById: buyerId,
+          },
+        })
+
+        return { success: true, orderId: order.id }
+      },
+      {
+        maxWait: 10000,
+        timeout: 30000,
+      }
+    )
   }
 
   public async markBuyerArrivedAtFarmForBuyer(

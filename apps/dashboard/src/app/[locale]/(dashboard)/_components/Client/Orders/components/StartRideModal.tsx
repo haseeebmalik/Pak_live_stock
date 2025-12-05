@@ -14,7 +14,7 @@ import {
 } from "@package/ui/dialog"
 import { Input } from "@package/ui/input"
 import { Label } from "@package/ui/label"
-import { RadioGroup, RadioGroupItem } from "@package/ui/radio-group"
+// import { RadioGroup, RadioGroupItem } from "@package/ui/radio-group"
 import { useToast } from "@package/ui/toast"
 import { Play, Truck, User, X } from "lucide-react"
 
@@ -39,8 +39,8 @@ export function StartRideModal({
   const { toast } = useToast()
   const { user } = useAuth()
   const [driverType, setDriverType] = useState<DriverType>("buyer")
-  const [driverName, setDriverName] = useState("")
-  const [driverPhone, setDriverPhone] = useState("")
+  const [, setDriverName] = useState("")
+  const [, setDriverPhone] = useState("")
   const [vehicleNumber, setVehicleNumber] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const isBuyerDriverFlowRef = useRef(false)
@@ -71,136 +71,91 @@ export function StartRideModal({
     }
   }, [open])
 
-  const createTransportAssignment =
-    api.buyer.createTransportAssignment.useMutation({
+  // Combined mutation: Create transport assignment and start ride in a single atomic transaction
+  const createTransportAssignmentAndStartRide =
+    api.buyer.createTransportAssignmentAndStartRide.useMutation({
       onSuccess: () => {
-        // Only show toast if this is for third-party driver (not buyer as driver)
-        // When buyer is driver, we'll show toast after startRide succeeds
-        if (!isBuyerDriverFlowRef.current) {
-          toast({
-            title: "Transport assignment created",
-            description: "Driver code has been generated successfully.",
-          })
-          void utils.buyer.getOrderDetail.invalidate({ orderId })
-          onSuccess()
-          onOpenChange(false)
-          // Reset form
-          setDriverType("buyer")
-          setDriverName("")
-          setDriverPhone("")
-          setVehicleNumber("")
-        }
-        // If buyer is driver, don't close modal or show toast yet - wait for startRide
+        toast({
+          title: "Ride started",
+          description:
+            "Transport assignment created and ride started successfully.",
+        })
+        void utils.buyer.getOrderDetail.invalidate({ orderId })
+        onSuccess()
+        onOpenChange(false)
+        // Reset form
+        setDriverType("buyer")
+        setDriverName("")
+        setDriverPhone("")
+        setVehicleNumber("")
+        isBuyerDriverFlowRef.current = false
       },
       onError: (error) => {
         toast({
           title: "Error",
-          description: error.message || "Failed to create transport assignment",
+          description:
+            error.message ||
+            "Failed to create transport assignment and start ride",
           variant: "destructive",
         })
         isBuyerDriverFlowRef.current = false
       },
       onSettled: () => {
-        // Only set submitting to false if this is for third-party driver
-        // When buyer is driver, keep submitting true until startRide completes
-        if (!isBuyerDriverFlowRef.current) {
-          setIsSubmitting(false)
-        }
+        setIsSubmitting(false)
       },
     })
-
-  const startRide = api.buyer.startRide.useMutation({
-    onSuccess: () => {
-      toast({
-        title: "Ride started",
-        description: "Your ride has been started. Order status updated.",
-      })
-      void utils.buyer.getOrderDetail.invalidate({ orderId })
-      onSuccess()
-      onOpenChange(false)
-      // Reset form
-      setDriverType("buyer")
-      setDriverName("")
-      setDriverPhone("")
-      setVehicleNumber("")
-      isBuyerDriverFlowRef.current = false
-    },
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to start ride",
-        variant: "destructive",
-      })
-      isBuyerDriverFlowRef.current = false
-    },
-    onSettled: () => {
-      setIsSubmitting(false)
-    },
-  })
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
 
-    // Validate based on driver type
-    if (driverType === "third-party") {
-      if (!driverName.trim() || !driverPhone.trim() || !vehicleNumber.trim()) {
-        toast({
-          title: "Validation Error",
-          description: "Please fill in all driver details",
-          variant: "destructive",
-        })
-        return
-      }
-      // For third-party driver: create transport assignment and generate code
-      setIsSubmitting(true)
-      createTransportAssignment.mutate({
-        orderId,
-        driverName: driverName.trim(),
-        driverPhone: driverPhone.trim(),
-        vehicleNumber: vehicleNumber.trim(),
+    // TEMPORARILY DISABLED: Third-party driver flow is commented out
+    // if (driverType === "third-party") {
+    //   if (!driverName.trim() || !driverPhone.trim() || !vehicleNumber.trim()) {
+    //     toast({
+    //       title: "Validation Error",
+    //       description: "Please fill in all driver details",
+    //       variant: "destructive",
+    //     })
+    //     return
+    //   }
+    //   // For third-party driver: create transport assignment and generate code
+    //   setIsSubmitting(true)
+    //   createTransportAssignment.mutate({
+    //     orderId,
+    //     driverName: driverName.trim(),
+    //     driverPhone: driverPhone.trim(),
+    //     vehicleNumber: vehicleNumber.trim(),
+    //   })
+    // } else {
+    // For buyer as driver: create transport assignment first, then start ride
+    if (!vehicleNumber.trim()) {
+      toast({
+        title: "Validation Error",
+        description: "Please enter your vehicle number",
+        variant: "destructive",
       })
-    } else {
-      // For buyer as driver: create transport assignment first, then start ride
-      if (!vehicleNumber.trim()) {
-        toast({
-          title: "Validation Error",
-          description: "Please enter your vehicle number",
-          variant: "destructive",
-        })
-        return
-      }
-      if (!user?.name || !user.phone) {
-        toast({
-          title: "Validation Error",
-          description:
-            "Please complete your profile (name and phone) before starting a ride",
-          variant: "destructive",
-        })
-        return
-      }
-
-      setIsSubmitting(true)
-      isBuyerDriverFlowRef.current = true
-      // First create transport assignment, then start ride
-      createTransportAssignment.mutate(
-        {
-          orderId,
-          driverName: user.name,
-          driverPhone: user.phone,
-          vehicleNumber: vehicleNumber.trim(),
-        },
-        {
-          onSuccess: () => {
-            // After transport assignment is created, start the ride
-            startRide.mutate({ orderId })
-          },
-          onError: () => {
-            setIsSubmitting(false)
-            isBuyerDriverFlowRef.current = false
-          },
-        }
-      )
+      return
     }
+    if (!user?.name || !user.phone) {
+      toast({
+        title: "Validation Error",
+        description:
+          "Please complete your profile (name and phone) before starting a ride",
+        variant: "destructive",
+      })
+      return
+    }
+
+    setIsSubmitting(true)
+    isBuyerDriverFlowRef.current = true
+    // Use combined atomic operation: create transport assignment and start ride in single transaction
+    createTransportAssignmentAndStartRide.mutate({
+      orderId,
+      driverName: user.name,
+      driverPhone: user.phone,
+      vehicleNumber: vehicleNumber.trim(),
+    })
+    // }
   }
 
   // Add backdrop blur to dialog overlay
@@ -254,11 +209,27 @@ export function StartRideModal({
 
           <form className="space-y-6 p-6 pb-8" onSubmit={handleSubmit}>
             {/* Driver Type Selection */}
+            {/* TEMPORARILY DISABLED: Only buyer driver flow is enabled, so RadioGroup is simplified */}
             <div className="space-y-4">
               <Label className="text-lg font-bold text-gray-900">
-                Who will transport the order?
+                Driver Information
               </Label>
-              <RadioGroup
+              <div className="rounded-xl border-2 border-orange-500 bg-orange-50 p-5 shadow-md ring-2 ring-orange-200 ring-offset-2">
+                <div className="flex items-center gap-3">
+                  <div className="flex size-10 items-center justify-center rounded-lg bg-orange-100 text-orange-600">
+                    <User className="size-5" />
+                  </div>
+                  <span className="text-lg font-bold text-orange-900">
+                    I am the driver
+                  </span>
+                </div>
+                <p className="mt-2 text-sm text-orange-700">
+                  You will transport the order yourself. Your profile
+                  information will be used.
+                </p>
+              </div>
+              {/* TEMPORARILY DISABLED: Third-party driver option */}
+              {/* <RadioGroup
                 className="space-y-3"
                 value={driverType}
                 onValueChange={(value) => setDriverType(value as DriverType)}
@@ -360,64 +331,64 @@ export function StartRideModal({
                     </p>
                   </div>
                 </label>
-              </RadioGroup>
+              </RadioGroup> */}
             </div>
 
             {/* Driver Details Form */}
             <div className="space-y-5 border-t border-gray-200 pt-6">
-              {driverType === "buyer" ? (
-                <>
-                  {/* Buyer Info Display (Read-only) */}
-                  <div className="space-y-2">
-                    <Label className="text-sm font-semibold text-gray-700">
-                      Driver Name
-                    </Label>
-                    <div className="rounded-lg border-2 border-gray-200 bg-gray-50 px-4 py-3 text-sm font-medium text-gray-900">
-                      {user?.name || "Not set"}
-                    </div>
-                    <p className="text-xs text-gray-500">
-                      Using your profile name
-                    </p>
+              {/* TEMPORARILY DISABLED: Only buyer driver flow is enabled */}
+              {/* {driverType === "buyer" ? ( */}
+              <>
+                {/* Buyer Info Display (Read-only) */}
+                <div className="space-y-2">
+                  <Label className="text-sm font-semibold text-gray-700">
+                    Driver Name
+                  </Label>
+                  <div className="rounded-lg border-2 border-gray-200 bg-gray-50 px-4 py-3 text-sm font-medium text-gray-900">
+                    {user?.name || "Not set"}
                   </div>
+                  <p className="text-xs text-gray-500">
+                    Using your profile name
+                  </p>
+                </div>
 
-                  <div className="space-y-2">
-                    <Label className="text-sm font-semibold text-gray-700">
-                      Driver Phone
-                    </Label>
-                    <div className="rounded-lg border-2 border-gray-200 bg-gray-50 px-4 py-3 text-sm font-medium text-gray-900">
-                      {user?.phone || "Not set"}
-                    </div>
-                    <p className="text-xs text-gray-500">
-                      Using your profile phone number
-                    </p>
-                    <div className="mt-2 rounded-md border border-blue-200 bg-blue-50 p-2 text-xs text-blue-700">
-                      <p className="font-medium">💡 Note:</p>
-                      <p>
-                        WhatsApp number is preferred for easy communication.
-                      </p>
-                    </div>
+                <div className="space-y-2">
+                  <Label className="text-sm font-semibold text-gray-700">
+                    Driver Phone
+                  </Label>
+                  <div className="rounded-lg border-2 border-gray-200 bg-gray-50 px-4 py-3 text-sm font-medium text-gray-900">
+                    {user?.phone || "Not set"}
                   </div>
+                  <p className="text-xs text-gray-500">
+                    Using your profile phone number
+                  </p>
+                  <div className="mt-2 rounded-md border border-blue-200 bg-blue-50 p-2 text-xs text-blue-700">
+                    <p className="font-medium">💡 Note:</p>
+                    <p>WhatsApp number is preferred for easy communication.</p>
+                  </div>
+                </div>
 
-                  <div className="space-y-2">
-                    <Label
-                      className="text-sm font-semibold text-gray-700"
-                      htmlFor="vehicleNumber"
-                    >
-                      Vehicle Number <span className="text-red-500">*</span>
-                    </Label>
-                    <Input
-                      required
-                      className="h-11 border-2 border-gray-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
-                      disabled={isSubmitting}
-                      id="vehicleNumber"
-                      placeholder="Enter your vehicle number"
-                      value={vehicleNumber}
-                      onChange={(e) => setVehicleNumber(e.target.value)}
-                    />
-                  </div>
-                </>
-              ) : (
-                <>
+                <div className="space-y-2">
+                  <Label
+                    className="text-sm font-semibold text-gray-700"
+                    htmlFor="vehicleNumber"
+                  >
+                    Vehicle Number <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    required
+                    className="h-11 border-2 border-gray-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
+                    disabled={isSubmitting}
+                    id="vehicleNumber"
+                    placeholder="Enter your vehicle number"
+                    value={vehicleNumber}
+                    onChange={(e) => setVehicleNumber(e.target.value)}
+                  />
+                </div>
+              </>
+              {/* ) : ( */}
+              {/* TEMPORARILY DISABLED: Third-party driver form */}
+              {/* <>
                   <div className="space-y-2">
                     <Label
                       className="text-sm font-semibold text-gray-700"
@@ -479,7 +450,7 @@ export function StartRideModal({
                     />
                   </div>
                 </>
-              )}
+              )} */}
             </div>
 
             {/* Footer with buttons */}
@@ -501,15 +472,13 @@ export function StartRideModal({
                 {isSubmitting ? (
                   <span className="flex items-center gap-2">
                     <span className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                    {driverType === "buyer" ? "Starting..." : "Generating..."}
+                    Starting...
                   </span>
-                ) : driverType === "buyer" ? (
+                ) : (
                   <span className="flex items-center gap-2">
                     <Play className="size-4" />
                     Start Ride
                   </span>
-                ) : (
-                  "Generate Code"
                 )}
               </Button>
             </div>

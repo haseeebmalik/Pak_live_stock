@@ -50,7 +50,7 @@ export function OrderSubmission({
 
       {/* Submit Button */}
       <Button
-        className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100"
+        className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:scale-95 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-95"
         isLoading={isPending || isVerifying || isRedirecting}
         size="lg"
         type="submit"

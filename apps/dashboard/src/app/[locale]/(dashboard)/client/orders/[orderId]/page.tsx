@@ -293,9 +293,11 @@ export default function OrderDetailsPage({
           <BuyerArrivedCard
             driverName={orderDetails.driverName}
             driverPhone={orderDetails.driverPhone}
+            farmLocation={orderDetails.sellerInfo?.farmLocation}
             isBuyerArrived={orderDetails.status === "BUYER_ARRIVED"}
             orderId={orderDetails.id}
             orderStatus={orderDetails.status}
+            sellerLocation={orderDetails.sellerInfo?.sellerLocation}
             sellerPhone={orderDetails.sellerInfo?.phone}
             vehicleNumber={orderDetails.vehicleNumber}
             sellerCountryCode={
@@ -308,6 +310,7 @@ export default function OrderDetailsPage({
         {/* Order Information */}
         <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
           <ProductDetailsCard
+            buyerServiceFee={orderDetails.buyerServiceFee}
             eggCategory={orderDetails.eggCategory}
             eggSize={orderDetails.eggSize}
             expiresAt={orderDetails.expiresAt}

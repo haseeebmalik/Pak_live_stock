@@ -1,6 +1,7 @@
+/* eslint-disable  @typescript-eslint/no-unnecessary-condition, max-lines*/
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
@@ -26,8 +27,10 @@ import type { SellerNegotiationContext } from "@/lib/sellerStatusAndDateUtils/ne
 
 import { useLocale } from "@/hooks/useLocale"
 import { formatLocationName } from "@/lib/sellerStatusAndDateUtils/dateUtils"
+import { api } from "@/lib/trpc/react"
 
 import { OrderDetailsCard } from "./OrderDetailsCard"
+import { SimpleCapacityDialog } from "../../Farms/components/SimpleCapacityDialog"
 
 type SimpleOfferFormProps = {
   order: SellerNegotiationContext
@@ -105,6 +108,9 @@ function PriceInputSection({
                   PKR {BUYER_SERVICE_FEE}
                 </span>
               </div>
+              <p className="text-xs text-green-600">
+                Take this service fee from the buyer
+              </p>
               <div className="flex items-center justify-between border-t border-green-300 pt-3">
                 <span className="text-base font-semibold text-green-900">
                   Subtotal:
@@ -133,27 +139,38 @@ function PriceInputSection({
 function TransportSection({
   offersTransport,
   setOffersTransport,
+  hasOwnVehicle,
 }: TransportSectionProps) {
+  // If buyer provides transport, seller cannot offer transport
+  const isDisabled = hasOwnVehicle
+
   return (
     <div className="space-y-3">
       <Label className="text-base font-semibold">Transport Service</Label>
-      <div className="flex items-center justify-between rounded-lg border p-4">
+      <div
+        className={`flex items-center justify-between rounded-lg border p-4 ${
+          isDisabled ? "opacity-60" : ""
+        }`}
+      >
         <div className="flex items-center gap-3">
           <Truck className="size-5 text-muted-foreground" />
           <div>
             <p className="font-medium">Offer Transport Service</p>
             <p className="text-sm text-muted-foreground">
-              Include delivery in your offer
+              {isDisabled
+                ? "Buyer will provide their own vehicle"
+                : "Include delivery in your offer"}
             </p>
           </div>
         </div>
         <Switch
           checked={offersTransport}
+          disabled={isDisabled}
           onCheckedChange={setOffersTransport}
         />
       </div>
 
-      {offersTransport && (
+      {offersTransport && !isDisabled && (
         <div className="rounded border border-blue-200 bg-blue-50 p-3">
           <p className="text-xs text-blue-700">
             ✅ Great! Offering transport makes your offer more attractive
@@ -180,7 +197,10 @@ function FarmSelectionSection({
   orderQuantity,
   productType,
   orderId,
-}: FarmSelectionSectionProps) {
+  onOpenCapacityDialog,
+}: FarmSelectionSectionProps & {
+  onOpenCapacityDialog: (farmId: string) => void
+}) {
   const router = useRouter()
   const { locale } = useLocale()
   const selectedFarm = farms.find((f) => f.id === selectedFarmId)
@@ -299,25 +319,12 @@ function FarmSelectionSection({
             </p>
             <div className="mt-3">
               <Button
-                className="h-8 bg-orange-600 px-3 py-1 text-xs text-white hover:bg-orange-700"
+                className="h-8 bg-gradient-to-r from-green-500 to-green-600 px-3 py-1 text-xs text-white shadow-lg transition-all duration-300 hover:from-green-600 hover:to-green-700 hover:shadow-xl"
                 type="button"
                 onClick={() => {
-                  // Set localStorage to enable add capacity button on farm list
-                  localStorage.setItem(
-                    "pak-livestock-show-add-capacity",
-                    "true"
-                  )
-                  // Store the selected farm ID to scroll to it
                   if (selectedFarmId) {
-                    localStorage.setItem(
-                      "pak-livestock-scroll-to-farm-id",
-                      selectedFarmId
-                    )
+                    onOpenCapacityDialog(selectedFarmId)
                   }
-                  // Store the return URL to navigate back after capacity update
-                  const returnUrl = `/${locale}/seller/orders/${orderId}/negotiate`
-                  localStorage.setItem("pak-livestock-return-url", returnUrl)
-                  router.push(`/${locale}/?tab=farms`)
                 }}
               >
                 Add Capacity
@@ -337,11 +344,37 @@ export function SimpleOfferForm({
   orderId,
 }: SimpleOfferFormProps) {
   const { toast } = useToast()
+  const utils = api.useUtils()
   const [pricePerUnit, setPricePerUnit] = useState<string>("")
   const [offersTransport, setOffersTransport] = useState<boolean>(false)
   const [selectedFarmId, setSelectedFarmId] = useState<string>(
     order.sellerFarms[0]?.id || ""
   )
+  const [capacityDialogOpen, setCapacityDialogOpen] = useState<boolean>(false)
+  const [capacityDialogFarmId, setCapacityDialogFarmId] = useState<string>("")
+
+  // Auto-select farm if there's only one farm available
+  useEffect(() => {
+    if (order.sellerFarms.length === 1) {
+      const singleFarmId = order.sellerFarms[0]?.id
+      if (singleFarmId && selectedFarmId !== singleFarmId) {
+        setSelectedFarmId(singleFarmId)
+      }
+    }
+  }, [order.sellerFarms, selectedFarmId])
+
+  // Close capacity dialog if selected farm changes while dialog is open
+  // This ensures the dialog always works with the currently selected farm
+  useEffect(() => {
+    if (
+      capacityDialogOpen &&
+      capacityDialogFarmId &&
+      capacityDialogFarmId !== selectedFarmId
+    ) {
+      setCapacityDialogOpen(false)
+      setCapacityDialogFarmId("")
+    }
+  }, [selectedFarmId, capacityDialogOpen, capacityDialogFarmId])
 
   const selectedFarm = order.sellerFarms.find((f) => f.id === selectedFarmId)
 
@@ -413,6 +446,35 @@ export function SimpleOfferForm({
     return price * order.quantity
   }
 
+  const handleOpenCapacityDialog = (farmId: string) => {
+    // Ensure we're using the currently selected farm
+    const farmToUse = farmId || selectedFarmId
+    if (!farmToUse) {
+      toast({
+        variant: "destructive",
+        title: "No Farm Selected",
+        description: "Please select a farm first before updating capacity.",
+      })
+      return
+    }
+
+    setCapacityDialogFarmId(farmToUse)
+    setCapacityDialogOpen(true)
+  }
+
+  const handleCapacityDialogClose = async (open: boolean) => {
+    setCapacityDialogOpen(open)
+    if (!open) {
+      // Invalidate order query to refresh capacity data
+      await utils.seller.getOrderDetailForNegotiation.invalidate({ orderId })
+    }
+  }
+
+  const handleCapacityDialogSuccess = async () => {
+    // Invalidate order query to refresh capacity data after successful update
+    await utils.seller.getOrderDetailForNegotiation.invalidate({ orderId })
+  }
+
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <OrderDetailsCard showTransportHint order={order} />
@@ -436,6 +498,7 @@ export function SimpleOfferForm({
               orderQuantity={order.quantity}
               productType={order.productType as "EGG" | "CHICKEN" | "MILK"}
               selectedFarmId={selectedFarmId}
+              onOpenCapacityDialog={handleOpenCapacityDialog}
               onSelectFarm={setSelectedFarmId}
             />
 
@@ -449,7 +512,7 @@ export function SimpleOfferForm({
             />
 
             <TransportSection
-              hasOwnVehicle={order.hasOwnVehicle}
+              hasOwnVehicle={order.hasOwnVehicle ?? false}
               offersTransport={offersTransport}
               setOffersTransport={setOffersTransport}
             />
@@ -472,6 +535,16 @@ export function SimpleOfferForm({
           </form>
         </CardContent>
       </Card>
+
+      {/* Capacity Update Dialog - Only show for currently selected farm */}
+      {capacityDialogFarmId && capacityDialogFarmId === selectedFarmId && (
+        <SimpleCapacityDialog
+          farmId={capacityDialogFarmId}
+          open={capacityDialogOpen}
+          onOpenChange={handleCapacityDialogClose}
+          onSuccess={handleCapacityDialogSuccess}
+        />
+      )}
     </div>
   )
 }

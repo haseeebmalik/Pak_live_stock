@@ -20,12 +20,22 @@ A secure, user-friendly system that allows buyers who provide their own vehicle 
 
 ## 🎯 Overview
 
-When a buyer places an order and indicates they have their own vehicle (`hasOwnVehicle: true`), they can generate a 6-digit verification code once the order is confirmed. This code:
+When a buyer places an order and indicates they have their own vehicle (`hasOwnVehicle: true`), they have two options:
 
-- **Expires in 10 minutes** after generation
-- **Can be verified once** by the driver
-- **Can be regenerated** only after expiration and if not verified
-- **Provides access** to order details, farm information, and buyer contact
+1. **Buyer Transporting Themselves** (Currently Active):
+   - Buyer creates transport assignment with their own details
+   - No verification code is generated
+   - Buyer clicks "Start Ride" to update order status to `BUYER_ON_WAY`
+   - Direct status updates without code verification
+
+2. **Third-Party Driver** (Currently Disabled):
+   - Buyer can generate a 6-digit verification code for a third-party driver
+   - Code expires in 10 minutes after generation
+   - Code can be verified once by the driver
+   - Code can be regenerated only after expiration and if not verified
+   - Provides access to order details, farm information, and buyer contact
+
+**Note**: The third-party driver flow is currently commented out. Only the buyer transporting themselves flow is active.
 
 ## ✨ Features
 
@@ -47,13 +57,34 @@ When a buyer places an order and indicates they have their own vehicle (`hasOwnV
 
 ### Buyer Flow
 
+#### Buyer Transporting Themselves (Currently Active)
+
+1. **Order Confirmation**
+   - Buyer places an order with `hasOwnVehicle: true`
+   - Order gets confirmed by seller
+
+2. **Start Ride**
+   - Buyer sees "Start Ride" button on order detail page
+   - Clicks button and enters vehicle number
+   - Buyer's name and phone are automatically used from profile
+   - System creates transport assignment and updates order status to `BUYER_ON_WAY` in a single atomic transaction
+   - No verification code is generated (only for buyer transporting themselves)
+   - Toast notification: "Ride started. Transport assignment created and ride started successfully."
+
+3. **Status Updates**
+   - Order status changes from `ORDER_CONFIRMED` to `BUYER_ON_WAY`
+   - Activity record is created for `BUYER_ON_WAY` status
+   - Buyer can mark themselves as arrived at farm later
+
+#### Third-Party Driver Flow (Currently Disabled)
+
 1. **Order Confirmation**
    - Buyer places an order with `hasOwnVehicle: true`
    - Order gets confirmed by seller
 
 2. **Generate Code**
    - Buyer sees "Start Ride" button on order detail page
-   - Clicks button and fills in driver details:
+   - Clicks button and fills in third-party driver details:
      - Driver Name
      - Driver Phone
      - Vehicle Number
@@ -129,17 +160,22 @@ When a buyer places an order and indicates they have their own vehicle (`hasOwnV
 │  (Protected)    │
 └────────┬────────┘
          │
-         ├─── Create Transport Assignment
-         ├─── Generate 6-digit Code
-         ├─── Display Code & Link
-         └─── Regenerate Code (if expired)
+         ├─── Create Transport Assignment And Start Ride (Atomic)
+         │    └─── Store driver info + Update status to BUYER_ON_WAY
+         │    └─── No code generated (buyer transporting themselves)
+         │
+         └─── [DISABLED] Third-Party Driver Flow
+              ├─── Create Transport Assignment (Third-Party)
+              │    └─── Generate 6-digit Code
+              ├─── Display Code & Link
+              └─── Regenerate Code (if expired)
          
 ┌─────────────────┐
 │  Public Page    │
 │  (No Auth)      │
 └────────┬────────┘
          │
-         ├─── Verify Code
+         ├─── Verify Code (Third-Party Only)
          ├─── Get Order Details
          └─── Display Information
 ```
@@ -177,10 +213,10 @@ When a buyer places an order and indicates they have their own vehicle (`hasOwnV
 
 ### Protected Endpoints (Buyer)
 
-#### Create Transport Assignment
+#### Create Transport Assignment And Start Ride
 
 ```typescript
-POST /api/trpc/buyer.createTransportAssignment
+POST /api/trpc/buyer.createTransportAssignmentAndStartRide
 
 Input:
 {
@@ -192,9 +228,8 @@ Input:
 
 Response:
 {
-  driverCode: string
-  codeGeneratedAt: string (ISO)
-  codeExpiresAt: string (ISO)
+  success: true
+  orderId: string
 }
 ```
 
@@ -202,6 +237,21 @@ Response:
 - Order must belong to buyer
 - Order status must be `ORDER_CONFIRMED`
 - `hasOwnVehicle` must be `true`
+- Buyer profile must have name and phone set
+
+**Behavior:**
+- **Buyer Transporting Themselves** (Current Implementation):
+  - Creates or updates transport assignment with driver information (name, phone, vehicle number)
+  - **Does NOT generate verification code** (all code-related fields are set to `null`)
+  - Updates order status from `ORDER_CONFIRMED` to `BUYER_ON_WAY` atomically
+  - Creates activity record for `BUYER_ON_WAY` status (prevents duplicates)
+  - All operations happen in a single database transaction (atomicity)
+  - If transport assignment already exists, it updates the existing one
+  - If `BUYER_ON_WAY` activity already exists, returns success without creating duplicate
+  
+- **Third-Party Driver** (Currently Disabled):
+  - Would require separate endpoints for code generation
+  - Currently not implemented for buyer side
 
 #### Regenerate Transport Code
 
@@ -223,6 +273,8 @@ Response:
 Error:
 - "Code cannot be regenerated. It must be expired and not verified."
 ```
+
+**Note**: This endpoint is for third-party driver flow (currently disabled).
 
 ### Public Endpoints (Driver)
 
@@ -349,11 +401,19 @@ Errors:
 ```
 
 **Features**:
-- Driver name input
-- Driver phone input
-- Vehicle number input
-- Form validation
-- API integration
+- **Buyer Transporting Themselves** (Currently Active):
+  - Displays buyer's name and phone (read-only, from profile)
+  - Vehicle number input (required)
+  - Calls single atomic endpoint `createTransportAssignmentAndStartRide`
+  - No code generation or display
+  - Validates that buyer profile has name and phone before submission
+  
+- **Third-Party Driver** (Currently Disabled):
+  - Driver name input
+  - Driver phone input
+  - Vehicle number input
+  - Form validation
+  - Code generation and display
 
 ### TransportCodeDisplay
 
@@ -434,10 +494,45 @@ model TransportAssignment {
 
 ## 💡 Usage Examples
 
-### Buyer: Generate Code
+### Buyer: Start Ride (Buyer Transporting Themselves)
 
 ```typescript
 // In buyer order detail page
+const createTransportAssignmentAndStartRide =
+  api.buyer.createTransportAssignmentAndStartRide.useMutation({
+    onSuccess: () => {
+      // Transport assignment created and order status updated to BUYER_ON_WAY
+      // Both operations completed atomically in a single transaction
+      // Ride started successfully
+    },
+    onError: (error) => {
+      // Handle error (e.g., order not found, invalid status, etc.)
+      console.error(error.message)
+    }
+  })
+
+// Single atomic operation: creates transport assignment and starts ride
+createTransportAssignmentAndStartRide.mutate({
+  orderId: "order_123",
+  driverName: user.name,  // Buyer's name from profile
+  driverPhone: user.phone,  // Buyer's phone from profile
+  vehicleNumber: "ABC-123"
+})
+```
+
+**Note**: 
+- No verification code is generated for buyer transporting themselves
+- All code-related fields in transport assignment are set to `null`
+- Both transport assignment creation and order status update happen atomically in a single database transaction
+- This ensures data consistency - either both operations succeed or both fail
+
+### Buyer: Generate Code (Third-Party Driver - Currently Disabled)
+
+**Note**: This flow is currently disabled for buyer side. The endpoints mentioned below do not exist in the current implementation. This section is for reference only if the feature is re-enabled in the future.
+
+```typescript
+// In buyer order detail page
+// NOTE: This endpoint does not exist for buyer side (currently disabled)
 const createTransport = api.buyer.createTransportAssignment.useMutation({
   onSuccess: (data) => {
     // Code generated: data.driverCode
@@ -455,7 +550,10 @@ createTransport.mutate({
 
 ### Buyer: Regenerate Code
 
+**Note**: This endpoint does not exist for buyer side (third-party driver flow is disabled).
+
 ```typescript
+// NOTE: This endpoint does not exist for buyer side (currently disabled)
 const regenerate = api.buyer.regenerateTransportCode.useMutation({
   onSuccess: (data) => {
     // New code: data.driverCode
@@ -538,21 +636,26 @@ verify.mutate({
 
 ## 🔒 Security Considerations
 
-1. **Code Uniqueness**: Each order has one active code at a time
-2. **Expiration**: Codes expire after 10 minutes (for initial verification)
-3. **One-Time Use**: Codes can only be verified once
-4. **Device Fingerprinting**: Codes are locked to the device where they were verified
+1. **Atomic Transactions**: Transport assignment creation and order status update happen atomically in a single database transaction
+   - Ensures data consistency - either both operations succeed or both fail
+   - Prevents inconsistent state where transport assignment exists but order status is not updated (or vice versa)
+   - Uses database transaction with timeout and maxWait settings for reliability
+2. **Code Uniqueness**: Each order has one active code at a time (for third-party drivers, currently disabled)
+3. **Expiration**: Codes expire after 10 minutes (for initial verification, third-party drivers only)
+4. **One-Time Use**: Codes can only be verified once (third-party drivers only)
+5. **Device Fingerprinting**: Codes are locked to the device where they were verified (third-party drivers only)
    - Unique device fingerprint generated using browser/device characteristics
    - Prevents code sharing between devices
    - Prevents manual localStorage manipulation
    - Each device gets a unique fingerprint that cannot be easily spoofed
-5. **Validation**: All operations validate order ownership and status
-6. **Public Access**: Verification page is public but requires valid code + matching device
-7. **No Sensitive Data**: Only necessary information is exposed to drivers
-8. **Order Delivery Protection**: Once order is `ORDER_DELIVERED`, API returns minimal response (not an error)
-9. **Status Persistence**: Buyer arrived status persists across page reloads (checked from API)
-10. **Automatic Status Updates**: On first verification, order status automatically updates to `BUYER_ON_WAY` (if applicable)
-11. **Single Endpoint**: `verifyCode` handles both initial verification and subsequent access (no separate `getOrderByCode` endpoint)
+6. **Validation**: All operations validate order ownership and status
+7. **Public Access**: Verification page is public but requires valid code + matching device (third-party drivers only)
+8. **No Sensitive Data**: Only necessary information is exposed to drivers
+9. **Order Delivery Protection**: Once order is `ORDER_DELIVERED`, API returns minimal response (not an error)
+10. **Status Persistence**: Buyer arrived status persists across page reloads (checked from API)
+11. **Automatic Status Updates**: On first verification, order status automatically updates to `BUYER_ON_WAY` (if applicable, third-party drivers only)
+12. **Single Endpoint**: `verifyCode` handles both initial verification and subsequent access (no separate `getOrderByCode` endpoint, third-party drivers only)
+13. **Duplicate Prevention**: System checks for existing activities before creating new ones to prevent duplicates
 
 ## 🚀 Getting Started
 
@@ -564,11 +667,31 @@ verify.mutate({
 
 ### Step-by-Step
 
+#### Buyer Transporting Themselves (Currently Active)
+
+1. **Buyer starts ride**:
+   - Navigate to order detail page
+   - Click "Start Ride" button
+   - Enter vehicle number (name and phone auto-filled from profile)
+   - Submit form
+   - System creates transport assignment and updates order status to `BUYER_ON_WAY` in a single atomic transaction
+   - No verification code is generated (only for buyer transporting themselves)
+
+2. **Buyer marks as arrived**:
+   - Click "Arrived at Farm" button (when order status is `BUYER_ON_WAY`)
+   - Order status updates to `BUYER_ARRIVED`
+   - Button becomes disabled
+   - Status persists after page reload
+
+#### Third-Party Driver Flow (Currently Disabled)
+
 1. **Buyer generates code**:
    - Navigate to order detail page
    - Click "Start Ride" button
+   - Select "Third-party driver" option
    - Fill in driver details
    - Submit form
+   - System generates 6-digit code
 
 2. **Share code with driver**:
    - Copy the driver verification link
@@ -649,6 +772,16 @@ verify.mutate({
   - Example: "Jand,Attock,Punjab" (not "JAND,ATTOCK,PUNJAB" or "jand,attock,punjab")
   - Applied to both farm location and delivery address
   - Formatting function: `formatAddress(tehsil, district, province)`
+- **Buyer Transporting Themselves**:
+  - No verification code is generated when buyer transports themselves
+  - Transport assignment stores driver info (name, phone, vehicle number) for record-keeping
+  - All code-related fields (`driverCode`, `codeGeneratedAt`, `codeExpiresAt`, `isCodeVerified`, `codeVerifiedAt`, `deviceFingerprint`) are set to `null`
+  - Single atomic endpoint `createTransportAssignmentAndStartRide` handles both transport assignment creation and order status update
+  - Both operations happen in a single database transaction ensuring atomicity
+  - Order status changes from `ORDER_CONFIRMED` to `BUYER_ON_WAY` when ride starts
+  - Prevents duplicate activity creation (checks for existing `BUYER_ON_WAY` activity)
+  - If transport assignment already exists, it updates the existing one
+  - Third-party driver flow is currently commented out but can be re-enabled later
 
 ## 🐛 Troubleshooting
 
@@ -682,11 +815,25 @@ verify.mutate({
 - Ensure order status is valid (`BUYER_ON_WAY` or `ORDER_CONFIRMED`)
 - Check browser console for error messages
 
+### "Start Ride" not working (Buyer Transporting Themselves)
+- Verify order status is `ORDER_CONFIRMED`
+- Check that `hasOwnVehicle` is `true`
+- Ensure buyer owns the order
+- Verify buyer's profile has name and phone set (required for submission)
+- Check that vehicle number is provided
+- Check browser console for error messages
+- Note: Transport assignment creation and order status update happen atomically - if one fails, both fail
+
+### No verification code generated
+- **Expected behavior** when buyer is transporting themselves
+- No code is generated for buyer transporting themselves
+- Code generation is only for third-party drivers (currently disabled)
+- Transport assignment still stores driver information for record-keeping
+
 ## 📚 Related Files
 
 - **Repository**: `packages/api/src/routers/buyer/repository/buyer.repository.ts`
-  - `createTransportAssignment()` - Creates transport assignment and generates code
-  - `regenerateTransportCode()` - Regenerates code if expired and not verified
+  - `createTransportAssignmentAndStartRide()` - Creates transport assignment and updates order status to `BUYER_ON_WAY` atomically (stores driver info, no code for buyer transporting themselves)
   - `markBuyerArrivedAtFarmForBuyer()` - Marks buyer arrival when transporting themselves (no code)
 - **Transport Repository**: `packages/api/src/routers/transport/repository/transport.repository.ts`
   - `verifyTransportCode()` - Verifies code and returns order details (handles both initial and subsequent access)
@@ -697,25 +844,46 @@ verify.mutate({
   - Thin service layer to keep router consistent with other modules and to add cross-cutting logic later
 - **Service**: `packages/api/src/routers/buyer/service/buyer.service.ts`
 - **Router**: `packages/api/src/routers/buyer/buyer.router.ts`
+  - `createTransportAssignmentAndStartRide` - Creates transport assignment and starts ride atomically (buyer transporting themselves, no code)
+  - `markBuyerArrivedAtFarm` - Marks buyer as arrived at farm (buyer transporting themselves)
 - **Transport Router**: `packages/api/src/routers/transport/transport.router.ts`
   - `verifyCode` - Public endpoint for code verification (handles both initial and subsequent access)
   - `markBuyerDriverArrivedAtFarm` - Public endpoint to mark buyer's driver as arrived
 - **Schema**: `packages/db/prisma/schema.prisma` (TransportAssignment model)
-- **Frontend Page**: `apps/dashboard/src/app/[locale]/(dashboard)/transport/verify/[code]/page.tsx`
+- **Frontend Components**:
+  - `StartRideModal` - Modal for buyer to start ride (buyer transporting themselves, third-party disabled)
+  - `TransportCodeDisplay` - Displays verification code (for third-party drivers, currently not used)
+  - `apps/dashboard/src/app/[locale]/(dashboard)/transport/verify/[code]/page.tsx` - Public verification page (for third-party drivers)
 
 ---
 
 **Last Updated**: 2024  
-**Version**: 1.1.0
+**Version**: 1.3.0
 
 **Changelog**:
-- Added ORDER_DELIVERED status handling documentation
-- Added Buyer Arrived at Farm feature documentation
-- Added Address Formatting rules documentation
-- Updated API endpoints with status field and ORDER_DELIVERED handling
-- Added troubleshooting sections for new features
-- Removed getOrderByCode endpoint documentation (doesn't exist - verifyCode handles both initial and subsequent access)
-- Clarified that verifyCode works indefinitely after initial verification
-- Added documentation about automatic order status update to BUYER_ON_WAY on first verification
-- Fixed ORDER_DELIVERED response documentation (success response, not error)
+- **v1.3.0** (Current):
+  - Updated to reflect single atomic endpoint `createTransportAssignmentAndStartRide`
+  - Removed separate `createTransportAssignment` and `startRide` endpoints (replaced by combined endpoint)
+  - Updated user flow to reflect single-step atomic operation
+  - Updated API documentation to show atomic transaction behavior
+  - Updated usage examples to use combined endpoint
+  - Updated architecture diagram to reflect atomic operation
+  - Clarified that both operations happen in a single database transaction
+  
+- **v1.2.0**:
+  - Updated buyer flow documentation: Buyer transporting themselves no longer generates verification code
+  - Documented that third-party driver flow is currently disabled/commented out
+  - Updated StartRideModal documentation to reflect simplified UI (only buyer driver option)
+  - Added notes about buyer transporting themselves flow vs third-party driver flow
+  
+- **v1.1.0**:
+  - Added ORDER_DELIVERED status handling documentation
+  - Added Buyer Arrived at Farm feature documentation
+  - Added Address Formatting rules documentation
+  - Updated API endpoints with status field and ORDER_DELIVERED handling
+  - Added troubleshooting sections for new features
+  - Removed getOrderByCode endpoint documentation (doesn't exist - verifyCode handles both initial and subsequent access)
+  - Clarified that verifyCode works indefinitely after initial verification
+  - Added documentation about automatic order status update to BUYER_ON_WAY on first verification
+  - Fixed ORDER_DELIVERED response documentation (success response, not error)
 

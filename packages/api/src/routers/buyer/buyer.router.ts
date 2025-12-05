@@ -123,8 +123,10 @@ export const buyerRouter = createTRPCRouter({
       })
     }),
 
-  // Create transport assignment with driver details and generate code
-  createTransportAssignment: protectedProcedure
+  // Create transport assignment and start ride in a single atomic transaction
+  // Buyer side only supports buyer transporting themselves (no third-party drivers, no codes)
+  // This ensures both operations succeed or both fail, preventing inconsistent state
+  createTransportAssignmentAndStartRide: protectedProcedure
     .input(
       z.object({
         orderId: z.string(),
@@ -134,32 +136,12 @@ export const buyerRouter = createTRPCRouter({
       })
     )
     .mutation(async ({ ctx, input }) => {
-      return buyerService.createTransportAssignment({
+      return buyerService.createTransportAssignmentAndStartRide({
         userId: ctx.session.user.id,
         orderId: input.orderId,
         driverName: input.driverName,
         driverPhone: input.driverPhone,
         vehicleNumber: input.vehicleNumber,
-      })
-    }),
-
-  // Regenerate transport code if expired and not verified
-  regenerateTransportCode: protectedProcedure
-    .input(z.object({ orderId: z.string() }))
-    .mutation(async ({ ctx, input }) => {
-      return buyerService.regenerateTransportCode({
-        userId: ctx.session.user.id,
-        orderId: input.orderId,
-      })
-    }),
-
-  // Start ride - Update order status to BUYER_ON_WAY when buyer is transporting themselves
-  startRide: protectedProcedure
-    .input(z.object({ orderId: z.string() }))
-    .mutation(async ({ ctx, input }) => {
-      return buyerService.startRide({
-        userId: ctx.session.user.id,
-        orderId: input.orderId,
       })
     }),
 

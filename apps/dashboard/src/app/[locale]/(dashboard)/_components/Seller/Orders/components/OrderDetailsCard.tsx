@@ -303,7 +303,7 @@ export function OrderDetailsCard({
               <span
                 className={`font-semibold ${order.hasOwnVehicle ? "text-gray-800" : "text-amber-800"}`}
               >
-                {order.hasOwnVehicle ? "Buyer arranges (fixed)" : "Needed"}
+                {order.hasOwnVehicle ? "Buyer arranges" : "Needed"}
               </span>
               {!order.hasOwnVehicle && (
                 <div className="size-2 animate-pulse rounded-full bg-red-400" />

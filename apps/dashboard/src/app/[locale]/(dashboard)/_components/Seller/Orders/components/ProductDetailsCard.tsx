@@ -25,6 +25,7 @@ type ProductDetailsCardProps = {
   totalAmount: string
   status: OrderStatus
   pricePerUnit?: number
+  buyerServiceFee?: number
   expiresAt?: string
   weightRangeInKgPerUnit?: ChickenWeightRange
   eggSize?: EggSize
@@ -74,6 +75,7 @@ export function ProductDetailsCard({
   totalAmount,
   status,
   pricePerUnit,
+  buyerServiceFee,
   expiresAt,
   weightRangeInKgPerUnit,
   eggSize,
@@ -101,6 +103,17 @@ export function ProductDetailsCard({
 
   const { label, value } = computePricePerUnit()
   const showPriceInfo = shouldShowPriceInfo(status, expiresAt)
+
+  // Calculate total amount including buyer service fee
+  const calculateTotalWithFee = (): string => {
+    const baseTotal = Number(String(totalAmount).replace(/[^0-9.-]/g, "")) || 0
+    const serviceFee =
+      buyerServiceFee && Number.isFinite(buyerServiceFee) ? buyerServiceFee : 0
+    const totalWithFee = baseTotal + serviceFee
+    return totalWithFee.toString()
+  }
+
+  const finalTotalAmount = calculateTotalWithFee()
 
   // Normalize quantity display to proper units
   const { value: qtyValue, unit: qtyUnit } = parseQuantity(quantity)
@@ -216,14 +229,14 @@ export function ProductDetailsCard({
               </span>
             }
           />
-          {showPriceInfo && totalAmount && (
+          {showPriceInfo && finalTotalAmount && (
             <DetailItem
               containerClassName="p-2"
               icon={<DollarSign className="size-4" />}
               label="Total Amount"
               value={
                 <span className="text-lg font-bold text-emerald-700">
-                  {formatCurrency(totalAmount)}
+                  {formatCurrency(finalTotalAmount)}
                 </span>
               }
             />

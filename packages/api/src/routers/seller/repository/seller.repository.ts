@@ -1396,6 +1396,9 @@ export class SellerRepository {
       quantity: order.quantity,
       totalAmount: order.totalAmount?.toString() || "0",
       pricePerUnit: order.pricePerUnit ? Number(order.pricePerUnit) : undefined,
+      buyerServiceFee: order.buyerServiceFee
+        ? Number(order.buyerServiceFee)
+        : undefined,
       status: order.status,
       createdAt: order.createdAt,
       updatedAt: order.updatedAt,

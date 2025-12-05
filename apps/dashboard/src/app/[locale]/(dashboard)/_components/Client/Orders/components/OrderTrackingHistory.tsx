@@ -108,11 +108,9 @@ export function OrderTrackingHistory({
                       /\D/g,
                       ""
                     )
-                    const text = encodeURIComponent(
-                      `Hello, please share your WhatsApp live location for order ${tracking.orderId}. This will help track the delivery in real time.`
-                    )
+
                     const waUrl = phoneDigits
-                      ? `https://wa.me/${phoneDigits}?text=${text}`
+                      ? `https://wa.me/${phoneDigits}`
                       : null
                     if (!waUrl) return null
                     return (

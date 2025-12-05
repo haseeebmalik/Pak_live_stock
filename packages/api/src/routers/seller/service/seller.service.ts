@@ -707,6 +707,7 @@ class SellerService {
       quantity: orderData.quantity,
       totalAmount: orderData.totalAmount,
       pricePerUnit: orderData.pricePerUnit,
+      buyerServiceFee: orderData.buyerServiceFee,
       status: orderData.status,
       createdAt: orderData.createdAt.toISOString(),
       updatedAt: orderData.updatedAt.toISOString(),

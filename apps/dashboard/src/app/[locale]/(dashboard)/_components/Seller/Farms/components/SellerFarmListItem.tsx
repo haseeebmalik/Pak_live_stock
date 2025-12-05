@@ -12,7 +12,7 @@ import type { $Enums } from "@prisma/client"
 
 import { formatDateConsistent } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 
-import { EditCapacityDialog } from "./EditCapacityDialog"
+import { SimpleCapacityDialog } from "./SimpleCapacityDialog"
 
 type LocationJson = {
   fullAddress?: string
@@ -341,7 +341,7 @@ export function SellerFarmListItem({
       </CardContent>
 
       {/* Edit Capacity Dialog */}
-      <EditCapacityDialog
+      <SimpleCapacityDialog
         farmId={id}
         open={showAddCapacityDialog}
         onOpenChange={setShowAddCapacityDialog}

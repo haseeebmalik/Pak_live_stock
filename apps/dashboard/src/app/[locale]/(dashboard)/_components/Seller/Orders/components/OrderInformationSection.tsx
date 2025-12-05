@@ -17,6 +17,7 @@ type OrderInformationFields = {
   eggSize?: $Enums.EggSize | null
   expiresAt?: string | null
   pricePerUnit?: number | null
+  buyerServiceFee?: number | null
   productType: $Enums.FarmType
   quantity: string
   status: $Enums.OrderStatus
@@ -63,6 +64,7 @@ export function OrderInformationSection({
   const normalizedEggSize = orderDetails.eggSize ?? undefined
   const normalizedExpiresAt = orderDetails.expiresAt ?? undefined
   const normalizedPricePerUnit = orderDetails.pricePerUnit ?? undefined
+  const normalizedBuyerServiceFee = orderDetails.buyerServiceFee ?? undefined
   const normalizedBuyerPhone = orderDetails.buyerInfo.phone ?? undefined
   const normalizedDeliveryTimeSlot =
     typeof orderDetails.deliveryTimeSlot === "string"
@@ -73,6 +75,7 @@ export function OrderInformationSection({
     <div className="grid grid-cols-1 gap-6">
       <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
         <ProductDetailsCard
+          buyerServiceFee={normalizedBuyerServiceFee}
           eggCategory={normalizedEggCategory}
           eggSize={normalizedEggSize}
           expiresAt={normalizedExpiresAt}

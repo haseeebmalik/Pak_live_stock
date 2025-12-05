@@ -573,7 +573,7 @@ export function OrdersFeed({
             Latest buyer orders
           </h2>
           <p className="text-muted-foreground">
-            Poultry farmers can post competitive offers to win below deals.
+            Poultry farmers can send offers to win below deals.
           </p>
         </div>
       </div>

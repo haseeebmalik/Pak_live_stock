@@ -418,6 +418,7 @@ export default function SellerOrderDetailsPage({
       {/* Order Arrived Card - Show when seller is transporting themselves and status is ORDER_DISPATCHED */}
       {showSellerArrivedCard && (
         <SellerArrivedCard
+          buyerLocation={orderDetails.deliveryLocation}
           isMarkingArrived={isMarkingArrived}
           showArrivedConfirmation={showArrivedConfirmation}
           buyerPhone={

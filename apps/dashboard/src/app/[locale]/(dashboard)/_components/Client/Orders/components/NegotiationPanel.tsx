@@ -281,7 +281,11 @@ export function NegotiationPanel() {
         message: "Failed to reject offer. Please try again.",
       })
     },
-    onSuccess: () => {
+    onSuccess: async () => {
+      // Invalidate order details cache to ensure fresh data when navigating back
+      if (orderId) {
+        await utils.buyer.getOrderDetail.invalidate({ orderId })
+      }
       toast({ variant: "success", title: "Offer rejected" })
       // Do not show an info banner for rejected offers and avoid extra refetches.
       // Optimistic cache update above already removed the offer; a background invalidate is sufficient later if needed.
@@ -296,7 +300,11 @@ export function NegotiationPanel() {
     transport: boolean
   } | null>(null)
   const sendCounter = api.buyer.sendCounterOffer.useMutation({
-    onSuccess: () => {
+    onSuccess: async () => {
+      // Invalidate order details cache to ensure fresh data when navigating back
+      if (orderId) {
+        await utils.buyer.getOrderDetail.invalidate({ orderId })
+      }
       toast({ variant: "success", title: "Counter offer sent by Buyer" })
       // No status banner - counter offer card shows the status instead
       setLastCounter({ price: counterPrice[0], transport: counterTransport })

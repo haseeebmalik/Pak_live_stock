@@ -338,7 +338,12 @@ class BuyerService {
     return { success: true }
   }
 
-  public async createTransportAssignment({
+  /**
+   * Create transport assignment and start ride in a single atomic transaction
+   * Buyer side only supports buyer transporting themselves (no third-party drivers, no codes)
+   * This ensures atomicity - both operations succeed or both fail
+   */
+  public async createTransportAssignmentAndStartRide({
     userId,
     orderId,
     driverName,
@@ -351,50 +356,12 @@ class BuyerService {
     driverPhone: string
     vehicleNumber: string
   }) {
-    const result = await buyerRepository.createTransportAssignment({
+    return await buyerRepository.createTransportAssignmentAndStartRide({
       orderId,
       buyerId: userId,
       driverName,
       driverPhone,
       vehicleNumber,
-    })
-
-    return {
-      driverCode: result.driverCode,
-      codeGeneratedAt: result.codeGeneratedAt.toISOString(),
-      codeExpiresAt: result.codeExpiresAt.toISOString(),
-    }
-  }
-
-  public async regenerateTransportCode({
-    userId,
-    orderId,
-  }: {
-    userId: string
-    orderId: string
-  }) {
-    const result = await buyerRepository.regenerateTransportCode({
-      orderId,
-      buyerId: userId,
-    })
-
-    return {
-      driverCode: result.driverCode,
-      codeGeneratedAt: result.codeGeneratedAt.toISOString(),
-      codeExpiresAt: result.codeExpiresAt.toISOString(),
-    }
-  }
-
-  public async startRide({
-    userId,
-    orderId,
-  }: {
-    userId: string
-    orderId: string
-  }) {
-    return await buyerRepository.startRide({
-      orderId,
-      buyerId: userId,
     })
   }
 

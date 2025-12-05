@@ -153,8 +153,8 @@ export function ContractOfferSentDetails({
                 <div className="text-sm font-medium">{banner.label}</div>
                 {!banner.isExpired && (
                   <div className="mt-2 text-xs text-muted-foreground">
-                    This order will be removed if the offer expires, is
-                    rejected, or becomes unavailable.
+                    This order will be removed from your list if the offer
+                    expires, is rejected, or becomes unavailable.
                   </div>
                 )}
               </div>

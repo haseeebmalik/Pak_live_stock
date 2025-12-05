@@ -149,6 +149,7 @@ export type SellerOrderDetailData = {
   quantity: string
   totalAmount: string
   pricePerUnit?: number
+  buyerServiceFee?: number
   status: $Enums.OrderStatus
   createdAt: Date
   updatedAt: Date

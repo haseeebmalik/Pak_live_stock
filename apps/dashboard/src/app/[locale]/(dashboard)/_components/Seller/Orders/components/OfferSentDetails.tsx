@@ -97,6 +97,9 @@ export function OfferSentDetails({
                     PKR {BUYER_SERVICE_FEE}
                   </span>
                 </div>
+                <p className="text-xs text-green-600">
+                  Take this service fee from the buyer
+                </p>
                 <div className="flex items-center justify-between border-t border-green-300 pt-3">
                   <span className="text-base font-semibold text-green-900">
                     Subtotal:
@@ -152,8 +155,8 @@ export function OfferSentDetails({
                 <div className="text-sm font-medium">{banner.label}</div>
                 {!banner.isExpired && (
                   <div className="mt-2 text-xs text-muted-foreground">
-                    This order will be removed if the offer expires, is
-                    rejected, or becomes unavailable.
+                    This order will be removed from your list if the offer
+                    expires, is rejected, or becomes unavailable.
                   </div>
                 )}
               </div>

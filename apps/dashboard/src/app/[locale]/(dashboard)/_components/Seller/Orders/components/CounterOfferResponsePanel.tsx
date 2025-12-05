@@ -55,17 +55,11 @@ function TransportOptionSection({
                 Offer Transport Service
               </Label>
               <p className="text-xs text-muted-foreground">
-                Buyer will provide their own vehicle
+                You will provide their own vehicle
               </p>
             </div>
             <Switch disabled checked={false} id="counter-transport" />
           </div>
-        </div>
-        <div className="rounded border border-amber-200 bg-amber-50 p-3">
-          <p className="text-xs text-amber-700">
-            ℹ️ This order requires the buyer to provide their own vehicle.
-            Transport service cannot be offered.
-          </p>
         </div>
       </div>
     )
