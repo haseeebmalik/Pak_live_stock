@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unused-vars -- Stub methods: parameters must match interface contract but are unused until implementation */
-/*eslint-disable max-lines */
+/*eslint-disable max-lines, @typescript-eslint/no-unnecessary-condition */
 import {
   type $Enums,
   ActivitySubjectType,
@@ -1339,12 +1339,19 @@ class BuyerRepository {
             : null,
           sellerReviewCount: reviewCount,
           hasCounterOffer: !!latestCounterOffer,
-          counterPricePerUnit: latestCounterOffer.counterPricePerUnit
-            ? Number(latestCounterOffer.counterPricePerUnit)
+          counterPricePerUnit:
+            latestCounterOffer && latestCounterOffer.counterPricePerUnit
+              ? Number(latestCounterOffer.counterPricePerUnit)
+              : undefined,
+          counterTransportOffer: latestCounterOffer
+            ? latestCounterOffer.counterTransportOffer
             : undefined,
-          counterTransportOffer: latestCounterOffer.counterTransportOffer,
-          counterOfferCreatedAt: latestCounterOffer.createdAt.toISOString(),
-          counterOfferAccepted: latestCounterOffer.counterOfferAccepted,
+          counterOfferCreatedAt: latestCounterOffer
+            ? latestCounterOffer.createdAt.toISOString()
+            : undefined,
+          counterOfferAccepted: latestCounterOffer
+            ? latestCounterOffer.counterOfferAccepted
+            : undefined,
         }
       })
     )
