@@ -18,6 +18,7 @@ import {
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
+import { Checkbox } from "@package/ui/checkbox"
 import { Label } from "@package/ui/label"
 import { useToast } from "@package/ui/toast"
 import { type FarmProductType, getUnitFor } from "@package/utils"
@@ -95,6 +96,7 @@ export default function TransportVerifyPage({
   const [showDeliveredConfirmation, setShowDeliveredConfirmation] =
     useState(false)
   const [markArrivedSuccess, setMarkArrivedSuccess] = useState(false)
+  const [locationShared, setLocationShared] = useState(false)
   const hasInitialized = useRef(false)
 
   // Verify new code (when URL code is different from localStorage)
@@ -654,6 +656,23 @@ export default function TransportVerifyPage({
                       Once arrived at buyer location, press this button and call
                       buyer to inform.
                     </p>
+                    {/* Location Sharing Confirmation Checkbox */}
+                    <div className="flex items-start gap-3 rounded-lg border border-green-200 bg-green-50/80 p-3.5">
+                      <Checkbox
+                        checked={locationShared}
+                        className="mt-0.5"
+                        id="shared-location-buyer"
+                        onCheckedChange={(checked) =>
+                          setLocationShared(checked === true)
+                        }
+                      />
+                      <Label
+                        className="flex-1 cursor-pointer text-sm font-medium leading-relaxed text-green-900"
+                        htmlFor="shared-location-buyer"
+                      >
+                        I already share my whatsapp location with the buyer
+                      </Label>
+                    </div>
                     <AlertDialog
                       open={showArrivedConfirmation}
                       onOpenChange={setShowArrivedConfirmation}
@@ -664,7 +683,8 @@ export default function TransportVerifyPage({
                           disabled={
                             isDriverArrived ||
                             markSellerDriverArrived.isPending ||
-                            markArrivedSuccess
+                            markArrivedSuccess ||
+                            !locationShared
                           }
                         >
                           <Truck className="mr-2 size-4" />
