@@ -411,13 +411,6 @@ const authOptions: NextAuthOptions = {
               })
 
               if (parentUser) {
-                // Determine referral type based on parent's role
-                // If parent is SELLER, referral type is SELLER, otherwise BUYER
-                const referralType: ReferralType =
-                  parentUser.role === "SELLER"
-                    ? ReferralType.SELLER
-                    : ReferralType.BUYER
-
                 // Use transaction to ensure atomicity of user update and referral creation
                 // This ensures both operations succeed or both fail together
                 await db.$transaction(
@@ -429,11 +422,13 @@ const authOptions: NextAuthOptions = {
                     })
 
                     // Create Referral record
+                    // NOTE: Referral type is initially set to BUYER (default for CLIENT role)
+                    // It will be updated to SELLER when user completes onboarding and selects SELLER role
                     await tx.referral.create({
                       data: {
                         referrerId: parentUser.id,
                         refereeId: dbUser.id,
-                        referralType,
+                        referralType: ReferralType.BUYER, // Default to BUYER, will be updated during onboarding if user becomes SELLER
                       },
                     })
                   },

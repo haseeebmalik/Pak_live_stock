@@ -3436,6 +3436,150 @@ export class SellerRepository {
   }
 
   /**
+   * Create transport assignment and start dispatch in a single atomic transaction
+   * For seller-offered transport when seller is transporting themselves (own vehicle logic)
+   * This combines transport assignment creation, order status update, and activity creation
+   * Similar to buyer.createTransportAssignmentAndStartRide but for seller side
+   */
+  public async createTransportAssignmentAndStartDispatch(options: {
+    orderId: string
+    sellerId: string
+    driverName: string
+    driverPhone: string
+    vehicleNumber: string
+  }): Promise<{ success: true; orderId: string }> {
+    const { orderId, sellerId, driverName, driverPhone, vehicleNumber } =
+      options
+
+    // Find order and verify seller owns it
+    const order = await db.order.findUnique({
+      where: { id: orderId },
+      include: {
+        farm: {
+          select: {
+            ownerId: true,
+          },
+        },
+        transportAssignment: true,
+      },
+    })
+
+    if (!order) {
+      throw new Error("Order not found")
+    }
+
+    if (!order.farm) {
+      throw new Error("Farm not found for this order")
+    }
+
+    // Verify seller owns the farm
+    if (order.farm.ownerId !== sellerId) {
+      throw new Error(
+        "You do not have permission to create transport assignment for this order"
+      )
+    }
+
+    // Only allow for orders where seller is offering transport
+    if (order.hasOwnVehicle) {
+      throw new Error(
+        "Cannot create transport assignment. This order requires buyer to provide their own vehicle."
+      )
+    }
+
+    // Validate order status - must be ORDER_CONFIRMED
+    if (order.status !== OrderStatus.ORDER_CONFIRMED) {
+      throw new Error(
+        "Cannot create transport assignment. Order must be confirmed."
+      )
+    }
+
+    // Seller side own vehicle logic - seller is transporting themselves
+    // No driver code is generated for seller self-transport
+
+    // Use transaction to ensure atomicity - both operations succeed or both fail
+    return await db.$transaction(
+      async (tx) => {
+        // Step 1: Create or update transport assignment
+        const existingAssignment = await tx.transportAssignment.findUnique({
+          where: { orderId },
+        })
+
+        if (existingAssignment) {
+          // Update existing transport assignment
+          await tx.transportAssignment.update({
+            where: { id: existingAssignment.id },
+            data: {
+              driverName,
+              driverPhone,
+              vehicleNumber,
+              // No driver code for seller self-transport
+              driverCode: null,
+              codeGeneratedAt: null,
+              codeExpiresAt: null,
+              isCodeVerified: false,
+              codeVerifiedAt: null,
+              deviceFingerprint: null,
+            },
+          })
+        } else {
+          // Create new transport assignment
+          await tx.transportAssignment.create({
+            data: {
+              orderId,
+              driverName,
+              driverPhone,
+              vehicleNumber,
+              // No driver code for seller self-transport
+              driverCode: null,
+              codeGeneratedAt: null,
+              codeExpiresAt: null,
+              isCodeVerified: false,
+              codeVerifiedAt: null,
+              deviceFingerprint: null,
+            },
+          })
+        }
+
+        // Step 2: Check if ORDER_DISPATCHED activity already exists to prevent duplicates
+        const existingActivity = await tx.activity.findFirst({
+          where: {
+            orderId: order.id,
+            activityType: ActivityType.ORDER_DISPATCHED,
+          },
+        })
+
+        if (existingActivity) {
+          // Already started, return success
+          return { success: true, orderId: order.id }
+        }
+
+        // Step 3: Update order status to ORDER_DISPATCHED
+        await tx.order.update({
+          where: { id: order.id },
+          data: { status: OrderStatus.ORDER_DISPATCHED },
+        })
+
+        // Step 4: Create activity
+        await tx.activity.create({
+          data: {
+            orderId: order.id,
+            activityType: ActivityType.ORDER_DISPATCHED,
+            subjectType: ActivitySubjectType.ORDER,
+            description: "Seller has started dispatch of the order",
+            performedById: sellerId,
+          },
+        })
+
+        return { success: true, orderId: order.id }
+      },
+      {
+        maxWait: 10000,
+        timeout: 30000,
+      }
+    )
+  }
+
+  /**
    * Regenerate transport code if expired and not verified
    */
   public async regenerateTransportCode({

@@ -15,8 +15,6 @@ import {
   AlertDialogTrigger,
 } from "@package/ui/alert-dialog"
 import { Button } from "@package/ui/button"
-import { Checkbox } from "@package/ui/checkbox"
-import { Label } from "@package/ui/label"
 import { useToast } from "@package/ui/toast"
 import {
   AlertCircle,
@@ -56,7 +54,6 @@ export function BuyerArrivedCard({
   const { toast } = useToast()
   const [showArrivedConfirmation, setShowArrivedConfirmation] = useState(false)
   const [markArrivedSuccess, setMarkArrivedSuccess] = useState(false)
-  const [hasSharedLocation, setHasSharedLocation] = useState(false)
   const utils = api.useUtils()
 
   const markBuyerArrived = api.buyer.markBuyerArrivedAtFarm.useMutation({
@@ -198,8 +195,7 @@ export function BuyerArrivedCard({
                 disabled={
                   isBuyerArrived ||
                   markBuyerArrived.isPending ||
-                  markArrivedSuccess ||
-                  !!(sellerPhone && !hasSharedLocation)
+                  markArrivedSuccess
                 }
               >
                 {markBuyerArrived.isPending ? (
@@ -246,30 +242,6 @@ export function BuyerArrivedCard({
             </AlertDialogContent>
           </AlertDialog>
         </div>
-
-        {/* Location Sharing Confirmation Checkbox */}
-        {sellerPhone && (
-          <div className="mt-2 flex items-start gap-3 rounded-lg border border-green-200 bg-green-50/80 p-3.5">
-            <Checkbox
-              checked={hasSharedLocation}
-              className="mt-0.5"
-              id="shared-location"
-              onCheckedChange={(checked) =>
-                setHasSharedLocation(checked === true)
-              }
-            />
-            <Label
-              className="flex-1 cursor-pointer text-sm font-medium leading-relaxed text-green-900"
-              htmlFor="shared-location"
-            >
-              I confirm that I have shared my live location with the seller via
-              WhatsApp.{" "}
-              <span className="font-normal text-green-700">
-                (This is required before marking as arrived)
-              </span>
-            </Label>
-          </div>
-        )}
 
         {/* Instructions for sharing location */}
         {sellerPhone && (

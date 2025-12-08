@@ -15,8 +15,6 @@ import {
   AlertDialogTrigger,
 } from "@package/ui/alert-dialog"
 import { Button } from "@package/ui/button"
-import { Checkbox } from "@package/ui/checkbox"
-import { Label } from "@package/ui/label"
 import {
   AlertCircle,
   CheckCircle,
@@ -45,7 +43,6 @@ export function SellerArrivedCard({
   onMarkArrived,
 }: SellerArrivedCardProps) {
   const [markArrivedSuccess, setMarkArrivedSuccess] = useState(false)
-  const [hasSharedLocation, setHasSharedLocation] = useState(false)
 
   // Sync markArrivedSuccess state when isMarkingArrived changes
   useEffect(() => {
@@ -165,12 +162,8 @@ export function SellerArrivedCard({
             <AlertDialogTrigger asChild>
               <Button
                 className="w-full bg-orange-600 text-white shadow-md transition-all hover:bg-orange-700 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:max-w-xs sm:flex-1 sm:px-8"
+                disabled={isMarkingArrived || markArrivedSuccess}
                 size="sm"
-                disabled={
-                  isMarkingArrived ||
-                  markArrivedSuccess ||
-                  !!(buyerPhone && !hasSharedLocation)
-                }
               >
                 {isMarkingArrived ? (
                   <>
@@ -216,30 +209,6 @@ export function SellerArrivedCard({
             </AlertDialogContent>
           </AlertDialog>
         </div>
-
-        {/* Location Sharing Confirmation Checkbox */}
-        {buyerPhone && (
-          <div className="mt-2 flex items-start gap-3 rounded-lg border border-orange-200 bg-orange-50/80 p-3.5">
-            <Checkbox
-              checked={hasSharedLocation}
-              className="mt-0.5"
-              id="shared-location"
-              onCheckedChange={(checked) =>
-                setHasSharedLocation(checked === true)
-              }
-            />
-            <Label
-              className="flex-1 cursor-pointer text-sm font-medium leading-relaxed text-orange-900"
-              htmlFor="shared-location"
-            >
-              I confirm that I have shared my live location with the buyer via
-              WhatsApp.{" "}
-              <span className="font-normal text-orange-700">
-                (This is required before marking as arrived)
-              </span>
-            </Label>
-          </div>
-        )}
 
         {/* Instructions for sharing location */}
         {buyerPhone && (

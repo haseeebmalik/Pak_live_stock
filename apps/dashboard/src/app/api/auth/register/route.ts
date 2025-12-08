@@ -21,36 +21,20 @@ export async function POST(req: Request) {
       return NextResponse.json({ message: "Invalid input" }, { status: 400 })
     }
 
-    // Safely extract data with proper type handling
+    // Safely extract data - parsed.data is already validated and typed correctly
     const {
       email,
       password,
       name,
       "cf-turnstile-response": turnstileToken,
       parentRef,
-      acceptTerms,
-    } = parsed.data as {
-      email: string
-      password: string
-      name?: string
-      "cf-turnstile-response"?: string | null
-      parentRef?: string
-      acceptTerms: boolean
-    }
+    } = parsed.data
 
     // Verify Turnstile token
     const verify = await verifyTurnstileToken({
       token: turnstileToken || undefined,
     })
     if (!verify.success) {
-      // Log Turnstile verification failure for debugging
-      // console.log("Turnstile verification failed in register:", {
-      //   errorCodes: verify["error-codes"],
-      //   errorMessage: verify.errorMessage,
-      //   skipped: verify.skipped,
-      //   bypassed: verify.bypassed,
-      // })
-
       return NextResponse.json(
         {
           message:
@@ -64,13 +48,6 @@ export async function POST(req: Request) {
     if (!email || !password) {
       return NextResponse.json(
         { message: "Email and password are required" },
-        { status: 400 }
-      )
-    }
-
-    if (!acceptTerms) {
-      return NextResponse.json(
-        { message: "You must accept the Terms of Service and Privacy Policy" },
         { status: 400 }
       )
     }
@@ -132,24 +109,17 @@ export async function POST(req: Request) {
     // Validate and find parent referrer if parentRef is provided
     let parentRefKey: string | undefined = undefined
     let referrerId: string | undefined = undefined
-    let referralType: ReferralType | undefined = undefined
 
     if (parentRef) {
       // Find the user with this refKey
       const parentUser = await db.user.findUnique({
         where: { refKey: parentRef },
-        select: { id: true, role: true },
+        select: { id: true },
       })
 
       if (parentUser) {
         parentRefKey = parentRef
         referrerId = parentUser.id
-        // Determine referral type based on parent's role
-        // If parent is SELLER, referral type is SELLER, otherwise BUYER
-        referralType =
-          parentUser.role === "SELLER"
-            ? ReferralType.SELLER
-            : ReferralType.BUYER
       }
       // If parentRef is invalid, silently ignore it (don't fail registration)
     }
@@ -167,14 +137,21 @@ export async function POST(req: Request) {
     })
 
     // Create Referral record if parent referrer exists
-    if (referrerId && referralType) {
-      await db.referral.create({
-        data: {
-          referrerId,
-          refereeId: user.id,
-          referralType,
-        },
-      })
+    // NOTE: Referral type is initially set to BUYER (default for CLIENT role)
+    // It will be updated to SELLER when user completes onboarding and selects SELLER role
+    if (referrerId) {
+      try {
+        await db.referral.create({
+          data: {
+            referrerId,
+            refereeId: user.id,
+            referralType: ReferralType.BUYER, // Default to BUYER, will be updated during onboarding if user becomes SELLER
+          },
+        })
+      } catch {
+        // Referral creation failed - don't fail registration
+        // Referral is optional and shouldn't block user creation
+      }
     }
 
     // Generate verification token
@@ -185,13 +162,18 @@ export async function POST(req: Request) {
     expiresAt.setHours(expiresAt.getHours() + 24) // Token expires in 24 hours
 
     // Save verification token to database
-    await db.verificationToken.create({
-      data: {
-        identifier: email,
-        token: hashedToken,
-        expires: expiresAt,
-      },
-    })
+    try {
+      await db.verificationToken.create({
+        data: {
+          identifier: email,
+          token: hashedToken,
+          expires: expiresAt,
+        },
+      })
+    } catch {
+      // Token creation failed - don't fail registration
+      // User can request a new verification email if needed
+    }
 
     // Create verification URL
     const baseUrl = process.env.NEXTAUTH_URL || "http://localhost:3000"
@@ -199,9 +181,8 @@ export async function POST(req: Request) {
 
     // Send verification email
     try {
-      // In development, we skip sending emails and just log for debugging
+      // In development, log the verification URL to console instead of sending email
       if (process.env.NEXT_PUBLIC_APP_ENV !== "production") {
-        // TODO: Replace with proper logging service in production
         // eslint-disable-next-line no-console
         console.log(
           `[DEV][Auth] Email verification for ${email} → ${verificationUrl}`
@@ -216,11 +197,9 @@ export async function POST(req: Request) {
           }),
         })
       }
-    } catch (emailError) {
-      // Log email sending failure but continue with registration
-      const errorLog = `[Auth] Failed to send verification email to ${email}: ${emailError instanceof Error ? emailError.message : String(emailError)}`
-      // eslint-disable-next-line no-console
-      console.error(errorLog)
+    } catch {
+      // Email sending failed - don't fail registration
+      // User can request a new verification email if needed
     }
 
     // Remove sensitive data from response (password field is intentionally unused)
@@ -237,11 +216,6 @@ export async function POST(req: Request) {
       { status: 201 }
     )
   } catch (error) {
-    // Log registration failure
-    const errorLog = `[Auth] Registration failed: ${error instanceof Error ? error.message : String(error)}`
-    // eslint-disable-next-line no-console
-    console.error(errorLog)
-
     return NextResponse.json(
       { message: "Failed to register user" },
       { status: 500 }

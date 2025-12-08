@@ -340,12 +340,13 @@ export function OrderForm({
               return undefined
             }
             const provinceLabels: Record<string, string> = {
-              punjab: "Punjab",
-              sindh: "Sindh",
-              "khyber-pakhtunkhwa": "Khyber Pakhtunkhwa",
-              balochistan: "Balochistan",
+              PUNJAB: "Punjab",
+              SINDH: "Sindh",
+              KP: "Khyber Pakhtunkhwa",
+              BALOCHISTAN: "Balochistan",
             }
-            const provinceLabel = provinceLabels[watchedDeliveryProvince]
+            const provinceLabel =
+              provinceLabels[watchedDeliveryProvince] || watchedDeliveryProvince
             return `${watchedDeliveryTehsil}, ${watchedDeliveryDistrict}, ${provinceLabel}`
           })()}
           productLabel={formatProductDisplay(

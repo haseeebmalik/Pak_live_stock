@@ -143,6 +143,29 @@ export const sellerRouter = createTRPCRouter({
       })
     }),
 
+  // Create transport assignment and start dispatch in a single atomic transaction
+  // For seller-offered transport when seller is transporting themselves (own vehicle logic)
+  // This combines transport assignment creation, order status update, and activity creation
+  // Similar to buyer.createTransportAssignmentAndStartRide but for seller side
+  createTransportAssignmentAndStartDispatch: protectedProcedure
+    .input(
+      z.object({
+        orderId: z.string(),
+        driverName: z.string().min(1, "Driver name is required"),
+        driverPhone: z.string().min(1, "Driver phone is required"),
+        vehicleNumber: z.string().min(1, "Vehicle number is required"),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      return sellerService.createTransportAssignmentAndStartDispatch({
+        userId: ctx.session.user.id,
+        orderId: input.orderId,
+        driverName: input.driverName,
+        driverPhone: input.driverPhone,
+        vehicleNumber: input.vehicleNumber,
+      })
+    }),
+
   // Regenerate transport code if expired and not verified
   regenerateTransportCode: protectedProcedure
     .input(z.object({ orderId: z.string() }))

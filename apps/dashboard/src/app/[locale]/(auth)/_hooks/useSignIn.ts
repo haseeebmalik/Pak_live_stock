@@ -7,7 +7,6 @@ import {
   signinSchema,
   signupSchema,
 } from "@package/validations"
-import { useRouter } from "next/navigation"
 import { getSession, signIn } from "next-auth/react"
 
 import type { BuiltInProviderType } from "next-auth/providers/index"
@@ -17,18 +16,13 @@ import { useLocale } from "@/hooks/useLocale"
 
 type UseSignInProps = {
   isSignUp?: boolean
-  acceptTerms?: boolean
 }
 
-export function useSignIn({
-  isSignUp = false,
-  acceptTerms = false,
-}: UseSignInProps) {
+export function useSignIn({ isSignUp = false }: UseSignInProps) {
   const [email, setEmail] = useState("")
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
   const [showModal, setshowModal] = useState(false)
-  const router = useRouter()
   const { locale } = useLocale()
 
   // For magic link authentication
@@ -96,14 +90,34 @@ export function useSignIn({
           throw new Error("Invalid credentials.")
         }
 
-        // Handle successful login - wait for session to be ready before redirect
+        // Handle successful login - immediately check onboarding status and redirect
         if (signInResponse?.ok) {
-          // Wait for session to be properly loaded
-          await getSession()
+          // Get fresh session immediately to check onboarding status
+          const session = await getSession()
 
-          // Redirect to signin page so PostSigninRedirect component can handle the redirect
-          // This ensures pending actions from marketing site are properly handled
-          router.push(`/${locale}/signin`)
+          // Immediately redirect based on onboarding status - no delay
+          if (session?.user && !session.user.hasOnboarded) {
+            // User hasn't onboarded - redirect directly to onboarding
+            window.location.href = `/${locale}/onboarding`
+            return // Don't set loading to false as we're redirecting
+          }
+
+          // User has onboarded - check for pending actions or redirect to dashboard
+          const { getAndClearOrderAction } = await import(
+            "@/lib/marketing-auth"
+          )
+          const pendingAction = getAndClearOrderAction()
+
+          if (pendingAction) {
+            const { orderId, action } = pendingAction
+            if (action === "offer") {
+              window.location.href = `/${locale}/seller/orders/${orderId}/negotiate`
+            } else {
+              window.location.href = `/${locale}/client/orders/${orderId}`
+            }
+          } else {
+            window.location.href = `/${locale}/`
+          }
           return // Don't set loading to false as we're redirecting
         }
       } catch (error) {
@@ -113,7 +127,7 @@ export function useSignIn({
         setLoading(false)
       }
     },
-    [router, locale]
+    [locale]
   )
 
   // For email/password registration
@@ -123,7 +137,6 @@ export function useSignIn({
       password: string
       name: string
       turnstileToken?: string
-      acceptTerms: boolean
     }) => {
       try {
         setError("")
@@ -140,7 +153,6 @@ export function useSignIn({
           name: signUpData.name,
           "cf-turnstile-response": signUpData.turnstileToken,
           parentRef: parentRef || undefined,
-          acceptTerms: signUpData.acceptTerms,
         })
         if (!parsed.success) {
           setError("Please check your name, email, and password requirements.")
@@ -160,7 +172,6 @@ export function useSignIn({
             // REST field name per plan
             "cf-turnstile-response": signUpData.turnstileToken,
             parentRef: parentRef || undefined,
-            acceptTerms: signUpData.acceptTerms,
           }),
         })
 
@@ -198,20 +209,7 @@ export function useSignIn({
       turnstileToken?: string
     ) => {
       try {
-        // Validate terms acceptance for signup
-        if (isSignUp && !acceptTerms) {
-          setError(
-            "You must accept the Terms of Service and Privacy Policy to continue."
-          )
-          return
-        }
-
         setLoading(true)
-
-        // Store terms acceptance in sessionStorage for OAuth callback validation
-        if (isSignUp && acceptTerms) {
-          sessionStorage.setItem("oauth_acceptTerms", "true")
-        }
 
         // Store Turnstile token in cookie for server-side verification during OAuth callback
         // The cookie will be accessible in the JWT callback on the server
@@ -229,15 +227,15 @@ export function useSignIn({
           document.cookie = `oauth_parentRef=${encodeURIComponent(parentRef)}; path=/; max-age=300; SameSite=Lax`
         }
 
-        // Redirect to signin page after OAuth callback so PostSigninRedirect component can handle the redirect
-        // This ensures pending actions from marketing site are properly handled
-        await signIn(provider, { callbackUrl: `/${locale}/signin` })
+        // Redirect to onboarding or dashboard based on user state
+        // The middleware will handle redirecting to onboarding if needed
+        await signIn(provider, { callbackUrl: `/${locale}/onboarding` })
       } catch (error) {
         setError("An error occurred. Please try again.")
         setLoading(false)
       }
     },
-    [isSignUp, acceptTerms, locale]
+    [locale]
   )
 
   // For password reset request

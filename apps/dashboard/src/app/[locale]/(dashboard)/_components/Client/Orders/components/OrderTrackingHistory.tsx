@@ -115,14 +115,16 @@ export function OrderTrackingHistory({
                     if (!waUrl) return null
                     return (
                       <>
-                        <Button
-                          className="w-full bg-green-600 text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50 md:w-auto md:px-8"
-                          onClick={() => window.open(waUrl, "_blank")}
-                        >
-                          <MessageCircle className="mr-2 size-4" />
-                          Ask Driver to Share Live Location
-                        </Button>
-                        <p className="mt-2 text-xs text-indigo-700">
+                        <div className="flex justify-center lg:justify-center">
+                          <Button
+                            className="w-full bg-green-600 text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50 md:w-auto md:px-8 lg:mx-auto"
+                            onClick={() => window.open(waUrl, "_blank")}
+                          >
+                            <MessageCircle className="mr-2 size-4" />
+                            Ask Driver to Share Live Location
+                          </Button>
+                        </div>
+                        <p className="mt-2 text-center text-xs text-indigo-700">
                           Click to open WhatsApp and ask the driver to share
                           their live location
                         </p>

@@ -2,7 +2,7 @@
 "use client"
 
 import type React from "react"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 
 import { Button } from "@package/ui/button"
 import {
@@ -43,7 +43,6 @@ export function StartDispatchModal({
   const [driverPhone, setDriverPhone] = useState("")
   const [vehicleNumber, setVehicleNumber] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const isSellerDriverFlowRef = useRef(false)
 
   const utils = api.useUtils()
 
@@ -67,30 +66,24 @@ export function StartDispatchModal({
       setDriverName("")
       setDriverPhone("")
       setVehicleNumber("")
-      isSellerDriverFlowRef.current = false
     }
   }, [open])
 
   const createTransportAssignment =
     api.seller.createTransportAssignment.useMutation({
       onSuccess: () => {
-        // Only show toast if this is for third-party driver (not seller as driver)
-        // When seller is driver, we'll show toast after startDispatch succeeds
-        if (!isSellerDriverFlowRef.current) {
-          toast({
-            title: "Transport assignment created",
-            description: "Driver code has been generated successfully.",
-          })
-          void utils.seller.getOrderDetail.invalidate({ orderId })
-          onSuccess()
-          onOpenChange(false)
-          // Reset form
-          setDriverType("seller")
-          setDriverName("")
-          setDriverPhone("")
-          setVehicleNumber("")
-        }
-        // If seller is driver, don't close modal or show toast yet - wait for startDispatch
+        toast({
+          title: "Transport assignment created",
+          description: "Driver code has been generated successfully.",
+        })
+        void utils.seller.getOrderDetail.invalidate({ orderId })
+        onSuccess()
+        onOpenChange(false)
+        // Reset form
+        setDriverType("seller")
+        setDriverName("")
+        setDriverPhone("")
+        setVehicleNumber("")
       },
       onError: (error) => {
         toast({
@@ -98,45 +91,41 @@ export function StartDispatchModal({
           description: error.message || "Failed to create transport assignment",
           variant: "destructive",
         })
-        isSellerDriverFlowRef.current = false
       },
       onSettled: () => {
-        // Only set submitting to false if this is for third-party driver
-        // When seller is driver, keep submitting true until startDispatch completes
-        if (!isSellerDriverFlowRef.current) {
-          setIsSubmitting(false)
-        }
+        setIsSubmitting(false)
       },
     })
 
-  const startDispatch = api.seller.startDispatch.useMutation({
-    onSuccess: () => {
-      toast({
-        title: "Dispatch started",
-        description: "Your dispatch has been started. Order status updated.",
-      })
-      void utils.seller.getOrderDetail.invalidate({ orderId })
-      onSuccess()
-      onOpenChange(false)
-      // Reset form
-      setDriverType("seller")
-      setDriverName("")
-      setDriverPhone("")
-      setVehicleNumber("")
-      isSellerDriverFlowRef.current = false
-    },
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to start dispatch",
-        variant: "destructive",
-      })
-      isSellerDriverFlowRef.current = false
-    },
-    onSettled: () => {
-      setIsSubmitting(false)
-    },
-  })
+  // Create transport assignment and start dispatch in a single atomic transaction
+  // For seller-offered transport when seller is transporting themselves
+  const createTransportAssignmentAndStartDispatch =
+    api.seller.createTransportAssignmentAndStartDispatch.useMutation({
+      onSuccess: () => {
+        toast({
+          title: "Dispatch started",
+          description: "Your dispatch has been started. Order status updated.",
+        })
+        void utils.seller.getOrderDetail.invalidate({ orderId })
+        onSuccess()
+        onOpenChange(false)
+        // Reset form
+        setDriverType("seller")
+        setDriverName("")
+        setDriverPhone("")
+        setVehicleNumber("")
+      },
+      onError: (error) => {
+        toast({
+          title: "Error",
+          description: error.message || "Failed to start dispatch",
+          variant: "destructive",
+        })
+      },
+      onSettled: () => {
+        setIsSubmitting(false)
+      },
+    })
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -161,7 +150,7 @@ export function StartDispatchModal({
         isSellerDriver: false,
       })
     } else {
-      // For seller as driver: create transport assignment first, then start dispatch
+      // For seller as driver: use atomic transaction to create transport assignment and start dispatch
       if (!vehicleNumber.trim()) {
         toast({
           title: "Validation Error",
@@ -181,27 +170,13 @@ export function StartDispatchModal({
       }
 
       setIsSubmitting(true)
-      isSellerDriverFlowRef.current = true
-      // First create transport assignment, then start dispatch
-      createTransportAssignment.mutate(
-        {
-          orderId,
-          driverName: user.name,
-          driverPhone: user.phone,
-          vehicleNumber: vehicleNumber.trim(),
-          isSellerDriver: true,
-        },
-        {
-          onSuccess: () => {
-            // After transport assignment is created, start the dispatch
-            startDispatch.mutate({ orderId })
-          },
-          onError: () => {
-            setIsSubmitting(false)
-            isSellerDriverFlowRef.current = false
-          },
-        }
-      )
+      // Use atomic transaction: create transport assignment and start dispatch in one call
+      createTransportAssignmentAndStartDispatch.mutate({
+        orderId,
+        driverName: user.name,
+        driverPhone: user.phone,
+        vehicleNumber: vehicleNumber.trim(),
+      })
     }
   }
 

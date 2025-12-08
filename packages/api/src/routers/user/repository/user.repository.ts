@@ -1,4 +1,4 @@
-import { db } from "@package/db"
+import { db, ReferralType } from "@package/db"
 
 import type {
   ChangeNameByIdData,
@@ -59,9 +59,11 @@ class UserRepository {
     })
   }
 
-  public updateUserOnboardingById(data: UpdateUserOnboardingByIdData) {
+  public async updateUserOnboardingById(data: UpdateUserOnboardingByIdData) {
     const selectedRole = data.onboardingData.role as Role
-    return db.user.update({
+
+    // Update user role and onboarding status
+    await db.user.update({
       where: { id: data.userId },
       data: {
         hasOnboarded: true,
@@ -69,6 +71,27 @@ class UserRepository {
         // Persist selected role and set sellerLevel conditionally
         role: selectedRole,
         sellerLevel: selectedRole === "SELLER" ? "NEW_SELLER" : null,
+      },
+    })
+
+    // CRITICAL: Update referral type based on the user's selected role
+    // If user becomes SELLER, update referral type to SELLER
+    // If user becomes CLIENT, update referral type to BUYER
+    // This ensures referral counts and earnings are calculated correctly
+    const referralType =
+      selectedRole === "SELLER" ? ReferralType.SELLER : ReferralType.BUYER
+
+    // Update all referral records where this user is the referee
+    // Only update if the referral type needs to change (to avoid unnecessary updates)
+    await db.referral.updateMany({
+      where: {
+        refereeId: data.userId,
+        referralType: {
+          not: referralType, // Only update if current type is different from target type
+        },
+      },
+      data: {
+        referralType,
       },
     })
   }

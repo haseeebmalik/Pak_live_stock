@@ -953,6 +953,31 @@ class SellerService {
     }
   }
 
+  // Create transport assignment and start dispatch in a single atomic transaction
+  // For seller-offered transport when seller is transporting themselves (own vehicle logic)
+  // This combines transport assignment creation, order status update, and activity creation
+  public async createTransportAssignmentAndStartDispatch({
+    userId,
+    orderId,
+    driverName,
+    driverPhone,
+    vehicleNumber,
+  }: {
+    userId: string
+    orderId: string
+    driverName: string
+    driverPhone: string
+    vehicleNumber: string
+  }) {
+    return await sellerRepository.createTransportAssignmentAndStartDispatch({
+      orderId,
+      sellerId: userId,
+      driverName,
+      driverPhone,
+      vehicleNumber,
+    })
+  }
+
   public async regenerateTransportCode({
     userId,
     orderId,

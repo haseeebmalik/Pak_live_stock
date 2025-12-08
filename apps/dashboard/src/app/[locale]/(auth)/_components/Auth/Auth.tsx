@@ -35,7 +35,6 @@ import { useSignIn } from "../../_hooks/useSignIn"
 function ProviderButtons({
   isSignUp,
   loading,
-  acceptTerms,
   onProviderLogin,
   turnstileStatus,
   executeTurnstile,
@@ -43,7 +42,6 @@ function ProviderButtons({
 }: {
   isSignUp: boolean
   loading: boolean
-  acceptTerms: boolean
   onProviderLogin: (
     provider: "google" /* | "github" */,
     turnstileToken?: string
@@ -59,11 +57,7 @@ function ProviderButtons({
     enabled && (turnstileStatus === "loading" || turnstileStatus === "idle")
   const isWidgetInError = enabled && turnstileStatus === "error"
   const isButtonDisabled =
-    loading ||
-    isVerifying ||
-    isWidgetLoading ||
-    isWidgetInError ||
-    (isSignUp && !acceptTerms)
+    loading || isVerifying || isWidgetLoading || isWidgetInError
 
   const handleGoogleClick = () => {
     if (enabled) {
@@ -175,9 +169,6 @@ type AuthProps = {
 }
 
 export function Auth({ isSignUp = false }: AuthProps) {
-  // Lift acceptTerms state to Auth component so it can be shared with ProviderButtons
-  const [acceptTerms, setAcceptTerms] = useState(false)
-
   // Shared Turnstile state - single widget for entire auth form
   const [turnstileStatus, setTurnstileStatus] =
     useState<TurnstileStatus>("idle")
@@ -195,7 +186,7 @@ export function Auth({ isSignUp = false }: AuthProps) {
     handleEmailPasswordSignUp,
     handleLoginWithProvider,
     loading,
-  } = useSignIn({ isSignUp, acceptTerms })
+  } = useSignIn({ isSignUp })
 
   // Track what action is waiting for Turnstile token
   const pendingActionRef = useRef<((token: string) => Promise<void>) | null>(
@@ -269,10 +260,8 @@ export function Auth({ isSignUp = false }: AuthProps) {
           <div className="grid gap-4 overflow-hidden">
             {isSignUp ? (
               <EmailSignupForm
-                acceptTerms={acceptTerms}
                 email={email}
                 executeTurnstile={executeTurnstile}
-                setAcceptTerms={setAcceptTerms}
                 setEmail={setEmail}
                 setPendingAction={setPendingAction}
                 setTurnstileStatus={setTurnstileStatus}
@@ -318,7 +307,6 @@ export function Auth({ isSignUp = false }: AuthProps) {
             {error && <p className="text-sm text-destructive">{error}</p>}
 
             <ProviderButtons
-              acceptTerms={acceptTerms}
               executeTurnstile={executeTurnstile}
               isSignUp={isSignUp}
               loading={loading}
