@@ -10,6 +10,8 @@ import { CheckCircle, XCircle } from "lucide-react"
 
 import type { $Enums } from "@package/db"
 
+import { SellerRatingDisplay } from "../../../shared/SellerRatingDisplay"
+
 // Removed status calculations from details header
 // Using native locale formatting for currency; central currency util not required
 
@@ -48,26 +50,12 @@ function OfferHeader({
             </span>
           </div>
           <div className="flex justify-center">
-            {(sellerReviewCount ?? 0) > 0 ? (
-              <div className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-yellow-50 px-2 py-0.5">
-                <span className="text-sm font-semibold text-yellow-700">
-                  ⭐
-                </span>
-                <span className="text-sm font-semibold text-yellow-700">
-                  {typeof sellerRating === "number" ? sellerRating : "-"}
-                </span>
-                <span className="text-xs font-semibold text-yellow-700">
-                  ({sellerReviewCount})
-                </span>
-              </div>
-            ) : (
-              <div className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-gray-100 px-2 py-0.5">
-                <span className="text-sm font-semibold text-gray-600">⭐</span>
-                <span className="text-xs font-semibold tracking-normal text-gray-600">
-                  No reviews yet
-                </span>
-              </div>
-            )}
+            <SellerRatingDisplay
+              rating={sellerRating}
+              reviewCount={sellerReviewCount ?? 0}
+              size="md"
+              variant="yellow"
+            />
           </div>
         </div>
       </div>

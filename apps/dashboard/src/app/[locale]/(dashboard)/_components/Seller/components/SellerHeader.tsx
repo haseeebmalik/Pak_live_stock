@@ -1,9 +1,11 @@
+/* eslint-disable  import/order, @typescript-eslint/no-unnecessary-condition*/
 "use client"
 
 import { Badge } from "@package/ui/badge"
 import { Loader2, User } from "lucide-react"
 
 import { formatDateConsistent } from "@/lib/sellerStatusAndDateUtils/dateUtils"
+import { SellerRatingDisplay } from "../../shared/SellerRatingDisplay"
 
 export function SellerHeader({
   createdAt,
@@ -43,26 +45,12 @@ export function SellerHeader({
                 Seller
               </Badge>
               {/* Rating below badge, above date */}
-              {sellerReviewCount > 0 ? (
-                <div className="flex shrink-0 items-center gap-1 whitespace-nowrap px-2 py-0.5">
-                  <span className="text-sm font-semibold text-white">⭐</span>
-                  <span className="text-sm font-semibold text-white">
-                    {typeof sellerRating === "number" ? sellerRating : "-"}
-                  </span>
-                  <span className="text-xs font-semibold text-white">
-                    ({sellerReviewCount})
-                  </span>
-                </div>
-              ) : (
-                <div className="flex shrink-0 items-center gap-1 whitespace-nowrap px-2 py-0.5">
-                  <span className="text-sm font-semibold text-orange-100">
-                    ⭐
-                  </span>
-                  <span className="text-xs font-semibold tracking-normal text-orange-100">
-                    No reviews yet
-                  </span>
-                </div>
-              )}
+              <SellerRatingDisplay
+                rating={sellerRating}
+                reviewCount={sellerReviewCount}
+                size="md"
+                variant="white"
+              />
               <p className="text-xs font-medium text-orange-100">
                 Since {formatDateConsistent(createdAt)}
               </p>
@@ -88,22 +76,12 @@ export function SellerHeader({
             {/* Seller badge and rating on the right side */}
             <div className="flex items-center gap-3">
               {/* Rating badge */}
-              {sellerReviewCount > 0 ? (
-                <div className="flex shrink-0 items-center gap-1 whitespace-nowrap px-2.5 py-1 text-xs font-semibold text-white sm:text-sm">
-                  <span>⭐</span>
-                  <span>
-                    {typeof sellerRating === "number" ? sellerRating : "-"}
-                  </span>
-                  <span className="text-[10px] sm:text-xs">
-                    ({sellerReviewCount})
-                  </span>
-                </div>
-              ) : (
-                <div className="flex shrink-0 items-center gap-1 whitespace-nowrap px-2.5 py-1 text-xs font-semibold text-orange-100 sm:text-sm">
-                  <span>⭐</span>
-                  <span>No reviews yet</span>
-                </div>
-              )}
+              <SellerRatingDisplay
+                rating={sellerRating}
+                reviewCount={sellerReviewCount}
+                size="md"
+                variant="white"
+              />
               {/* Seller badge */}
               <Badge
                 className="border-white/20 bg-white px-3 py-1.5 text-xs font-semibold text-orange-600 hover:bg-orange-50 sm:text-sm"

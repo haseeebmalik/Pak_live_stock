@@ -14,6 +14,8 @@ import {
   User,
 } from "lucide-react"
 
+import { SellerRatingDisplay } from "../../../shared/SellerRatingDisplay"
+
 interface SellerInfo {
   id: string
   name: string
@@ -178,23 +180,12 @@ export function SellerInfoCard({ sellerInfo }: SellerInfoCardProps) {
               <h3 className="truncate text-base font-semibold sm:text-lg">
                 {sellerInfo.name}
               </h3>
-              {sellerInfo.sellerReviewCount &&
-              sellerInfo.sellerReviewCount > 0 ? (
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-yellow-50 px-2.5 py-1 text-[11px] font-semibold text-yellow-700 sm:text-xs">
-                  <span>⭐</span>
-                  <span>
-                    {sellerInfo.sellerRating?.toFixed(1) ??
-                      sellerInfo.sellerRating ??
-                      "-"}{" "}
-                    ({sellerInfo.sellerReviewCount})
-                  </span>
-                </div>
-              ) : (
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-[11px] font-semibold text-gray-600 sm:text-xs">
-                  <span>⭐</span>
-                  <span>No reviews yet</span>
-                </div>
-              )}
+              <SellerRatingDisplay
+                rating={sellerInfo.sellerRating}
+                reviewCount={sellerInfo.sellerReviewCount ?? 0}
+                size="sm"
+                variant="yellow"
+              />
             </div>
           </div>
         </div>

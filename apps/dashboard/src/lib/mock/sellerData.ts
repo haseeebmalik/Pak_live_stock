@@ -40,11 +40,8 @@ export const mockSellerMetrics: SellerMetrics = {
   // Lifetime metrics
   lifetimeOrders: 128,
   lifetimeEarnings: "PKR 6,890,000",
-  lifetimeContractsCompleted: 15,
-
-  // Reports
-  reportedOrdersLast60Days: 1,
-  lastReportedAt: addDays(base, -15).toISOString(),
+  sellerRating: 4.7,
+  sellerReviewCount: 45,
 }
 
 // ============================================

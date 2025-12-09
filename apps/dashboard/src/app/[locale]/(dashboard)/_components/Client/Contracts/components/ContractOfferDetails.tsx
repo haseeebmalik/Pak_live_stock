@@ -1,3 +1,4 @@
+/* eslint-disable  import/order, @typescript-eslint/no-unnecessary-condition*/
 "use client"
 
 import { Badge } from "@package/ui/badge"
@@ -11,6 +12,7 @@ import type { ContractOffer as MockContractOffer } from "@/lib/mock/contracts"
 import type { $Enums } from "@package/db"
 
 import { getContractOfferExpirationBanner } from "@/lib/buyerStatusAndDateUtils"
+import { SellerRatingDisplay } from "../../../shared/SellerRatingDisplay"
 
 // Fuel negotiation removed from schema – UI simplified
 
@@ -68,30 +70,12 @@ export function ContractOfferDetails({
                 <Award className="mr-1.5 size-3" />
                 {formatSellerLevelLocal(offer.sellerLevel)}
               </Badge>
-              {offer.sellerReviewCount > 0 ? (
-                <div className="flex items-center gap-1 rounded-full bg-yellow-50 px-2 py-0.5">
-                  <span className="text-xs font-semibold text-yellow-700">
-                    ⭐
-                  </span>
-                  <span className="text-xs font-semibold text-yellow-700">
-                    {typeof offer.sellerRating === "number"
-                      ? offer.sellerRating
-                      : "-"}
-                  </span>
-                  <span className="text-[10px] font-semibold text-yellow-700">
-                    ({offer.sellerReviewCount})
-                  </span>
-                </div>
-              ) : (
-                <div className="flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5">
-                  <span className="text-xs font-semibold text-gray-600">
-                    ⭐
-                  </span>
-                  <span className="text-[10px] font-semibold text-gray-600">
-                    No reviews yet
-                  </span>
-                </div>
-              )}
+              <SellerRatingDisplay
+                rating={offer.sellerRating}
+                reviewCount={offer.sellerReviewCount ?? 0}
+                size="sm"
+                variant="yellow"
+              />
             </div>
           </div>
         </CardTitle>
