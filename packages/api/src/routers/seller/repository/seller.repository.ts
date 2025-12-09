@@ -334,17 +334,6 @@ export class SellerRepository {
     return user.createdAt
   }
 
-  public async getNextEvaluationDateForSeller(
-    userId: string
-  ): Promise<Date | null> {
-    const metrics = await db.sellerMetrics.findUnique({
-      where: { userId },
-      select: { nextEvaluationDate: true },
-    })
-    if (!metrics?.nextEvaluationDate) return null
-    return metrics.nextEvaluationDate
-  }
-
   public async getLifetimeCompletedOrdersCount(
     sellerId: string
   ): Promise<number> {
@@ -402,31 +391,6 @@ export class SellerRepository {
   }
 
   /**
-   * Get the date when seller's level was last analyzed/updated
-   * Returns the last evaluation date from SellerMetrics, or user creation date if never evaluated
-   */
-  public async getLastLevelAnalysisDate(userId: string): Promise<Date> {
-    const user = await db.user.findUnique({
-      where: { id: userId },
-      select: { createdAt: true },
-    })
-
-    if (!user) throw new Error("User not found")
-
-    // Try to get from SellerMetrics if it exists
-    const metrics = await db.sellerMetrics.findUnique({
-      where: { userId },
-      select: { createdAt: true },
-    })
-
-    // If metrics exist, the createdAt is the last evaluation date
-    if (metrics?.createdAt) return metrics.createdAt
-
-    // Fallback to user creation date
-    return user.createdAt
-  }
-
-  /**
    * Get total active days since user creation
    */
   public async getTotalActiveDays(userId: string): Promise<number> {
@@ -437,67 +401,28 @@ export class SellerRepository {
   }
 
   /**
-   * Get count of completed orders from last level analysis onward
-   * Uses Activity records to accurately determine when orders were delivered
+   * Get lifetime average rating for seller
    */
-  public async getCompletedOrdersSinceLastAnalysis(
+  public async getLifetimeAverageRating(
     sellerId: string
-  ): Promise<number> {
-    const lastAnalysisDate = await this.getLastLevelAnalysisDate(sellerId)
-
-    // Find all orders that were marked as DELIVERED after last analysis date
-    // Using Activity records to get the exact delivery timestamp
-    const deliveredActivities = await db.activity.findMany({
-      where: {
-        activityType: ActivityType.ORDER_DELIVERED,
-        subjectType: ActivitySubjectType.ORDER,
-        createdAt: { gte: lastAnalysisDate },
-        order: {
-          status: OrderStatus.ORDER_DELIVERED,
-          farm: { ownerId: sellerId },
-        },
-      },
-      select: {
-        orderId: true,
-      },
-    })
-
-    // Get unique order IDs (in case there are multiple activities for same order)
-    const uniqueOrderIds = new Set(deliveredActivities.map((a) => a.orderId))
-    return uniqueOrderIds.size
-  }
-
-  /**
-   * Get average rating from reviews since last level analysis
-   */
-  public async getAverageRatingSinceLastAnalysis(
-    sellerId: string
-  ): Promise<number> {
-    const lastAnalysisDate = await this.getLastLevelAnalysisDate(sellerId)
-
+  ): Promise<number | null> {
     const result = await db.review.aggregate({
       _avg: { rating: true },
       where: {
         sellerId,
-        createdAt: { gte: lastAnalysisDate },
       },
     })
 
-    return Number(result._avg.rating || 0)
+    return result._avg.rating ? Number(result._avg.rating) : null
   }
 
   /**
-   * Get count of reports against seller since last level analysis
+   * Get lifetime review count for seller
    */
-  public async getReportsCountSinceLastAnalysis(
-    sellerId: string
-  ): Promise<number> {
-    const lastAnalysisDate = await this.getLastLevelAnalysisDate(sellerId)
-
-    return db.orderReport.count({
+  public async getLifetimeReviewCount(sellerId: string): Promise<number> {
+    return db.review.count({
       where: {
-        reportedAgainstId: sellerId,
-        createdAt: { gte: lastAnalysisDate },
+        sellerId,
       },
     })
   }

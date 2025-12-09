@@ -142,7 +142,7 @@ export function OrderListItem({
                     }
                     // When buyer provides transport, DB uses BUYER_ARRIVED instead of ORDER_ARRIVED
                     if (String(effectiveStatus) === "BUYER_ARRIVED") {
-                      return "Buyer reached"
+                      return "Buyer arrived"
                     }
                     return getOrderStatusText(effectiveStatus)
                   })()}

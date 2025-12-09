@@ -74,7 +74,6 @@ export type RecentOrderData = {
   sellerInfo?: {
     id: string
     name: string
-    level: string
     farmName: string
     farmLocation: string
     phone: string
@@ -148,7 +147,6 @@ export type OrderDetailData = {
   sellerInfo?: {
     id: string
     name: string
-    level: string
     farmName: string
     farmLocation: string
     phone: string

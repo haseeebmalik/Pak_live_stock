@@ -232,7 +232,6 @@ export type NegotiationOffer = {
   farmDistrict?: string | null
   farmTehsil?: string | null
   sellerName: string
-  sellerLevel: string
   sellerRating: number | null
   sellerReviewCount: number
   pricePerUnit: number

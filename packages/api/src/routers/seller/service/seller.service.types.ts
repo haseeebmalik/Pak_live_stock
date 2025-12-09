@@ -125,17 +125,12 @@ export type GetSellerDashboardAnalyticsArgs = {
 
 export type SellerDashboardAnalytics = {
   userId: string
-  sellerLevel?: $Enums.SellerLevel | null
   sellerSinceIso: string
-  nextEvaluationDateIso: string
   totalOrdersCompleted: number
   totalEarningsLifetime: number
   userName?: string | null
-  // New metrics from last level analysis
-  totalActiveDays: number
-  ordersCompletedSinceLastAnalysis: number
-  averageRatingSinceLastAnalysis: number
-  reportsCountSinceLastAnalysis: number
+  sellerRating: number | null
+  sellerReviewCount: number
   // Referral data
   referralData?: {
     refKey: string | null

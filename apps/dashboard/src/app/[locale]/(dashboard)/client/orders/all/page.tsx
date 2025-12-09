@@ -48,10 +48,20 @@ export default function AllOrdersPage() {
   const [isClient, setIsClient] = useState(false)
   const ordersPerPage = 10
 
+  // Get TRPC utils for query invalidation
+  const utils = api.useUtils()
+
   // Fix hydration by ensuring client-side rendering
   useEffect(() => {
     setIsClient(true)
   }, [])
+
+  // Invalidate related queries on mount (not the current query to avoid double refetch)
+  // This keeps other pages/components in sync without causing duplicate API calls
+  useEffect(() => {
+    void utils.buyer.getRecentOrders.invalidate()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []) // Only run on mount
 
   // Debounce orderId filter (3 seconds delay) - same pattern as marketing page
   useEffect(() => {
@@ -78,20 +88,28 @@ export default function AllOrdersPage() {
   }, [orderIdFilter])
 
   // Fetch all orders from API with pagination and filtering
+  // Using refetchOnMount: true ensures fresh data on page visit without duplicate calls
   const {
     data: allOrdersData,
     isLoading,
     isFetching,
-  } = api.buyer.getAllOrders.useQuery({
-    page: currentPage,
-    limit: ordersPerPage,
-    status: statusFilter === "all" ? undefined : statusFilter,
-    orderId: debouncedOrderId || undefined,
-    productType: productTypeFilter === "all" ? undefined : productTypeFilter, // Defaults to CHICKEN
-    dateFilter: dateFilter === "all" ? undefined : dateFilter,
-    startDate: startDate || undefined,
-    endDate: endDate || undefined,
-  })
+  } = api.buyer.getAllOrders.useQuery(
+    {
+      page: currentPage,
+      limit: ordersPerPage,
+      status: statusFilter === "all" ? undefined : statusFilter,
+      orderId: debouncedOrderId || undefined,
+      productType: productTypeFilter === "all" ? undefined : productTypeFilter, // Defaults to CHICKEN
+      dateFilter: dateFilter === "all" ? undefined : dateFilter,
+      startDate: startDate || undefined,
+      endDate: endDate || undefined,
+    },
+    {
+      refetchOnMount: true, // Refetch if stale when component mounts (single API call)
+      refetchOnWindowFocus: true, // Refresh when user returns to tab
+      refetchOnReconnect: true, // Refresh after network reconnect
+    }
+  )
 
   // Determine if we should show loading state (derived inline where needed)
 

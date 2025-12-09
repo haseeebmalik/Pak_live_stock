@@ -1,20 +1,20 @@
 "use client"
 
-import { Badge } from "@package/ui/badge"
 import { Loader2, User } from "lucide-react"
 
 import { formatDateConsistent } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 
 export function SellerHeader({
-  levelName,
   createdAt,
-  formattedSellerLevel,
+  sellerName,
+  sellerRating,
+  sellerReviewCount,
   loading = false,
 }: {
-  badge: string
-  levelName: string
   createdAt: string
-  formattedSellerLevel: string
+  sellerName: string
+  sellerRating: number | null
+  sellerReviewCount: number
   loading?: boolean
 }): JSX.Element {
   return (
@@ -31,16 +31,30 @@ export function SellerHeader({
             <div className="flex size-12 items-center justify-center rounded-2xl bg-white/10 p-3">
               <User className="size-6 text-white" />
             </div>
-            {/* Name, badge, and date stacked and centered */}
+            {/* Name, rating, and date stacked and centered */}
             <div className="flex flex-col items-center space-y-2">
-              <h2 className="text-lg font-bold tracking-tight">{levelName}</h2>
-              {/* Badge below name, above date */}
-              <Badge
-                className="border-white/20 bg-white px-2 py-0.5 text-xs font-semibold text-orange-600 hover:bg-orange-50"
-                variant="outline"
-              >
-                {formattedSellerLevel}
-              </Badge>
+              <h2 className="text-lg font-bold tracking-tight">{sellerName}</h2>
+              {/* Rating below name, above date */}
+              {sellerReviewCount > 0 ? (
+                <div className="flex shrink-0 items-center gap-1 whitespace-nowrap px-2 py-0.5">
+                  <span className="text-sm font-semibold text-white">⭐</span>
+                  <span className="text-sm font-semibold text-white">
+                    {typeof sellerRating === "number" ? sellerRating : "-"}
+                  </span>
+                  <span className="text-xs font-semibold text-white">
+                    ({sellerReviewCount})
+                  </span>
+                </div>
+              ) : (
+                <div className="flex shrink-0 items-center gap-1 whitespace-nowrap px-2 py-0.5">
+                  <span className="text-sm font-semibold text-orange-100">
+                    ⭐
+                  </span>
+                  <span className="text-xs font-semibold tracking-normal text-orange-100">
+                    No reviews yet
+                  </span>
+                </div>
+              )}
               <p className="text-xs font-medium text-orange-100">
                 Since {formatDateConsistent(createdAt)}
               </p>
@@ -56,20 +70,30 @@ export function SellerHeader({
               </div>
               <div>
                 <h2 className="text-lg font-bold tracking-tight sm:text-2xl lg:text-3xl">
-                  {levelName}
+                  {sellerName}
                 </h2>
                 <p className="text-xs font-medium text-orange-100 sm:text-sm">
                   Since {formatDateConsistent(createdAt)}
                 </p>
               </div>
             </div>
-            {/* Changed from glassy background to solid white for better visibility */}
-            <Badge
-              className="border-white/20 bg-white px-3 py-1.5 text-xs font-semibold text-orange-600 hover:bg-orange-50 sm:text-sm"
-              variant="outline"
-            >
-              {formattedSellerLevel}
-            </Badge>
+            {/* Rating badge */}
+            {sellerReviewCount > 0 ? (
+              <div className="flex shrink-0 items-center gap-1 whitespace-nowrap px-2.5 py-1 text-xs font-semibold text-white sm:text-sm">
+                <span>⭐</span>
+                <span>
+                  {typeof sellerRating === "number" ? sellerRating : "-"}
+                </span>
+                <span className="text-[10px] sm:text-xs">
+                  ({sellerReviewCount})
+                </span>
+              </div>
+            ) : (
+              <div className="flex shrink-0 items-center gap-1 whitespace-nowrap px-2.5 py-1 text-xs font-semibold text-orange-100 sm:text-sm">
+                <span>⭐</span>
+                <span>No reviews yet</span>
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -1,7 +1,6 @@
-/* eslint-disable react/jsx-max-depth */
+/* eslint-disable react/jsx-max-depth, import/order */
 "use client"
-
-// import { useEffect, useState } from "react"
+import { useEffect } from "react"
 import { Button } from "@package/ui/button"
 import { Card, CardHeader, CardTitle } from "@package/ui/card"
 // import { Tabs, TabsContent, TabsList, TabsTrigger } from "@package/ui/tabs"
@@ -25,6 +24,7 @@ import { OrderActivities } from "./Orders/components/OrderActivities"
 export function BuyerDashboard() {
   const router = useRouter()
   const { locale } = useLocale()
+  const utils = api.useUtils()
   // const searchParams = useSearchParams()
   // const pathname = usePathname()
   // Tabs commented out for MVP - only showing orders
@@ -32,6 +32,17 @@ export function BuyerDashboard() {
   //   | "orders"
   //   | "contracts"
   // const [activeTab, setActiveTab] = useState<typeof initialTab>(initialTab)
+
+  // Invalidate all buyer-related queries on mount to trigger silent background refetch
+  useEffect(() => {
+    void Promise.all([
+      utils.buyer.getAnalytics.invalidate(),
+      utils.buyer.getRecentOrders.invalidate(),
+      utils.buyer.getAllOrders.invalidate(),
+      utils.buyer.getActivities.invalidate(),
+    ])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []) // Only run on mount
 
   // Fetch buyer analytics from API with sane defaults
   const {
@@ -41,7 +52,7 @@ export function BuyerDashboard() {
   } = api.buyer.getAnalytics.useQuery(undefined, {
     placeholderData: (prev) => prev, // keepPreviousData behavior
     staleTime: 5 * 60 * 60 * 1000, // 5 hours: analytics change infrequently
-    refetchOnMount: true, // ensure latest on mount if stale
+    // Removed refetchOnMount: true - already invalidated on mount above
     refetchOnWindowFocus: true, // refresh when user returns
     refetchOnReconnect: true, // network reconnect
   })

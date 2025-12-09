@@ -114,12 +114,27 @@ export default function SellerOrderDetailsPage({
   // Get TRPC utils for query invalidation
   const utils = api.useUtils()
 
+  // Invalidate related queries on mount (not the current query to avoid double refetch)
+  // This keeps other pages/components in sync without causing duplicate API calls
+  useEffect(() => {
+    void utils.seller.getOrders.invalidate()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orderId]) // Run when orderId changes
+
   // Fetch order details from API
+  // Using refetchOnMount: true ensures fresh data on page visit without duplicate calls
   const {
     data: orderDetails,
     isLoading: isOrderLoading,
     error: orderError,
-  } = api.seller.getOrderDetail.useQuery({ orderId })
+  } = api.seller.getOrderDetail.useQuery(
+    { orderId },
+    {
+      refetchOnMount: true, // Refetch if stale when component mounts (single API call)
+      refetchOnWindowFocus: true, // Refresh when user returns to tab
+      refetchOnReconnect: true, // Refresh after network reconnect
+    }
+  )
 
   // Reset isMarkingArrived when order status changes and card should no longer be shown
   useEffect(() => {

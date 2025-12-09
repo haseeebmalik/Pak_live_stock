@@ -49,6 +49,9 @@ export default function AllSellerOrdersPage() {
     setIsClient(true)
   }, [])
 
+  // No invalidation needed here - refetchOnMount handles fresh data for the current query
+  // Invalidation would cause duplicate API calls since we're already using refetchOnMount
+
   // Debounce orderId filter (3 seconds delay) - same pattern as marketing page
   useEffect(() => {
     // If empty, clear immediately
@@ -87,14 +90,14 @@ export default function AllSellerOrdersPage() {
       status: statusFilter === "all" ? undefined : statusFilter,
     },
     {
-      // Keep previous data visible during refetch
+      // Keep previous data visible during refetch (prevents UI flash)
       placeholderData: (prev) => prev,
+      // Refetch on mount if stale (single API call, no duplicate)
+      refetchOnMount: true,
       // Refetch on window focus for fresh data
       refetchOnWindowFocus: true,
-      // Prevent refetch on mount if data exists (reduces unnecessary API calls)
-      refetchOnMount: false,
-      // Prevent automatic refetching - only refetch when query key changes
-      refetchOnReconnect: false,
+      // Refetch on reconnect to get latest data after network issues
+      refetchOnReconnect: true,
     }
   )
 

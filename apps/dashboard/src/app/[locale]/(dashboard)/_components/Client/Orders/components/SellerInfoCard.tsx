@@ -2,11 +2,9 @@
 
 import { useState } from "react"
 
-import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import {
-  Award,
   Building2,
   CheckCircle,
   Copy,
@@ -16,15 +14,9 @@ import {
   User,
 } from "lucide-react"
 
-import {
-  formatSellerLevel,
-  getSellerLevelStyle,
-} from "@/lib/ui/sellerLevelStyles"
-
 interface SellerInfo {
   id: string
   name: string
-  level: string
   farmName: string
   farmLocation: string
   phone: string
@@ -146,8 +138,6 @@ function FarmInfoSection({
 export function SellerInfoCard({ sellerInfo }: SellerInfoCardProps) {
   const [copied, setCopied] = useState(false)
 
-  const formatLevel = (level: string) => formatSellerLevel(level)
-
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString("en-US", {
       year: "numeric",
@@ -165,8 +155,6 @@ export function SellerInfoCard({ sellerInfo }: SellerInfoCardProps) {
       // Failed to copy phone number - user can manually copy
     }
   }
-
-  const getLevelColor = (level: string) => getSellerLevelStyle(level).badgeClass
 
   return (
     <Card className="w-full border-l-4 border-l-orange-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
@@ -190,10 +178,6 @@ export function SellerInfoCard({ sellerInfo }: SellerInfoCardProps) {
               <h3 className="truncate text-base font-semibold sm:text-lg">
                 {sellerInfo.name}
               </h3>
-              <Badge className={`${getLevelColor(sellerInfo.level)} border-0`}>
-                <Award className="mr-1 size-3" />
-                {formatLevel(sellerInfo.level)}
-              </Badge>
               {sellerInfo.sellerReviewCount &&
               sellerInfo.sellerReviewCount > 0 ? (
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-yellow-50 px-2.5 py-1 text-[11px] font-semibold text-yellow-700 sm:text-xs">

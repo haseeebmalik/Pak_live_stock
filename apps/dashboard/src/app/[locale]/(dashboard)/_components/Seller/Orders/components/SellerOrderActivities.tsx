@@ -111,7 +111,7 @@ function getActivityBadgeInfo(activityType: string): {
     const badgeClass = getSellerOrderBadgeClass(SellerOrderStatus.BUYER_ARRIVED)
     return {
       badgeClass: `${badgeClass} text-xs`,
-      label: "Buyer Reached",
+      label: "Buyer Arrived",
       iconBg: "bg-purple-500",
     }
   }
@@ -185,6 +185,7 @@ function transformSellerDescription(description: string): string {
 export function SellerOrderActivities() {
   const router = useRouter()
   const { locale } = useLocale()
+  const utils = api.useUtils()
   const [currentPage, setCurrentPage] = useState(1)
   const [allActivities, setAllActivities] = useState<SellerOrderActivityItem[]>(
     []
@@ -206,7 +207,7 @@ export function SellerOrderActivities() {
       // Keep previous pages visible during background refresh to avoid UI jumps
       placeholderData: (prev) => prev,
       refetchOnWindowFocus: true,
-      refetchOnMount: true,
+      // Removed refetchOnMount: true - parent SellerDashboard already invalidates on mount
       refetchOnReconnect: true,
       // Reasonable freshness window to balance cost and freshness
       staleTime: 10 * 60 * 1000, // 10 minutes: keep activities fairly fresh
@@ -259,6 +260,33 @@ export function SellerOrderActivities() {
       setHasMoreActivities(hasNext)
     }
   }, [activitiesData, currentPage])
+
+  // Keep seller order detail caches fresh when activity data changes
+  // Note: We don't invalidate getOrders here to avoid duplicate calls - it refreshes on its own schedule
+  useEffect(() => {
+    if (!activitiesData) return
+
+    const orderIds = Array.from(
+      new Set(
+        activitiesData.activities
+          .map((activity) => activity.orderId)
+          .filter(Boolean) as string[]
+      )
+    )
+
+    // Only invalidate order detail queries, not the orders list
+    // The orders list will refresh naturally via refetchOnWindowFocus
+    void (async () => {
+      await Promise.all(
+        orderIds.map((orderId) =>
+          Promise.all([
+            utils.seller.getOrderDetail.invalidate({ orderId }),
+            utils.seller.getOrderDetailForNegotiation.invalidate({ orderId }),
+          ])
+        )
+      )
+    })()
+  }, [activitiesData, utils])
 
   const handleLoadMore = () => {
     setCurrentPage((prev) => prev + 1)

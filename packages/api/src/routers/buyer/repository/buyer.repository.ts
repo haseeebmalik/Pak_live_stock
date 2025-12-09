@@ -502,7 +502,6 @@ class BuyerRepository {
               select: {
                 id: true,
                 name: true,
-                sellerLevel: true,
                 createdAt: true,
                 phone: true,
                 countryCode: true,
@@ -605,7 +604,6 @@ class BuyerRepository {
       sellerInfo = {
         id: sellerId,
         name: order.farm.owner.name || "Unknown",
-        level: order.farm.owner.sellerLevel || "BASIC",
         farmName: order.farm.name || "Unknown Farm",
         farmLocation: order.farm.location || "",
         phone: order.farm.owner.phone || "",
@@ -1269,7 +1267,6 @@ class BuyerRepository {
               select: {
                 id: true,
                 name: true,
-                sellerLevel: true,
               },
             },
           },
@@ -1333,7 +1330,6 @@ class BuyerRepository {
           createdAt: offer.createdAt.toISOString(),
           expiresAt: offer.expiresAt.toISOString(),
           sellerName: offer.farm.owner.name || "Unknown",
-          sellerLevel: offer.farm.owner.sellerLevel || "BASIC",
           sellerRating: ratingResult._avg.rating
             ? Number(ratingResult._avg.rating)
             : null,
@@ -1900,7 +1896,7 @@ class BuyerRepository {
     )
   }
 
-  public createReview(_options: {
+  public async createReview(options: {
     buyerId: string
     orderId: string
     rating: number
@@ -1913,7 +1909,70 @@ class BuyerRepository {
     comment: string | null
     createdAt: Date
   }> {
-    return Promise.reject(new Error("Method not implemented: createReview"))
+    const { buyerId, orderId, rating, comment } = options
+
+    // Verify order exists, belongs to buyer, is delivered, and get seller info
+    const order = await db.order.findFirst({
+      where: {
+        id: orderId,
+        buyerId: buyerId, // Ensure order belongs to this buyer
+        status: OrderStatus.ORDER_DELIVERED, // Only delivered orders can be reviewed
+      },
+      include: {
+        farm: {
+          select: {
+            ownerId: true, // Get seller ID from farm owner
+          },
+        },
+        reviews: {
+          where: {
+            buyerId: buyerId, // Check if buyer already reviewed this order
+          },
+          select: {
+            id: true,
+          },
+        },
+      },
+    })
+
+    // Validate order exists
+    if (!order) {
+      throw new Error(
+        "Order not found, not delivered, or you don't have permission to review this order"
+      )
+    }
+
+    // Validate order has a farm (seller) assigned
+    if (!order.farm || !order.farm.ownerId) {
+      throw new Error("Order does not have a seller assigned")
+    }
+
+    // Validate review doesn't already exist (unique constraint also prevents this, but check early for better error)
+    if (order.reviews.length > 0) {
+      throw new Error("You have already reviewed this order")
+    }
+
+    const sellerId = order.farm.ownerId
+
+    // Create the review
+    const review = await db.review.create({
+      data: {
+        orderId,
+        sellerId,
+        buyerId,
+        rating,
+        comment,
+      },
+    })
+
+    return {
+      id: review.id,
+      orderId: review.orderId,
+      sellerId: review.sellerId,
+      rating: review.rating,
+      comment: review.comment,
+      createdAt: review.createdAt,
+    }
   }
 
   // Transport-specific functionality moved to transport repository

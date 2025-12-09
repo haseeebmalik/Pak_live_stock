@@ -7,7 +7,6 @@ import { Award } from "lucide-react"
 import type { ContractOffer as MockContractOffer } from "@/lib/mock/contracts"
 
 import { getContractOfferExpirationBanner } from "@/lib/buyerStatusAndDateUtils"
-import { getSellerLevelStyle } from "@/lib/ui/sellerLevelStyles"
 
 type ContractOffer = MockContractOffer
 
@@ -48,17 +47,15 @@ export function ContractOfferCard({
     >
       <CardContent className="p-4">
         <div className="mb-3">
-          <div className="mb-2">
+          <div className="mb-2 flex flex-col items-center">
             <h4 className="mb-2 text-lg font-bold text-gray-900">
               {offer.farmName}
             </h4>
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
               <span className="text-sm font-semibold text-gray-600">
                 {offer.sellerName}
               </span>
-              <Badge
-                className={`${getSellerLevelStyle(offer.sellerLevel).badgeClass} rounded-full border-0 px-2.5 py-1 text-xs font-bold shadow-md`}
-              >
+              <Badge className="rounded-full border-0 border-blue-400 bg-gradient-to-r from-blue-500 to-indigo-600 px-2.5 py-1 text-xs font-bold text-white shadow-md">
                 <Award className="mr-1 size-3" />
                 {formatSellerLevel(offer.sellerLevel)}
               </Badge>

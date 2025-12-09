@@ -181,7 +181,7 @@ export function OrderTrackingHistory({
                     },
                     {
                       key: "BUYER_ARRIVED",
-                      label: "Buyer reached",
+                      label: "Buyer arrived",
                       time: tracking.timeline.buyerArrivedAt,
                       extra: null as string | null,
                     },

@@ -10,8 +10,6 @@
 import type { SellerMetrics } from "@/lib/types/seller"
 import type { $Enums } from "@prisma/client"
 
-import { calculateProgressFromAnalytics } from "@/lib/utils/sellerProgress"
-
 import { addDays, MOCK_ANCHOR_DATE, ymd, ymdHm } from "./time"
 
 // ============================================
@@ -19,27 +17,6 @@ import { addDays, MOCK_ANCHOR_DATE, ymd, ymdHm } from "./time"
 // ============================================
 
 const base = MOCK_ANCHOR_DATE
-
-// Calculate progress requirements based on environment variables
-// Use the same calculation function as the real data to prevent hydration mismatches
-const calculateProgressRequirements = () => {
-  const currentLevel = "LEVEL_1" as $Enums.SellerLevel
-
-  // Mock current performance (from last level analysis)
-  const currentActiveDays = 180 // Days since user created
-  const currentOrders = 45 // Orders completed since last analysis
-  const currentRating = 4.7 // Average rating since last analysis
-  const currentReports = 1 // Reports since last analysis
-
-  // Use the same calculation function as real data
-  return calculateProgressFromAnalytics({
-    averageRatingSinceLastAnalysis: currentRating,
-    ordersCompletedSinceLastAnalysis: currentOrders,
-    reportsCountSinceLastAnalysis: currentReports,
-    sellerLevel: currentLevel,
-    totalActiveDays: currentActiveDays,
-  })
-}
 
 // Performance chart data for analytics
 export const mockPerformanceData = Array.from({ length: 12 }, (_, i) => {
@@ -58,14 +35,7 @@ export const mockPerformanceData = Array.from({ length: 12 }, (_, i) => {
 export const mockSellerMetrics: SellerMetrics = {
   userId: "seller-001",
   sellerName: "",
-  sellerLevel: "LEVEL_1",
   createdAt: addDays(base, -180).toISOString(),
-  lastEvaluatedAt: addDays(base, -30).toISOString(),
-  nextEvaluationDate: addDays(base, 30).toISOString(),
-
-  // 60-day window metrics
-  ordersCompleted60d: 45,
-  averageRating60d: 4.7,
 
   // Lifetime metrics
   lifetimeOrders: 128,
@@ -75,9 +45,6 @@ export const mockSellerMetrics: SellerMetrics = {
   // Reports
   reportedOrdersLast60Days: 1,
   lastReportedAt: addDays(base, -15).toISOString(),
-
-  // Progress calculation using environment variables
-  progressToNextLevel: calculateProgressRequirements(),
 }
 
 // ============================================

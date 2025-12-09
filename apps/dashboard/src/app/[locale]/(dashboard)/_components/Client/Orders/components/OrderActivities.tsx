@@ -143,6 +143,7 @@ function formatActivityDetails(
 export function OrderActivities() {
   const router = useRouter()
   const { locale } = useLocale()
+  const utils = api.useUtils()
   const [currentPage, setCurrentPage] = useState(1)
   const [allActivities, setAllActivities] = useState<ActivityItem[]>([])
   const [hasMoreActivities, setHasMoreActivities] = useState(true)
@@ -162,7 +163,7 @@ export function OrderActivities() {
       // Keep previous pages visible during background refresh to avoid UI jumps
       placeholderData: (prev) => prev,
       refetchOnWindowFocus: true,
-      refetchOnMount: true,
+      // Removed refetchOnMount: true - parent BuyerDashboard already invalidates on mount
       refetchOnReconnect: true,
       // Reasonable freshness window to balance cost and freshness
       staleTime: 10 * 60 * 1000, // 10 minutes: keep activities fairly fresh
@@ -222,6 +223,30 @@ export function OrderActivities() {
       setHasMoreActivities(false)
     }
   }, [activitiesData, currentPage])
+
+  // Keep order detail caches in sync with latest activities
+  // Note: We don't invalidate getRecentOrders/getAllOrders here to avoid duplicate calls - they refresh on their own schedule
+  useEffect(() => {
+    if (!activitiesData) return
+
+    const orderIds = Array.from(
+      new Set(
+        activitiesData.activities
+          .map((activity) => activity.orderId)
+          .filter(Boolean) as string[]
+      )
+    )
+
+    // Only invalidate order detail queries, not the orders list
+    // The orders list will refresh naturally via refetchOnWindowFocus
+    void (async () => {
+      await Promise.all(
+        orderIds.map((orderId) =>
+          utils.buyer.getOrderDetail.invalidate({ orderId })
+        )
+      )
+    })()
+  }, [activitiesData, utils])
 
   const handleLoadMore = () => {
     setCurrentPage((prev) => prev + 1)
@@ -322,7 +347,7 @@ export function OrderActivities() {
                             <Badge
                               className={`text-xs ${getSafeOrderBadgeClass("BUYER_ARRIVED")}`}
                             >
-                              Buyer reached
+                              Buyer arrived
                             </Badge>
                           )
                         }

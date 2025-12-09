@@ -23,7 +23,7 @@ export function RecentOrders() {
       // Reasonable freshness window to reduce API costs
       staleTime: 30 * 60 * 1000, // 30 minutes: recent but not hyper-fresh
       refetchOnWindowFocus: true,
-      refetchOnMount: true,
+      // Removed refetchOnMount: true - parent BuyerDashboard already invalidates on mount
       refetchOnReconnect: true,
     })
 

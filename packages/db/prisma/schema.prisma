@@ -65,7 +65,7 @@ model User {
   refKey       String  @unique @default(cuid()) // Unique referral key for this user
   parentRefKey String? // Ref key of the user who referred this user
 
-  // Seller Level System (inspired by Fiverr)
+  // Seller Level System (inspired by Fiverr)// we are not using is yet
   sellerLevel SellerLevel?
 
   bans            Ban[]

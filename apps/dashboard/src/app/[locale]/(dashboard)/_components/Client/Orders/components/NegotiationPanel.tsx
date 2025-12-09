@@ -42,7 +42,6 @@ type Offer = {
   createdAt: string
   expiresAt: string
   sellerName: string
-  sellerLevel: string
   sellerRating: number | null
   sellerReviewCount?: number
   // Optional counter-offer fields populated by API if buyer has sent one
@@ -89,7 +88,6 @@ type ApiOfferResponse = {
   createdAt: string
   expiresAt: string
   sellerName: string
-  sellerLevel?: string
   sellerRating?: number | null
   sellerReviewCount?: number
   hasCounterOffer?: boolean
@@ -191,7 +189,6 @@ function useOrderContext(): {
     createdAt: b.createdAt,
     expiresAt: b.expiresAt,
     sellerName: b.sellerName,
-    sellerLevel: b.sellerLevel ?? "",
     sellerRating: b.sellerRating ?? null,
     sellerReviewCount: b.sellerReviewCount ?? 0,
     hasCounterOffer: b.hasCounterOffer,

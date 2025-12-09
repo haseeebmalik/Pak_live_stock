@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Calendar, MapPin, Navigation, Truck } from "lucide-react"
 
 import { formatDeliverySchedule } from "@/lib/buyerStatusAndDateUtils"
+import { formatLocationName } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 
 type DeliveryAddress = string
 
@@ -73,7 +74,11 @@ export function DeliveryDetailsCard({
               {/* Address breakdown */}
               {(deliveryProvince || deliveryDistrict || deliveryTehsil) && (
                 <div className="mb-3 text-sm text-gray-700">
-                  {[deliveryTehsil, deliveryDistrict, deliveryProvince]
+                  {[
+                    formatLocationName(deliveryTehsil),
+                    formatLocationName(deliveryDistrict),
+                    formatLocationName(deliveryProvince),
+                  ]
                     .filter(Boolean)
                     .join(", ")}
                 </div>

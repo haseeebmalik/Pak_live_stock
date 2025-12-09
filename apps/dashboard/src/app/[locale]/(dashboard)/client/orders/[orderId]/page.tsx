@@ -66,12 +66,30 @@ export default function OrderDetailsPage({
   // Get TRPC utils for query invalidation
   const utils = api.useUtils()
 
+  // Invalidate related queries on mount (not the current query to avoid double refetch)
+  // This keeps other pages/components in sync without causing duplicate API calls
+  useEffect(() => {
+    void Promise.all([
+      utils.buyer.getRecentOrders.invalidate(),
+      utils.buyer.getAllOrders.invalidate(),
+    ])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orderId]) // Run when orderId changes
+
   // Fetch order details from API (includes timeline data)
+  // Using refetchOnMount: true ensures fresh data on page visit without duplicate calls
   const {
     data: orderDetails,
     isLoading: isOrderLoading,
     error: orderError,
-  } = api.buyer.getOrderDetail.useQuery({ orderId })
+  } = api.buyer.getOrderDetail.useQuery(
+    { orderId },
+    {
+      refetchOnMount: true, // Refetch if stale when component mounts (single API call)
+      refetchOnWindowFocus: true, // Refresh when user returns to tab
+      refetchOnReconnect: true, // Refresh after network reconnect
+    }
+  )
 
   // Create review mutation
   const createReviewMutation = api.buyer.createReview.useMutation({

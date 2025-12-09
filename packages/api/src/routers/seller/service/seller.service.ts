@@ -340,38 +340,18 @@ class SellerService {
     const [
       ordersCompleted,
       totalEarnings,
-      totalActiveDays,
-      ordersSinceLastAnalysis,
-      avgRatingSinceLastAnalysis,
-      reportsSinceLastAnalysis,
+      lifetimeRating,
+      lifetimeReviewCount,
     ] = await Promise.all([
       sellerRepository.getLifetimeCompletedOrdersCount(userId),
       sellerRepository.getLifetimeEarningsForSeller(userId), // Order-based earnings only (excludes referral earnings)
-      sellerRepository.getTotalActiveDays(userId),
-      sellerRepository.getCompletedOrdersSinceLastAnalysis(userId),
-      sellerRepository.getAverageRatingSinceLastAnalysis(userId),
-      sellerRepository.getReportsCountSinceLastAnalysis(userId),
+      sellerRepository.getLifetimeAverageRating(userId),
+      sellerRepository.getLifetimeReviewCount(userId),
     ])
-
-    // Prefer next evaluation date from repository (SellerMetrics); fallback to computing from account creation
-    const nextEvaluationFromMetrics =
-      await sellerRepository.getNextEvaluationDateForSeller(userId)
-
-    let nextEval: Date
-    if (nextEvaluationFromMetrics) {
-      nextEval = nextEvaluationFromMetrics
-    } else {
-      const now = new Date()
-      const cycleMs = 60 * 24 * 60 * 60 * 1000
-      const createdTime = createdAt.getTime()
-      const elapsed = now.getTime() - createdTime
-      const cyclesElapsed = Math.floor(elapsed / cycleMs)
-      nextEval = new Date(createdTime + (cyclesElapsed + 1) * cycleMs)
-    }
 
     const user = await db.user.findUnique({
       where: { id: userId },
-      select: { sellerLevel: true, name: true },
+      select: { name: true },
     })
 
     // Fetch referral data and commission data in parallel
@@ -382,17 +362,13 @@ class SellerService {
 
     return {
       userId,
-      sellerLevel: user?.sellerLevel ?? null,
       sellerSinceIso: createdAt.toISOString(),
-      nextEvaluationDateIso: nextEval.toISOString(),
       totalOrdersCompleted: ordersCompleted,
       // Order-based earnings only (excludes referral earnings - see referralData below)
       totalEarningsLifetime: Number(totalEarnings),
       userName: user?.name ?? null,
-      totalActiveDays,
-      ordersCompletedSinceLastAnalysis: ordersSinceLastAnalysis,
-      averageRatingSinceLastAnalysis: Number(avgRatingSinceLastAnalysis),
-      reportsCountSinceLastAnalysis: reportsSinceLastAnalysis,
+      sellerRating: lifetimeRating,
+      sellerReviewCount: lifetimeReviewCount,
       // Referral earnings are separate and displayed below analytics card in UI
       referralData: {
         refKey: referralData.refKey,

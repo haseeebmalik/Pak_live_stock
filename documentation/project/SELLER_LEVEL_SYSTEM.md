@@ -23,52 +23,40 @@ NEW_SELLER → LEVEL_1 → LEVEL_2 → TOP_RATED
 
 #### LEVEL_1 (Established Seller)
 - **Time Active:** At least 60 days as seller
-- **Lifetime Orders (all-time):** ≥ 30 completed
-- **Lifetime Earnings (all-time):** ≥ PKR 1000000 
 - **60-Day Performance:**
   - Minimum Completed Orders (60d): ≥ 10
   - Average Rating (60d): ≥ 4.7
-  
-  
-  
 - **Policy:** No reports in last 30 days
+
+> **Note:** Lifetime metrics (lifetime orders, lifetime earnings) are planned but not yet implemented.
 
 #### LEVEL_2 (Experienced Seller)
 - **Time Active:** At least 120 days as seller
-- **Lifetime Orders (all-time):** ≥ 60 completed
-- **Lifetime Earnings (all-time):** ≥ PKR 200,0000 
 - **60-Day Performance:**
   - Minimum Completed Orders (60d): ≥ 20
   - Average Rating (60d): ≥ 4.7
-  
-  
- 
 - **Policy:** No reports in last 30 days
+
+> **Note:** Lifetime metrics (lifetime orders, lifetime earnings) are planned but not yet implemented.
 
 #### TOP_RATED (Elite Seller)
 - **Time Active:** At least 180 days as seller
-- **Lifetime Orders (all-time):** ≥ 100 completed
-- **Lifetime Earnings (all-time):** ≥ PKR 500,00,00 
 - **60-Day Performance:**
   - Minimum Completed Orders (60d): ≥ 30
   - Average Rating (60d): ≥ 4.7
-  
-
- 
 - **Policy:** No reports in last 30 days
+
+> **Note:** Lifetime metrics (lifetime orders, lifetime earnings) are planned but not yet implemented.
 
 
 #### Ace (ultra_eliete)
 - **Time Active:** At least 360 days as seller
-- **Lifetime Orders (all-time):** ≥ 250 completed
-- **Lifetime Earnings (all-time):** ≥ PKR 700,00,00 
 - **60-Day Performance:**
-  - Minimum Completed Orders (60d): ≥ 5 0
+  - Minimum Completed Orders (60d): ≥ 50
   - Average Rating (60d): ≥ 4.7
-  
- 
- 
 - **Policy:** No reports in last 60 days
+
+> **Note:** Lifetime metrics (lifetime orders, lifetime earnings) are planned but not yet implemented.
 ## Database Schema
 
 ### User Model Additions

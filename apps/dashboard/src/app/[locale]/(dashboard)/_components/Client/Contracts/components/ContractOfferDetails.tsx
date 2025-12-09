@@ -11,10 +11,6 @@ import type { ContractOffer as MockContractOffer } from "@/lib/mock/contracts"
 import type { $Enums } from "@package/db"
 
 import { getContractOfferExpirationBanner } from "@/lib/buyerStatusAndDateUtils"
-import {
-  formatSellerLevel,
-  getSellerLevelStyle,
-} from "@/lib/ui/sellerLevelStyles"
 
 // Fuel negotiation removed from schema – UI simplified
 
@@ -45,29 +41,57 @@ export function ContractOfferDetails({
       : "Buyer Arranges Transport"
   }
 
-  const formatSellerLevelLocal = (level: string) => formatSellerLevel(level)
+  const formatSellerLevelLocal = (level: string) => {
+    return level.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())
+  }
 
-  const getSellerLevelColor = (level: string) =>
-    getSellerLevelStyle(level).badgeClass
+  const getSellerLevelColor = () => {
+    // Simple badge styling - keeping basic display
+    return "bg-gradient-to-r from-blue-500 to-indigo-600 text-white border-blue-400 shadow-md"
+  }
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>
-          <div className="mb-2">
+          <div className="mb-2 flex flex-col items-center">
             <h3 className="mb-2 text-xl font-bold text-gray-900">
               {offer.farmName}
             </h3>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-3">
               <span className="text-sm font-semibold text-gray-600">
                 {offer.sellerName}
               </span>
               <Badge
-                className={`${getSellerLevelColor(offer.sellerLevel)} rounded-full border-0 px-3 py-1.5 text-xs font-bold shadow-md`}
+                className={`${getSellerLevelColor()} rounded-full border-0 px-3 py-1.5 text-xs font-bold shadow-md`}
               >
                 <Award className="mr-1.5 size-3" />
                 {formatSellerLevelLocal(offer.sellerLevel)}
               </Badge>
+              {offer.sellerReviewCount > 0 ? (
+                <div className="flex items-center gap-1 rounded-full bg-yellow-50 px-2 py-0.5">
+                  <span className="text-xs font-semibold text-yellow-700">
+                    ⭐
+                  </span>
+                  <span className="text-xs font-semibold text-yellow-700">
+                    {typeof offer.sellerRating === "number"
+                      ? offer.sellerRating
+                      : "-"}
+                  </span>
+                  <span className="text-[10px] font-semibold text-yellow-700">
+                    ({offer.sellerReviewCount})
+                  </span>
+                </div>
+              ) : (
+                <div className="flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5">
+                  <span className="text-xs font-semibold text-gray-600">
+                    ⭐
+                  </span>
+                  <span className="text-[10px] font-semibold text-gray-600">
+                    No reviews yet
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         </CardTitle>

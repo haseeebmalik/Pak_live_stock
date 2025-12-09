@@ -84,7 +84,7 @@ export function CommissionCard({
               Service Fee
             </CardTitle>
             <CardDescription className="text-sm text-gray-600">
-              Service fee is payable within 3 days after order delivery
+              Service fee must be paid by the due date shown
             </CardDescription>
           </div>
           <Button asChild size="sm" variant="secondary">
@@ -165,7 +165,7 @@ export function CommissionCard({
                 <span className="text-sm">
                   You have {formatCurrency(totalPending)} in unpaid service
                   fees. Your next delivered order will start a payment cycle
-                  with a 3-day deadline for payment.
+                  with a due date that must be paid by to avoid late fees.
                 </span>
               </div>
             ) : (
@@ -208,49 +208,12 @@ export function CommissionCard({
               <p className="text-sm leading-relaxed text-gray-700">
                 <strong className="text-orange-700">Service Fee Policy:</strong>{" "}
                 Every service fee cycle started after order delivery must be
-                paid within 3 days. After the due date, a late fee of Rs 20 per
-                day is applied until payment is completed.
+                paid by the due date shown. After the due date, a late fee of Rs
+                20 per day is applied until payment is completed.
               </p>
             </div>
           </div>
         </div>
-
-        {/* Payment Status Info */}
-        {isRequiredPayment && (
-          <div
-            className={`rounded-xl p-4 ${
-              isOverdue
-                ? "border-2 border-red-200 bg-red-50"
-                : "border-2 border-amber-200 bg-amber-50"
-            }`}
-          >
-            <div className="flex items-start gap-3">
-              <AlertCircle
-                className={`mt-0.5 size-5 ${
-                  isOverdue ? "text-red-600" : "text-amber-600"
-                }`}
-              />
-              <div className="flex-1">
-                <p
-                  className={`text-sm font-semibold ${
-                    isOverdue ? "text-red-900" : "text-amber-900"
-                  }`}
-                >
-                  {isOverdue ? "Payment Overdue" : "Payment Required"}
-                </p>
-                <p
-                  className={`mt-1 text-xs ${
-                    isOverdue ? "text-red-700" : "text-amber-700"
-                  }`}
-                >
-                  {isOverdue
-                    ? `Your payment is ${activeCycle.daysOverdue} day(s) overdue. A late fee of Rs 20 per day is being applied. Please pay as soon as possible.`
-                    : `Payment is required within 3 days. After the due date, a late fee of Rs 20 per day will be added.`}
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
 
         {isOptionalPayment && (
           <div className="rounded-xl border-2 border-blue-200 bg-blue-50 p-4">
@@ -263,8 +226,8 @@ export function CommissionCard({
                 <p className="mt-1 text-xs text-blue-700">
                   You can pay your service fee now to keep your balance low.
                   When a new cycle starts after order delivery, any unpaid
-                  amount will be included and must be paid within 3 days to
-                  avoid late fees.
+                  amount will be included and must be paid by the due date shown
+                  to avoid late fees.
                 </p>
               </div>
             </div>
