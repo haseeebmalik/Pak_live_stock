@@ -181,7 +181,7 @@ export function SellerInfoCard({ sellerInfo }: SellerInfoCardProps) {
                 {sellerInfo.name}
               </h3>
               <SellerRatingDisplay
-                rating={sellerInfo.sellerRating}
+                rating={sellerInfo.sellerRating ?? null}
                 reviewCount={sellerInfo.sellerReviewCount ?? 0}
                 size="sm"
                 variant="yellow"
