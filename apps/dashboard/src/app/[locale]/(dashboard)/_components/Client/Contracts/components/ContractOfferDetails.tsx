@@ -1,12 +1,11 @@
 /* eslint-disable  import/order, @typescript-eslint/no-unnecessary-condition*/
 "use client"
 
-import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Label } from "@package/ui/label"
 import { Separator } from "@package/ui/separator"
-import { Award, CheckCircle, XCircle } from "lucide-react"
+import { CheckCircle, XCircle } from "lucide-react"
 
 import type { ContractOffer as MockContractOffer } from "@/lib/mock/contracts"
 import type { $Enums } from "@package/db"
@@ -43,15 +42,6 @@ export function ContractOfferDetails({
       : "Buyer Arranges Transport"
   }
 
-  const formatSellerLevelLocal = (level: string) => {
-    return level.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())
-  }
-
-  const getSellerLevelColor = () => {
-    // Simple badge styling - keeping basic display
-    return "bg-gradient-to-r from-blue-500 to-indigo-600 text-white border-blue-400 shadow-md"
-  }
-
   return (
     <Card>
       <CardHeader>
@@ -64,12 +54,6 @@ export function ContractOfferDetails({
               <span className="text-sm font-semibold text-gray-600">
                 {offer.sellerName}
               </span>
-              <Badge
-                className={`${getSellerLevelColor()} rounded-full border-0 px-3 py-1.5 text-xs font-bold shadow-md`}
-              >
-                <Award className="mr-1.5 size-3" />
-                {formatSellerLevelLocal(offer.sellerLevel)}
-              </Badge>
               <SellerRatingDisplay
                 rating={offer.sellerRating}
                 reviewCount={offer.sellerReviewCount ?? 0}

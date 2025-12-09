@@ -32,7 +32,6 @@ export interface MockFarmData {
     id: string
     name: string | null
     email: string | null
-    sellerLevel: $Enums.SellerLevel
   }
   // Recent orders
   recentOrders: Array<{
@@ -77,7 +76,6 @@ export const mockFarms: MockFarmData[] = [
       id: "user-123",
       name: "Ahmed Ali",
       email: "ahmed@example.com",
-      sellerLevel: "LEVEL_2",
     },
     recentOrders: [
       {
@@ -147,7 +145,6 @@ export const mockFarms: MockFarmData[] = [
       id: "user-456",
       name: "Fatima Sheikh",
       email: "fatima@example.com",
-      sellerLevel: "LEVEL_1",
     },
     recentOrders: [
       {
@@ -196,7 +193,6 @@ export const mockFarms: MockFarmData[] = [
       id: "user-789",
       name: "Hassan Raza",
       email: "hassan@example.com",
-      sellerLevel: "NEW_SELLER",
     },
     recentOrders: [
       {

@@ -1025,7 +1025,6 @@ export class SellerRepository {
               select: {
                 id: true,
                 name: true,
-                sellerLevel: true,
                 createdAt: true,
               },
             },
@@ -3063,7 +3062,6 @@ export class SellerRepository {
               select: {
                 id: true,
                 name: true,
-                sellerLevel: true,
                 createdAt: true,
               },
             },

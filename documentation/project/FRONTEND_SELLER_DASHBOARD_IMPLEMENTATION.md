@@ -62,18 +62,14 @@ UI Components (@package/ui)
 
 ```typescript
 // Seller Metrics
+// Note: Seller level system is not currently in use
 {
-  userId, sellerLevel, sellerSince,
+  userId, sellerSince,
   lastEvaluatedAt, nextEvaluationDate, evaluationCycle,
   ordersCompleted60d, earnings60d, averageRating60d,
   completionRate60d, onTimeDeliveryRate60d,
   lifetimeOrders, lifetimeEarnings, lifetimeRating,
-  reportedOrdersLast30Days,
-  progressToNextLevel: {
-    currentLevel, nextLevel,
-    requirements: { ordersCompleted, earnings, rating, ... },
-    overallProgress: 83
-  }
+  reportedOrdersLast30Days
 }
 ```
 
@@ -86,24 +82,18 @@ UI Components (@package/ui)
 **Component**: `SellerAnalyticsCard.tsx`
 
 **Features**:
-- [ ] Display current seller level with badge
 - [ ] Show key metrics (earnings, orders, ratings)
-- [ ] Progress bar toward next level
-- [ ] Individual requirement indicators
-- [ ] Next evaluation date countdown
 - [ ] Color-coded status indicators
 - [ ] Responsive grid layout
 
 **Design Requirements**:
 - Clean card layout with sections
 - Green/Red/Amber color coding for metrics
-- Progress visualization
 - Clear typography hierarchy
 - Mobile-responsive
 
 **Key Metrics Display**:
 1. **Header Section**:
-   - Seller level badge
    - Days until next evaluation
    - Overall progress percentage
 
@@ -274,13 +264,6 @@ UI Components (@package/ui)
 ## UI/UX Guidelines
 
 ### Color Coding System
-
-**Seller Levels**:
-- 🌱 New Seller: Gray (`bg-gray-500`)
-- ⭐ Level 1: Blue (`bg-blue-500`)
-- ⭐⭐ Level 2: Purple (`bg-purple-500`)
-- 👑 Top Rated: Amber (`bg-amber-500`)
-- 💎 Ace: Gradient (`bg-gradient-to-r from-yellow-400 via-pink-500 to-purple-600`)
 
 **Status Colors**:
 - Success/Met: Green (`text-green-600`)
@@ -521,6 +504,6 @@ export const sellerRouter = createTRPCRouter({
 ## References
 
 - Schema: `packages/db/prisma/schema.prisma`
-- Seller Level System: `documentation/project/SELLER_LEVEL_SYSTEM.md`
+- Seller Level System: `documentation/project/SELLER_LEVEL_SYSTEM.md` (Note: Not currently in use)
 - Mock Data: `apps/dashboard/src/lib/mock/sellerData.ts`
 

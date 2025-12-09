@@ -545,7 +545,6 @@ class FarmRepository {
             name: true,
             email: true,
             phone: true,
-            sellerLevel: true,
           },
         },
         orders: {

@@ -124,8 +124,6 @@ export function OfferDetails({
     return lower.charAt(0).toUpperCase() + lower.slice(1)
   }
 
-  // Formatting and color are now handled by shared sellerLevelStyles util
-
   return (
     <Card>
       <CardHeader>
@@ -236,7 +234,7 @@ export function OfferDetails({
               </Button>
             </div>
           )}
-          {/* Seller Reviews moved to header next to seller level */}
+          {/* Seller Reviews moved to header */}
         </div>
 
         <Separator />

@@ -1563,4 +1563,4 @@ export function getActivitiesForSellerOrder(orderId: string) {
 // ============================================
 // SELLER LEVEL REQUIREMENTS
 // ============================================
-// Note: Level requirements are now in @package/utils/constants/sellerLevelCriteria
+// Note: Seller level system is not currently in use

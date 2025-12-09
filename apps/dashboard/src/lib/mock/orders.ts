@@ -413,7 +413,6 @@ export type Offer = {
   expiresAt: string
   // Seller information
   sellerName: string
-  sellerLevel: string
 }
 
 export function getOffersForOrder(orderId: string): Offer[] {
@@ -428,42 +427,36 @@ export function getOffersForOrder(orderId: string): Offer[] {
       name: "Al-Noor Poultry Farm",
       rating: 4.8,
       sellerName: "Ahmed Hassan",
-      sellerLevel: "TOP_RATED",
     },
     {
       id: "FARM-102",
       name: "Green Valley Farms",
       rating: 4.6,
       sellerName: "Fatima Ali",
-      sellerLevel: "LEVEL_2",
     },
     {
       id: "FARM-103",
       name: "Pak Fresh Agro",
       rating: 4.4,
       sellerName: "Muhammad Khan",
-      sellerLevel: "LEVEL_1",
     },
     {
       id: "FARM-104",
       name: "Sunrise Dairy",
       rating: 4.2,
       sellerName: "Ayesha Malik",
-      sellerLevel: "ACE",
     },
     {
       id: "FARM-105",
       name: "Capital Layers",
       rating: 4.0,
       sellerName: "Hassan Sheikh",
-      sellerLevel: "LEVEL_1",
     },
     {
       id: "FARM-106",
       name: "Punjab Poultry",
       rating: 3.9,
       sellerName: "Sara Ahmed",
-      sellerLevel: "NEW_SELLER",
     },
   ]
   const statuses: $Enums.OfferStatus[] = [
@@ -496,7 +489,6 @@ export function getOffersForOrder(orderId: string): Offer[] {
       createdAt: addDays(MOCK_ANCHOR_DATE, 0 - (i % 2)).toISOString(),
       expiresAt: effectiveExpiry.toISOString(),
       sellerName: f.sellerName,
-      sellerLevel: f.sellerLevel,
     }
   })
 }

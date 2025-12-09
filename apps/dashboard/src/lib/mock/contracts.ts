@@ -482,7 +482,6 @@ export type ContractOffer = {
   expiresAt: string
   // Seller information
   sellerName: string
-  sellerLevel: string
   sellerRating: number
   sellerReviewCount: number
 }
@@ -498,7 +497,6 @@ export function getOffersForContract(contractId: string): ContractOffer[] {
       name: "Al-Noor Poultry Farm",
       rating: 4.8,
       sellerName: "Ahmed Hassan",
-      sellerLevel: "TOP_RATED",
       sellerRating: 4.9,
       sellerReviewCount: 127,
     },
@@ -507,7 +505,6 @@ export function getOffersForContract(contractId: string): ContractOffer[] {
       name: "Green Valley Farms",
       rating: 4.6,
       sellerName: "Fatima Ali",
-      sellerLevel: "LEVEL_2",
       sellerRating: 4.7,
       sellerReviewCount: 89,
     },
@@ -516,7 +513,6 @@ export function getOffersForContract(contractId: string): ContractOffer[] {
       name: "Pak Fresh Agro",
       rating: 4.4,
       sellerName: "Muhammad Khan",
-      sellerLevel: "LEVEL_1",
       sellerRating: 4.5,
       sellerReviewCount: 56,
     },
@@ -543,7 +539,6 @@ export function getOffersForContract(contractId: string): ContractOffer[] {
     createdAt: addDays(MOCK_ANCHOR_DATE, 0 - (i % 2)).toISOString(),
     expiresAt: contractExpiresAt.toISOString(),
     sellerName: f.sellerName,
-    sellerLevel: f.sellerLevel,
     sellerRating: f.sellerRating,
     sellerReviewCount: f.sellerReviewCount,
   }))

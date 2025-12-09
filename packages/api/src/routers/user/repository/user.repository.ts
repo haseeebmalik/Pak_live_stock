@@ -68,9 +68,8 @@ class UserRepository {
       data: {
         hasOnboarded: true,
         name: data.onboardingData.name,
-        // Persist selected role and set sellerLevel conditionally
+        // Persist selected role
         role: selectedRole,
-        sellerLevel: selectedRole === "SELLER" ? "NEW_SELLER" : null,
       },
     })
 

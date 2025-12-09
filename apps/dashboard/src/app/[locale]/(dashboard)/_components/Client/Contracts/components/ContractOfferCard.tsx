@@ -1,9 +1,7 @@
 /* eslint-disable  import/order, @typescript-eslint/no-unnecessary-condition*/
 "use client"
 
-import { Badge } from "@package/ui/badge"
 import { Card, CardContent } from "@package/ui/card"
-import { Award } from "lucide-react"
 
 import type { ContractOffer as MockContractOffer } from "@/lib/mock/contracts"
 
@@ -38,10 +36,6 @@ export function ContractOfferCard({
     }
   }
 
-  const formatSellerLevel = (level: string) => {
-    return level.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())
-  }
-
   return (
     <Card
       className={`cursor-pointer ${isSelected ? "border-primary" : ""}`}
@@ -57,10 +51,6 @@ export function ContractOfferCard({
               <span className="text-sm font-semibold text-gray-600">
                 {offer.sellerName}
               </span>
-              <Badge className="rounded-full border-0 border-blue-400 bg-gradient-to-r from-blue-500 to-indigo-600 px-2.5 py-1 text-xs font-bold text-white shadow-md">
-                <Award className="mr-1 size-3" />
-                {formatSellerLevel(offer.sellerLevel)}
-              </Badge>
               <SellerRatingDisplay
                 rating={offer.sellerRating}
                 reviewCount={offer.sellerReviewCount ?? 0}
