@@ -23,7 +23,6 @@ type Offer = {
   createdAt: string
   expiresAt: string
   sellerName: string
-  sellerLevel: string
   sellerRating: number | null
   sellerReviewCount?: number
   hasCounterOffer?: boolean
