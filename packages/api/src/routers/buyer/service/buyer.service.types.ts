@@ -126,7 +126,6 @@ export type OrderDetail = {
   sellerInfo?: {
     id: string
     name: string
-    level: string
     farmName: string
     farmLocation: string
     phone: string

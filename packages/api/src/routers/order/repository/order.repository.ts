@@ -58,11 +58,48 @@ class OrderRepository {
   public async cancelOrder(data: CancelOrderData) {
     const result = await db.$transaction(
       async (tx) => {
-        const order = await tx.order.update({
-          where: { id: data.orderId },
+        // Step 1: Verify order exists, user is the buyer, and order is in cancellable status
+        const order = await tx.order.findFirst({
+          where: {
+            id: data.orderId,
+            buyerId: data.cancelledById, // Ensure only the buyer can cancel their order
+            status: {
+              in: [OrderStatus.ORDER_PENDING, OrderStatus.ORDER_SCHEDULED], // Only allow cancellation for pending or scheduled orders
+            },
+          },
+          select: {
+            id: true,
+            status: true,
+            buyerId: true,
+          },
+        })
+
+        if (!order) {
+          throw new Error(
+            "Order not found, you are not authorized to cancel this order, or the order cannot be cancelled in its current status."
+          )
+        }
+
+        // Step 2: Update order status to cancelled atomically
+        const updatedOrder = await tx.order.updateMany({
+          where: {
+            id: data.orderId,
+            buyerId: data.cancelledById,
+            status: {
+              in: [OrderStatus.ORDER_PENDING, OrderStatus.ORDER_SCHEDULED],
+            },
+          },
           data: { status: OrderStatus.ORDER_CANCELLED },
         })
 
+        // If no rows were updated, another transaction may have changed the order status
+        if (updatedOrder.count === 0) {
+          throw new Error(
+            "Unable to cancel order. It may have already been cancelled or its status changed."
+          )
+        }
+
+        // Step 3: Create cancellation record
         await tx.orderCancellation.create({
           data: {
             orderId: data.orderId,
@@ -73,6 +110,7 @@ class OrderRepository {
           },
         })
 
+        // Step 4: Create activity record
         await tx.activity.create({
           data: {
             subjectType: ActivitySubjectType.ORDER,
@@ -87,7 +125,16 @@ class OrderRepository {
           },
         })
 
-        return order
+        // Step 5: Fetch and return the updated order
+        const cancelledOrder = await tx.order.findUnique({
+          where: { id: data.orderId },
+        })
+
+        if (!cancelledOrder) {
+          throw new Error("Failed to retrieve cancelled order")
+        }
+
+        return cancelledOrder
       },
       {
         maxWait: 10000, // Maximum time to wait for a transaction slot (10 seconds)
