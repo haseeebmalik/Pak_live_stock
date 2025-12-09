@@ -1,8 +1,12 @@
+/* eslint-disable react/jsx-sort-props */
 "use client"
 
-import { CircleDollarSign, Handshake, User } from "lucide-react"
+import { CircleDollarSign, Handshake, MessageCircle, User } from "lucide-react"
+import { useRouter } from "next/navigation"
 
 import type { Statistics } from "../../_types"
+
+import { useLocale } from "@/hooks/useLocale"
 
 import { useSubscriptionsStatistics } from "../../_hooks/useSubscriptionsStatistics"
 import { useUsersStatistics } from "../../_hooks/useUsersStatistics"
@@ -20,6 +24,8 @@ type AdminContent = {
 }
 
 export function AdminContent({ initialData }: AdminContent) {
+  const router = useRouter()
+  const { locale } = useLocale()
   const { lineColors, userStatisticsQuery } = useUsersStatistics({
     initialUserStatistics: initialData.userStatistics,
   })
@@ -31,6 +37,10 @@ export function AdminContent({ initialData }: AdminContent) {
 
   async function handleGenerate() {
     await userStatisticsQuery.refetch()
+  }
+
+  function handleSupportNavigation() {
+    router.push(`/${locale}/admin/support`)
   }
 
   return (
@@ -53,6 +63,21 @@ export function AdminContent({ initialData }: AdminContent) {
           number={subscriptionsQuery.data.subscriptionCounts.totalTrials}
           title="Trials"
         />
+        <button
+          type="button"
+          className="flex-1 cursor-pointer rounded-lg border bg-card text-card-foreground shadow-sm transition-all hover:bg-accent hover:shadow-md"
+          onClick={handleSupportNavigation}
+        >
+          <div className="flex min-w-[220px] flex-row items-center justify-between space-y-0 p-6 pb-2">
+            <h3 className="text-sm font-medium">Customer Support</h3>
+            <MessageCircle className="size-4 text-muted-foreground" />
+          </div>
+          <div className="px-6 pb-6">
+            <p className="text-sm text-muted-foreground">
+              Manage support tickets
+            </p>
+          </div>
+        </button>
       </section>
       <section className="flex h-full flex-col gap-4 2xl:flex-row 2xl:items-center 2xl:justify-between">
         <TotalUsersChart
