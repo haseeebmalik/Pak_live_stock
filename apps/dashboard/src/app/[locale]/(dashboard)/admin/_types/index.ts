@@ -74,3 +74,4 @@ export type Statistics = RouterOutputs["admin"]["statistics"]
 export type PaginatedUsers = RouterOutputs["admin"]["users"]["list"]
 
 export * from "./support"
+export * from "./orderReports"

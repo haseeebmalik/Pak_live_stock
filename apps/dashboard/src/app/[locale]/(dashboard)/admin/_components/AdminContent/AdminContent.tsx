@@ -1,7 +1,13 @@
 /* eslint-disable react/jsx-sort-props */
 "use client"
 
-import { CircleDollarSign, Handshake, MessageCircle, User } from "lucide-react"
+import {
+  AlertTriangle,
+  CircleDollarSign,
+  Handshake,
+  MessageCircle,
+  User,
+} from "lucide-react"
 import { useRouter } from "next/navigation"
 
 import type { Statistics } from "../../_types"
@@ -43,6 +49,10 @@ export function AdminContent({ initialData }: AdminContent) {
     router.push(`/${locale}/admin/support`)
   }
 
+  function handleOrderReportsNavigation() {
+    router.push(`/${locale}/admin/order-reports`)
+  }
+
   return (
     <section className="flex flex-col gap-4">
       <Hero isLoading={isLoading} onGenerateClick={handleGenerate} />
@@ -75,6 +85,21 @@ export function AdminContent({ initialData }: AdminContent) {
           <div className="px-6 pb-6">
             <p className="text-sm text-muted-foreground">
               Manage support tickets
+            </p>
+          </div>
+        </button>
+        <button
+          type="button"
+          className="flex-1 cursor-pointer rounded-lg border bg-card text-card-foreground shadow-sm transition-all hover:bg-accent hover:shadow-md"
+          onClick={handleOrderReportsNavigation}
+        >
+          <div className="flex min-w-[220px] flex-row items-center justify-between space-y-0 p-6 pb-2">
+            <h3 className="text-sm font-medium">Order Reports</h3>
+            <AlertTriangle className="size-4 text-muted-foreground" />
+          </div>
+          <div className="px-6 pb-6">
+            <p className="text-sm text-muted-foreground">
+              Manage order reports
             </p>
           </div>
         </button>

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
@@ -31,6 +31,12 @@ export function SupportTicketActions({ ticket }: SupportTicketActionsProps) {
     ticket.assignedToId ?? "none"
   )
   const [selectedStatus, setSelectedStatus] = useState<string>(ticket.status)
+
+  // Sync local state with prop changes (e.g., after refresh)
+  useEffect(() => {
+    setSelectedStatus(ticket.status)
+    setSelectedAgentId(ticket.assignedToId ?? "none")
+  }, [ticket.status, ticket.assignedToId])
 
   // Get admin users for assignment
   const { data: usersData, isLoading: isLoadingUsers } =
@@ -77,6 +83,8 @@ export function SupportTicketActions({ ticket }: SupportTicketActionsProps) {
         description: error.message || "Failed to update status",
         variant: "destructive",
       })
+      // Revert to original status on error
+      setSelectedStatus(ticket.status)
     },
   })
 
@@ -96,7 +104,12 @@ export function SupportTicketActions({ ticket }: SupportTicketActionsProps) {
   }
 
   const handleStatusUpdate = (newStatus: string) => {
-    if (newStatus === ticket.status) return
+    // Compare with selectedStatus (local state) instead of ticket.status
+    // This allows retrying failed updates
+    if (newStatus === selectedStatus) return
+
+    // Update UI optimistically
+    setSelectedStatus(newStatus)
 
     updateStatusMutation.mutate({
       ticketId: ticket.id,
@@ -107,7 +120,6 @@ export function SupportTicketActions({ ticket }: SupportTicketActionsProps) {
         | "CLOSED"
         | "ESCALATED",
     })
-    setSelectedStatus(newStatus)
   }
 
   return (
