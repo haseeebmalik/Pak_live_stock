@@ -8,7 +8,29 @@
   "logout": "لاگ آؤٹ",
   "language": "زبان",
   "english": "انگریزی",
-  "urdu": "اردو"
+  "urdu": "اردو",
+  "onboarding": {
+    "title": "آپ کا نام کیا ہے؟",
+    "name": "نام",
+    "namePlaceholder": "اپنا نام لکھیں",
+    "role": "آپ کیا ہیں؟",
+    "rolePlaceholder": "منتخب کریں",
+    "buyer": "خریدار",
+    "seller": "بیچنے والا",
+    "notSureTitle": "پتہ نہیں کیا منتخب کریں؟",
+    "poultryFarmers": "Poultry Farmer",
+    "poultryFarmersDesc": "(مرغی فارمر) اپنا مال بیچتے ہیں →",
+    "transporters": "Poultry Transporter",
+    "transportersDesc": "(ٹرانسپورٹر) فارم سے خریدتے ہیں →",
+    "partners": "Partners",
+    "partnersDesc": "(پارٹنر) جو صرف ریفرل کمائی کرنا چاہتے ہیں →",
+    "earnMore": "💰 پیسے کمائیں:",
+    "earnMoreDesc": "اپنا لنک دوسروں کو بھیجیں۔ جب وہ آرڈر کریں گے تو آپ کو پیسے ملیں گے۔",
+    "back": "واپس",
+    "next": "اگلا",
+    "submit": "جمع کریں",
+    "skip": "چھوڑیں"
+  }
 }
 
 

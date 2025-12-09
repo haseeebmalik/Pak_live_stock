@@ -8,7 +8,29 @@
   "logout": "Logout",
   "language": "Language",
   "english": "English",
-  "urdu": "Urdu"
+  "urdu": "Urdu",
+  "onboarding": {
+    "title": "What's your name?",
+    "name": "Name",
+    "namePlaceholder": "Enter your full name",
+    "role": "Role",
+    "rolePlaceholder": "Select your role",
+    "buyer": "Buyer",
+    "seller": "Seller",
+    "notSureTitle": "Not sure which role to choose?",
+    "poultryFarmers": "Poultry Farmer",
+    "poultryFarmersDesc": "selling their stock →",
+    "transporters": "Poultry Transporter",
+    "transportersDesc": "buying from farms →",
+    "partners": "Partners",
+    "partnersDesc": "who only want referral earnings →",
+    "earnMore": "💰 Earn More:",
+    "earnMoreDesc": "Share your referral link with others and earn money on every order they complete.",
+    "back": "Back",
+    "next": "Next",
+    "submit": "Submit",
+    "skip": "Skip"
+  }
 }
 
 
