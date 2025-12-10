@@ -227,9 +227,10 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
           document.cookie = `oauth_parentRef=${encodeURIComponent(parentRef)}; path=/; max-age=300; SameSite=Lax`
         }
 
-        // Redirect to onboarding or dashboard based on user state
-        // The middleware will handle redirecting to onboarding if needed
-        await signIn(provider, { callbackUrl: `/${locale}/onboarding` })
+        // Redirect to signin page - middleware will handle redirectAfterSignin cookie
+        // and redirect to the stored path after authentication
+        // Middleware will also handle redirecting to onboarding if needed
+        await signIn(provider, { callbackUrl: `/${locale}/signin` })
       } catch (error) {
         setError("An error occurred. Please try again.")
         setLoading(false)

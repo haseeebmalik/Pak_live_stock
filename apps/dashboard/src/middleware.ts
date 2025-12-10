@@ -1,3 +1,4 @@
+/* eslint-disable max-depth*/
 import { defaultLocale, featureFlags, locales } from "@package/utils"
 import { NextResponse } from "next/server"
 import { getToken } from "next-auth/jwt"
@@ -34,8 +35,6 @@ export default async function middleware(request: NextRequest) {
     // If token verification fails, treat as unauthenticated
     token = null
   }
-
-  // production diagnostics removed
 
   // Handle locale redirection for root path
   if (pathname === "/") {
@@ -116,13 +115,36 @@ export default async function middleware(request: NextRequest) {
 
   // Handle public routes
   if (isPublicRoutePattern) {
-    // public route
-
-    // If authenticated user visits signin/signup, redirect to listings
+    // If authenticated user visits signin/signup, check for stored redirect
     if (
       token &&
       (pathname === `/${locale}/signin` || pathname === `/${locale}/signup`)
     ) {
+      // Check for redirectAfterSignin cookie (set when session expires)
+      const redirectAfterSignin = request.cookies.get(
+        "redirectAfterSignin"
+      )?.value
+
+      if (redirectAfterSignin) {
+        // Decode if encoded (set via document.cookie), otherwise use as-is (set via cookies.set())
+        let redirectPath = redirectAfterSignin
+        if (redirectAfterSignin.includes("%")) {
+          try {
+            redirectPath = decodeURIComponent(redirectAfterSignin)
+          } catch {
+            redirectPath = redirectAfterSignin
+          }
+        }
+
+        const baseUrl = new URL(request.url).origin
+        const redirectUrl = new URL(redirectPath, baseUrl)
+
+        const response = NextResponse.redirect(redirectUrl)
+        response.cookies.delete("redirectAfterSignin")
+        return response
+      }
+
+      // No stored redirect, redirect to dashboard
       return NextResponse.redirect(createRedirectUrl(request, `/${locale}/`))
     }
 
@@ -132,9 +154,34 @@ export default async function middleware(request: NextRequest) {
   // SECURITY: For protected routes, ALWAYS check authentication first
   if (isProtectedRoutePattern) {
     if (!token) {
-      return NextResponse.redirect(
+      // Check if there's already a redirect cookie set (from client-side UNAUTHORIZED error)
+      // If so, preserve it and don't overwrite it
+      const existingRedirect = request.cookies.get("redirectAfterSignin")?.value
+
+      const response = NextResponse.redirect(
         createRedirectUrl(request, `/${locale}/signin`)
       )
+
+      // Only store new redirect path if no existing cookie and path is valid
+      if (!existingRedirect) {
+        const requestUrl = new URL(request.url)
+        const fullPath = requestUrl.pathname + requestUrl.search
+
+        if (
+          !fullPath.includes("/signin") &&
+          !fullPath.includes("/signup") &&
+          fullPath !== `/${locale}` &&
+          fullPath !== `/${locale}/`
+        ) {
+          response.cookies.set("redirectAfterSignin", fullPath, {
+            path: "/",
+            maxAge: 600,
+            sameSite: "lax",
+          })
+        }
+      }
+
+      return response
     }
   }
 
@@ -142,8 +189,6 @@ export default async function middleware(request: NextRequest) {
   const isBanned = token?.isBanned
   const hasOnboarded = featureFlags.onboardingFlow ? token?.hasOnboarded : true
   const userRole = token?.role
-
-  // user state diagnostics removed in production
 
   // SECURITY: Banned users can only access banned page
   if (isBanned && pathname !== `/${locale}/banned`) {
@@ -196,13 +241,8 @@ export default async function middleware(request: NextRequest) {
     return NextResponse.redirect(createRedirectUrl(request, `/${locale}/`))
   }
 
-  // middleware pass
   return NextResponse.next()
 }
-
-// Simple - no need for complex dynamic patterns
-
-// All routes are protected by default, requiring authentication. Except for the ones that are explicitly excluded below.
 export const config = {
   /*
    * Match all request paths except for the ones starting with:

@@ -1,9 +1,10 @@
+/* eslint-disable @typescript-eslint/no-unnecessary-condition*/
 "use client"
 
 import { useState } from "react"
 
 import { useToast } from "@package/ui/toast"
-import { featureFlags } from "@package/utils"
+import { defaultLocale, featureFlags } from "@package/utils"
 import {
   MutationCache,
   QueryCache,
@@ -37,6 +38,52 @@ export function TRPCReactProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
+  const handleUnauthorizedError = () => {
+    // Store current URL for redirect after signin
+    if (typeof window === "undefined") {
+      return
+    }
+
+    // Get the EXACT current URL path - use window.location to get the real current path
+    // This captures the full pathname + search params (query string)
+    const currentPath = window.location.pathname
+    const currentSearch = window.location.search
+    const fullPath = currentPath + currentSearch
+
+    // Only store if not already on signin/signup page and path is valid
+    if (
+      fullPath &&
+      !fullPath.includes("/signin") &&
+      !fullPath.includes("/signup") &&
+      fullPath !== "/"
+    ) {
+      try {
+        const cookieValue = encodeURIComponent(fullPath)
+        document.cookie = `redirectAfterSignin=${cookieValue}; path=/; max-age=600; SameSite=Lax`
+      } catch (error) {
+        //console.error("[UNAUTHORIZED] Failed to store redirect path:", error)
+      }
+    }
+
+    // Get locale from pathname or use default
+    const locale = currentPath.split("/")[1] || defaultLocale
+
+    // Show user-friendly message
+    if (featureFlags.toast) {
+      toast({
+        variant: "destructive",
+        title: "Session Expired",
+        description: "Your session has expired. Redirecting to sign in...",
+        duration: 3000,
+      })
+    }
+
+    // Redirect to signin after short delay to show the message
+    setTimeout(() => {
+      window.location.href = `/${locale}/signin`
+    }, 2000)
+  }
+
   const createQueryClient = () =>
     new QueryClient({
       defaultOptions: {
@@ -49,6 +96,30 @@ export function TRPCReactProvider({ children }: { children: React.ReactNode }) {
       },
       queryCache: new QueryCache({
         onError: (error) => {
+          // Check if error is UNAUTHORIZED (session expired)
+          const errorAny = error as {
+            data?: { code?: string; httpStatus?: number }
+            code?: string
+            shape?: { data?: { code?: string } }
+            cause?: { code?: string; data?: { code?: string } }
+          }
+
+          const errorCode =
+            errorAny?.data?.code ||
+            errorAny?.code ||
+            errorAny?.shape?.data?.code ||
+            errorAny?.cause?.code ||
+            errorAny?.cause?.data?.code ||
+            (error.message?.includes("UNAUTHORIZED")
+              ? "UNAUTHORIZED"
+              : undefined)
+
+          if (errorCode === "UNAUTHORIZED") {
+            handleUnauthorizedError()
+            return
+          }
+
+          // Handle other errors normally
           featureFlags.toast &&
             toast({
               variant: "destructive",
@@ -59,6 +130,30 @@ export function TRPCReactProvider({ children }: { children: React.ReactNode }) {
       }),
       mutationCache: new MutationCache({
         onError: (error) => {
+          // Check if error is UNAUTHORIZED (session expired)
+          const errorAny = error as {
+            data?: { code?: string; httpStatus?: number }
+            code?: string
+            shape?: { data?: { code?: string } }
+            cause?: { code?: string; data?: { code?: string } }
+          }
+
+          const errorCode =
+            errorAny?.data?.code ||
+            errorAny?.code ||
+            errorAny?.shape?.data?.code ||
+            errorAny?.cause?.code ||
+            errorAny?.cause?.data?.code ||
+            (error.message?.includes("UNAUTHORIZED")
+              ? "UNAUTHORIZED"
+              : undefined)
+
+          if (errorCode === "UNAUTHORIZED") {
+            handleUnauthorizedError()
+            return
+          }
+
+          // Handle other errors normally
           featureFlags.toast &&
             toast({
               variant: "destructive",
