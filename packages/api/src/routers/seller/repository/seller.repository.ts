@@ -1,6 +1,6 @@
 /* eslint-disable max-lines */
 /* eslint-disable @typescript-eslint/no-unnecessary-condition */
-/* eslint-disable max-params */
+/* eslint-disable max-params,  no-nested-ternary */
 import {
   type $Enums,
   ActivitySubjectType,
@@ -4030,6 +4030,225 @@ export class SellerRepository {
         status: t.status,
       })),
     }
+  }
+
+  /**
+   * Find orders that need to be auto-delivered
+   * Returns orders that:
+   * - Are confirmed or beyond (ORDER_CONFIRMED, ORDER_DISPATCHED, ORDER_ARRIVED, BUYER_ON_WAY, BUYER_ARRIVED)
+   * - Are not yet delivered (status !== ORDER_DELIVERED)
+   * - Have been confirmed for more than 24 hours (checked via activities)
+   */
+  public async findOrdersForAutoDelivery(): Promise<
+    Array<{
+      id: string
+      status: OrderStatus
+      buyerId: string
+      farmId: string | null
+      hasOwnVehicle: boolean
+    }>
+  > {
+    const twentyFourHoursAgo = new Date()
+    twentyFourHoursAgo.setHours(twentyFourHoursAgo.getHours() - 24)
+
+    // Find orders that are confirmed or beyond but not delivered
+    const orders = await db.order.findMany({
+      where: {
+        status: {
+          in: [
+            OrderStatus.ORDER_CONFIRMED,
+            OrderStatus.ORDER_DISPATCHED,
+            OrderStatus.ORDER_ARRIVED,
+            OrderStatus.BUYER_ON_WAY,
+            OrderStatus.BUYER_ARRIVED,
+          ],
+        },
+        // Ensure order has a farm (has been confirmed)
+        farmId: {
+          not: null,
+        },
+        // Ensure no delivery activity exists
+        activities: {
+          none: {
+            activityType: ActivityType.ORDER_DELIVERED,
+          },
+        },
+      },
+      select: {
+        id: true,
+        status: true,
+        buyerId: true,
+        farmId: true,
+        hasOwnVehicle: true,
+        activities: {
+          where: {
+            activityType: {
+              in: [ActivityType.ORDER_CONFIRMED, ActivityType.OFFER_ACCEPTED],
+            },
+          },
+          orderBy: {
+            createdAt: "desc",
+          },
+          take: 1,
+          select: {
+            createdAt: true,
+            activityType: true,
+          },
+        },
+      },
+    })
+
+    // Filter orders where confirmation activity is more than 24 hours old
+    const ordersToDeliver = orders.filter((order) => {
+      const confirmationActivity = order.activities[0]
+      if (!confirmationActivity) {
+        return false
+      }
+
+      const confirmedAt = confirmationActivity.createdAt
+      return confirmedAt < twentyFourHoursAgo
+    })
+
+    return ordersToDeliver.map((order) => ({
+      id: order.id,
+      status: order.status,
+      buyerId: order.buyerId,
+      farmId: order.farmId,
+      hasOwnVehicle: order.hasOwnVehicle,
+    }))
+  }
+
+  /**
+   * Auto-mark order as delivered (for cron job)
+   * Similar to markOrderDelivered but doesn't require sellerId verification
+   * Uses transaction to ensure atomicity
+   */
+  public async autoMarkOrderDelivered(
+    orderId: string
+  ): Promise<{ success: true }> {
+    // Get order with farm information
+    const order = await db.order.findUnique({
+      where: { id: orderId },
+      include: {
+        farm: {
+          select: {
+            ownerId: true,
+          },
+        },
+        transportAssignment: {
+          select: {
+            driverName: true,
+            driverPhone: true,
+            vehicleNumber: true,
+          },
+        },
+      },
+    })
+
+    if (!order) {
+      throw new Error(`Order ${orderId} not found`)
+    }
+
+    if (!order.farm) {
+      throw new Error(`Order ${orderId} has no farm assigned`)
+    }
+
+    const sellerId = order.farm.ownerId
+
+    // Check if order is already delivered
+    if (order.status === OrderStatus.ORDER_DELIVERED) {
+      return { success: true }
+    }
+
+    // Use transaction to ensure atomicity
+    await db.$transaction(
+      async (tx) => {
+        // Check if already marked as delivered (prevent duplicate activities)
+        const existingActivity = await tx.activity.findFirst({
+          where: {
+            orderId: order.id,
+            activityType: ActivityType.ORDER_DELIVERED,
+          },
+        })
+
+        if (existingActivity) {
+          // Already marked as delivered, ensure order status is also ORDER_DELIVERED
+          const currentOrder = await tx.order.findUnique({
+            where: { id: order.id },
+            select: { status: true },
+          })
+
+          if (
+            currentOrder &&
+            currentOrder.status !== OrderStatus.ORDER_DELIVERED
+          ) {
+            await tx.order.update({
+              where: { id: order.id },
+              data: {
+                status: OrderStatus.ORDER_DELIVERED,
+              },
+            })
+          }
+          // Ensure referral earnings and payment exist (idempotent)
+          await this.createReferralEarningsForDeliveredOrder(
+            tx,
+            order.id,
+            order.buyerId,
+            sellerId
+          )
+          await this.createPaymentAndManageCycle(tx, order.id, sellerId)
+          return
+        }
+
+        // Update order status to ORDER_DELIVERED
+        await tx.order.update({
+          where: { id: order.id },
+          data: {
+            status: OrderStatus.ORDER_DELIVERED,
+          },
+        })
+
+        // Create activity record
+        const activityDescription =
+          order.hasOwnVehicle && order.transportAssignment?.driverName
+            ? `Order auto-delivered (buyer's vehicle). Driver: ${order.transportAssignment.driverName}`
+            : order.transportAssignment?.driverName
+              ? `Order auto-delivered. Driver (${order.transportAssignment.driverName}) has delivered the order to buyer`
+              : "Order auto-delivered to buyer (24+ hours after confirmation)."
+
+        await tx.activity.create({
+          data: {
+            subjectType: ActivitySubjectType.ORDER,
+            orderId: order.id,
+            performedById: sellerId,
+            activityType: ActivityType.ORDER_DELIVERED,
+            description: activityDescription,
+            metadata: {
+              hasOwnVehicle: order.hasOwnVehicle,
+              autoDelivered: true,
+              autoDeliveredAt: new Date().toISOString(),
+            },
+          },
+        })
+
+        // CRITICAL: Create ReferralEarning records for buyer and seller referrals
+        await this.createReferralEarningsForDeliveredOrder(
+          tx,
+          order.id,
+          order.buyerId,
+          sellerId
+        )
+
+        // CRITICAL: Create Payment record and manage CommissionPaymentCycle
+        await this.createPaymentAndManageCycle(tx, order.id, sellerId)
+      },
+      {
+        maxWait: 10000, // Maximum time to wait for a transaction slot (10 seconds)
+        timeout: 30000, // Maximum time the transaction can run (30 seconds)
+      }
+    )
+
+    return { success: true }
   }
 }
 

@@ -5,6 +5,7 @@ import { appRouter } from "./root"
 import { lemonSqueezyService } from "./routers/payments/adapters/lemonSqueezy/service/lemonSqueezy.service"
 import { webhookHasMeta } from "./routers/payments/adapters/lemonSqueezy/service/lemonSqueezy.service.typeguards"
 import { stripeService } from "./routers/payments/adapters/stripe/service/stripe.service"
+import { sellerRepository } from "./routers/seller/repository/seller.repository"
 import { createCallerFactory, createTRPCContext } from "./trpc"
 
 /**
@@ -35,4 +36,4 @@ type RouterOutputs = inferRouterOutputs<AppRouter>
 export { createTRPCContext, appRouter, createCaller }
 export type { AppRouter, RouterInputs, RouterOutputs }
 
-export { lemonSqueezyService, webhookHasMeta, stripeService }
+export { lemonSqueezyService, webhookHasMeta, stripeService, sellerRepository }

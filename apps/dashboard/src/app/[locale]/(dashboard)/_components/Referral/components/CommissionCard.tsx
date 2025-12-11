@@ -111,17 +111,19 @@ export function CommissionCard({
         >
           <div className="absolute inset-0 bg-black/5" />
           <div className="relative">
-            <div className="mb-2 flex items-center justify-between">
-              <p className="text-sm font-semibold uppercase tracking-wider text-white/90">
-                Total Service Fee
-              </p>
+            <div className="mb-2 flex flex-col gap-2">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-semibold uppercase tracking-wider text-white/90">
+                  Total Service Fee
+                </p>
+              </div>
               {isRequiredPayment && (
-                <Badge className="border-white/30 bg-white/20 text-white backdrop-blur-sm">
+                <Badge className="w-fit border-white/30 bg-white/20 text-white backdrop-blur-sm">
                   Payment Required
                 </Badge>
               )}
               {isOptionalPayment && (
-                <Badge className="border-white/30 bg-white/20 text-white backdrop-blur-sm">
+                <Badge className="w-fit border-white/30 bg-white/20 text-white backdrop-blur-sm">
                   Optional Payment
                 </Badge>
               )}
@@ -142,8 +144,14 @@ export function CommissionCard({
                   <Clock className="size-4" />
                   <span className="text-sm font-medium">
                     {activeCycle.daysRemaining > 0
-                      ? `${activeCycle.daysRemaining} days remaining`
-                      : `${Math.abs(activeCycle.daysRemaining)} days overdue`}
+                      ? `${activeCycle.daysRemaining} ${
+                          activeCycle.daysRemaining === 1 ? "day" : "days"
+                        } remaining`
+                      : `${Math.abs(activeCycle.daysRemaining)} ${
+                          Math.abs(activeCycle.daysRemaining) === 1
+                            ? "day"
+                            : "days"
+                        } overdue`}
                   </span>
                 </div>
                 {activeCycle.lateFee > 0 && (
@@ -156,7 +164,9 @@ export function CommissionCard({
                 )}
                 <p className="mt-2 text-xs text-white/80">
                   Due: {formatDate(activeCycle.dueDate)} •{" "}
-                  {activeCycle.ordersCount} order(s)
+                  {activeCycle.ordersCount === 1
+                    ? "1 order"
+                    : `${activeCycle.ordersCount} orders`}
                 </p>
               </div>
             ) : totalPending > 0 ? (
