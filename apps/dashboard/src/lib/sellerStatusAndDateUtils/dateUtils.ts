@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 /**
  * Date and Time Formatting Utilities for Seller Dashboard
  * Provides consistent date/time formatting across seller components
@@ -9,7 +8,7 @@
 // ============================================
 //
 // Removed unused: formatDate, formatTime, formatDateTime, formatDateTimeShort
-console.log("test")
+
 // ============================================
 // RELATIVE TIME UTILITIES
 // ============================================

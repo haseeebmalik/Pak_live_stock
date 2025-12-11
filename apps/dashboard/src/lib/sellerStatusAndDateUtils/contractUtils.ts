@@ -43,7 +43,7 @@ export function getSellerContracts(): SellerContractListItem[] {
   // Mock data for seller contracts - in real app this would come from API
   return [
     {
-      id: "CNT-001",
+      id: "CNT-002",
       productType: "CHICKEN",
       subtype: "BROILER",
       quantity: "2,000 kg",
