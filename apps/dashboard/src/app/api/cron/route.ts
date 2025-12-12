@@ -33,9 +33,9 @@ export async function GET(request: Request) {
     const ordersToDeliver = await sellerRepository.findOrdersForAutoDelivery()
     totalOrdersFound = ordersToDeliver.length
 
-    console.log(
-      `[Auto-Deliver Cron] Found ${totalOrdersFound} orders to auto-deliver`
-    )
+    // console.log(
+    //   `[Auto-Deliver Cron] Found ${totalOrdersFound} orders to auto-deliver`
+    // )
 
     // Process orders one by one with individual transactions
     // This ensures that if timeout occurs, only the current order is rolled back
@@ -44,9 +44,9 @@ export async function GET(request: Request) {
       // Check if we're approaching the timeout limit
       const elapsedTime = Date.now() - startTime
       if (elapsedTime >= MAX_EXECUTION_TIME) {
-        console.log(
-          `[Auto-Deliver Cron] Approaching timeout. Processed ${processedOrderIds.length}/${totalOrdersFound} orders. Stopping to avoid timeout.`
-        )
+        // console.log(
+        //   `[Auto-Deliver Cron] Approaching timeout. Processed ${processedOrderIds.length}/${totalOrdersFound} orders. Stopping to avoid timeout.`
+        // )
         break
       }
 
@@ -55,16 +55,16 @@ export async function GET(request: Request) {
         // If this transaction completes, the order is committed and won't be rolled back
         await sellerRepository.autoMarkOrderDelivered(order.id)
         processedOrderIds.push(order.id)
-        console.log(
-          `[Auto-Deliver Cron] Successfully auto-delivered order ${order.id}`
-        )
+        // console.log(
+        //   `[Auto-Deliver Cron] Successfully auto-delivered order ${order.id}`
+        // )
       } catch (error) {
         // Log error but continue processing other orders
         failedOrderIds.push(order.id)
-        console.log(
-          `[Auto-Deliver Cron] Failed to auto-deliver order ${order.id}:`,
-          error instanceof Error ? error.message : String(error)
-        )
+        // console.log(
+        //   `[Auto-Deliver Cron] Failed to auto-deliver order ${order.id}:`,
+        //   error instanceof Error ? error.message : String(error)
+        // )
       }
     }
 
@@ -82,11 +82,11 @@ export async function GET(request: Request) {
       failedOrderIds,
     }
 
-    console.log(`[Auto-Deliver Cron] Completed:`, result)
+    // console.log(`[Auto-Deliver Cron] Completed:`, result)
 
     return NextResponse.json(result, { status: 200 })
   } catch (error) {
-    console.log("[Auto-Deliver Cron] Fatal error:", error)
+    // console.log("[Auto-Deliver Cron] Fatal error:", error)
     return NextResponse.json(
       {
         success: false,
