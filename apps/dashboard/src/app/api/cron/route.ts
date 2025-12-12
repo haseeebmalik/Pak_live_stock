@@ -61,7 +61,7 @@ export async function GET(request: Request) {
       } catch (error) {
         // Log error but continue processing other orders
         failedOrderIds.push(order.id)
-        console.error(
+        console.log(
           `[Auto-Deliver Cron] Failed to auto-deliver order ${order.id}:`,
           error instanceof Error ? error.message : String(error)
         )
@@ -86,7 +86,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json(result, { status: 200 })
   } catch (error) {
-    console.error("[Auto-Deliver Cron] Fatal error:", error)
+    console.log("[Auto-Deliver Cron] Fatal error:", error)
     return NextResponse.json(
       {
         success: false,
