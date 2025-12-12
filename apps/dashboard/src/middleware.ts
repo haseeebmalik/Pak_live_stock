@@ -69,7 +69,7 @@ export default async function middleware(request: NextRequest) {
     /^\/[^/]+\/error$/, // Error routes: /en/error
     /^\/[^/]+\/transport\/verify\/[^/]+$/, // Transport verification: /en/transport/verify/[code]
   ]
-
+  //
   const protectedRoutePatterns = [
     /^\/[^/]+\/?$/, // Locale root routes: /en/, /ur/ (Dashboard home)
     /^\/[^/]+\/onboarding$/, // Onboarding routes: /en/onboarding
