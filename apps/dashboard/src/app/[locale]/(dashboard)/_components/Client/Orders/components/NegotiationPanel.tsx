@@ -533,6 +533,16 @@ export function NegotiationPanel() {
                       confirmed. You can view the order details to track its
                       progress.
                     </p>
+                    <div className="mt-4">
+                      <Button
+                        className="bg-green-600 text-white hover:bg-green-700"
+                        onClick={() =>
+                          router.push(`/${locale}/client/orders/${order.id}`)
+                        }
+                      >
+                        View Detail
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </CardContent>

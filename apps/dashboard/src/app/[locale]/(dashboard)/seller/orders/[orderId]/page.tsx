@@ -344,10 +344,10 @@ export default function SellerOrderDetailsPage({
     orderDetails.status === "ORDER_DISPATCHED" &&
     !orderDetails.timeline.deliveredAt
 
-  // Show order delivered card when seller is offering transport and order has arrived
-  // This shows for both seller as driver and third-party driver cases
+  // Show order delivered card ONLY when seller is the driver (not third-party driver)
+  // Third-party drivers use the transport verification page to mark as delivered
   const showSellerDeliveredCard =
-    !orderDetails.hasOwnVehicle &&
+    isSellerDriver &&
     orderDetails.status === "ORDER_ARRIVED" &&
     !orderDetails.timeline.deliveredAt
 

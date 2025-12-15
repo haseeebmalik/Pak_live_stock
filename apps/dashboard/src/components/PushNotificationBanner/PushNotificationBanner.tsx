@@ -1,0 +1,110 @@
+/* eslint-disable import/order, react/jsx-sort-props, @typescript-eslint/no-unnecessary-condition, @typescript-eslint/no-explicit-any */
+"use client"
+
+import { Bell } from "lucide-react"
+import { Button } from "@package/ui/button"
+import { Card } from "@package/ui/card"
+import { usePushNotifications } from "@/hooks/usePushNotifications"
+import { useAuthorization } from "@/hooks/useAuthorization"
+
+/**
+ * User-friendly push notification banner
+ * Shows a prominent, easy-to-understand banner at the top of the dashboard
+ * with role-specific messaging
+ */
+export function PushNotificationBanner() {
+  const { isSupported, permission, isSubscribed, isLoading, error, subscribe } =
+    usePushNotifications()
+
+  const { role } = useAuthorization()
+
+  // Check if running as PWA (added to home screen)
+  const isStandalone =
+    typeof window !== "undefined" &&
+    (window.matchMedia("(display-mode: standalone)").matches ||
+      (navigator as any).standalone === true)
+
+  // Get role-specific notification description
+  const getNotificationDescription = () => {
+    const isBuyer = role === "CLIENT"
+    const isSeller = role === "SELLER" || role === "ADMIN"
+
+    if (isBuyer) {
+      return "Never miss any notification when you get an offer on your order from a seller."
+    }
+
+    if (isSeller) {
+      return "Never miss any notification when buyer accept your offer."
+    }
+
+    return "Stay updated with instant notifications about your orders and offers."
+  }
+
+  const notificationDescription = getNotificationDescription()
+
+  // Don't show if:
+  // - Still loading (wait for subscription check to complete)
+  // - Not supported (and finished checking)
+  // - Already subscribed (user has enabled notifications)
+  // - Permission denied (user blocked it in browser settings)
+  // - Not running in standalone mode (iOS requirement - must be opened from home screen)
+  if (
+    isLoading ||
+    (!isSupported && !isLoading) ||
+    isSubscribed ||
+    permission === "denied" ||
+    !isStandalone
+  ) {
+    return null
+  }
+
+  const handleEnable = async () => {
+    try {
+      await subscribe()
+    } catch (err) {
+      // Error is handled by the hook
+      // console.error("Failed to enable notifications:", err)
+    }
+  }
+
+  return (
+    <Card className="border-2 border-primary/20 bg-gradient-to-r from-primary/5 to-primary/10 shadow-lg">
+      <div className="relative p-4">
+        <div className="flex items-start gap-4">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/10">
+            <Bell className="size-6 text-primary" />
+          </div>
+
+          <div className="flex-1 space-y-3">
+            <h3 className="text-lg font-semibold text-foreground">
+              Get instant notifications
+            </h3>
+
+            <p className="text-sm text-muted-foreground">
+              {notificationDescription}
+            </p>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Button
+                onClick={handleEnable}
+                disabled={isLoading}
+                className="bg-primary text-primary-foreground hover:bg-primary/90"
+                size="sm"
+              >
+                {isLoading ? (
+                  <>Loading...</>
+                ) : (
+                  <>
+                    <Bell className="mr-2 size-4" />
+                    Enable Notifications
+                  </>
+                )}
+              </Button>
+            </div>
+
+            {error && <p className="text-xs text-destructive">{error}</p>}
+          </div>
+        </div>
+      </div>
+    </Card>
+  )
+}

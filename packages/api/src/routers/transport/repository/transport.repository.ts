@@ -1,4 +1,4 @@
-/* eslint-disable max-lines */
+/* eslint-disable max-lines, sort-imports  */
 /* eslint-disable max-params */
 import {
   ActivitySubjectType,
@@ -9,10 +9,102 @@ import {
   ReferralEarningStatus,
   ReferralType,
 } from "@package/db"
+import { setVapidDetails, sendNotification } from "web-push"
 
 import { sellerRepository } from "../../seller/repository/seller.repository"
 
 class TransportRepository {
+  /**
+   * Helper function to send push notification to a user
+   * Fails silently to not interrupt the main flow
+   */
+  private async sendPushNotificationToUser(
+    userId: string,
+    payload: {
+      title: string
+      body: string
+      url?: string
+      icon?: string
+    }
+  ): Promise<void> {
+    try {
+      // Check if VAPID keys are configured
+      const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
+      const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY
+      const vapidSubject =
+        process.env.VAPID_SUBJECT || "mailto:admin@example.com"
+
+      if (!vapidPublicKey || !vapidPrivateKey) {
+        // VAPID keys not configured, skip push notification
+        // Push notifications not configured - skipping
+        return
+      }
+
+      // Initialize web-push
+      setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey)
+
+      // Get user's subscriptions
+      const subscriptions = await db.pushSubscription.findMany({
+        where: { userId },
+      })
+
+      if (subscriptions.length === 0) {
+        // User has no subscriptions, nothing to send
+        return
+      }
+
+      // Prepare notification payload with action button
+      const notificationPayload = JSON.stringify({
+        ...payload,
+        timestamp: Date.now(),
+        data: {
+          url: payload.url || "/",
+        },
+        actions: payload.url
+          ? [
+              {
+                action: "view-detail",
+                title: "View Detail",
+              },
+            ]
+          : [],
+      })
+
+      // Send notifications to all user's devices
+      await Promise.allSettled(
+        subscriptions.map(async (subscription) => {
+          try {
+            await sendNotification(
+              {
+                endpoint: subscription.endpoint,
+                keys: {
+                  p256dh: subscription.p256dh,
+                  auth: subscription.auth,
+                },
+              },
+              notificationPayload
+            )
+          } catch (error) {
+            // If subscription is invalid, remove it
+            if (
+              error instanceof Error &&
+              (error.message.includes("410") ||
+                error.message.includes("expired") ||
+                error.message.includes("invalid"))
+            ) {
+              await db.pushSubscription.delete({
+                where: { id: subscription.id },
+              })
+            }
+            // Don't throw - we want to continue with other subscriptions
+          }
+        })
+      )
+    } catch (error) {
+      // Log error but don't throw to avoid interrupting the main flow
+      // Silently fail - push notification failure shouldn't break the main flow
+    }
+  }
   /**
    * CRITICAL FINANCIAL FUNCTION: Create ReferralEarning records for a delivered order
    *
@@ -602,7 +694,7 @@ class TransportRepository {
     }
     const sellerId = order.farm.ownerId
 
-    return await db.$transaction(
+    const result = await db.$transaction(
       async (tx) => {
         const existingActivity = await tx.activity.findFirst({
           where: {
@@ -677,6 +769,30 @@ class TransportRepository {
         timeout: 30000,
       }
     )
+
+    // Send push notifications to both buyer and seller (non-blocking)
+    // This is for third-party driver delivery case
+    const driverName = transportAssignment.driverName || "Driver"
+
+    // Notify buyer
+    this.sendPushNotificationToUser(order.buyerId, {
+      title: "Order Delivered",
+      body: `Your order has been delivered by ${driverName}. Order ID: ${order.id}`,
+      url: `/client/orders/${order.id}`,
+    }).catch(() => {
+      // Already handled in the function, but catch here to be safe
+    })
+
+    // Notify seller
+    this.sendPushNotificationToUser(sellerId, {
+      title: "Order Delivered",
+      body: `${driverName} has successfully delivered the order. Order ID: ${order.id}`,
+      url: `/seller/orders/${order.id}`,
+    }).catch(() => {
+      // Already handled in the function, but catch here to be safe
+    })
+
+    return { success: true, orderId: result.orderId }
   }
 }
 

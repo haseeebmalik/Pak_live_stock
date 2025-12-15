@@ -1,5 +1,32 @@
+/* eslint-disable tailwindcss/classnames-order*/
+import dynamic from "next/dynamic"
+
 import { DashboardHeader } from "./DashboardHeader"
 import { DashboardSideNav } from "./DashboardSideNav"
+
+// Dynamically import InstallPwaBanner with SSR disabled to prevent hydration errors
+const InstallPwaBanner = dynamic(
+  () =>
+    import("@/components/InstallPwaBanner").then((mod) => ({
+      default: mod.InstallPwaBanner,
+    })),
+  {
+    ssr: false,
+    loading: () => null,
+  }
+)
+
+// Dynamically import PushNotificationBanner with SSR disabled to prevent hydration errors
+const PushNotificationBanner = dynamic(
+  () =>
+    import("@/components/PushNotificationBanner").then((mod) => ({
+      default: mod.PushNotificationBanner,
+    })),
+  {
+    ssr: false,
+    loading: () => null,
+  }
+)
 
 type DashboardLayoutProps = {
   children: React.ReactNode
@@ -24,6 +51,10 @@ export function DashboardLayout({
         <main
           className={`flex w-full flex-1 flex-col overflow-hidden ${hideSideMenu ? "" : "lg:ml-auto"}`}
         >
+          <div className="container mx-auto p-4 space-y-4">
+            <InstallPwaBanner />
+            <PushNotificationBanner />
+          </div>
           {children}
         </main>
       </div>

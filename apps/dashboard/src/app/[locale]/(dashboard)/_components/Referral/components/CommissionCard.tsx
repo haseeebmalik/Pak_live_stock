@@ -33,6 +33,8 @@ interface CommissionData {
     totalAmount: number
     status: "ACTIVE" | "OVERDUE"
     ordersCount: number
+    sellerFee: number // Seller service fee portion
+    buyerFee: number // Buyer service fee portion
   } | null
   nextCycleAmount: number // Amount that will trigger next cycle after current one is paid
   totalPaid: number // Total service fee paid to platform
@@ -72,8 +74,17 @@ export function CommissionCard({
   // Calculate total service fee (pending + active cycle if exists)
   const totalServiceFee = activeCycle ? activeCycle.totalAmount : totalPending
   const isRequiredPayment = activeCycle !== null && activeCycle !== undefined
-  const isOptionalPayment = !isRequiredPayment && totalPending > 0
   const isOverdue = activeCycle?.status === "OVERDUE"
+
+  // Get seller fee breakdown from API data
+  const feeBreakdown = activeCycle
+    ? {
+        sellerFee: activeCycle.sellerFee,
+        buyerFee: activeCycle.buyerFee,
+        lateFee: activeCycle.lateFee,
+        totalAmount: activeCycle.totalAmount,
+      }
+    : null
 
   return (
     <Card className="rounded-2xl border border-gray-100 shadow-xl">
@@ -110,27 +121,22 @@ export function CommissionCard({
           }`}
         >
           <div className="absolute inset-0 bg-black/5" />
-          <div className="relative">
+          <div className="relative mx-auto max-w-2xl text-center lg:text-left">
             <div className="mb-2 flex flex-col gap-2">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-center lg:justify-between">
                 <p className="text-sm font-semibold uppercase tracking-wider text-white/90">
                   Total Service Fee
                 </p>
               </div>
               {isRequiredPayment && (
-                <Badge className="w-fit border-white/30 bg-white/20 text-white backdrop-blur-sm">
+                <Badge className="mx-auto w-fit border-white/30 bg-white/20 text-white backdrop-blur-sm lg:mx-0">
                   Payment Required
-                </Badge>
-              )}
-              {isOptionalPayment && (
-                <Badge className="w-fit border-white/30 bg-white/20 text-white backdrop-blur-sm">
-                  Optional Payment
                 </Badge>
               )}
             </div>
             <div className="mb-3 text-4xl font-bold">
               {isLoading ? (
-                <div className="flex items-center gap-2">
+                <div className="flex items-center justify-center gap-2 lg:justify-start">
                   <Loader2 className="size-6 animate-spin text-white" />
                 </div>
               ) : (
@@ -138,9 +144,43 @@ export function CommissionCard({
               )}
             </div>
 
+            {/* Seller Fee Breakdown */}
+            {feeBreakdown && activeCycle && (
+              <div className="mb-3 rounded-xl bg-white/10 p-3 backdrop-blur-sm">
+                <div className="space-y-1.5 text-sm">
+                  <div className="flex items-center justify-between text-white/90">
+                    <span>
+                      Seller Fee ({activeCycle.ordersCount}{" "}
+                      {activeCycle.ordersCount === 1 ? "order" : "orders"}):
+                    </span>
+                    <span className="font-semibold">
+                      {formatCurrency(feeBreakdown.sellerFee)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-white/90">
+                    <span>
+                      Buyer Fee ({activeCycle.ordersCount}{" "}
+                      {activeCycle.ordersCount === 1 ? "order" : "orders"}):
+                    </span>
+                    <span className="font-semibold">
+                      {formatCurrency(feeBreakdown.buyerFee)}
+                    </span>
+                  </div>
+                  {feeBreakdown.lateFee > 0 && (
+                    <div className="flex items-center justify-between border-t border-white/20 pt-1.5 text-red-100">
+                      <span>Late Fee:</span>
+                      <span className="font-semibold">
+                        {formatCurrency(feeBreakdown.lateFee)}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
             {activeCycle ? (
               <div className="space-y-2">
-                <div className="flex items-center gap-2 text-white/90">
+                <div className="flex items-center justify-center gap-2 text-white/90 lg:justify-start">
                   <Clock className="size-4" />
                   <span className="text-sm font-medium">
                     {activeCycle.daysRemaining > 0
@@ -155,14 +195,14 @@ export function CommissionCard({
                   </span>
                 </div>
                 {activeCycle.lateFee > 0 && (
-                  <div className="flex items-center gap-2 text-red-100">
+                  <div className="flex items-center justify-center gap-2 text-red-100 lg:justify-start">
                     <AlertCircle className="size-4" />
                     <span className="text-sm font-semibold">
                       Late fee: {formatCurrency(activeCycle.lateFee)}
                     </span>
                   </div>
                 )}
-                <p className="mt-2 text-xs text-white/80">
+                <p className="mt-2 text-center text-xs text-white/80 lg:text-left">
                   Due: {formatDate(activeCycle.dueDate)} •{" "}
                   {activeCycle.ordersCount === 1
                     ? "1 order"
@@ -170,7 +210,7 @@ export function CommissionCard({
                 </p>
               </div>
             ) : totalPending > 0 ? (
-              <div className="flex items-center gap-2 text-white/90">
+              <div className="flex items-center justify-center gap-2 text-white/90 lg:justify-start">
                 <CheckCircle2 className="size-4" />
                 <span className="text-sm">
                   You have {formatCurrency(totalPending)} in unpaid service
@@ -179,7 +219,7 @@ export function CommissionCard({
                 </span>
               </div>
             ) : (
-              <div className="flex items-center gap-2 text-white/90">
+              <div className="flex items-center justify-center gap-2 text-white/90 lg:justify-start">
                 <CheckCircle2 className="size-4" />
                 <span className="text-sm">
                   All clear! No service fees pending.
@@ -190,27 +230,27 @@ export function CommissionCard({
         </div>
 
         {/* Payment Button */}
-        {(isRequiredPayment || isOptionalPayment) && onPayNow && (
-          <Button
-            disabled={isLoading}
-            size="lg"
-            className={`w-full text-base font-semibold shadow-lg ${
-              isOverdue
-                ? "bg-gradient-to-r from-red-600 to-red-700 text-white hover:from-red-700 hover:to-red-800"
-                : isRequiredPayment
-                  ? "bg-gradient-to-r from-orange-600 to-amber-600 text-white hover:from-orange-700 hover:to-amber-700"
-                  : "bg-gradient-to-r from-emerald-600 to-teal-600 text-white hover:from-emerald-700 hover:to-teal-700"
-            }`}
-            onClick={onPayNow}
-          >
-            <CreditCard className="mr-2 size-5" />
-            {isRequiredPayment ? "Pay Now (Required)" : "Pay Now (Optional)"}
-          </Button>
+        {isRequiredPayment && onPayNow && (
+          <div className="mx-auto max-w-2xl">
+            <Button
+              disabled={isLoading}
+              size="lg"
+              className={`w-full text-base font-semibold shadow-lg ${
+                isOverdue
+                  ? "bg-gradient-to-r from-red-600 to-red-700 text-white hover:from-red-700 hover:to-red-800"
+                  : "bg-gradient-to-r from-orange-600 to-amber-600 text-white hover:from-orange-700 hover:to-amber-700"
+              }`}
+              onClick={onPayNow}
+            >
+              <CreditCard className="mr-2 size-5" />
+              Pay Now (Required)
+            </Button>
+          </div>
         )}
 
         {/* Feature Highlight */}
         <div className="rounded-2xl border-2 border-orange-200 bg-gradient-to-br from-orange-50 to-amber-50 p-4 shadow-sm">
-          <div className="flex items-start gap-3">
+          <div className="mx-auto flex max-w-2xl items-start gap-3">
             <div className="shrink-0 rounded-xl bg-orange-500 p-2">
               <Sparkles className="size-4 text-white" />
             </div>
@@ -224,25 +264,6 @@ export function CommissionCard({
             </div>
           </div>
         </div>
-
-        {isOptionalPayment && (
-          <div className="rounded-xl border-2 border-blue-200 bg-blue-50 p-4">
-            <div className="flex items-start gap-3">
-              <CheckCircle2 className="mt-0.5 size-5 text-blue-600" />
-              <div className="flex-1">
-                <p className="text-sm font-semibold text-blue-900">
-                  Optional Payment Available
-                </p>
-                <p className="mt-1 text-xs text-blue-700">
-                  You can pay your service fee now to keep your balance low.
-                  When a new cycle starts after order delivery, any unpaid
-                  amount will be included and must be paid by the due date shown
-                  to avoid late fees.
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
       </CardContent>
     </Card>
   )

@@ -565,6 +565,8 @@ export class SellerRepository {
       totalAmount: number
       status: "ACTIVE" | "OVERDUE"
       ordersCount: number
+      sellerFee: number // Total seller service fee from all orders in this cycle
+      buyerFee: number // Total buyer service fee from all orders in this cycle
     } | null // Current required payment cycle, if any
     nextCycleAmount: number // Amount that will be included in the next cycle (current NOT_PAYABLE if no active cycle)
     totalPaid: number // Total commission paid
@@ -583,7 +585,7 @@ export class SellerRepository {
           commission: true,
         },
       }),
-      // Get active payment cycle
+      // Get active payment cycle with order details for fee breakdown
       db.commissionPaymentCycle.findUnique({
         where: {
           sellerId_status: {
@@ -595,6 +597,13 @@ export class SellerRepository {
           payments: {
             select: {
               id: true,
+              orderId: true,
+              order: {
+                select: {
+                  sellerServiceFee: true,
+                  buyerServiceFee: true,
+                },
+              },
             },
           },
         },
@@ -631,6 +640,8 @@ export class SellerRepository {
       totalAmount: number
       status: "ACTIVE" | "OVERDUE"
       ordersCount: number
+      sellerFee: number
+      buyerFee: number
     } | null = null
 
     if (activeCycle) {
@@ -646,6 +657,20 @@ export class SellerRepository {
       const status: "ACTIVE" | "OVERDUE" =
         daysOverdue > 0 ? "OVERDUE" : "ACTIVE"
 
+      // Calculate seller and buyer fee breakdown from orders
+      let sellerFeeTotal = 0
+      let buyerFeeTotal = 0
+      for (const payment of activeCycle.payments) {
+        const sellerFee = payment.order.sellerServiceFee
+          ? Number(payment.order.sellerServiceFee)
+          : 0
+        const buyerFee = payment.order.buyerServiceFee
+          ? Number(payment.order.buyerServiceFee)
+          : 0
+        sellerFeeTotal += sellerFee
+        buyerFeeTotal += buyerFee
+      }
+
       activeCycleData = {
         id: activeCycle.id,
         payableAmount: Number(activeCycle.payableAmount),
@@ -656,6 +681,8 @@ export class SellerRepository {
         totalAmount,
         status,
         ordersCount: activeCycle.payments.length,
+        sellerFee: sellerFeeTotal,
+        buyerFee: buyerFeeTotal,
       }
     }
 

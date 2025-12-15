@@ -27,6 +27,11 @@ function getLocaleFromPath(pathname: string): string {
 export default async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
+  // Skip middleware for service worker
+  if (pathname === "/sw.js") {
+    return NextResponse.next()
+  }
+
   // Get auth token with error handling
   let token
   try {
@@ -250,11 +255,13 @@ export const config = {
    * - _next/image (image optimization files)
    * - favicon.ico (favicon file)
    * - logo.png, logo.svg, favcon-192.svg, favicon-simple.svg, favicon-vitofarms.svg (logo files)
+   * - sw.js (service worker)
+   * - manifest.webmanifest (PWA manifest)
    * - api/ (API routes)
    * - signin, signup (auth routes) - for all locales
    * - Root routes (/) - for all locales
    */
   matcher: [
-    "/((?!favicon.ico|logo.png|logo.svg|favicon-vitofarms.svg|_next/static|_next/image/|api/|^/$).*)",
+    "/((?!favicon.ico|logo.png|logo.svg|favicon-vitofarms.svg|icon.svg|manifest.webmanifest|sw.js|_next/static|_next/image/|api/|^/$).*)",
   ],
 }

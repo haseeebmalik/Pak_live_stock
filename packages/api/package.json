@@ -20,11 +20,13 @@
     "@trpc/server": "11.0.0-rc.364",
     "date-fns": "^3.6.0",
     "superjson": "2.2.1",
+    "web-push": "^3.6.7",
     "zod": "^3.23.8"
   },
   "devDependencies": {
     "@package/eslint-config": "workspace:*",
     "@package/prettier-config": "workspace:*",
-    "@package/typescript-config": "workspace:*"
+    "@package/typescript-config": "workspace:*",
+    "@types/web-push": "^3.6.4"
   }
 }

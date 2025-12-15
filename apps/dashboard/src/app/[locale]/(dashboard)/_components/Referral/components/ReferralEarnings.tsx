@@ -1,4 +1,4 @@
-/* eslint-disable no-nested-ternary */
+/* eslint-disable no-nested-ternary, react/jsx-max-depth */
 "use client"
 
 import { Button } from "@package/ui/button"
@@ -79,68 +79,83 @@ export function ReferralEarnings({
       </CardHeader>
 
       <CardContent className="space-y-6 p-6">
-        <div className="grid gap-4 lg:grid-cols-2">
-          <div className="rounded-3xl border border-transparent bg-gradient-to-br from-emerald-500 via-emerald-600 to-emerald-700 p-6 text-white shadow-lg">
-            <p className="text-sm font-medium uppercase tracking-wide text-emerald-100">
-              Lifetime Referral Earnings
-            </p>
-            <p className="mt-3 text-4xl font-bold">
-              {isLoading ? <LoadingValue /> : formatCurrency(lifetime)}
-            </p>
-            <p className="mt-2 text-sm text-emerald-100">
-              Total referral earnings you earn from all delivered orders you
-              helped close.
-            </p>
-          </div>
-
-          <div className="rounded-3xl border border-dashed border-gray-200 p-6">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                  Available to Withdraw
-                </p>
-                <p className="mt-2 text-3xl font-bold text-gray-900">
-                  {isLoading ? <LoadingValue /> : formatCurrency(currentCycle)}
-                </p>
-              </div>
-              <div className="rounded-2xl border border-gray-100 bg-gray-50 p-3 text-gray-600">
-                <Wallet className="size-5" />
-              </div>
-            </div>
-            <p className="mt-2 text-sm text-gray-600">
-              Amount available for withdrawal. You can withdraw anytime once you
-              reach the minimum amount.
-            </p>
-            <p className="mt-1 text-xs font-medium text-orange-600">
-              Minimum withdrawal amount: {formatCurrency(1000)}
-            </p>
-            {currentCycle > 0 && (
-              <div className="mt-4">
-                <Button
-                  className="w-full"
-                  disabled={!canWithdraw || isLoading}
-                  size="lg"
-                  onClick={onWithdraw}
-                >
-                  {isLoading ? (
-                    <>
-                      <Loader2 className="mr-2 size-4 animate-spin" />
-                      Processing...
-                    </>
-                  ) : canWithdraw ? (
-                    `Withdraw ${formatCurrency(currentCycle)}`
-                  ) : (
-                    "Withdrawal Not Available"
-                  )}
-                </Button>
-                {!canWithdraw && currentCycle > 0 && (
-                  <p className="mt-2 text-center text-xs text-gray-500">
-                    Minimum withdrawal amount is {formatCurrency(1000)}. You
-                    need {formatCurrency(1000 - currentCycle)} more to withdraw.
-                  </p>
+        <div className="mx-auto max-w-4xl">
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="rounded-3xl border border-transparent bg-gradient-to-br from-emerald-500 via-emerald-600 to-emerald-700 p-6 text-white shadow-lg">
+              <p className="text-center text-sm font-medium uppercase tracking-wide text-emerald-100 lg:text-left">
+                Lifetime Referral Earnings
+              </p>
+              <p className="mt-3 text-center text-4xl font-bold lg:text-left">
+                {isLoading ? (
+                  <span className="flex justify-center lg:justify-start">
+                    <LoadingValue />
+                  </span>
+                ) : (
+                  formatCurrency(lifetime)
                 )}
+              </p>
+              <p className="mt-2 text-center text-sm text-emerald-100 lg:text-left">
+                Total referral earnings you earn from all delivered orders you
+                helped close.
+              </p>
+            </div>
+
+            <div className="rounded-3xl border border-dashed border-gray-200 p-6">
+              <div className="flex items-start justify-center lg:justify-between">
+                <div className="text-center lg:text-left">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    Available to Withdraw
+                  </p>
+                  <p className="mt-2 text-3xl font-bold text-gray-900">
+                    {isLoading ? (
+                      <span className="flex justify-center lg:justify-start">
+                        <LoadingValue />
+                      </span>
+                    ) : (
+                      formatCurrency(currentCycle)
+                    )}
+                  </p>
+                </div>
+                <div className="hidden rounded-2xl border border-gray-100 bg-gray-50 p-3 text-gray-600 lg:block">
+                  <Wallet className="size-5" />
+                </div>
               </div>
-            )}
+              <p className="mt-2 text-center text-sm text-gray-600 lg:text-left">
+                Amount available for withdrawal. You can withdraw anytime once
+                you reach the minimum amount.
+              </p>
+              <p className="mt-1 text-center text-xs font-medium text-orange-600 lg:text-left">
+                Minimum withdrawal amount: {formatCurrency(1000)}
+              </p>
+              {currentCycle > 0 && (
+                <div className="mt-4">
+                  <Button
+                    className="w-full"
+                    disabled={!canWithdraw || isLoading}
+                    size="lg"
+                    onClick={onWithdraw}
+                  >
+                    {isLoading ? (
+                      <>
+                        <Loader2 className="mr-2 size-4 animate-spin" />
+                        Processing...
+                      </>
+                    ) : canWithdraw ? (
+                      `Withdraw ${formatCurrency(currentCycle)}`
+                    ) : (
+                      "Withdrawal Not Available"
+                    )}
+                  </Button>
+                  {!canWithdraw && currentCycle > 0 && (
+                    <p className="mt-2 text-center text-xs text-gray-500">
+                      Minimum withdrawal amount is {formatCurrency(1000)}. You
+                      need {formatCurrency(1000 - currentCycle)} more to
+                      withdraw.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </CardContent>

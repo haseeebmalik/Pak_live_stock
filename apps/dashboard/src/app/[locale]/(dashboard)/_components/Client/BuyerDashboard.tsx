@@ -1,4 +1,4 @@
-/* eslint-disable react/jsx-max-depth, import/order */
+/* eslint-disable react/jsx-max-depth, import/order, react/jsx-sort-props */
 "use client"
 import { useEffect } from "react"
 import { Button } from "@package/ui/button"
@@ -86,43 +86,54 @@ export function BuyerDashboard() {
   // }, [searchParams])
 
   return (
-    <div className="space-y-6">
-      {/* Analytics Card */}
-      <BuyerAnalyticsCard
-        isLoading={isAnalyticsLoading || isFetching}
-        metrics={buyerAnalytics}
-        referralSummary={{
-          sellerRefs,
-          buyerRefs,
-          deliveredOrders: deliveredOrdersCount,
-        }}
-      />
+    <>
+      {/* Floating Create Order Button */}
+      <Button
+        className="fixed bottom-6 right-6 z-50 rounded-full bg-gradient-to-r from-orange-500 to-orange-600 px-6 py-3 text-white shadow-lg transition-all duration-300 hover:from-orange-600 hover:to-orange-700 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:from-orange-500 disabled:hover:to-orange-600"
+        disabled={!ordersOpen}
+        title={ordersOpen ? "Order now" : "Orders opening on 1st Jan 2026"}
+        onClick={() => router.push(`/${locale}/client/orders/new`)}
+      >
+        {ordersOpen ? "Order now" : "Orders Opening Soon"}
+      </Button>
 
-      {/* Referral Section */}
-      <ReferralSection isLoading={isReferralLoading} refKey={refKey} />
+      <div className="space-y-6">
+        {/* Analytics Card */}
+        <BuyerAnalyticsCard
+          isLoading={isAnalyticsLoading || isFetching}
+          metrics={buyerAnalytics}
+          referralSummary={{
+            sellerRefs,
+            buyerRefs,
+            deliveredOrders: deliveredOrdersCount,
+          }}
+        />
 
-      {/* Referral Earnings */}
-      <ReferralEarnings
-        isLoading={isReferralLoading}
-        transactionsHref={`/${locale}/referrals/transactions`}
-        earnings={{
-          totalEarned,
-          availableToWithdraw,
-          withdrawn,
-          deliveredOrdersCount,
+        {/* Referral Section */}
+        <ReferralSection isLoading={isReferralLoading} refKey={refKey} />
 
-          canWithdraw,
-        }}
-        onWithdraw={() => {
-          // TODO: Implement withdrawal API call
-        }}
-      />
+        {/* Referral Earnings */}
+        <ReferralEarnings
+          isLoading={isReferralLoading}
+          transactionsHref={`/${locale}/referrals/transactions`}
+          earnings={{
+            totalEarned,
+            availableToWithdraw,
+            withdrawn,
+            deliveredOrdersCount,
 
-      {/* Government Price Portals */}
-      <GovernmentPortals closable />
+            canWithdraw,
+          }}
+          onWithdraw={() => {
+            // TODO: Implement withdrawal API call
+          }}
+        />
 
-      {/* Main Content - Tabs commented out for MVP, only showing orders */}
-      {/* <Tabs
+        {/* Government Price Portals */}
+        <GovernmentPortals closable />
+
+        {/* Main Content - Tabs commented out for MVP, only showing orders */}
+        {/* <Tabs
         className="w-full"
         value={activeTab}
         onValueChange={(value) => {
@@ -139,62 +150,62 @@ export function BuyerDashboard() {
         </TabsList>
 
         <TabsContent className="space-y-6" value="orders"> */}
-      <div className="space-y-6">
-        {/* Order Management Card */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <span className="text-lg sm:text-xl">Order Management</span>
+        <div className="space-y-6">
+          {/* Order Management Card */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <span className="text-lg sm:text-xl">Order Management</span>
+                {ordersOpen ? (
+                  <Button
+                    className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:from-green-600 hover:to-green-700 hover:shadow-xl sm:w-auto"
+                    onClick={() => router.push(`/${locale}/client/orders/new`)}
+                  >
+                    Order now
+                  </Button>
+                ) : (
+                  <Button
+                    aria-disabled="true"
+                    className="w-full cursor-not-allowed bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:from-green-600 hover:to-green-700 hover:shadow-xl sm:w-auto"
+                  >
+                    Orders opening soon
+                  </Button>
+                )}
+              </CardTitle>
               {ordersOpen ? (
-                <Button
-                  className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:from-green-600 hover:to-green-700 hover:shadow-xl sm:w-auto"
-                  onClick={() => router.push(`/${locale}/client/orders/new`)}
-                >
-                  Order now
-                </Button>
+                <p className="text-sm text-muted-foreground">
+                  💰 Order now and{" "}
+                  <button
+                    className="cursor-pointer border-0 bg-transparent p-0 font-semibold text-green-600 underline-offset-2 hover:underline"
+                    type="button"
+                    onClick={() => router.push(`/${locale}/client/orders/new`)}
+                  >
+                    save money
+                  </button>
+                  ! Get better prices directly from nearby farms on bulk
+                  orders—no middlemen, no delays.
+                </p>
               ) : (
-                <Button
-                  aria-disabled="true"
-                  className="w-full cursor-not-allowed bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:from-green-600 hover:to-green-700 hover:shadow-xl sm:w-auto"
-                >
-                  Orders opening soon
-                </Button>
+                <p className="text-sm text-muted-foreground">
+                  From <span className="font-semibold">1 January 2026</span>,
+                  tap this button to create order and receive multiple offers
+                  from verified poultry farmers. Until then, build your network,
+                  invite friends, and warm up your referral earnings.
+                </p>
               )}
-            </CardTitle>
-            {ordersOpen ? (
-              <p className="text-sm text-muted-foreground">
-                💰 Order now and{" "}
-                <button
-                  className="cursor-pointer border-0 bg-transparent p-0 font-semibold text-green-600 underline-offset-2 hover:underline"
-                  type="button"
-                  onClick={() => router.push(`/${locale}/client/orders/new`)}
-                >
-                  save money
-                </button>
-                ! Get better prices directly from nearby farms on bulk orders—no
-                middlemen, no delays.
-              </p>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                From <span className="font-semibold">1 January 2026</span>, tap
-                this button to create order and receive multiple offers from
-                verified poultry farmers. Until then, build your network, invite
-                friends, and warm up your referral earnings.
-              </p>
-            )}
-          </CardHeader>
-        </Card>
+            </CardHeader>
+          </Card>
 
-        {/* Recent Orders - Priority Section */}
-        <RecentOrders />
+          {/* Recent Orders - Priority Section */}
+          <RecentOrders />
 
-        {/* Order Activities */}
-        <OrderActivities />
-      </div>
-      {/* </TabsContent> */}
+          {/* Order Activities */}
+          <OrderActivities />
+        </div>
+        {/* </TabsContent> */}
 
-      {/* Contracts tab commented out for MVP */}
-      {/* <TabsContent className="space-y-6" value="contracts">
+        {/* Contracts tab commented out for MVP */}
+        {/* <TabsContent className="space-y-6" value="contracts">
           <Card>
             <CardHeader>
               <CardTitle className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -223,6 +234,7 @@ export function BuyerDashboard() {
           <ContractActivityCard maxItems={3} />
         </TabsContent>
       </Tabs> */}
-    </div>
+      </div>
+    </>
   )
 }

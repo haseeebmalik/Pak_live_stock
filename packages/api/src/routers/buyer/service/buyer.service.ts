@@ -1,3 +1,4 @@
+/*eslint-disable import/order, sort-imports, @typescript-eslint/no-unnecessary-condition, max-lines */
 import type {
   AcceptRejectOfferArgs,
   AcceptRejectOfferResponse,
@@ -22,10 +23,105 @@ import type {
   SendCounterOfferResponse,
 } from "./buyer.service.types"
 import type { EggCategory, EggSize, FarmType, OrderStatus } from "@package/db"
+import { db } from "@package/db"
+import { BUYER_SERVICE_FEE, getUnitFor } from "@package/utils"
+// import { TRPCError } from "@trpc/server"
+import { setVapidDetails, sendNotification } from "web-push"
 
 import { buyerRepository } from "../repository/buyer.repository"
 
 class BuyerService {
+  /**
+   * Helper function to send push notification to a user
+   * Fails silently to not interrupt the main flow
+   */
+  private async sendPushNotificationToUser(
+    userId: string,
+    payload: {
+      title: string
+      body: string
+      url?: string
+      icon?: string
+    }
+  ): Promise<void> {
+    try {
+      // Check if VAPID keys are configured
+      const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
+      const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY
+      const vapidSubject =
+        process.env.VAPID_SUBJECT || "mailto:admin@example.com"
+
+      if (!vapidPublicKey || !vapidPrivateKey) {
+        // VAPID keys not configured, skip push notification
+        // console.log("Push notifications not configured - skipping")
+        return
+      }
+
+      // Initialize web-push
+      setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey)
+
+      // Get user's subscriptions
+      const subscriptions = await db.pushSubscription.findMany({
+        where: { userId },
+      })
+
+      if (subscriptions.length === 0) {
+        // User has no subscriptions, nothing to send
+        return
+      }
+
+      // Prepare notification payload with action button
+      const notificationPayload = JSON.stringify({
+        ...payload,
+        timestamp: Date.now(),
+        data: {
+          url: payload.url || "/",
+        },
+        actions: payload.url
+          ? [
+              {
+                action: "view-detail",
+                title: "View Detail",
+              },
+            ]
+          : [],
+      })
+
+      // Send notifications to all user's devices
+      await Promise.allSettled(
+        subscriptions.map(async (subscription) => {
+          try {
+            await sendNotification(
+              {
+                endpoint: subscription.endpoint,
+                keys: {
+                  p256dh: subscription.p256dh,
+                  auth: subscription.auth,
+                },
+              },
+              notificationPayload
+            )
+          } catch (error) {
+            // If subscription is invalid, remove it
+            if (
+              error instanceof Error &&
+              (error.message.includes("410") ||
+                error.message.includes("expired") ||
+                error.message.includes("invalid"))
+            ) {
+              await db.pushSubscription.delete({
+                where: { id: subscription.id },
+              })
+            }
+            // Silently fail for individual subscription errors
+          }
+        })
+      )
+    } catch (error) {
+      // Log error but don't throw - push notification failure shouldn't break the main flow
+      // console.log("Failed to send push notification:", error)
+    }
+  }
   public async getBuyerAnalytics({
     userId,
   }: GetBuyerAnalyticsArgs): Promise<BuyerAnalytics> {
@@ -318,6 +414,67 @@ class BuyerService {
       counterPricePerUnit,
       counterTransportOffer: counterTransportOffer ?? false,
     })
+
+    // Get offer with farm to find sellerId for push notification
+    const offer = await db.offer.findUnique({
+      where: { id: offerId },
+      include: {
+        farm: {
+          select: {
+            ownerId: true,
+          },
+        },
+        order: {
+          select: {
+            id: true,
+            quantity: true,
+            productType: true,
+            buyerServiceFee: true,
+          },
+        },
+      },
+    })
+
+    // Send push notification to seller (non-blocking)
+    if (offer?.farm?.ownerId) {
+      // Get buyer service fee from order or use constant as fallback
+      const buyerServiceFee = offer.order.buyerServiceFee
+        ? Number(offer.order.buyerServiceFee)
+        : BUYER_SERVICE_FEE
+
+      // Calculate counter total amount
+      const qtyMatch = offer.order.quantity.match(/\d+[\d,]*/)
+      const orderQuantity = qtyMatch
+        ? parseInt(qtyMatch[0].replace(/,/g, ""), 10)
+        : 1
+      const counterTotalAmount = counterPricePerUnit * orderQuantity
+      const totalAmountWithFee = counterTotalAmount + buyerServiceFee
+
+      // Get unit label for the product type
+      const unit = getUnitFor(offer.order.productType)
+
+      // Format prices for notification
+      const formattedPricePerUnit = new Intl.NumberFormat("en-PK", {
+        style: "currency",
+        currency: "PKR",
+        minimumFractionDigits: 0,
+      }).format(counterPricePerUnit)
+
+      const formattedTotalAmount = new Intl.NumberFormat("en-PK", {
+        style: "currency",
+        currency: "PKR",
+        minimumFractionDigits: 0,
+      }).format(totalAmountWithFee)
+
+      this.sendPushNotificationToUser(offer.farm.ownerId, {
+        title: "Counter Offer Received",
+        body: `A buyer respond to your offer with ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. OrderId: ${offer.order.id}`,
+        url: `/seller/orders/${offer.order.id}/negotiate`,
+      }).catch(() => {
+        // Already handled in the function, but catch here to be safe
+      })
+    }
+
     return {
       offerResponseId: result.offerResponseId,
     }
@@ -327,7 +484,65 @@ class BuyerService {
     userId,
     offerId,
   }: AcceptRejectOfferArgs): Promise<AcceptRejectOfferResponse> {
+    // Get offer details before accepting (to get sellerId and order info for notification)
+    const offer = await db.offer.findUnique({
+      where: { id: offerId },
+      select: {
+        pricePerUnit: true,
+        totalAmount: true,
+        farm: {
+          select: {
+            ownerId: true,
+          },
+        },
+        order: {
+          select: {
+            id: true,
+            quantity: true,
+            productType: true,
+            buyerServiceFee: true,
+          },
+        },
+      },
+    })
+
     await buyerRepository.acceptOffer({ buyerId: userId, offerId })
+
+    // Send push notification to seller (non-blocking)
+    if (offer?.farm?.ownerId) {
+      // Get buyer service fee from order or use constant as fallback
+      const buyerServiceFee = offer.order.buyerServiceFee
+        ? Number(offer.order.buyerServiceFee)
+        : BUYER_SERVICE_FEE
+
+      // Calculate total amount including buyer service fee
+      const totalAmountWithFee = Number(offer.totalAmount) + buyerServiceFee
+
+      // Get unit label for the product type
+      const unit = getUnitFor(offer.order.productType)
+
+      // Format prices for notification
+      const formattedPricePerUnit = new Intl.NumberFormat("en-PK", {
+        style: "currency",
+        currency: "PKR",
+        minimumFractionDigits: 0,
+      }).format(Number(offer.pricePerUnit))
+
+      const formattedTotalAmount = new Intl.NumberFormat("en-PK", {
+        style: "currency",
+        currency: "PKR",
+        minimumFractionDigits: 0,
+      }).format(totalAmountWithFee)
+
+      this.sendPushNotificationToUser(offer.farm.ownerId, {
+        title: "Offer Accepted!",
+        body: `Your offer of ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount} has been accepted by the buyer. Your order is confirmed now! OrderId: ${offer.order.id}`,
+        url: `/seller/orders/${offer.order.id}`,
+      }).catch(() => {
+        // Already handled in the function, but catch here to be safe
+      })
+    }
+
     return { success: true }
   }
 
@@ -335,7 +550,51 @@ class BuyerService {
     userId,
     offerId,
   }: AcceptRejectOfferArgs): Promise<AcceptRejectOfferResponse> {
+    // Get offer details before rejecting (to get sellerId and order info for notification)
+    const offer = await db.offer.findUnique({
+      where: { id: offerId },
+      select: {
+        pricePerUnit: true,
+        totalAmount: true,
+        farm: {
+          select: {
+            ownerId: true,
+          },
+        },
+        order: {
+          select: {
+            id: true,
+            quantity: true,
+            productType: true,
+            buyerServiceFee: true,
+          },
+        },
+      },
+    })
+
     await buyerRepository.rejectOffer({ buyerId: userId, offerId })
+
+    // Send push notification to seller (non-blocking)
+    if (offer?.farm?.ownerId) {
+      // Get unit label for the product type
+      const unit = getUnitFor(offer.order.productType)
+
+      // Format price per unit for notification
+      const formattedPricePerUnit = new Intl.NumberFormat("en-PK", {
+        style: "currency",
+        currency: "PKR",
+        minimumFractionDigits: 0,
+      }).format(Number(offer.pricePerUnit))
+
+      this.sendPushNotificationToUser(offer.farm.ownerId, {
+        title: "Offer Rejected",
+        body: `Your offer of ${formattedPricePerUnit}/${unit} has been rejected by the buyer. OrderId: ${offer.order.id}`,
+        url: `/seller/orders/${offer.order.id}/negotiate`,
+      }).catch(() => {
+        // Already handled in the function, but catch here to be safe
+      })
+    }
+
     return { success: true }
   }
 
@@ -357,13 +616,40 @@ class BuyerService {
     driverPhone: string
     vehicleNumber: string
   }) {
-    return await buyerRepository.createTransportAssignmentAndStartRide({
+    // Get order with farm information to find seller ID for push notification
+    const order = await db.order.findUnique({
+      where: { id: orderId },
+      include: {
+        farm: {
+          select: {
+            ownerId: true,
+            name: true,
+          },
+        },
+      },
+    })
+
+    // Call repository method to create transport assignment and start ride
+    const result = await buyerRepository.createTransportAssignmentAndStartRide({
       orderId,
       buyerId: userId,
       driverName,
       driverPhone,
       vehicleNumber,
     })
+
+    // Send push notification to seller (non-blocking)
+    if (order?.farm?.ownerId) {
+      this.sendPushNotificationToUser(order.farm.ownerId, {
+        title: "Buyer On The Way",
+        body: `Buyer is on the way to pick up the order. Order ID: ${orderId}`,
+        url: `/seller/orders/${orderId}`,
+      }).catch(() => {
+        // Already handled in the function, but catch here to be safe
+      })
+    }
+
+    return result
   }
 
   public async markBuyerArrivedAtFarm({
@@ -373,7 +659,36 @@ class BuyerService {
     userId: string
     orderId: string
   }) {
-    return await buyerRepository.markBuyerArrivedAtFarmForBuyer(orderId, userId)
+    // Get order with farm information to find seller ID for push notification
+    const order = await db.order.findUnique({
+      where: { id: orderId },
+      include: {
+        farm: {
+          select: {
+            ownerId: true,
+          },
+        },
+      },
+    })
+
+    // Call repository method to mark buyer as arrived
+    const result = await buyerRepository.markBuyerArrivedAtFarmForBuyer(
+      orderId,
+      userId
+    )
+
+    // Send push notification to seller (non-blocking)
+    if (order?.farm?.ownerId) {
+      this.sendPushNotificationToUser(order.farm.ownerId, {
+        title: "Buyer Arrived",
+        body: `The buyer has arrived at your farm. Order ID: ${orderId}`,
+        url: `/seller/orders/${orderId}`,
+      }).catch(() => {
+        // Already handled in the function, but catch here to be safe
+      })
+    }
+
+    return result
   }
 
   public async createReview({

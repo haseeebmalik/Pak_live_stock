@@ -52,11 +52,10 @@ export default function middleware(request: NextRequest) {
 // - _next/static (static files)
 // - _next/image (image optimization files)
 // - favicon.ico (favicon file)
-// - manifest.webmanifest (PWA manifest)
 // - api/ (API routes)
 export const config = {
   // Exclude static assets like PNG and SVG logos from middleware
   matcher: [
-    "/((?!favicon.ico|logo.png|logo.svg|favicon-vitofarms.svg|icon.svg|manifest.webmanifest|_next/static|_next/image/|api/).*)",
+    "/((?!favicon.ico|logo.png|logo.svg|favicon-vitofarms.svg|icon.svg|_next/static|_next/image/|api/).*)",
   ],
 }

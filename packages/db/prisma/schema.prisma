@@ -135,6 +135,9 @@ model User {
   commissionPaymentsTransactions CommissionPaymentTransactions[] @relation("SellerCommissionPayments")
   paymentCycles                  CommissionPaymentCycle[]        @relation("SellerPaymentCycles")
 
+  // Web push notification subscriptions
+  pushSubscriptions PushSubscription[]
+
   @@index([role])
 }
 
@@ -1153,10 +1156,10 @@ model CustomerSupport {
   id String @id @default(cuid())
 
   // Customer Information
-  name  String
-  email String?
+  name        String
+  email       String?
   countryCode String?
-  phone String?
+  phone       String?
 
   // Ticket Details
   subject         String
@@ -1354,6 +1357,26 @@ model ReferralWithdrawal {
   @@index([referrerId, status])
   @@index([status, requestedAt])
   @@index([paymentMethod])
+}
+
+// ======================
+// Web Push Notifications
+// ======================
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique // Push subscription endpoint URL
+  p256dh    String // Public key for encryption
+  auth      String // Authentication secret
+  userAgent String? // Browser user agent
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([endpoint])
 }
 
 //

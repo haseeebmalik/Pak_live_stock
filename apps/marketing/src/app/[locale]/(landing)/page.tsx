@@ -17,7 +17,6 @@ import { MarketplaceHero } from "./_components/MarketplaceHero/MarketplaceHero"
 import { MarketplaceOrdersFeed } from "./_components/MarketplaceOrdersFeed/MarketplaceOrdersFeed"
 import { OrdersLaunchTimer } from "./_components/OrdersLaunchTimer/OrdersLaunchTimer"
 import { PartnerBanner } from "./_components/PartnerBanner/PartnerBanner"
-import { InstallPwaBanner } from "../../_components/InstallPwaBanner/InstallPwaBanner"
 
 export const metadata: Metadata = {
   title: "VitoFarms | Poultry Marketplace ",
@@ -32,7 +31,6 @@ export default function LandingPage() {
   return (
     <>
       <section className="container mx-auto space-y-8 p-4">
-        <InstallPwaBanner />
         <PartnerBanner />
         <OrdersLaunchTimer launchDate={launchDate} />
         <MarketplaceHero />

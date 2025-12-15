@@ -1,7 +1,8 @@
-/* eslint-disable max-lines */
+/* eslint-disable max-lines, sort-imports  */
 import { db } from "@package/db"
-import { getUnitFor } from "@package/utils"
+import { BUYER_SERVICE_FEE, getUnitFor } from "@package/utils"
 import { TRPCError } from "@trpc/server"
+import { setVapidDetails, sendNotification } from "web-push"
 
 import type {
   AcceptCounterOfferArgs,
@@ -37,6 +38,98 @@ import type {
 import { sellerRepository } from "../repository/seller.repository"
 
 class SellerService {
+  /**
+   * Helper function to send push notification to a user
+   * Fails silently to not interrupt the main flow
+   */
+  private async sendPushNotificationToUser(
+    userId: string,
+    payload: {
+      title: string
+      body: string
+      url?: string
+      icon?: string
+    }
+  ): Promise<void> {
+    try {
+      // Check if VAPID keys are configured
+      const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
+      const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY
+      const vapidSubject =
+        process.env.VAPID_SUBJECT || "mailto:admin@example.com"
+
+      if (!vapidPublicKey || !vapidPrivateKey) {
+        // VAPID keys not configured, skip push notification
+        // console.log("Push notifications not configured - skipping")
+        return
+      }
+
+      // Initialize web-push
+      setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey)
+
+      // Get user's subscriptions
+      const subscriptions = await db.pushSubscription.findMany({
+        where: { userId },
+      })
+
+      if (subscriptions.length === 0) {
+        // User has no subscriptions, nothing to send
+        return
+      }
+
+      // Prepare notification payload with action button
+      const notificationPayload = JSON.stringify({
+        ...payload,
+        timestamp: Date.now(),
+        data: {
+          url: payload.url || "/",
+        },
+        actions: payload.url
+          ? [
+              {
+                action: "view-detail",
+                title: "View Detail",
+              },
+            ]
+          : [],
+      })
+
+      // Send notifications to all user's devices
+      await Promise.allSettled(
+        subscriptions.map(async (subscription) => {
+          try {
+            await sendNotification(
+              {
+                endpoint: subscription.endpoint,
+                keys: {
+                  p256dh: subscription.p256dh,
+                  auth: subscription.auth,
+                },
+              },
+              notificationPayload
+            )
+          } catch (error) {
+            // If subscription is invalid, remove it
+            if (
+              error instanceof Error &&
+              (error.message.includes("410") ||
+                error.message.includes("expired") ||
+                error.message.includes("invalid"))
+            ) {
+              await db.pushSubscription.delete({
+                where: { id: subscription.id },
+              })
+            }
+            // Silently fail for individual subscription errors
+          }
+        })
+      )
+    } catch (error) {
+      // Log error but don't throw - push notification failure shouldn't break offer creation
+      // Silently fail - push notification failure shouldn't break offer creation
+    }
+  }
+
   /**
    * Get order detail for seller negotiation/offer placement
    * Returns data formatted for SellerNegotiationContext
@@ -177,6 +270,47 @@ class SellerService {
         totalAmount: args.totalAmount,
         offersTransport: args.offersTransport,
       })
+
+      // Get order to find buyerId and buyerServiceFee for push notification
+      const order = await db.order.findUnique({
+        where: { id: args.orderId },
+        select: { buyerId: true, buyerServiceFee: true, productType: true },
+      })
+
+      // Send push notification to buyer (non-blocking)
+      if (order?.buyerId) {
+        // Get buyer service fee from order or use constant as fallback
+        const buyerServiceFee = order.buyerServiceFee
+          ? Number(order.buyerServiceFee)
+          : BUYER_SERVICE_FEE
+
+        // Calculate total amount including buyer service fee
+        const totalAmountWithFee = args.totalAmount + buyerServiceFee
+
+        // Get unit label for the product type
+        const unit = getUnitFor(order.productType)
+
+        // Format prices for notification
+        const formattedPricePerUnit = new Intl.NumberFormat("en-PK", {
+          style: "currency",
+          currency: "PKR",
+          minimumFractionDigits: 0,
+        }).format(args.pricePerUnit)
+
+        const formattedTotalAmount = new Intl.NumberFormat("en-PK", {
+          style: "currency",
+          currency: "PKR",
+          minimumFractionDigits: 0,
+        }).format(totalAmountWithFee)
+
+        this.sendPushNotificationToUser(order.buyerId, {
+          title: "New Offer Received",
+          body: `A seller has sent an offer of ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount} OrderId: ${args.orderId}`,
+          url: `/client/orders/${args.orderId}/negotiate`,
+        }).catch(() => {
+          // Already handled in the function, but catch here to be safe
+        })
+      }
 
       return {
         id: offer.id,
@@ -423,6 +557,8 @@ class SellerService {
       totalAmount: number
       status: "ACTIVE" | "OVERDUE"
       ordersCount: number
+      sellerFee: number
+      buyerFee: number
     } | null
     nextCycleAmount: number
     totalPaid: number
@@ -442,6 +578,8 @@ class SellerService {
             totalAmount: commissionData.activeCycle.totalAmount,
             status: commissionData.activeCycle.status,
             ordersCount: commissionData.activeCycle.ordersCount,
+            sellerFee: commissionData.activeCycle.sellerFee,
+            buyerFee: commissionData.activeCycle.buyerFee,
           }
         : null,
       nextCycleAmount: commissionData.nextCycleAmount,
@@ -593,10 +731,84 @@ class SellerService {
     args: AcceptCounterOfferArgs
   ): Promise<AcceptCounterOfferResponse> {
     try {
-      return await sellerRepository.acceptCounterOffer({
+      // Get counter offer details before accepting (to get buyerId and order info for notification)
+      const offerResponse = await db.offerResponse.findUnique({
+        where: { id: args.offerResponseId },
+        include: {
+          offer: {
+            include: {
+              order: {
+                select: {
+                  id: true,
+                  buyerId: true,
+                  productType: true,
+                  buyerServiceFee: true,
+                  quantity: true,
+                },
+              },
+            },
+          },
+        },
+      })
+
+      if (!offerResponse) {
+        throw new TRPCError({
+          message: "Counter offer not found",
+          code: "NOT_FOUND",
+        })
+      }
+
+      const result = await sellerRepository.acceptCounterOffer({
         sellerId: args.sellerId,
         offerResponseId: args.offerResponseId,
       })
+
+      // Send push notification to buyer (non-blocking)
+      if (offerResponse.offer.order.buyerId) {
+        // Get buyer service fee from order or use constant as fallback
+        const buyerServiceFee = offerResponse.offer.order.buyerServiceFee
+          ? Number(offerResponse.offer.order.buyerServiceFee)
+          : BUYER_SERVICE_FEE
+
+        // Get counter offer price and calculate total
+        const counterPricePerUnit = offerResponse.counterPricePerUnit
+          ? Number(offerResponse.counterPricePerUnit)
+          : 0
+
+        // Parse order quantity
+        const qtyMatch = offerResponse.offer.order.quantity.match(/\d+[\d,]*/)
+        const orderQuantity = qtyMatch
+          ? parseInt(qtyMatch[0].replace(/,/g, ""), 10)
+          : 1
+        const counterTotalAmount = counterPricePerUnit * orderQuantity
+        const totalAmountWithFee = counterTotalAmount + buyerServiceFee
+
+        // Get unit label for the product type
+        const unit = getUnitFor(offerResponse.offer.order.productType)
+
+        // Format prices for notification
+        const formattedPricePerUnit = new Intl.NumberFormat("en-PK", {
+          style: "currency",
+          currency: "PKR",
+          minimumFractionDigits: 0,
+        }).format(counterPricePerUnit)
+
+        const formattedTotalAmount = new Intl.NumberFormat("en-PK", {
+          style: "currency",
+          currency: "PKR",
+          minimumFractionDigits: 0,
+        }).format(totalAmountWithFee)
+
+        this.sendPushNotificationToUser(offerResponse.offer.order.buyerId, {
+          title: "Counter Offer Accepted",
+          body: `Your counter offer of ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount} is being accepted by the seller. OrderId: ${offerResponse.offer.order.id}`,
+          url: `/client/orders/${offerResponse.offer.order.id}`,
+        }).catch(() => {
+          // Already handled in the function, but catch here to be safe
+        })
+      }
+
+      return result
     } catch (error) {
       if (error instanceof Error) {
         if (
@@ -629,10 +841,65 @@ class SellerService {
     args: RejectCounterOfferArgs
   ): Promise<RejectCounterOfferResponse> {
     try {
-      return await sellerRepository.rejectCounterOffer({
+      // Get counter offer details before rejecting (to get buyerId and order info for notification)
+      const offerResponse = await db.offerResponse.findUnique({
+        where: { id: args.offerResponseId },
+        include: {
+          offer: {
+            include: {
+              order: {
+                select: {
+                  id: true,
+                  buyerId: true,
+                  productType: true,
+                  buyerServiceFee: true,
+                  quantity: true,
+                },
+              },
+            },
+          },
+        },
+      })
+
+      if (!offerResponse) {
+        throw new TRPCError({
+          message: "Counter offer not found",
+          code: "NOT_FOUND",
+        })
+      }
+
+      const result = await sellerRepository.rejectCounterOffer({
         sellerId: args.sellerId,
         offerResponseId: args.offerResponseId,
       })
+
+      // Send push notification to buyer (non-blocking)
+      if (offerResponse.offer.order.buyerId) {
+        // Get counter offer price
+        const counterPricePerUnit = offerResponse.counterPricePerUnit
+          ? Number(offerResponse.counterPricePerUnit)
+          : 0
+
+        // Get unit label for the product type
+        const unit = getUnitFor(offerResponse.offer.order.productType)
+
+        // Format price per unit for notification
+        const formattedPricePerUnit = new Intl.NumberFormat("en-PK", {
+          style: "currency",
+          currency: "PKR",
+          minimumFractionDigits: 0,
+        }).format(counterPricePerUnit)
+
+        this.sendPushNotificationToUser(offerResponse.offer.order.buyerId, {
+          title: "Counter Offer Rejected",
+          body: `Your counter offer of ${formattedPricePerUnit}/${unit} has been rejected by the seller. OrderId: ${offerResponse.offer.order.id}`,
+          url: `/client/orders/${offerResponse.offer.order.id}/negotiate`,
+        }).catch(() => {
+          // Already handled in the function, but catch here to be safe
+        })
+      }
+
+      return result
     } catch (error) {
       if (error instanceof Error) {
         if (
@@ -774,6 +1041,26 @@ class SellerService {
         orderId,
         userId
       )
+
+      // Send push notification to buyer (non-blocking)
+      // This covers both buyer transport (buyer pickup) and seller self-delivery cases
+      if (orderData.buyerId) {
+        const notificationTitle = orderData.hasOwnVehicle
+          ? "Order Received"
+          : "Order Delivered"
+
+        const notificationBody = orderData.hasOwnVehicle
+          ? `Your have successfully received your order. Order ID: ${orderId}`
+          : `Your order has been delivered to your location. Order ID: ${orderId}`
+
+        this.sendPushNotificationToUser(orderData.buyerId, {
+          title: notificationTitle,
+          body: notificationBody,
+          url: `/client/orders/${orderId}`,
+        }).catch(() => {
+          // Already handled in the function, but catch here to be safe
+        })
+      }
 
       // Transform the data for API response (same as getOrderDetail)
       return {
@@ -945,13 +1232,36 @@ class SellerService {
     driverPhone: string
     vehicleNumber: string
   }) {
-    return await sellerRepository.createTransportAssignmentAndStartDispatch({
-      orderId,
-      sellerId: userId,
-      driverName,
-      driverPhone,
-      vehicleNumber,
+    // Get order with buyer information to find buyer ID for push notification
+    const order = await db.order.findUnique({
+      where: { id: orderId },
+      select: {
+        buyerId: true,
+      },
     })
+
+    // Call repository method to create transport assignment and start dispatch
+    const result =
+      await sellerRepository.createTransportAssignmentAndStartDispatch({
+        orderId,
+        sellerId: userId,
+        driverName,
+        driverPhone,
+        vehicleNumber,
+      })
+
+    // Send push notification to buyer (non-blocking)
+    if (order?.buyerId) {
+      this.sendPushNotificationToUser(order.buyerId, {
+        title: "Order Dispatched",
+        body: `Your order has been dispatched and is on the way. Order ID: ${orderId}`,
+        url: `/client/orders/${orderId}`,
+      }).catch(() => {
+        // Already handled in the function, but catch here to be safe
+      })
+    }
+
+    return result
   }
 
   public async regenerateTransportCode({
@@ -980,10 +1290,32 @@ class SellerService {
     userId: string
     orderId: string
   }) {
-    return await sellerRepository.startDispatch({
+    // Get order with buyer information to find buyer ID for push notification
+    const order = await db.order.findUnique({
+      where: { id: orderId },
+      select: {
+        buyerId: true,
+      },
+    })
+
+    // Call repository method to start dispatch
+    const result = await sellerRepository.startDispatch({
       orderId,
       sellerId: userId,
     })
+
+    // Send push notification to buyer (non-blocking)
+    if (order?.buyerId) {
+      this.sendPushNotificationToUser(order.buyerId, {
+        title: "Order Dispatched",
+        body: `Your order has been dispatched and is on the way. Order ID: ${orderId}`,
+        url: `/client/orders/${orderId}`,
+      }).catch(() => {
+        // Already handled in the function, but catch here to be safe
+      })
+    }
+
+    return result
   }
 
   public async markSellerArrivedAtBuyer({

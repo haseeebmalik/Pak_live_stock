@@ -198,35 +198,6 @@ export default function TransportVerifyPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [urlCode])
 
-  // Mark buyer as arrived at farm (for buyer-offered transport)
-  const markBuyerArrived =
-    api.transport.markBuyerDriverArrivedAtFarm.useMutation({
-      onSuccess: () => {
-        setBuyerArrived(true)
-        setMarkArrivedSuccess(true) // Mark as successfully completed
-        // Re-verify code to get updated order status
-        if (deviceFingerprint && urlCode) {
-          verifyCode.mutate({
-            code: urlCode,
-            deviceFingerprint,
-          })
-        }
-        toast({
-          title: "Success",
-          description: "You have been marked as arrived at the farm.",
-        })
-      },
-      onError: (error) => {
-        setMarkArrivedSuccess(false) // Reset on error so user can retry
-        toast({
-          title: "Failed to mark as arrived",
-          description:
-            error.message || "Unable to mark as arrived. Please try again.",
-          variant: "destructive",
-        })
-      },
-    })
-
   // Mark seller's driver as arrived at buyer location (for seller-offered transport)
   const markSellerDriverArrived =
     api.transport.markSellerDriverArrivedAtBuyer.useMutation({
@@ -292,20 +263,11 @@ export default function TransportVerifyPage({
       return
     }
 
-    // Use appropriate mutation based on transport type
-    // hasOwnVehicle is set from orderData in verifyCode success handler
-    const transportType = hasOwnVehicle ?? orderData?.hasOwnVehicle ?? false
-    if (transportType) {
-      markBuyerArrived.mutate({
-        code: urlCode,
-        deviceFingerprint,
-      })
-    } else {
-      markSellerDriverArrived.mutate({
-        code: urlCode,
-        deviceFingerprint,
-      })
-    }
+    // Only seller's driver can mark as arrived (buyer's own vehicle orders don't use transport verification)
+    markSellerDriverArrived.mutate({
+      code: urlCode,
+      deviceFingerprint,
+    })
   }
 
   const handleShareLiveLocation = (
@@ -585,66 +547,6 @@ export default function TransportVerifyPage({
           </>
         ) : (
           <>
-            {/* Arrived at Farm Button - Only show when buyer has own vehicle and not yet arrived */}
-            {hasOwnVehicle && (
-              <Card className="border-l-4 border-l-orange-500 shadow-md">
-                <CardContent className="p-6">
-                  <div className="space-y-4">
-                    <p className="text-sm text-muted-foreground">
-                      Once arrived at farm location, press this button and call
-                      seller to inform.
-                    </p>
-                    <AlertDialog
-                      open={showArrivedConfirmation}
-                      onOpenChange={setShowArrivedConfirmation}
-                    >
-                      <AlertDialogTrigger asChild>
-                        <Button
-                          className="w-full bg-gradient-to-r from-orange-600 to-orange-500 text-white shadow-md hover:from-orange-700 hover:to-orange-600 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
-                          disabled={
-                            isDriverArrived ||
-                            markBuyerArrived.isPending ||
-                            markArrivedSuccess
-                          }
-                        >
-                          <Truck className="mr-2 size-4" />
-                          {markBuyerArrived.isPending
-                            ? "Marking as arrived..."
-                            : isDriverArrived
-                              ? "Arrived at Farm ✓"
-                              : "Arrived at Farm"}
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent className="w-[calc(100%-2rem)] max-w-md rounded-xl border-0 shadow-xl">
-                        <AlertDialogHeader>
-                          <AlertDialogTitle className="flex items-center gap-2">
-                            <Truck className="size-5 text-orange-600" />
-                            Confirm Arrival at Farm
-                          </AlertDialogTitle>
-                          <AlertDialogDescription>
-                            Are you sure you have reached the seller's farm
-                            location? This action will notify the seller that
-                            you have arrived and cannot be undone.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel className="rounded-lg">
-                            Cancel
-                          </AlertDialogCancel>
-                          <AlertDialogAction
-                            className="rounded-lg bg-orange-600 hover:bg-orange-700"
-                            onClick={handleMarkArrived}
-                          >
-                            Yes, I've Arrived
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
             {/* Arrived at Buyer Location Button - Only show when seller is offering transport and not yet arrived */}
             {!hasOwnVehicle && (
               <Card className="border-l-4 border-l-orange-500 shadow-md">

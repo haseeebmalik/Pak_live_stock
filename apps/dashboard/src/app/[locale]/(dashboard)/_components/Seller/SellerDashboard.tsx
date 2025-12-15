@@ -1,8 +1,9 @@
-/* eslint-disable @typescript-eslint/no-unnecessary-condition */
+/* eslint-disable @typescript-eslint/no-unnecessary-condition, import/order, react/jsx-sort-props */
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
 
+import { Button } from "@package/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@package/ui/tabs"
 import { formatCurrencyCompact } from "@package/utils"
 import { keepPreviousData } from "@tanstack/react-query"
@@ -12,6 +13,7 @@ import type { SellerMetrics } from "@/lib/types/seller"
 
 import { useLocale } from "@/hooks/useLocale"
 import { api } from "@/lib/trpc/react"
+import { getMarketingUrl } from "@/lib/marketing-url"
 
 import { SellerAnalyticsCard } from "./components/SellerAnalyticsCard"
 import { SellerFarms } from "./Farms"
@@ -67,11 +69,8 @@ export function SellerDashboard(): JSX.Element {
     staleTime: 5 * 60 * 60 * 1000, // 5 hours: service fee data changes infrequently
     refetchOnMount: true,
     refetchOnWindowFocus: true,
-    // Poll every minute if there's an active cycle (to update countdown and late fees)
-    refetchInterval: (query) => {
-      const hasActiveCycle = query.state.data?.activeCycle !== null
-      return hasActiveCycle ? 60000 : false // Poll every 60 seconds if active cycle exists
-    },
+    refetchOnReconnect: true, // Refetch when internet reconnects
+    // No polling needed: data updates on mount, window focus, reconnect, or when stale after 5 hours
   })
 
   // Extract referral data from API response
@@ -112,85 +111,102 @@ export function SellerDashboard(): JSX.Element {
   }, [analyticsQuery.data])
 
   // Never block the page with a skeleton: always render content and pass loading flags down
+  const marketingUrl = getMarketingUrl()
 
   return (
-    <div className="space-y-6">
-      {/* Analytics Card */}
-      <SellerAnalyticsCard
-        loading={analyticsQuery.isFetching}
-        metrics={metrics}
-        referralSummary={{
-          sellerRefs: referralData?.totalReferrals.sellers ?? 0,
-          buyerRefs: referralData?.totalReferrals.buyers ?? 0,
-          deliveredOrders: analyticsQuery.data?.totalOrdersCompleted ?? 0,
-        }}
-      />
-
-      {/* Referral Section */}
-      <ReferralSection
-        isLoading={isReferralLoading}
-        refKey={referralData?.refKey ?? null}
-      />
-
-      {/* Referral Earnings */}
-      <ReferralEarnings
-        isLoading={isReferralLoading}
-        transactionsHref={`/${locale}/referrals/transactions`}
-        earnings={{
-          totalEarned: referralData?.totalEarned ?? 0,
-          availableToWithdraw: referralData?.availableToWithdraw ?? 0,
-          withdrawn:
-            (referralData?.totalEarned ?? 0) -
-            (referralData?.availableToWithdraw ?? 0),
-          deliveredOrdersCount: analyticsQuery.data?.totalOrdersCompleted ?? 0,
-          canWithdraw: (referralData?.availableToWithdraw ?? 0) >= 1000, // Minimum withdrawal amount
-        }}
-        onWithdraw={() => {
-          // TODO: Implement withdrawal API call
-        }}
-      />
-
-      {/* Service Fee Card - Seller Only */}
-      <CommissionCard
-        data={serviceFeeQuery.data}
-        isLoading={serviceFeeQuery.isFetching}
-        transactionsHref={`/${locale}/service-fee/transactions`}
-      />
-
-      {/* Government Price Portals */}
-      <GovernmentPortals closable />
-
-      {/* Main Content Tabs */}
-      <Tabs
-        className="w-full"
-        value={activeTab}
-        onValueChange={(value) => {
-          const next = value as "orders" | "farms"
-          setActiveTab(next)
-          const params = new URLSearchParams(searchParams.toString())
-          params.set("tab", next)
-          router.replace(`${pathname}?${params.toString()}`, { scroll: false })
-        }}
+    <>
+      {/* Floating Start Selling Button */}
+      <Button
+        className="fixed bottom-6 right-6 z-50 rounded-full bg-gradient-to-r from-orange-500 to-orange-600 px-6 py-3 text-white shadow-lg transition-all duration-300 hover:from-orange-600 hover:to-orange-700 hover:shadow-xl"
+        onClick={() =>
+          window.open(marketingUrl, "_blank", "noopener,noreferrer")
+        }
+        title="Start Selling"
       >
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="orders">My Orders</TabsTrigger>
-          <TabsTrigger value="farms">My Farms</TabsTrigger>
-        </TabsList>
+        Start Selling
+      </Button>
 
-        <TabsContent className="space-y-6" value="orders">
-          <SellerOrders />
-          <SellerOrderActivities />
-        </TabsContent>
+      <div className="space-y-6">
+        {/* Analytics Card */}
+        <SellerAnalyticsCard
+          loading={analyticsQuery.isFetching}
+          metrics={metrics}
+          referralSummary={{
+            sellerRefs: referralData?.totalReferrals.sellers ?? 0,
+            buyerRefs: referralData?.totalReferrals.buyers ?? 0,
+            deliveredOrders: analyticsQuery.data?.totalOrdersCompleted ?? 0,
+          }}
+        />
 
-        {/* <TabsContent className="space-y-6" value="contracts">
+        {/* Referral Section */}
+        <ReferralSection
+          isLoading={isReferralLoading}
+          refKey={referralData?.refKey ?? null}
+        />
+
+        {/* Referral Earnings */}
+        <ReferralEarnings
+          isLoading={isReferralLoading}
+          transactionsHref={`/${locale}/referrals/transactions`}
+          earnings={{
+            totalEarned: referralData?.totalEarned ?? 0,
+            availableToWithdraw: referralData?.availableToWithdraw ?? 0,
+            withdrawn:
+              (referralData?.totalEarned ?? 0) -
+              (referralData?.availableToWithdraw ?? 0),
+            deliveredOrdersCount:
+              analyticsQuery.data?.totalOrdersCompleted ?? 0,
+            canWithdraw: (referralData?.availableToWithdraw ?? 0) >= 1000, // Minimum withdrawal amount
+          }}
+          onWithdraw={() => {
+            // TODO: Implement withdrawal API call
+          }}
+        />
+
+        {/* Service Fee Card - Seller Only */}
+        <CommissionCard
+          data={serviceFeeQuery.data}
+          isLoading={serviceFeeQuery.isFetching}
+          transactionsHref={`/${locale}/service-fee/transactions`}
+        />
+
+        {/* Government Price Portals */}
+        <GovernmentPortals closable />
+
+        {/* Main Content Tabs */}
+        <Tabs
+          className="w-full"
+          value={activeTab}
+          onValueChange={(value) => {
+            const next = value as "orders" | "farms"
+            setActiveTab(next)
+            const params = new URLSearchParams(searchParams.toString())
+            params.set("tab", next)
+            router.replace(`${pathname}?${params.toString()}`, {
+              scroll: false,
+            })
+          }}
+        >
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="orders">My Orders</TabsTrigger>
+            <TabsTrigger value="farms">My Farms</TabsTrigger>
+          </TabsList>
+
+          <TabsContent className="space-y-6" value="orders">
+            <SellerOrders />
+            <SellerOrderActivities />
+          </TabsContent>
+
+          {/* <TabsContent className="space-y-6" value="contracts">
           <SellerContracts />
           <SellerContractActivities maxItems={3} />
         </TabsContent> */}
 
-        <TabsContent className="space-y-6" value="farms">
-          <SellerFarms />
-        </TabsContent>
-      </Tabs>
-    </div>
+          <TabsContent className="space-y-6" value="farms">
+            <SellerFarms />
+          </TabsContent>
+        </Tabs>
+      </div>
+    </>
   )
 }

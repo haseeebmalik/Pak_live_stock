@@ -1,9 +1,11 @@
+/* eslint-disable import/order, react/jsx-sort-props */
 "use client"
 
+import { useEffect, useState } from "react"
 import { Button } from "@package/ui/button"
 import { Typography } from "@package/ui/typography"
 
-import { usePwaInstallPrompt } from "../../_hooks/usePwaInstallPrompt"
+import { usePwaInstallPrompt } from "@/hooks/usePwaInstallPrompt"
 
 function IosShareIcon() {
   return (
@@ -38,10 +40,31 @@ function IosShareIcon() {
 }
 
 export function InstallPwaBanner() {
-  const { canInstall, install, isInstalled, isIos } = usePwaInstallPrompt()
+  const [isClient, setIsClient] = useState(false)
+  const { canInstall, install, isInstalled, isIos, isSupported } =
+    usePwaInstallPrompt()
+  const [hasServiceWorker, setHasServiceWorker] = useState(false)
 
-  // For iOS we always show instructions (no beforeinstallprompt support)
-  if (!isIos && (!canInstall || isInstalled)) return null
+  // Only render on client to prevent hydration mismatch
+  useEffect(() => {
+    setIsClient(true)
+    setHasServiceWorker(
+      typeof window !== "undefined" && "serviceWorker" in navigator
+    )
+  }, [])
+
+  // Return nothing on server-side render
+  if (!isClient) {
+    return null
+  }
+
+  // Show banner if:
+  // - iOS device (always show instructions if not installed)
+  // - Non-iOS with PWA support and not already installed
+  const hasPwaSupport = isSupported || hasServiceWorker
+  const shouldShow = !isInstalled && (isIos || (hasPwaSupport && !isInstalled))
+
+  if (!shouldShow) return null
 
   return (
     <section className="relative mb-4 w-full overflow-hidden rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm shadow-sm backdrop-blur">
@@ -73,8 +96,32 @@ export function InstallPwaBanner() {
           )}
         </div>
         {!isIos && (
-          <Button className="shrink-0" size="sm" onClick={install}>
-            Install
+          <Button
+            className="shrink-0"
+            size="sm"
+            onClick={canInstall ? install : undefined}
+            disabled={!canInstall}
+            title={
+              canInstall
+                ? "Click to install the app"
+                : "Install option will be available shortly"
+            }
+          >
+            {canInstall ? "Install" : "Install"}
+          </Button>
+        )}
+        {isIos && (
+          <Button
+            className="shrink-0"
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              // Mark as dismissed for iOS users
+              localStorage.setItem("pwa-install-dismissed", "true")
+              window.location.reload()
+            }}
+          >
+            Done
           </Button>
         )}
       </div>
