@@ -58,7 +58,7 @@ export default function DashboardPage({
       {/* Announcement card for orders launch – shown only on main dashboard page */}
       {!ordersOpen && (
         <div className="border-b bg-background">
-          <div className="container mx-auto px-4 pb-2 pt-4">
+          <div className="container mx-auto px-4 py-3">
             <section className="relative overflow-hidden rounded-2xl border border-yellow-200/60 bg-gradient-to-r from-yellow-300 via-amber-300 to-orange-300 p-4 text-black shadow-[0_8px_24px_rgba(234,179,8,0.25)] sm:p-5">
               {/* Soft glow accents */}
               <div className="pointer-events-none absolute -right-6 -top-6 size-16 rotate-12 rounded-full bg-white/30 blur-2xl" />
@@ -100,7 +100,7 @@ export default function DashboardPage({
         </div>
       )}
 
-      <div className="container mx-auto space-y-8 p-4">
+      <div className="container mx-auto space-y-6 px-4 pb-4">
         <PendingActionRedirect />
         <RoleBasedRedirect />
         <section>

@@ -51,7 +51,7 @@ export function DashboardLayout({
         <main
           className={`flex w-full flex-1 flex-col overflow-hidden ${hideSideMenu ? "" : "lg:ml-auto"}`}
         >
-          <div className="container mx-auto p-4 space-y-4">
+          <div className="container mx-auto px-4 pt-4 pb-2">
             <InstallPwaBanner />
             <PushNotificationBanner />
           </div>
