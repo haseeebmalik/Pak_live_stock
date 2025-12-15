@@ -66,17 +66,39 @@ export function usePwaInstallPrompt(): UsePwaInstallPromptResult {
     // Check localStorage for manual dismissal (iOS users who added to home screen)
     const isDismissed = localStorage.getItem("pwa-install-dismissed") === "true"
 
-    if (isStandalone || isDismissed) {
+    // If app is actually installed (standalone mode), mark as installed
+    if (isStandalone) {
+      setIsInstalled(true)
+      // Ensure localStorage flag is set when actually installed
+      localStorage.setItem("pwa-install-dismissed", "true")
+      return
+    }
+
+    // For iOS, respect manual dismissal flag (since iOS doesn't have standalone detection)
+    // iOS users can manually dismiss the banner, so we respect that choice
+    if (isIosDevice && isDismissed) {
       setIsInstalled(true)
       return
     }
 
-    // Listen for display mode changes (when user installs PWA)
+    // If app is NOT in standalone mode and NOT iOS, clear the localStorage flag
+    // This handles the case where user uninstalled the PWA (non-iOS browsers)
+    // We only do this for non-iOS because iOS doesn't reliably detect standalone mode
+    if (!isStandalone && !isIosDevice && isDismissed) {
+      localStorage.removeItem("pwa-install-dismissed")
+    }
+
+    // Listen for display mode changes (when user installs/uninstalls PWA)
     const mediaQuery = window.matchMedia("(display-mode: standalone)")
     const handleDisplayModeChange = (e: MediaQueryListEvent) => {
       if (e.matches) {
+        // App was installed - set installed state and localStorage flag
         setIsInstalled(true)
         localStorage.setItem("pwa-install-dismissed", "true")
+      } else {
+        // App was uninstalled - clear installed state and localStorage flag
+        setIsInstalled(false)
+        localStorage.removeItem("pwa-install-dismissed")
       }
     }
 
