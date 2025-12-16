@@ -64,6 +64,7 @@ export function usePwaInstallPrompt(): UsePwaInstallPromptResult {
       (window.navigator as any).standalone === true
 
     // Check localStorage for manual dismissal (iOS users who added to home screen)
+    // Also used for non-iOS to track installation state
     const isDismissed = localStorage.getItem("pwa-install-dismissed") === "true"
 
     // If app is actually installed (standalone mode), mark as installed
@@ -81,11 +82,12 @@ export function usePwaInstallPrompt(): UsePwaInstallPromptResult {
       return
     }
 
-    // If app is NOT in standalone mode and NOT iOS, clear the localStorage flag
-    // This handles the case where user uninstalled the PWA (non-iOS browsers)
-    // We only do this for non-iOS because iOS doesn't reliably detect standalone mode
-    if (!isStandalone && !isIosDevice && isDismissed) {
-      localStorage.removeItem("pwa-install-dismissed")
+    // For non-iOS: If localStorage flag is set, respect it (app was installed)
+    // The beforeinstallprompt event won't fire after installation, so we use localStorage
+    // to track installation state when viewing in browser (not standalone mode)
+    if (!isIosDevice && isDismissed) {
+      setIsInstalled(true)
+      return
     }
 
     // Listen for display mode changes (when user installs/uninstalls PWA)

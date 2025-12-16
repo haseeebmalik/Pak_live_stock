@@ -59,10 +59,21 @@ export function InstallPwaBanner() {
   }
 
   // Show banner if:
-  // - iOS device (always show instructions if not installed)
-  // - Non-iOS with PWA support and not already installed
+  // - iOS device: show if not installed (isInstalled is false)
+  // - Non-iOS: show if has PWA support and not installed
+  // Don't show if app is installed (isInstalled is true)
+  // For non-iOS: Also don't show if canInstall is false and we have PWA support
+  // (indicates app is installed because beforeinstallprompt event won't fire after installation)
   const hasPwaSupport = isSupported || hasServiceWorker
-  const shouldShow = !isInstalled && (isIos || (hasPwaSupport && !isInstalled))
+
+  // For iOS: just check isInstalled (handled by hook via standalone detection or localStorage)
+  // For non-iOS: check isInstalled OR if canInstall is false (which means app is installed)
+  const isAppInstalled = isIos
+    ? isInstalled
+    : isInstalled || (!canInstall && hasPwaSupport && isSupported)
+
+  // Show banner only if app is not installed
+  const shouldShow = !isAppInstalled && (isIos || hasPwaSupport)
 
   if (!shouldShow) return null
 
