@@ -87,15 +87,16 @@ export function BuyerDashboard() {
 
   return (
     <>
-      {/* Floating Create Order Button */}
-      <Button
-        className="fixed bottom-6 right-6 z-50 rounded-full bg-gradient-to-r from-orange-500 to-orange-600 px-6 py-3 text-white shadow-lg transition-all duration-300 hover:from-orange-600 hover:to-orange-700 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:from-orange-500 disabled:hover:to-orange-600"
-        disabled={!ordersOpen}
-        title={ordersOpen ? "Order now" : "Orders opening on 1st Jan 2026"}
-        onClick={() => router.push(`/${locale}/client/orders/new`)}
-      >
-        {ordersOpen ? "Order now" : "Orders Opening Soon"}
-      </Button>
+      {/* Floating Create Order Button - only show when orders are live */}
+      {ordersOpen && (
+        <Button
+          className="fixed bottom-6 right-6 z-50 rounded-full bg-gradient-to-r from-orange-500 to-orange-600 px-6 py-3 text-white shadow-lg transition-all duration-300 hover:from-orange-600 hover:to-orange-700 hover:shadow-xl"
+          title="Order now"
+          onClick={() => router.push(`/${locale}/client/orders/new`)}
+        >
+          Order now
+        </Button>
+      )}
 
       <div className="space-y-6">
         {/* Analytics Card */}
