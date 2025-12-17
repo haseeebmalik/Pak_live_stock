@@ -1,4 +1,4 @@
-/* eslint-disable import/order, react/jsx-sort-props */
+/* eslint-disable import/order, react/jsx-sort-props, @typescript-eslint/no-explicit-any */
 "use client"
 
 import { useEffect, useState } from "react"
@@ -62,15 +62,37 @@ export function InstallPwaBanner() {
   // - iOS device: show if not installed (isInstalled is false)
   // - Non-iOS: show if has PWA support and not installed
   // Don't show if app is installed (isInstalled is true)
-  // For non-iOS: Also don't show if canInstall is false and we have PWA support
-  // (indicates app is installed because beforeinstallprompt event won't fire after installation)
   const hasPwaSupport = isSupported || hasServiceWorker
 
-  // For iOS: just check isInstalled (handled by hook via standalone detection or localStorage)
-  // For non-iOS: check isInstalled OR if canInstall is false (which means app is installed)
-  const isAppInstalled = isIos
-    ? isInstalled
-    : isInstalled || (!canInstall && hasPwaSupport && isSupported)
+  // Check if app is installed using the same logic that determines if install button is disabled
+  // The install button is disabled when canInstall is false
+  // canInstall = Boolean(deferredPrompt) && !isInstalled && isSupported && !isPrompting
+  // So if canInstall is false, it could be because:
+  // 1. deferredPrompt is null (no beforeinstallprompt event) - happens when app is installed
+  // 2. isInstalled is true
+  // 3. isSupported is false
+  // 4. isPrompting is true
+  //
+  // If canInstall is false AND isSupported is true AND we're not in standalone mode,
+  // it likely means the app is installed (because beforeinstallprompt won't fire if app is installed)
+  const isStandalone =
+    typeof window !== "undefined" &&
+    (window.matchMedia("(display-mode: standalone)").matches ||
+      (navigator as any).standalone === true)
+
+  // App is installed if:
+  // 1. isInstalled is true (from hook - handles standalone mode, appinstalled event, etc.)
+  // 2. OR (for non-iOS): canInstall is false, browser supports PWA (isSupported), and not in standalone mode
+  //    This means beforeinstallprompt didn't fire, which indicates app is installed
+  //    The same logic that makes the install button disabled should hide the banner
+  //    We also check hasPwaSupport to ensure we have service worker support
+  //
+  // Note: canInstall can be false initially before the event fires, but if it stays false
+  // after page load and browser supports PWA, it means the app is installed
+  // (beforeinstallprompt won't fire if app is installed)
+  const isAppInstalled =
+    isInstalled ||
+    (!isIos && !canInstall && isSupported && hasPwaSupport && !isStandalone)
 
   // Show banner only if app is not installed
   const shouldShow = !isAppInstalled && (isIos || hasPwaSupport)

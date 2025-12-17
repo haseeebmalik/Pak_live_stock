@@ -21,6 +21,11 @@ if (typeof window !== "undefined") {
   const capturePrompt = (e: Event) => {
     e.preventDefault()
     window.__deferredPwaPrompt = e as BeforeInstallPromptEvent
+    // If beforeinstallprompt fires, it means the app is NOT installed
+    // Clear localStorage flag if it exists, since app is not installed
+    if (localStorage.getItem("pwa-install-dismissed") === "true") {
+      localStorage.removeItem("pwa-install-dismissed")
+    }
   }
 
   // Add listener immediately when module loads
@@ -67,6 +72,7 @@ export function usePwaInstallPrompt(): UsePwaInstallPromptResult {
     // Also used for non-iOS to track installation state
     const isDismissed = localStorage.getItem("pwa-install-dismissed") === "true"
 
+    // PRIORITY: Always check standalone mode first - this is the most reliable indicator
     // If app is actually installed (standalone mode), mark as installed
     if (isStandalone) {
       setIsInstalled(true)
@@ -75,19 +81,45 @@ export function usePwaInstallPrompt(): UsePwaInstallPromptResult {
       return
     }
 
-    // For iOS, respect manual dismissal flag (since iOS doesn't have standalone detection)
-    // iOS users can manually dismiss the banner, so we respect that choice
-    if (isIosDevice && isDismissed) {
-      setIsInstalled(true)
-      return
-    }
+    // PRIORITY 2: Check if beforeinstallprompt event was captured (indicates app is NOT installed)
+    // If window.__deferredPwaPrompt exists, it means beforeinstallprompt fired,
+    // which means the app is definitely NOT installed
+    if (window.__deferredPwaPrompt) {
+      // App is not installed - beforeinstallprompt fired
+      setIsInstalled(false)
+      // Ensure localStorage flag is cleared
+      if (isDismissed) {
+        localStorage.removeItem("pwa-install-dismissed")
+      }
+      // Don't return - continue to set up listeners
+    } else {
+      // No beforeinstallprompt event captured yet
+      // For iOS: respect the dismissal flag since iOS doesn't have reliable standalone detection
+      if (isIosDevice && isDismissed) {
+        setIsInstalled(true)
+        return
+      }
 
-    // For non-iOS: If localStorage flag is set, respect it (app was installed)
-    // The beforeinstallprompt event won't fire after installation, so we use localStorage
-    // to track installation state when viewing in browser (not standalone mode)
-    if (!isIosDevice && isDismissed) {
-      setIsInstalled(true)
-      return
+      // For non-iOS: If localStorage flag exists and no beforeinstallprompt event,
+      // it means app was previously installed and is likely still installed
+      // (beforeinstallprompt won't fire if app is installed)
+      // Also check: if browser supports PWA but beforeinstallprompt didn't fire,
+      // it's a strong indicator that the app is installed
+      if (!isIosDevice && supported) {
+        if (isDismissed) {
+          // localStorage flag exists - app was previously installed
+          // Assume it's still installed (beforeinstallprompt will fire if uninstalled)
+          setIsInstalled(true)
+          return
+        }
+        // No localStorage flag, but browser supports PWA
+        // Wait a bit to see if beforeinstallprompt fires
+        // If it doesn't fire after a short delay, it might mean app is installed
+        // But for now, assume not installed and let the event confirm
+      }
+
+      // If no localStorage flag and no beforeinstallprompt event, app is not installed
+      setIsInstalled(false)
     }
 
     // Listen for display mode changes (when user installs/uninstalls PWA)
@@ -97,10 +129,19 @@ export function usePwaInstallPrompt(): UsePwaInstallPromptResult {
         // App was installed - set installed state and localStorage flag
         setIsInstalled(true)
         localStorage.setItem("pwa-install-dismissed", "true")
+        // Clear any deferred prompt since app is now installed
+        setDeferredPrompt(null)
+        if (window.__deferredPwaPrompt) {
+          delete window.__deferredPwaPrompt
+        }
       } else {
         // App was uninstalled - clear installed state and localStorage flag
         setIsInstalled(false)
         localStorage.removeItem("pwa-install-dismissed")
+        // Clear any existing deferred prompt state
+        setDeferredPrompt(null)
+        // The beforeinstallprompt event should fire again after uninstall
+        // so we'll wait for it to be captured
       }
     }
 
@@ -121,6 +162,13 @@ export function usePwaInstallPrompt(): UsePwaInstallPromptResult {
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault()
       setDeferredPrompt(e as BeforeInstallPromptEvent)
+      // If beforeinstallprompt fires, it means the app is NOT installed
+      // So clear the installed state to ensure banner can show
+      setIsInstalled(false)
+      // Also clear localStorage flag if it exists, since app is not installed
+      if (localStorage.getItem("pwa-install-dismissed") === "true") {
+        localStorage.removeItem("pwa-install-dismissed")
+      }
     }
 
     const handleAppInstalled = () => {

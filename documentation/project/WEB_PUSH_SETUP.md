@@ -166,13 +166,44 @@ Two banner components are automatically displayed:
    - Appears in browser mode for supported devices
    - Provides install instructions for iOS users
    - Automatically hides once app is installed
+   - **Reappears after uninstallation** - detects when app is uninstalled and shows banner again
 
 2. **PushNotificationBanner**: Shows when notifications can be enabled
    - Only appears in standalone mode (after PWA installation)
    - Provides role-specific messaging for buyers/sellers
    - Automatically hides once notifications are enabled
+   - **Hides if permission is denied** - won't show if user has blocked notifications (must enable manually in settings)
 
 This ensures the correct flow: Install PWA first, then enable notifications.
+
+### Auto-Subscribe & Auto-Sync Features
+
+The system automatically handles subscription synchronization:
+
+1. **Auto-Subscribe on Page Load**:
+   - If permission is already granted (from browser/OS settings) but no subscription exists
+   - System automatically creates browser subscription
+   - Automatically saves to database
+   - No user interaction needed
+
+2. **Auto-Sync Between Browser and Database**:
+   - On every page load, system checks both:
+     - Browser subscription (local service worker)
+     - Database subscription (via API)
+   - If browser subscription exists but not in database → Auto-saves to database
+   - If database subscription exists but not in browser → Auto-re-subscribes
+   - Ensures both are always in sync
+
+3. **Multi-Device Support**:
+   - Each device has its own unique subscription endpoint
+   - User can subscribe on multiple devices independently
+   - Each device subscription is stored separately in database
+   - Notifications are sent to all subscribed devices for the user
+
+4. **Prevents Infinite Loops**:
+   - Uses ref flags to prevent multiple sync attempts
+   - Only syncs if subscription doesn't exist in target location
+   - Non-blocking errors (won't break user experience)
 
 ---
 
@@ -234,6 +265,36 @@ Subscribe the current user to push notifications.
 }
 ```
 
+**Behavior:**
+- Creates new subscription if endpoint doesn't exist
+- Updates existing subscription if endpoint exists for same user
+- Returns error if endpoint exists for different user
+
+### POST /api/push/check-device
+
+Check if the current device's subscription exists in the database.
+
+**Request Body:**
+```json
+{
+  "endpoint": "https://fcm.googleapis.com/..."
+}
+```
+
+**Response:**
+```json
+{
+  "exists": true,
+  "subscription": {
+    "id": "...",
+    "endpoint": "...",
+    "userId": "..."
+  }
+}
+```
+
+**Used for:** Auto-sync functionality to verify if browser subscription is saved in database.
+
 ### DELETE /api/push/unsubscribe
 
 Unsubscribe the current user from push notifications.
@@ -244,6 +305,10 @@ Unsubscribe the current user from push notifications.
   "endpoint": "https://fcm.googleapis.com/..." // Optional: omit to unsubscribe all
 }
 ```
+
+**Behavior:**
+- If endpoint provided: Removes only that device's subscription
+- If endpoint omitted: Removes all subscriptions for the user
 
 ---
 
@@ -258,10 +323,23 @@ Push notifications require HTTPS. For local development, you can:
 
 ### Test Subscription
 
+**Manual Subscription:**
 ```typescript
 const { subscribe } = usePushNotifications()
 await subscribe()
 ```
+
+**Auto-Subscribe Test:**
+1. Enable notifications in browser/OS settings (don't click banner)
+2. Reload page
+3. System should auto-subscribe and save to database
+4. Check browser console and network tab for auto-subscribe activity
+
+**Auto-Sync Test:**
+1. Subscribe normally (creates browser + database subscription)
+2. Delete subscription from database manually
+3. Reload page
+4. System should detect missing DB entry and auto-sync (re-save to database)
 
 ### Test Sending (from server)
 
@@ -271,6 +349,38 @@ await sendPushNotificationToUser(userId, {
   body: "This is a test notification",
 })
 ```
+
+### Testing Scenarios
+
+**Scenario 1: Normal Flow**
+- User clicks "Enable Notifications" banner
+- Grants permission
+- Subscription created in browser and database
+- Banner disappears
+
+**Scenario 2: Permission from Browser Settings**
+- User enables notifications in browser settings (not via banner)
+- Reloads page
+- System auto-subscribes (creates browser subscription)
+- System auto-saves to database
+- Banner disappears (user is now subscribed)
+
+**Scenario 3: Browser Subscription Exists, Not in DB**
+- User has browser subscription but database entry was deleted
+- Reloads page
+- System detects missing DB entry
+- Auto-syncs: saves browser subscription to database
+
+**Scenario 4: Permission Denied**
+- User denies/ignores notification permission
+- Banner does NOT show (can't re-request once denied)
+- User must enable manually in browser/OS settings
+
+**Scenario 5: Multiple Devices**
+- User subscribes on Device A → Creates subscription A in database
+- User subscribes on Device B → Creates subscription B in database
+- Both devices receive notifications
+- Each device has unique endpoint
 
 ---
 
@@ -332,23 +442,76 @@ await sendPushNotificationToUser(userId, {
 - Make sure the service worker is registered
 
 ### "Notification permission denied"
-- User has blocked notifications in browser settings
-- User needs to manually enable notifications in browser settings
+- User has blocked notifications in browser/OS settings
+- Banner will **not show** if permission is denied (browser won't allow re-requesting)
+- User must manually enable notifications in:
+  - Browser settings (chrome://settings/content/notifications)
+  - Windows Settings → Notifications → VitoFarms (for PWA)
 
 ### Notifications not appearing
 - Check browser console for errors
 - Verify service worker is registered and active
-- Check that subscription was saved to database
+- Check that subscription was saved to database (auto-sync should handle this)
 - Verify VAPID keys are correct
+- Check Windows notification settings (if using PWA on Windows)
+- Verify permission is "granted" (not "denied" or "default")
+
+### Banner not appearing
+- **Must be in standalone mode** (PWA installed and opened from home screen)
+- Check console for debug logs: `Push Notification Banner Debug`
+- Verify permission is not "denied" (banner hides if denied)
+- Check if already subscribed (`isSubscribed` should be false)
+- Ensure push notifications are supported in browser
+
+### Auto-subscribe not working
+- Verify permission is actually "granted" (check browser console)
+- Check network tab for API calls to `/api/push/subscribe`
+- Verify VAPID keys are configured correctly
+- Check console for errors during auto-subscribe
+- Ensure service worker is registered
 
 ---
+
+## How Auto-Subscribe & Auto-Sync Works
+
+### On Page Load
+
+1. **Check Permission**: System checks `Notification.permission`
+2. **Check Browser Subscription**: Queries local service worker for subscription
+3. **Check Database Subscription**: Calls `/api/push/check-device` to verify DB entry
+
+### Auto-Subscribe Flow
+
+If `permission === "granted"` but no browser subscription exists:
+1. System automatically calls `pushManager.subscribe()`
+2. Creates browser subscription
+3. Automatically calls `syncSubscription()` to save to database
+4. Updates `isSubscribed` state
+5. Banner disappears (user is now subscribed)
+
+### Auto-Sync Flow
+
+If browser subscription exists but not in database:
+1. System calls `/api/push/check-device` with endpoint
+2. Receives `exists: false`
+3. Automatically calls `/api/push/subscribe` to save to database
+4. Both browser and database are now in sync
+
+### Loop Prevention
+
+- Uses `useRef` flag (`isSyncingRef`) to track sync state
+- Prevents multiple simultaneous sync attempts
+- Only syncs if subscription doesn't exist in target location
+- Errors are non-blocking (won't break user experience)
 
 ## Security Considerations
 
 1. **VAPID Private Key**: Never expose the private key in client-side code
 2. **HTTPS**: Always use HTTPS in production (required for push notifications)
-3. **User Consent**: Always request permission before subscribing
+3. **User Consent**: Always request permission before subscribing (auto-subscribe only works if permission already granted)
 4. **Subscription Validation**: The API routes validate that subscriptions belong to the authenticated user
+5. **Endpoint Uniqueness**: Each device has unique endpoint - prevents subscription conflicts
+6. **User Verification**: `/api/push/check-device` verifies subscription belongs to current user
 
 ---
 

@@ -1,5 +1,7 @@
+/* eslint-disable @typescript-eslint/no-unnecessary-condition  */
 "use client"
 
+import * as React from "react"
 import { useCallback, useEffect, useState } from "react"
 
 import {
@@ -61,7 +63,79 @@ export function usePushNotifications(): UsePushNotificationsReturn {
     return key
   }, [])
 
-  // Check subscription status
+  // Track if we're already syncing to prevent loops
+  const isSyncingRef = React.useRef(false)
+
+  // Sync subscription between browser and database
+  const syncSubscription = useCallback(
+    async (browserSubscription: PushSubscription | null) => {
+      if (isSyncingRef.current) return // Prevent infinite loops
+      isSyncingRef.current = true
+
+      try {
+        if (!browserSubscription) {
+          // No browser subscription - nothing to sync
+          isSyncingRef.current = false
+          return
+        }
+
+        const subscriptionData = subscriptionToJSON(browserSubscription)
+
+        // Check if this device's subscription exists in database
+        const response = await fetch("/api/push/check-device", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            endpoint: subscriptionData.endpoint,
+          }),
+        })
+
+        if (!response.ok) {
+          // API error - skip sync, but don't fail
+          isSyncingRef.current = false
+          return
+        }
+
+        const data = (await response.json()) as {
+          exists: boolean
+          subscription: {
+            id: string
+            endpoint: string
+            userId: string
+          } | null
+        }
+
+        // If subscription doesn't exist in database, save it
+        if (!data.exists && browserSubscription) {
+          const saveResponse = await fetch("/api/push/subscribe", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              ...subscriptionData,
+              userAgent: navigator.userAgent,
+            }),
+          })
+
+          if (!saveResponse.ok) {
+            // Failed to save - log but don't throw
+            // console.log("Failed to save subscription to database")
+          }
+        }
+      } catch (err) {
+        // Sync error - log but don't throw (non-critical)
+        // console.log("Error syncing subscription:", err)
+      } finally {
+        isSyncingRef.current = false
+      }
+    },
+    []
+  )
+
+  // Check subscription status and sync with database
   const checkSubscription = useCallback(async () => {
     try {
       setIsLoading(true)
@@ -79,18 +153,38 @@ export function usePushNotifications(): UsePushNotificationsReturn {
       const currentPermission = getNotificationPermission()
       setPermission(currentPermission)
 
-      if (currentPermission !== "granted") {
-        setIsSubscribed(false)
-        setIsLoading(false)
-        return
-      }
-
       // Register service worker
       await registerServiceWorker()
 
-      // Check if already subscribed
-      const subscription = await getPushSubscription()
-      setIsSubscribed(!!subscription)
+      // Check browser subscription (local)
+      let browserSubscription = await getPushSubscription()
+
+      // If permission is granted but no browser subscription exists, try to auto-subscribe
+      if (currentPermission === "granted" && !browserSubscription) {
+        try {
+          const vapidPublicKey = getVapidPublicKey()
+          browserSubscription =
+            await subscribeToPushNotifications(vapidPublicKey)
+          if (browserSubscription) {
+            // Auto-subscribed successfully - now save to database
+            await syncSubscription(browserSubscription)
+          }
+        } catch (autoSubscribeError) {
+          // Auto-subscribe failed (maybe permission was revoked)
+          // Don't throw - just continue with check
+          // console.log("Auto-subscribe failed:", autoSubscribeError)
+        }
+      }
+
+      // Update subscription status
+      const finalSubscription =
+        browserSubscription || (await getPushSubscription())
+      setIsSubscribed(!!finalSubscription)
+
+      // Sync with database if we have a browser subscription
+      if (finalSubscription) {
+        await syncSubscription(finalSubscription)
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to check subscription"
@@ -99,7 +193,7 @@ export function usePushNotifications(): UsePushNotificationsReturn {
     } finally {
       setIsLoading(false)
     }
-  }, [])
+  }, [getVapidPublicKey, syncSubscription])
 
   // Subscribe to push notifications
   const subscribe = useCallback(async () => {
@@ -139,6 +233,9 @@ export function usePushNotifications(): UsePushNotificationsReturn {
           errorData.error || "Failed to save subscription on server"
         )
       }
+
+      // Sync with database (ensure it's saved)
+      await syncSubscription(subscription)
 
       // Update state
       setIsSubscribed(true)

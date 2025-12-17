@@ -45,14 +45,21 @@ export function PushNotificationBanner() {
   // Don't show if:
   // - Still loading (wait for subscription check to complete)
   // - Not supported (and finished checking)
-  // - Already subscribed (user has enabled notifications)
-  // - Permission denied (user blocked it in browser settings)
+  // - Already subscribed on THIS device (isSubscribed is true - checked from local service worker)
+  // - Permission is denied/ignored (browser won't allow re-requesting once denied)
   // - Not running in standalone mode (iOS requirement - must be opened from home screen)
+  //
+  // Note: Each device subscribes independently. The banner shows/hides based on THIS device's
+  // subscription status, not other devices. User can subscribe on multiple devices.
+  //
+  // If permission is denied/ignored (from OS settings or browser), we don't show the banner
+  // because the browser won't allow re-requesting permission programmatically.
+  // User must enable notifications manually in browser/OS settings.
   if (
     isLoading ||
     (!isSupported && !isLoading) ||
-    isSubscribed ||
-    permission === "denied" ||
+    isSubscribed || // This device is subscribed (checked from local service worker)
+    permission === "denied" || // Permission denied - browser won't allow re-requesting
     !isStandalone
   ) {
     return null
@@ -83,6 +90,7 @@ export function PushNotificationBanner() {
             <p className="text-sm text-muted-foreground">
               {notificationDescription}
             </p>
+
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Button
                 onClick={handleEnable}
