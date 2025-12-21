@@ -1,3 +1,4 @@
+/*eslint-disable react/jsx-sort-props*/
 import { cn } from "@package/utils"
 
 type LogoProps = {
@@ -16,7 +17,10 @@ export function Logo({ className, size = "md" }: LogoProps) {
     <section className={cn("flex items-center gap-2 font-semibold", className)}>
       <img
         alt="vitoFarms Logo"
-        className={cn("w-auto object-contain", sizeClasses[size])}
+        className={cn(
+          "w-auto max-w-full flex-shrink-0 object-contain",
+          sizeClasses[size]
+        )}
         decoding="async"
         loading="eager"
         src="/logo.svg"
