@@ -14,7 +14,14 @@ export function Logo({ className, size = "md" }: LogoProps) {
   }
 
   return (
-    <section className={cn("flex items-center gap-2 font-semibold", className)}>
+    <section
+      className={cn("flex items-center gap-2 font-semibold", className)}
+      style={{
+        WebkitFontSmoothing: "antialiased",
+        MozOsxFontSmoothing: "grayscale",
+        textRendering: "optimizeLegibility",
+      }}
+    >
       <img
         alt="vitoFarms Logo"
         className={cn(
@@ -24,6 +31,11 @@ export function Logo({ className, size = "md" }: LogoProps) {
         decoding="async"
         loading="eager"
         src="/logo.svg"
+        style={{
+          WebkitFontSmoothing: "antialiased",
+          MozOsxFontSmoothing: "grayscale",
+          imageRendering: "crisp-edges",
+        }}
       />
     </section>
   )

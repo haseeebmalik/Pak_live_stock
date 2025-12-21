@@ -85,12 +85,23 @@ html {
   }
   body {
     @apply bg-background text-foreground;
+    /* Improve font rendering on iOS */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
   h1,h2,h3,h4,h5,h6 {
     @apply text-balance;
   }
   p {
     @apply text-pretty;
+  }
+  /* Improve SVG text rendering on iOS */
+  img[src$=".svg"] {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    image-rendering: -webkit-optimize-contrast;
+    image-rendering: crisp-edges;
   }
 }
 
