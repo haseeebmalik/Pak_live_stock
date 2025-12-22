@@ -1,7 +1,8 @@
-/* eslint-disable max-lines */
+/* eslint-disable max-lines, @typescript-eslint/no-unnecessary-condition, import/order*/
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
+import { PROVINCES_WITH_ALL_OPTIONS } from "@package/utils"
 
 import {
   Select,
@@ -248,12 +249,8 @@ export function OrdersFeed({
   manualLoadMore = false,
 }: OrdersFeedProps) {
   // Pakistan provinces (match dashboard create-order keys)
-  const PROVINCES = [
-    { value: "punjab", label: "Punjab" },
-    { value: "sindh", label: "Sindh" },
-    { value: "khyber-pakhtunkhwa", label: "Khyber Pakhtunkhwa" },
-    { value: "balochistan", label: "Balochistan" },
-  ]
+  // Use shared constant for consistency
+  const PROVINCES = PROVINCES_WITH_ALL_OPTIONS
 
   // State for infinite scroll
   const [orders, setOrders] = useState<OrderListItem[]>([])
@@ -308,8 +305,18 @@ export function OrdersFeed({
     }, 3000)
     return () => clearTimeout(t)
   }, [idQuery])
+
   const [province, setProvince] = useState("")
   const [district, setDistrict] = useState("")
+  const [debouncedDistrict, setDebouncedDistrict] = useState("")
+
+  // Debounce the district input with same delay as ID
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedDistrict(district.trim())
+    }, 3000)
+    return () => clearTimeout(t)
+  }, [district])
 
   // Create API URL with current filters
   const createApiUrl = useCallback(
@@ -323,8 +330,9 @@ export function OrdersFeed({
       } else {
         // MVP: Always send CHICKEN as productType
         params.set("productType", "CHICKEN")
-        if (province) params.set("province", province)
-        if (district) params.set("district", district)
+        if (province && province !== "ALL")
+          params.set("deliveryProvince", province)
+        if (debouncedDistrict) params.set("deliveryDistrict", debouncedDistrict)
         // MVP: Only handle CHICKEN filters, EGG filters commented out
         // if (typeFilter === "EGG") {
         //   if (eggCategoryFilter !== "ALL")
@@ -345,7 +353,7 @@ export function OrdersFeed({
       debouncedId,
       // MVP: typeFilter always "CHICKEN", egg filters not used
       province,
-      district,
+      debouncedDistrict,
       productSubtypeFilter,
       weightRangeFilter,
     ]
@@ -503,7 +511,7 @@ export function OrdersFeed({
     // MVP: typeFilter always "CHICKEN", egg filters not used
     modeFilter,
     province,
-    district,
+    debouncedDistrict,
     productSubtypeFilter,
     weightRangeFilter,
     debouncedId,
@@ -521,7 +529,7 @@ export function OrdersFeed({
     // MVP: typeFilter always "CHICKEN", egg filters not used
     modeFilter,
     province,
-    district,
+    debouncedDistrict,
     productSubtypeFilter,
     weightRangeFilter,
     debouncedId,

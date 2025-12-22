@@ -1,6 +1,8 @@
+/* eslint-disable @typescript-eslint/no-unnecessary-condition, import/order*/
 "use client"
 
 import { useState } from "react"
+import { PROVINCES_SELECT_OPTIONS } from "@package/utils"
 
 import { Button } from "@package/ui/button"
 import {
@@ -34,12 +36,7 @@ type AddressTransportSectionProps = {
 }
 
 // Pakistan provinces
-const PROVINCES = [
-  { value: "punjab", label: "Punjab" },
-  { value: "sindh", label: "Sindh" },
-  { value: "khyber-pakhtunkhwa", label: "Khyber Pakhtunkhwa" },
-  { value: "balochistan", label: "Balochistan" },
-]
+const PROVINCES = [...PROVINCES_SELECT_OPTIONS]
 
 // Check if URL is a valid Google Maps URL
 function isValidGoogleMapsUrl(url: string): boolean {

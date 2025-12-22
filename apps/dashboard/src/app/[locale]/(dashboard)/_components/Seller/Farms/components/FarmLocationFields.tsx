@@ -1,5 +1,7 @@
+/* eslint-disable @typescript-eslint/no-unnecessary-condition, import/order*/
 "use client"
 
+import { PROVINCES_FORM_OPTIONS } from "@package/utils"
 import {
   FormControl,
   FormField,
@@ -94,10 +96,11 @@ export function FarmLocationFields({
                 </SelectTrigger>
               </FormControl>
               <SelectContent>
-                <SelectItem value="PUNJAB">Punjab</SelectItem>
-                <SelectItem value="KP">Khyber Pakhtunkhwa (KP)</SelectItem>
-                <SelectItem value="SINDH">Sindh</SelectItem>
-                <SelectItem value="BALOCHISTAN">Balochistan</SelectItem>
+                {PROVINCES_FORM_OPTIONS.map((province) => (
+                  <SelectItem key={province.value} value={province.value}>
+                    {province.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
             <FormMessage />

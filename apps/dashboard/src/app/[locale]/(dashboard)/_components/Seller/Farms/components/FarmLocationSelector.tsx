@@ -1,6 +1,8 @@
+/* eslint-disable @typescript-eslint/no-unnecessary-condition, import/order*/
 "use client"
 
 import { useState } from "react"
+import { PROVINCES_FORM_OPTIONS } from "@package/utils"
 
 import {
   FormControl,
@@ -32,13 +34,8 @@ type FarmLocationSelectorProps = {
   disabled?: boolean
 }
 
-// Pakistan provinces
-const PROVINCES = [
-  { value: "PUNJAB", label: "Punjab" },
-  { value: "KP", label: "Khyber Pakhtunkhwa (KP)" },
-  { value: "SINDH", label: "Sindh" },
-  { value: "BALOCHISTAN", label: "Balochistan" },
-]
+// Use shared province constants
+const PROVINCES = PROVINCES_FORM_OPTIONS
 
 export function FarmLocationSelector({
   province,

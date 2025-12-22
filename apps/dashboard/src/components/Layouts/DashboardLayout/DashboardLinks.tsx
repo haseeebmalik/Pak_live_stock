@@ -79,6 +79,7 @@ export function DashboardLinks({ onLinkClick }: LinksProps) {
               links={[
                 { href: "/admin", text: "Overview" },
                 { href: "/admin/users", text: "Users" },
+                { href: "/admin/orders", text: "Orders" },
               ]}
               onClick={onLinkClick}
             />

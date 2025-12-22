@@ -1,4 +1,5 @@
 import { db } from "@package/db"
+import { normalizeProvinceToDb } from "@package/utils"
 import { NextResponse } from "next/server"
 
 import type { EggCategory, EggSize, FarmType, Prisma } from "@package/db"
@@ -37,8 +38,14 @@ export async function GET(request: Request) {
     const eggSize = url.searchParams.get("eggSize") || undefined
     const productSubType = url.searchParams.get("productSubType") || undefined
     const weightRange = url.searchParams.get("weightRange") || undefined
-    const province = url.searchParams.get("province") || undefined
-    const district = url.searchParams.get("district") || undefined
+    const province =
+      url.searchParams.get("deliveryProvince") ||
+      url.searchParams.get("province") ||
+      undefined
+    const district =
+      url.searchParams.get("deliveryDistrict") ||
+      url.searchParams.get("district") ||
+      undefined
     const id = url.searchParams.get("id") || undefined
 
     const now = new Date()
@@ -79,7 +86,14 @@ export async function GET(request: Request) {
       }
     }
     if (province) {
-      where.deliveryProvince = { equals: province, mode: "insensitive" }
+      // Convert province filter to proper database format using shared constants
+      const dbProvinceValue = normalizeProvinceToDb(province)
+      if (dbProvinceValue) {
+        where.deliveryProvince = { equals: dbProvinceValue }
+      } else {
+        // Fallback: use case-insensitive search for any unmapped values
+        where.deliveryProvince = { equals: province, mode: "insensitive" }
+      }
     }
     if (district) {
       where.deliveryDistrict = { equals: district, mode: "insensitive" }

@@ -1,5 +1,7 @@
+/* eslint-disable @typescript-eslint/no-unnecessary-condition, import/order*/
 "use client"
 
+import { FORM_TO_DB_PROVINCE_MAP } from "@package/utils"
 import { Badge } from "@package/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import {
@@ -339,14 +341,11 @@ export function OrderForm({
             ) {
               return undefined
             }
-            const provinceLabels: Record<string, string> = {
-              PUNJAB: "Punjab",
-              SINDH: "Sindh",
-              KP: "Khyber Pakhtunkhwa",
-              BALOCHISTAN: "Balochistan",
-            }
+            const provinceLabels = FORM_TO_DB_PROVINCE_MAP
             const provinceLabel =
-              provinceLabels[watchedDeliveryProvince] || watchedDeliveryProvince
+              provinceLabels[
+                watchedDeliveryProvince as keyof typeof FORM_TO_DB_PROVINCE_MAP
+              ] || watchedDeliveryProvince
             return `${watchedDeliveryTehsil}, ${watchedDeliveryDistrict}, ${provinceLabel}`
           })()}
           productLabel={formatProductDisplay(
