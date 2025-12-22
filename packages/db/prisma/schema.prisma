@@ -786,6 +786,8 @@ model CommissionPaymentCycle {
   payableAmount Decimal                 @default(2000) @db.Decimal(18, 2) // Total amount of all commissions included in this cycle (sum of all Payment.commission in this cycle) - late fees added dynamically
   status        CommissionPaymentStatus @default(ACTIVE)
   dueDate       DateTime // Payment due date (createdAt + 3 days)
+  isNotified    Boolean                 @default(false) // Whether admin has notified the seller about this payment cycle
+  notifiedDate  DateTime? // Date when admin notified the seller
   createdAt     DateTime                @default(now())
   updatedAt     DateTime                @updatedAt
 
