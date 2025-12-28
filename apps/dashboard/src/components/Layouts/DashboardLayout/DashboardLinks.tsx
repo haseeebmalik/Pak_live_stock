@@ -81,6 +81,10 @@ export function DashboardLinks({ onLinkClick }: LinksProps) {
                 { href: "/admin/users", text: "Users" },
                 { href: "/admin/orders", text: "Orders" },
                 { href: "/admin/payment-cycles", text: "Payment Cycles" },
+                { href: "/admin/referral-payments", text: "Referral Payments" },
+                { href: "/admin/referral-earnings", text: "Referral Earnings" },
+                { href: "/admin/support", text: "Customer Support" },
+                { href: "/admin/order-reports", text: "Order Reports" },
               ]}
               onClick={onLinkClick}
             />

@@ -3,6 +3,7 @@ import {
   onboardingSchema,
   phoneSchema,
   profileSchema,
+  referralPaymentDetailsSchema,
 } from "@package/validations"
 
 import { userService } from "./service/user.service"
@@ -35,6 +36,14 @@ export const userRouter = createTRPCRouter({
     .input(profileSchema)
     .mutation(({ ctx, input }) => {
       return userService.updateProfile({ input, session: ctx.session.user })
+    }),
+  updateReferralPaymentDetails: protectedProcedure
+    .input(referralPaymentDetailsSchema)
+    .mutation(({ ctx, input }) => {
+      return userService.updateReferralPaymentDetails({
+        input,
+        session: ctx.session.user,
+      })
     }),
   deleteMe: protectedProcedure.mutation(({ ctx }) => {
     return userService.deleteUserById(ctx.session.user)

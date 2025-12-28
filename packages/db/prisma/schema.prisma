@@ -65,6 +65,12 @@ model User {
   refKey       String  @unique @default(cuid()) // Unique referral key for this user
   parentRefKey String? // Ref key of the user who referred this user
 
+  // Referral Payment Details
+  referralPaymentAccNo     String? // Account number for easypaisa/jazzcash
+  referralPaymentAccName   String? // Account holder name
+  referralPaymentBankName  String? // Bank name: "easypaisa" or "jazzcash"
+  referralPaymentUpdatedAt DateTime? // Timestamp when referral payment details were last updated
+
   // Seller Level System (inspired by Fiverr)// we are not using is yet
   sellerLevel SellerLevel?
 
@@ -715,11 +721,7 @@ enum PaymentStatus {
 
 // Payment model tracks individual commission per order
 // Commission is due from seller for each delivered order
-// Tracks payable status: NOT_PAYABLE (below threshold or optional), PAYABLE (in active cycle), PAID (cleared)
-// 
-// PAYMENT FLEXIBILITY:
-// - Amounts < Rs 2000: Status is NOT_PAYABLE, but sellers can optionally pay anytime
-// - Amounts >= Rs 2000: Automatic cycle created, status becomes PAYABLE, payment required within 3 days
+
 model Payment {
   id                  String        @id @default(cuid())
   orderId             String
@@ -758,28 +760,9 @@ enum CommissionPaymentStatus {
 // Commission payment cycle - created when seller's commission reaches threshold (Rs 2000)
 // 
 // PAYMENT SYSTEM RULES:
-// 1. OPTIONAL PAYMENT (< Rs 2000): Sellers can pay any amount below threshold anytime (optional)
-//    - Status remains NOT_PAYABLE
-//    - No cycle created, no due date, no late fees
-//    - Sellers can pay to keep balance low or clear fees early
-//
-// 2. REQUIRED PAYMENT (>= Rs 2000): When commission reaches Rs 2000, cycle is created automatically
-//    - Cycle created with 3-day due date (payment required)
-//    - ALL available commissions (>= threshold) are included in the cycle
-//    - Example: If seller has Rs 2300, the cycle includes all Rs 2300, not just Rs 2000
-//    - Status changes from NOT_PAYABLE to PAYABLE for all commissions in cycle
-//
-// 3. ACTIVE CYCLE BEHAVIOR:
-//    - New commissions during 3-day period remain NOT_PAYABLE (don't add to active cycle)
-//    - Only ONE active cycle per seller at a time - no new cycle until current one is paid
-//
-// 4. AFTER PAYMENT:
-//    - Check if remaining commissions >= Rs 2000, then create new cycle
-//    - If < Rs 2000, commissions remain NOT_PAYABLE (optional payment available)
-//
-// 5. LATE FEES:
-//    - Only applies to required payments (active cycles)
-//    - Rs 20 per day after due date (calculated dynamically, not stored)
+// 1. There should be only one payment cycle in progress
+// 2. The cycle after each order status become delivered and no existing cycle is in progress
+// 3. The cycle is created with the total amount of all commissions included in this cycle (sum of all Payment.commission in this cycle) - late fees added dynamically
 model CommissionPaymentCycle {
   id            String                  @id @default(cuid())
   sellerId      String // Seller who needs to pay

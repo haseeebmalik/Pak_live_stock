@@ -6,6 +6,8 @@ import { adminSupportRouter } from "./sub-routers/adminSupport/adminSupport.rout
 import { adminUserRouter } from "./sub-routers/adminUser/adminUser.router"
 import { statisticsRouter } from "./sub-routers/statistics/statistics.router"
 import { adminPaymentCyclesRouter } from "./sub-routers/adminPaymentCycles/adminPaymentCycles.router"
+import { adminReferralPaymentsRouter } from "./sub-routers/adminReferralPayments/adminReferralPayments.router"
+import { adminReferralEarningsRouter } from "./sub-routers/adminReferralEarnings/adminReferralEarnings.router"
 
 export const adminRouter = createTRPCRouter({
   users: adminUserRouter,
@@ -14,4 +16,6 @@ export const adminRouter = createTRPCRouter({
   orderReports: adminOrderReportsRouter,
   orders: adminOrdersRouter,
   paymentCycles: adminPaymentCyclesRouter,
+  referralPayments: adminReferralPaymentsRouter,
+  referralEarnings: adminReferralEarningsRouter,
 })

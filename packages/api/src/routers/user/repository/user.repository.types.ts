@@ -23,3 +23,10 @@ export type UpdateUserOnboardingByIdData = {
   // onboardingData: Omit<OnboardingData, "lookupKey">
   onboardingData: OnboardingData
 }
+
+export type UpdateReferralPaymentDetailsByIdData = {
+  userId: string
+  referralPaymentAccNo: string
+  referralPaymentAccName: string
+  referralPaymentBankName: string
+}

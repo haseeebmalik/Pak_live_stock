@@ -20,3 +20,12 @@ export type UpdateProfileArgs = {
   input: Profile
   session: UserSession
 }
+
+export type UpdateReferralPaymentDetailsArgs = {
+  input: {
+    referralPaymentAccNo: string
+    referralPaymentAccName: string
+    referralPaymentBankName: string
+  }
+  session: UserSession
+}

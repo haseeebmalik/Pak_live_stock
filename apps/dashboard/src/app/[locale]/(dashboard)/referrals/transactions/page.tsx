@@ -12,7 +12,7 @@ import {
   CardTitle,
 } from "@package/ui/card"
 import { DatePickerWithRange } from "@package/ui/date-range-picker"
-import { ArrowLeft, Loader2, TrendingDown, TrendingUp } from "lucide-react"
+import { ArrowLeft, Loader2, TrendingUp } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 import type { DateRange } from "@package/utils"
@@ -45,7 +45,7 @@ export default function TransactionsPage(): JSX.Element {
   const [allTransactions, setAllTransactions] = useState<
     Array<{
       id: string
-      type: "EARNING" | "WITHDRAWAL"
+      type: "PAYMENT"
       amount: number
       date: string
     }>
@@ -73,10 +73,11 @@ export default function TransactionsPage(): JSX.Element {
     },
     {
       enabled: !isSeller, // Only fetch if not seller
-      placeholderData: (prev) => prev,
-      staleTime: 30 * 1000, // 30 seconds
+      staleTime: 0, // Always consider data stale - forces refetch when params change
       refetchOnMount: true,
       refetchOnWindowFocus: false,
+      // Only use placeholder data if cursor hasn't changed (pagination)
+      placeholderData: cursor ? (prev) => prev : undefined,
     }
   )
 
@@ -89,10 +90,11 @@ export default function TransactionsPage(): JSX.Element {
     },
     {
       enabled: isSeller, // Only fetch if seller
-      placeholderData: (prev) => prev,
-      staleTime: 30 * 1000, // 30 seconds
+      staleTime: 0, // Always consider data stale - forces refetch when params change
       refetchOnMount: true,
       refetchOnWindowFocus: false,
+      // Only use placeholder data if cursor hasn't changed (pagination)
+      placeholderData: cursor ? (prev) => prev : undefined,
     }
   )
 
@@ -101,8 +103,15 @@ export default function TransactionsPage(): JSX.Element {
   const isLoading = isSeller ? sellerQuery.isLoading : buyerQuery.isLoading
   const isFetching = isSeller ? sellerQuery.isFetching : buyerQuery.isFetching
 
+  // Reset cursor and clear transactions when date filter changes
+  useEffect(() => {
+    setCursor(undefined)
+    setAllTransactions([])
+  }, [startDate, endDate])
+
   // Update transactions when data changes
   useEffect(() => {
+    // Only update if we have actual transaction data
     if (transactionsData?.transactions) {
       if (!cursor) {
         // First page - replace all transactions
@@ -115,13 +124,9 @@ export default function TransactionsPage(): JSX.Element {
         ])
       }
     }
+    // Note: We don't clear transactions here when data is empty
+    // because the date filter useEffect handles clearing when filters change
   }, [transactionsData?.transactions, cursor])
-
-  // Reset cursor when date filter changes
-  useEffect(() => {
-    setCursor(undefined)
-    setAllTransactions([])
-  }, [startDate, endDate])
 
   const hasMore = transactionsData?.hasMore ?? false
   const isLoadingTransactions = isLoading || isFetching
@@ -130,8 +135,7 @@ export default function TransactionsPage(): JSX.Element {
   // Clear date filter handler
   const handleClearFilter = () => {
     setDateRange(undefined)
-    setCursor(undefined)
-    setAllTransactions([])
+    // cursor and allTransactions will be reset by the useEffect when startDate/endDate change
   }
 
   // Load more handler - use nextCursor from API response
@@ -161,7 +165,7 @@ export default function TransactionsPage(): JSX.Element {
                 Referral Transactions
               </CardTitle>
               <CardDescription className="text-sm text-gray-600">
-                View all your referral earnings and withdrawals
+                View all your referral payments
               </CardDescription>
             </div>
             <div className="flex items-center gap-3">
@@ -195,34 +199,20 @@ export default function TransactionsPage(): JSX.Element {
             <>
               <div className="space-y-3">
                 {allTransactions.map((transaction) => {
-                  const isEarning = transaction.type === "EARNING"
-                  const amountColor = isEarning
-                    ? "text-emerald-600"
-                    : "text-red-600"
-
                   return (
                     <div
                       key={transaction.id}
                       className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition hover:shadow-md"
                     >
                       <div className="flex items-center gap-3">
-                        <div
-                          className={`flex size-10 items-center justify-center rounded-lg ${isEarning ? "bg-emerald-100" : "bg-red-100"}`}
-                        >
-                          {isEarning ? (
-                            <TrendingUp className={`size-5 text-emerald-600`} />
-                          ) : (
-                            <TrendingDown className={`size-5 text-red-600`} />
-                          )}
+                        <div className="flex size-10 items-center justify-center rounded-lg bg-emerald-100">
+                          <TrendingUp className="size-5 text-emerald-600" />
                         </div>
                         <div className="flex flex-col">
-                          <p className={`text-lg font-bold ${amountColor}`}>
-                            {isEarning ? "+" : "-"}
-                            {formatCurrency(transaction.amount)}
+                          <p className="text-lg font-bold text-emerald-600">
+                            +{formatCurrency(transaction.amount)}
                           </p>
-                          <p className="text-xs text-gray-500">
-                            {isEarning ? "Earned" : "Withdrawal"}
-                          </p>
+                          <p className="text-xs text-gray-500">Deposit</p>
                         </div>
                       </div>
                       <p className="text-sm text-gray-600">

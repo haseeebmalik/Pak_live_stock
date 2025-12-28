@@ -305,7 +305,7 @@ export type GetReferralTransactionsArgs = {
 
 export type ReferralTransaction = {
   id: string
-  type: "EARNING" | "WITHDRAWAL"
+  type: "PAYMENT"
   amount: number
   date: string
 }

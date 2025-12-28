@@ -80,3 +80,27 @@ export type OnboardingData = z.infer<typeof onboardingSchema>
 export const onboardingSingleStepSchema = nameSchema.merge(
   z.object({ role: roleSchema })
 )
+
+// Referral Payment Details Schema
+export const referralPaymentDetailsSchema = z.object({
+  referralPaymentAccNo: z
+    .string({ required_error: "Please enter your account number" })
+    .min(1, "Account number is required")
+    .refine((accNo) => /^[0-9]+$/.test(accNo), {
+      message: "Account number must contain only digits",
+    }),
+  referralPaymentAccName: z
+    .string({ required_error: "Please enter your account name" })
+    .min(1, "Account name is required")
+    .max(50, "Account name must be at most 50 characters")
+    .refine((name) => /^[A-Za-z\s]+$/.test(name), {
+      message: "Account name must contain only alphabetic characters",
+    }),
+  referralPaymentBankName: z.enum(["easypaisa", "jazzcash"], {
+    required_error: "Please select a payment method",
+  }),
+})
+
+export type ReferralPaymentDetails = z.infer<
+  typeof referralPaymentDetailsSchema
+>

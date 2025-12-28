@@ -5,6 +5,7 @@ import type {
   ChangeNameArgs,
   ChangePhoneArgs,
   UpdateProfileArgs,
+  UpdateReferralPaymentDetailsArgs,
   UpdateUserOnboardingArgs,
 } from "./user.service.types"
 import type { UserSession } from "@package/auth/types"
@@ -96,6 +97,17 @@ class UserService {
       phone: args.input.phone,
       countryCode: args.input.countryCode,
       userId: args.session.id,
+    })
+  }
+
+  public async updateReferralPaymentDetails(
+    args: UpdateReferralPaymentDetailsArgs
+  ) {
+    await userRepository.updateReferralPaymentDetailsById({
+      userId: args.session.id,
+      referralPaymentAccNo: args.input.referralPaymentAccNo,
+      referralPaymentAccName: args.input.referralPaymentAccName,
+      referralPaymentBankName: args.input.referralPaymentBankName,
     })
   }
 

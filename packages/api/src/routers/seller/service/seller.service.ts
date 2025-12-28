@@ -1,5 +1,5 @@
 /* eslint-disable max-lines, sort-imports  */
-import { db } from "@package/db"
+import { CommissionPaymentStatus, db } from "@package/db"
 import { BUYER_SERVICE_FEE, getUnitFor } from "@package/utils"
 import { TRPCError } from "@trpc/server"
 import { setVapidDetails, sendNotification } from "web-push"
@@ -258,6 +258,39 @@ class SellerService {
       throw new TRPCError({
         message: "Total amount must be greater than 0",
         code: "BAD_REQUEST",
+      })
+    }
+
+    // Check if seller has any overdue commission cycles
+    const now = new Date()
+    const overdueCycle = await db.commissionPaymentCycle.findFirst({
+      where: {
+        sellerId: args.sellerId,
+        status: {
+          in: [CommissionPaymentStatus.ACTIVE, CommissionPaymentStatus.OVERDUE],
+        },
+        dueDate: {
+          lt: now, // Due date has passed
+        },
+      },
+      select: {
+        id: true,
+        payableAmount: true,
+        dueDate: true,
+        status: true,
+      },
+    })
+
+    if (overdueCycle) {
+      // Calculate overdue days using the exact same formula as getCommissionData
+      // to ensure consistency with the UI display
+      const daysDiff = Math.floor(
+        (overdueCycle.dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
+      )
+      const daysOverdue = daysDiff < 0 ? Math.abs(daysDiff) : 0
+      throw new TRPCError({
+        message: `You cannot place bids until you pay your overdue payments. Payment of Rs ${Number(overdueCycle.payableAmount)} is ${daysOverdue} day(s) overdue. Please pay your commission cycle to continue placing bids.`,
+        code: "FORBIDDEN",
       })
     }
 
@@ -1338,7 +1371,7 @@ class SellerService {
     endDate,
     cursor,
   }: GetReferralTransactionsArgs): Promise<GetReferralTransactionsResponse> {
-    // Fetch transactions using cursor-based pagination
+    // Fetch only completed referral payments using cursor-based pagination
     // Cursor is the date of the last transaction from previous page
     // This allows us to fetch only new records, not re-fetch previous ones
     const data = await sellerRepository.getReferralTransactions({
@@ -1349,41 +1382,27 @@ class SellerService {
       cursor, // Pass cursor to filter records before this date
     })
 
-    // Combine earnings and withdrawals into a single array
-    const transactions: ReferralTransaction[] = [
-      ...data.earnings.map((earning) => ({
-        id: earning.id,
-        type: "EARNING" as const,
-        amount: earning.amount,
-        date: earning.earnedAt.toISOString(),
-      })),
-      ...data.withdrawals.map((withdrawal) => ({
-        id: withdrawal.id,
-        type: "WITHDRAWAL" as const,
-        amount: withdrawal.amount,
-        date: withdrawal.requestedAt.toISOString(),
-      })),
-    ]
+    // Map completed payments to transactions
+    const transactions: ReferralTransaction[] = data.payments.map(
+      (payment) => ({
+        id: payment.id,
+        type: "PAYMENT" as const,
+        amount: payment.amount,
+        date: payment.completedAt.toISOString(),
+      })
+    )
 
-    // Sort by date (most recent first)
-    transactions.sort((a, b) => {
-      return new Date(b.date).getTime() - new Date(a.date).getTime()
-    })
-
-    // Get transactions for current page (first 'limit' records)
-    const paginatedTransactions = transactions.slice(0, limit)
-
-    // Check if there are more records
-    const hasMore = transactions.length > limit
+    // Check if there are more records (if we got exactly the limit, there might be more)
+    const hasMore = transactions.length === limit
 
     // Set next cursor to the date of the last transaction in this page
     const nextCursor =
-      paginatedTransactions.length > 0
-        ? paginatedTransactions[paginatedTransactions.length - 1]?.date
+      transactions.length > 0
+        ? transactions[transactions.length - 1]?.date
         : undefined
 
     return {
-      transactions: paginatedTransactions,
+      transactions,
       hasMore,
       nextCursor,
     }

@@ -4,6 +4,7 @@ import type {
   ChangeNameByIdData,
   ChangePhoneByIdData,
   UpdateProfileByIdData,
+  UpdateReferralPaymentDetailsByIdData,
   UpdateUserOnboardingByIdData,
 } from "./user.repository.types"
 import type { Role } from "@package/db"
@@ -91,6 +92,22 @@ class UserRepository {
       },
       data: {
         referralType,
+      },
+    })
+  }
+
+  public async updateReferralPaymentDetailsById(
+    data: UpdateReferralPaymentDetailsByIdData
+  ) {
+    await db.user.update({
+      where: {
+        id: data.userId,
+      },
+      data: {
+        referralPaymentAccNo: data.referralPaymentAccNo,
+        referralPaymentAccName: data.referralPaymentAccName,
+        referralPaymentBankName: data.referralPaymentBankName,
+        referralPaymentUpdatedAt: new Date(),
       },
     })
   }
