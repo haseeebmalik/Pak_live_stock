@@ -148,7 +148,7 @@ export function OrdersLaunchTimer({
             <h1 className="mb-3 text-2xl font-black leading-tight text-black drop-shadow-lg sm:text-3xl lg:text-4xl">
               <span className="block">Registration is Open Now!</span>
               <span className="block text-black">
-                Orders launch on January 1, 2026
+                Orders launch on January 7, 2026
               </span>
             </h1>
 
@@ -157,7 +157,7 @@ export function OrdersLaunchTimer({
               <span className="mr-1.5 inline-block text-lg sm:text-xl">🚀</span>
               Sign up today to secure your spot! Register now for early access.
               Orders go live on{" "}
-              <span className="font-bold decoration-2 ">January 1, 2026</span> —
+              <span className="font-bold decoration-2 ">January 7, 2026</span> —
               Don't miss out on the best Poultry Marketplace out there!
             </p>
           </div>
