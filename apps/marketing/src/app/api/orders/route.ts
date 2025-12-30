@@ -56,6 +56,7 @@ export async function GET(request: Request) {
         OR: [
           { status: "ORDER_EXPIRED" },
           { AND: [{ status: "ORDER_PENDING" }, { expiresAt: { lte: now } }] },
+          { AND: [{ status: "ORDER_PENDING" }, { deliveryDate: { lt: now } }] },
         ],
       },
     }
@@ -104,7 +105,10 @@ export async function GET(request: Request) {
     const totalCount = await db.order.count({ where })
     const records = await db.order.findMany({
       where,
-      orderBy: { createdAt: "desc" },
+      orderBy: [
+        { isAdminCreated: "asc" }, // Real orders (false) come first
+        { createdAt: "desc" }, // Then by most recent
+      ],
       skip,
       take: limit,
       select: {

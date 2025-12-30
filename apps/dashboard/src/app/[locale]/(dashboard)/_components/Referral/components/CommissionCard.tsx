@@ -1,4 +1,4 @@
-/* eslint-disable no-nested-ternary */
+/* eslint-disable no-nested-ternary, @typescript-eslint/no-unnecessary-condition */
 "use client"
 
 import { Badge } from "@package/ui/badge"
@@ -113,11 +113,13 @@ export function CommissionCard({
           className={`relative overflow-hidden rounded-3xl p-6 text-white shadow-lg ${
             isOverdue
               ? "bg-gradient-to-br from-red-500 via-red-600 to-red-700"
-              : isRequiredPayment
-                ? "bg-gradient-to-br from-orange-500 via-orange-600 to-amber-600"
-                : totalPending > 0
-                  ? "bg-gradient-to-br from-emerald-500 via-teal-600 to-cyan-600"
-                  : "bg-gradient-to-br from-orange-400 via-orange-500 to-orange-600"
+              : isRequiredPayment && activeCycle?.daysOverdue === 0
+                ? "bg-orange-600"
+                : isRequiredPayment
+                  ? "bg-gradient-to-br from-orange-500 via-orange-600 to-amber-600"
+                  : totalPending > 0
+                    ? "bg-gradient-to-br from-emerald-500 via-teal-600 to-cyan-600"
+                    : "bg-gradient-to-br from-orange-400 via-orange-500 to-orange-600"
           }`}
         >
           <div className="absolute inset-0 bg-black/5" />

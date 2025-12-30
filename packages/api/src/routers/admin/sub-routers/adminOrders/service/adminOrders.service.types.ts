@@ -1,7 +1,19 @@
-import type { OrdersPaginationInput } from "./adminOrders.input"
+import type {
+  CreateFakeOrderInput,
+  OrdersPaginationInput,
+} from "./adminOrders.input"
 
 export type GetOrdersArgs = {
   input: OrdersPaginationInput
+}
+
+export type CreateFakeOrderArgs = {
+  input: CreateFakeOrderInput
+  adminUserId: string
+}
+
+export type GetOffersForOrderArgs = {
+  orderId: string
 }
 
 export type OrderListItem = {
@@ -21,6 +33,7 @@ export type OrderListItem = {
   farmName: string | null
   productType: string
   totalAmount: string | null
+  isAdminCreated: boolean
 }
 
 export type PaginatedOrders = {

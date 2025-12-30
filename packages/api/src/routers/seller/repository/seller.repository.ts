@@ -737,7 +737,7 @@ export class SellerRepository {
         id: orderId,
         // Allow viewing:
         // 1. Pending/scheduled orders (for negotiation)
-        // 2. Confirmed orders where seller's farm was accepted (to show confirmation message)
+        // 2. Confirmed orders and beyond where seller's farm was accepted (to show confirmation message)
         OR: [
           {
             status: {
@@ -748,7 +748,16 @@ export class SellerRepository {
             },
           },
           {
-            status: OrderStatus.ORDER_CONFIRMED,
+            status: {
+              in: [
+                OrderStatus.ORDER_CONFIRMED,
+                OrderStatus.ORDER_DISPATCHED,
+                OrderStatus.ORDER_ARRIVED,
+                OrderStatus.ORDER_DELIVERED,
+                OrderStatus.BUYER_ON_WAY,
+                OrderStatus.BUYER_ARRIVED,
+              ],
+            },
             farmId: {
               in: sellerFarmIds.length > 0 ? sellerFarmIds : ["dummy"], // If no farms, use dummy to prevent match
             },
@@ -906,7 +915,27 @@ export class SellerRepository {
       deliveryTehsil: order.deliveryTehsil,
 
       // Buyer information (phone excluded for privacy during negotiation)
-      buyerName: order.buyer?.name || "Unknown Buyer",
+      // Use fake buyer name if order is admin-created, otherwise use real buyer name
+      buyerName:
+        (
+          order as typeof order & {
+            isAdminCreated?: boolean
+            fakeBuyerName?: string | null
+          }
+        ).isAdminCreated &&
+        (
+          order as typeof order & {
+            isAdminCreated?: boolean
+            fakeBuyerName?: string | null
+          }
+        ).fakeBuyerName
+          ? (
+              order as typeof order & {
+                isAdminCreated?: boolean
+                fakeBuyerName?: string | null
+              }
+            ).fakeBuyerName!
+          : order.buyer?.name || "Unknown Buyer",
 
       // Seller's farms that match the order product type
       sellerFarms: transformedFarms,
@@ -1041,17 +1070,63 @@ export class SellerRepository {
   ): Promise<SellerOrderDetailData | null> {
     const now = new Date()
 
+    // Get seller's farms to check if their offer was accepted
+    const sellerFarms = await db.farm.findMany({
+      where: {
+        ownerId: sellerId,
+      },
+      select: {
+        id: true,
+      },
+    })
+
+    if (sellerFarms.length === 0) {
+      return null
+    }
+
+    // const farmIds = sellerFarms.map((farm) => farm.id)
+
     const order = await db.order.findFirst({
       where: {
         id: orderId,
-        // Only return orders where seller has placed a offer
-        offers: {
-          some: {
-            farm: {
-              ownerId: sellerId,
+        // CRITICAL: For confirmed orders and beyond, only show if seller's offer was accepted
+        // This means order.farmId must match one of seller's farms
+        // For pending orders, seller can view if they have any offer
+        OR: [
+          // Pending orders: show if seller has any offer
+          {
+            status: OrderStatus.ORDER_PENDING,
+            offers: {
+              some: {
+                farm: {
+                  ownerId: sellerId,
+                },
+              },
             },
           },
-        },
+          // Confirmed and beyond: only show if seller has an accepted offer (tied to seller, not farm)
+          // This works even if farm is deleted, as we check through offers relationship
+          {
+            status: {
+              in: [
+                OrderStatus.ORDER_CONFIRMED,
+                OrderStatus.ORDER_DISPATCHED,
+                OrderStatus.ORDER_ARRIVED,
+                OrderStatus.ORDER_DELIVERED,
+                OrderStatus.BUYER_ON_WAY,
+                OrderStatus.BUYER_ARRIVED,
+              ],
+            },
+            offers: {
+              some: {
+                farm: {
+                  ownerId: sellerId,
+                },
+                status: OfferStatus.OFFER_ACCEPTED, // Only show if seller's offer was accepted
+              },
+            },
+          },
+        ],
       },
       include: {
         // Include buyer information
@@ -1118,6 +1193,11 @@ export class SellerRepository {
             id: true,
             status: true,
             expiresAt: true,
+            farm: {
+              select: {
+                ownerId: true,
+              },
+            },
             offerResponses: {
               where: {
                 action: "COUNTER",
@@ -1150,6 +1230,29 @@ export class SellerRepository {
 
     if (!order) {
       return null
+    }
+
+    // CRITICAL: Additional safety check for confirmed orders and beyond
+    // Only allow seller to view if their offer was accepted (check through offers, not farmId)
+    // This ensures sellers can view orders even if their farm is deleted
+
+    if (
+      order.status === OrderStatus.ORDER_CONFIRMED ||
+      order.status === OrderStatus.ORDER_DISPATCHED ||
+      order.status === OrderStatus.ORDER_ARRIVED ||
+      order.status === OrderStatus.ORDER_DELIVERED ||
+      order.status === OrderStatus.BUYER_ON_WAY ||
+      order.status === OrderStatus.BUYER_ARRIVED
+    ) {
+      // Check if seller has an accepted offer on this order (tied to seller, not farm)
+      const hasAcceptedOffer = order.offers?.some(
+        (offer) =>
+          offer.status === OfferStatus.OFFER_ACCEPTED &&
+          offer.farm?.ownerId === sellerId
+      )
+      if (!hasAcceptedOffer) {
+        return null
+      }
     }
 
     // Get seller's offer information
@@ -1208,9 +1311,17 @@ export class SellerRepository {
     // Determine buyer info - always include buyer info, but phone only when confirmed or later
     // IMPORTANT: Buyer phone number is ONLY included when order is confirmed or later
     // During offerding stage (ORDER_PENDING), buyerInfo.phone will be undefined
+    // Use fake buyer name if order is admin-created, otherwise use real buyer name
+    const orderWithFakeFields = order as typeof order & {
+      isAdminCreated?: boolean
+      fakeBuyerName?: string | null
+    }
     const buyerInfo: SellerOrderDetailData["buyerInfo"] = {
       id: order.buyer?.id || order.buyerId,
-      name: order.buyer?.name || "Unknown",
+      name:
+        orderWithFakeFields.isAdminCreated && orderWithFakeFields.fakeBuyerName
+          ? orderWithFakeFields.fakeBuyerName
+          : order.buyer?.name || "Unknown",
       // Phone number only included when order is confirmed or later
       ...(order.status === OrderStatus.ORDER_CONFIRMED ||
       order.status === OrderStatus.ORDER_DISPATCHED ||
@@ -1466,6 +1577,7 @@ export class SellerRepository {
               id: true,
               status: true,
               expiresAt: true,
+              deliveryDate: true, // Delivery date for validation
               buyerId: true,
               quantity: true,
               productType: true,
@@ -1531,10 +1643,18 @@ export class SellerRepository {
           )
         }
 
-        // Check if order has expired
-        if (order.expiresAt && order.expiresAt < new Date()) {
+        // Check if order has expired or delivery date has passed
+        const now = new Date()
+        if (order.expiresAt && order.expiresAt < now) {
           throw new Error(
             "Order has expired. Cannot place offer on expired orders."
+          )
+        }
+
+        // Check if delivery date has passed (for pending orders)
+        if (order.deliveryDate && order.deliveryDate < now) {
+          throw new Error(
+            "Order delivery date has passed. Cannot place offer on orders with passed delivery dates."
           )
         }
 
@@ -2073,8 +2193,43 @@ export class SellerRepository {
               { expiresAt: { lte: now } },
             ],
           },
+          {
+            // Exclude pending orders where delivery date has passed (not yet confirmed)
+            AND: [
+              { status: OrderStatus.ORDER_PENDING },
+              { deliveryDate: { lt: now } },
+            ],
+          },
         ],
       },
+      // CRITICAL: For confirmed orders and beyond, only show if seller's offer was accepted
+      // Check through offers relationship (tied to seller, not farm) - works even if farm is deleted
+      // This prevents all sellers who sent offers from seeing orders confirmed by admin or other sellers
+      OR: [
+        // Pending orders: show if seller has any offer (already filtered by orderIds)
+        { status: OrderStatus.ORDER_PENDING },
+        // Confirmed and beyond: only show if seller has an accepted offer (tied to seller, not farm)
+        {
+          status: {
+            in: [
+              OrderStatus.ORDER_CONFIRMED,
+              OrderStatus.ORDER_DISPATCHED,
+              OrderStatus.ORDER_ARRIVED,
+              OrderStatus.ORDER_DELIVERED,
+              OrderStatus.BUYER_ON_WAY,
+              OrderStatus.BUYER_ARRIVED,
+            ],
+          },
+          offers: {
+            some: {
+              farm: {
+                ownerId: sellerId,
+              },
+              status: OfferStatus.OFFER_ACCEPTED, // Only show if seller's offer was accepted
+            },
+          },
+        },
+      ],
     }
 
     // Order ID filter - exact match (no debouncing needed, direct query)
@@ -2168,12 +2323,19 @@ export class SellerRepository {
         // Used for: myOfferStatus and offerExpiresAt props in component
         offers: {
           where: {
-            farmId: { in: farmIds }, // Only seller's offers
+            farm: {
+              ownerId: sellerId, // Only seller's offers (tied to seller, not farm)
+            },
           },
           select: {
             id: true, // Not used in response, but needed for query
             status: true, // Used for: Determining myOfferStatus (OFFER_PENDING, OFFER_ACCEPTED, etc.)
             expiresAt: true, // Used for: offerExpiresAt prop and checking if offer expired
+            farm: {
+              select: {
+                ownerId: true, // Needed for validation checks
+              },
+            },
             offerResponses: {
               where: {
                 action: "COUNTER", // Only counter offers
@@ -2189,7 +2351,8 @@ export class SellerRepository {
           orderBy: { createdAt: "desc" }, // Get most recent offer first
         },
       },
-      // Simple sort by createdAt (most recent first) at database level
+      // Sort by createdAt (most recent first)
+      // Note: Marketing site sorts real orders first, but seller side shows all orders by recency
       orderBy: { createdAt: "desc" },
       take: fetchLimit, // Fetch exactly what's needed (filtering done at database level)
     })
@@ -2221,8 +2384,26 @@ export class SellerRepository {
         return false
       }
 
+      // Exclude pending orders where delivery date has passed (not yet confirmed)
+      // These orders are invalid as delivery time has passed but order wasn't confirmed
+      if (
+        order.status === OrderStatus.ORDER_PENDING &&
+        order.deliveryDate < now
+      ) {
+        return false
+      }
+
       // Get seller's offers for this order (already filtered to seller's farms)
-      const sellerOffers = order.offers
+      const sellerOffers =
+        (
+          order as typeof order & {
+            offers?: Array<{
+              status: OfferStatus
+              expiresAt: Date | null
+              offerResponses?: Array<{ counterOfferRejected?: boolean }>
+            }>
+          }
+        ).offers || []
 
       if (sellerOffers.length === 0) {
         // If no offers, we shouldn't have this order in the list
@@ -2251,14 +2432,50 @@ export class SellerRepository {
         return false
       }
 
+      // CRITICAL: For confirmed orders and beyond, only show if seller's offer was accepted
+      // Check through offers relationship (tied to seller, not farm) - works even if farm is deleted
+      // This prevents all sellers who sent offers from seeing orders confirmed by admin or other sellers
+
+      if (
+        order.status === OrderStatus.ORDER_CONFIRMED ||
+        order.status === OrderStatus.ORDER_DISPATCHED ||
+        order.status === OrderStatus.ORDER_ARRIVED ||
+        order.status === OrderStatus.ORDER_DELIVERED ||
+        order.status === OrderStatus.BUYER_ON_WAY ||
+        order.status === OrderStatus.BUYER_ARRIVED
+      ) {
+        // Check if seller has an accepted offer on this order (tied to seller, not farm)
+        const hasAcceptedOffer = (
+          order as typeof order & {
+            offers?: Array<{
+              status: OfferStatus
+              farm?: { ownerId: string } | null
+            }>
+          }
+        ).offers?.some(
+          (offer) =>
+            offer.status === OfferStatus.OFFER_ACCEPTED &&
+            offer.farm?.ownerId === sellerId
+        )
+        if (!hasAcceptedOffer) {
+          return false
+        }
+      }
+
       // All exclusion criteria passed
       return true
     })
 
-    // Apply pagination after filtering
+    // Sort by createdAt (most recent first)
+    // Note: Marketing site sorts real orders first, but seller side shows all orders by recency
+    const sortedOrders = filteredOrders.sort((a, b) => {
+      return b.createdAt.getTime() - a.createdAt.getTime()
+    })
+
+    // Apply pagination after filtering and sorting
     const paginatedOrders = usePagination
-      ? filteredOrders.slice(skip, skip + actualLimit)
-      : filteredOrders.slice(0, defaultLimit)
+      ? sortedOrders.slice(skip, skip + actualLimit)
+      : sortedOrders.slice(0, defaultLimit)
 
     // MAP: Transform database data to API response format
     // Each field is mapped to match what the frontend component expects
@@ -2267,18 +2484,33 @@ export class SellerRepository {
       // Purpose: Calculate myOfferStatus and offerExpiresAt props used in component
       // Used in component: getSellerOrderDisplayStatus() function (lines 86-107)
 
-      // Get the most recent offer from seller (already ordered by createdAt desc in query)
-      const sellerOffer = order.offers[0]
-
       // Find active offer (pending or countered, not expired)
       // Active offer takes priority over most recent offer for status calculation
-      const activeOffer = order.offers.find(
+      const orderOffers =
+        (
+          order as typeof order & {
+            offers?: Array<{
+              status: OfferStatus
+              expiresAt: Date | null
+              offerResponses?: Array<{
+                counterOfferAccepted?: boolean
+                counterOfferRejected?: boolean
+                createdAt: Date
+              }>
+              createdAt: Date
+            }>
+          }
+        ).offers || []
+      const activeOffer = orderOffers.find(
         (offer) =>
           (offer.status === OfferStatus.OFFER_PENDING ||
             offer.status === OfferStatus.OFFER_COUNTERED) &&
           offer.expiresAt &&
           offer.expiresAt > now
       )
+
+      // Get the most recent offer from seller (already ordered by createdAt desc in query)
+      const mostRecentOffer = orderOffers[0]
 
       // Initialize offer status variables
       // Used for: myOfferStatus prop in component (line 91-99, 124-126)
@@ -2295,8 +2527,8 @@ export class SellerRepository {
       // Used for: offerExpiresAt prop in component (line 101)
       let offerExpiresAt: string | undefined = undefined
 
-      if (activeOffer || sellerOffer) {
-        const offer = activeOffer || sellerOffer
+      if (activeOffer || mostRecentOffer) {
+        const offer = activeOffer || mostRecentOffer
         if (offer) {
           offerExpiresAt = offer.expiresAt?.toISOString()
 
@@ -2398,7 +2630,27 @@ export class SellerRepository {
         expiresAt: order.expiresAt?.toISOString(),
 
         // buyerName: Used in component line 152 (buyer info display)
-        buyerName: order.buyer?.name || "Unknown Buyer",
+        // Use fake buyer name if order is admin-created, otherwise use real buyer name
+        buyerName:
+          (
+            order as typeof order & {
+              isAdminCreated?: boolean
+              fakeBuyerName?: string | null
+            }
+          ).isAdminCreated &&
+          (
+            order as typeof order & {
+              isAdminCreated?: boolean
+              fakeBuyerName?: string | null
+            }
+          ).fakeBuyerName
+            ? (
+                order as typeof order & {
+                  isAdminCreated?: boolean
+                  fakeBuyerName?: string | null
+                }
+              ).fakeBuyerName!
+            : order.buyer?.name || "Unknown Buyer",
 
         // buyerLocation: Used in component line 138 (location info display)
         buyerLocation: deliveryLocationString,
@@ -2495,8 +2747,36 @@ export class SellerRepository {
               { expiresAt: { lte: now } },
             ],
           },
+          {
+            // Exclude pending orders where delivery date has passed (not yet confirmed)
+            AND: [
+              { status: OrderStatus.ORDER_PENDING },
+              { deliveryDate: { lt: now } },
+            ],
+          },
         ],
       },
+      // CRITICAL: For confirmed orders and beyond, only show if seller's offer was accepted
+      // This means order.farmId must match one of seller's farms
+      // This prevents all sellers who sent offers from seeing orders confirmed by admin or other sellers
+      OR: [
+        // Pending orders: show if seller has any offer (already filtered by orderIds)
+        { status: OrderStatus.ORDER_PENDING },
+        // Confirmed and beyond: only show if order.farmId matches seller's farm (their offer was accepted)
+        {
+          status: {
+            in: [
+              OrderStatus.ORDER_CONFIRMED,
+              OrderStatus.ORDER_DISPATCHED,
+              OrderStatus.ORDER_ARRIVED,
+              OrderStatus.ORDER_DELIVERED,
+              OrderStatus.BUYER_ON_WAY,
+              OrderStatus.BUYER_ARRIVED,
+            ],
+          },
+          farmId: { in: farmIds }, // Only show if seller's farm is assigned (their offer was accepted)
+        },
+      ],
     }
 
     // Order ID filter - exact match
@@ -4124,7 +4404,12 @@ export class SellerRepository {
     // Get order with farm information
     const order = await db.order.findUnique({
       where: { id: orderId },
-      include: {
+      select: {
+        id: true,
+        status: true,
+        buyerId: true,
+        deliveryDate: true, // Delivery date for validation
+        hasOwnVehicle: true,
         farm: {
           select: {
             ownerId: true,
@@ -4153,6 +4438,14 @@ export class SellerRepository {
     // Check if order is already delivered
     if (order.status === OrderStatus.ORDER_DELIVERED) {
       return { success: true }
+    }
+
+    // Check if delivery date has passed before marking as delivered
+    const now = new Date()
+    if (order.deliveryDate && order.deliveryDate > now) {
+      throw new Error(
+        `Cannot auto-deliver order ${orderId}. Delivery date (${order.deliveryDate.toISOString()}) has not yet passed. Current time: ${now.toISOString()}`
+      )
     }
 
     // Use transaction to ensure atomicity

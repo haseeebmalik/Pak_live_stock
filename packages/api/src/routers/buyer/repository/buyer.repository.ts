@@ -235,6 +235,12 @@ class BuyerRepository {
               { expiresAt: { lte: now } },
             ],
           },
+          {
+            AND: [
+              { status: OrderStatus.ORDER_PENDING },
+              { deliveryDate: { lt: now } }, // Exclude pending orders where delivery date has passed
+            ],
+          },
         ],
       },
     }
@@ -407,6 +413,12 @@ class BuyerRepository {
             AND: [
               { status: OrderStatus.ORDER_PENDING },
               { expiresAt: { lte: now } },
+            ],
+          },
+          {
+            AND: [
+              { status: OrderStatus.ORDER_PENDING },
+              { deliveryDate: { lt: now } }, // Exclude pending orders where delivery date has passed
             ],
           },
         ],

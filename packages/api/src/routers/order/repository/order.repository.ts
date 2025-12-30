@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unnecessary-condition */
+/* eslint-disable @typescript-eslint/no-unnecessary-condition, max-lines */
 import {
   ActivitySubjectType,
   ActivityType,
@@ -292,6 +292,7 @@ class OrderRepository {
                 id: true,
                 status: true,
                 hasOwnVehicle: true, // Fetch original hasOwnVehicle to preserve buyer's initial choice
+                expiresAt: true, // Order expiration date for validation
               },
             },
           },
@@ -309,6 +310,13 @@ class OrderRepository {
         // Verify offer farm matches
         if (offer.farmId !== data.farmId) {
           throw new Error("Offer farm does not match provided farm")
+        }
+
+        // Check if order has expired before accepting offer
+        if (offer.order.expiresAt && offer.order.expiresAt < new Date()) {
+          throw new Error(
+            "Order has expired. Cannot accept offer on expired orders."
+          )
         }
 
         // Step 3: If accepting a counter offer, verify the OfferResponse exists and is valid using atomic guard

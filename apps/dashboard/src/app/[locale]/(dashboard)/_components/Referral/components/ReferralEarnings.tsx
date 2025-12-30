@@ -115,30 +115,30 @@ export function ReferralEarnings({
         {isPaymentDetailsMissing && (
           <div className="mx-auto max-w-4xl">
             <div className="rounded-xl border-2 border-orange-200 bg-orange-50/50 p-4 shadow-sm">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-                <div className="flex-shrink-0">
-                  <div className="flex size-10 items-center justify-center rounded-full bg-orange-100">
-                    <AlertCircle className="size-5 text-orange-600" />
+              <div className="space-y-2">
+                <div className="flex items-center gap-3">
+                  <div className="flex-shrink-0">
+                    <div className="flex size-10 items-center justify-center rounded-full bg-orange-100">
+                      <AlertCircle className="size-5 text-orange-600" />
+                    </div>
                   </div>
-                </div>
-                <div className="flex-1 space-y-2">
                   <h3 className="text-sm font-semibold text-orange-900">
                     Payment Details Required
                   </h3>
-                  <p className="text-sm text-orange-800">
-                    To receive your referral payments, please add your payment
-                    account details. We need your account number, account name,
-                    and payment method (EasyPaisa or JazzCash).
-                  </p>
-                  <div className="pt-2">
-                    <Button
-                      className="w-full bg-orange-600 text-white hover:bg-orange-700 sm:w-auto"
-                      onClick={() => setIsPaymentDialogOpen(true)}
-                      size="sm"
-                    >
-                      Add Payment Details
-                    </Button>
-                  </div>
+                </div>
+                <p className="text-sm text-orange-800">
+                  To receive your referral payments, please add your payment
+                  account details. We need your account number, account name,
+                  and payment method (EasyPaisa or JazzCash).
+                </p>
+                <div className="pt-2">
+                  <Button
+                    className="w-full bg-orange-600 text-white hover:bg-orange-700 sm:w-auto"
+                    onClick={() => setIsPaymentDialogOpen(true)}
+                    size="sm"
+                  >
+                    Add Payment Details
+                  </Button>
                 </div>
               </div>
             </div>

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unnecessary-condition, import/order*/
 import { z } from "zod"
-import { OrderStatus } from "@package/db"
+import { EggCategory, EggSize, FarmType, OrderStatus } from "@package/db"
 
 export const ordersPaginationInput = z.object({
   page: z.number().int().positive(),
@@ -12,3 +12,21 @@ export const ordersPaginationInput = z.object({
 })
 
 export type OrdersPaginationInput = z.infer<typeof ordersPaginationInput>
+
+export const createFakeOrderInput = z.object({
+  numberOfOrders: z.number().int().positive().min(1).max(100), // Number of orders to create (1-100)
+  productType: z.nativeEnum(FarmType),
+  productSubType: z.string().optional(),
+  quantity: z.string(),
+  eggSize: z.nativeEnum(EggSize).optional(),
+  eggCategory: z.nativeEnum(EggCategory).optional(),
+  weightRangeInKgPerUnit: z.string().optional(),
+  buyerPhone: z.string(),
+  deliveryProvince: z.string(), // Only province is required, district/tehsil will be auto-generated
+  deliveryDate: z.string().datetime(), // ISO date string
+  deliveryTimeSlotStart: z.string(),
+  deliveryTimeSlotEnd: z.string(),
+  hasOwnVehicle: z.boolean().default(false),
+})
+
+export type CreateFakeOrderInput = z.infer<typeof createFakeOrderInput>

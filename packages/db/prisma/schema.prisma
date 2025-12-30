@@ -437,6 +437,10 @@ model Order {
   // Admin audit trail
   adminNotes String? // Admin notes for tracking
 
+  // Admin-created fake orders for demand generation
+  isAdminCreated Boolean @default(false) // True if order was created by admin to generate fake demand
+  fakeBuyerName  String? // Fake Pakistani name to display to sellers (only for admin-created orders)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
