@@ -73,7 +73,7 @@ export default function DashboardPage({
                     🎉
                   </span>
                   <span className="text-base sm:text-lg">
-                    Orders opening&nbsp;on 1st Jan 2026
+                    Orders opening&nbsp;on 7th Jan 2026
                   </span>
                 </div>
                 <p className="mx-auto max-w-2xl text-xs font-medium text-black/90 sm:text-sm">
