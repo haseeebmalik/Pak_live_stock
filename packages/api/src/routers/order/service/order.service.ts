@@ -27,7 +27,7 @@ class OrderService {
       throw new TRPCError({
         code: "FORBIDDEN",
         message:
-          "Order placement will open on 1 January 2026. Please come back then to place your first order.",
+          "Order placement will open on 7 January 2026. Please come back then to place your first order.",
       })
     }
 
