@@ -101,6 +101,12 @@ export async function POST(req: Request) {
       state: payload.data?.state,
     })
 
+    // Log full payload structure for debugging
+    console.log(
+      "📥 [SafePay] Full webhook payload:",
+      JSON.stringify(payload, null, 2)
+    )
+
     // Process the webhook with raw body for signature verification
     await safePayService.processWebhook({
       payload,

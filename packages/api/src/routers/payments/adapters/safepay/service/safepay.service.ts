@@ -1,4 +1,4 @@
-/*eslint-disable import/order, @typescript-eslint/no-unnecessary-condition, max-depth, max-lines, sort-imports, no-nested-ternary*/
+/*eslint-disable import/order, @typescript-eslint/no-unnecessary-condition, max-depth, max-lines, sort-imports, no-nested-ternary, @typescript-eslint/no-explicit-any*/
 import { TRPCError } from "@trpc/server"
 import Safepay from "@sfpy/node-core"
 import crypto from "crypto"
@@ -1190,11 +1190,29 @@ class SafePayService {
     // Since we've verified the signature, we can trust the payload
     const event = payload
 
+    // Log full payload structure for debugging
+    console.log("🔍 [SafePay] Full webhook payload structure:", {
+      eventKeys: Object.keys(event),
+      hasData: !!event.data,
+      dataType: typeof event.data,
+      dataKeys: event.data ? Object.keys(event.data) : [],
+      fullPayload: JSON.stringify(event, null, 2),
+    })
+
     // Extract tracker from verified event data
     // SafePay may send tracker at top level or inside data object
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const eventAny = event as any
-    const tracker = event.data?.tracker || eventAny.tracker
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const tracker =
+      event.data?.tracker || eventAny.tracker || (event.data as any)?.tracker
+
+    console.log("🔍 [SafePay] Tracker extraction:", {
+      fromDataTracker: event.data?.tracker,
+      fromTopLevel: eventAny.tracker,
+      extractedTracker: tracker,
+    })
+
     if (!tracker) {
       console.error("⚠️ [SafePay] Webhook missing tracker:", {
         eventKeys: Object.keys(event),
@@ -1209,7 +1227,15 @@ class SafePayService {
     }
 
     // Get payment record
+    console.log("🔍 [SafePay] Searching for payment with tracker:", tracker)
     const payment = await safePayRepository.getPaymentByTracker(tracker)
+
+    console.log("🔍 [SafePay] Payment lookup result:", {
+      found: !!payment,
+      paymentId: payment?.id,
+      paymentStatus: payment?.status,
+      paymentTracker: payment?.safepayTracker,
+    })
 
     if (!payment) {
       // Payment might have been deleted if user created a new checkout
