@@ -19,6 +19,7 @@
     "@package/validations": "workspace:*",
     "@sfpy/node-core": "^0.3.0",
     "@trpc/server": "11.0.0-rc.364",
+    "axios": "^1.7.0",
     "date-fns": "^3.6.0",
     "superjson": "2.2.1",
     "web-push": "^3.6.7",
