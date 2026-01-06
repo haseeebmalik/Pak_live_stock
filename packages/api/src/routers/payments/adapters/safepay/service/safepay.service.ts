@@ -799,23 +799,11 @@ class SafePayService {
         note: string
         workflow: "MANUAL"
         payment_methods?: string[]
-        metadata?: {
-          order_id?: string
-          [key: string]: unknown
-        }
       } = {
         amount: Math.round(args.amount), // Amount in main currency unit (rupees)
         currency: args.currency.toUpperCase(),
         note: `Payment for Cycle Id: ${formatId(args.orderId)}`,
         workflow: "MANUAL", // MANUAL workflow for immediate payment
-      }
-
-      // Add metadata with order_id so we can retrieve it from webhook
-      // SafePay will return this in webhook metadata.order_id
-      // Always set order_id from args.orderId (cycleId) to ensure it's present in webhook
-      sessionPayload.metadata = {
-        ...args.metadata, // Merge any additional metadata first
-        order_id: args.orderId, // Always set order_id from orderId (cycleId) - this ensures it's in webhook
       }
 
       // Add payment methods if specified (check SafePay API docs for exact parameter name)
