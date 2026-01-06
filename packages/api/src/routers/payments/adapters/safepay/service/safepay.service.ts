@@ -1,6 +1,6 @@
 /*eslint-disable import/order, @typescript-eslint/no-unnecessary-condition, max-depth, max-lines, sort-imports, no-nested-ternary*/
 import { TRPCError } from "@trpc/server"
-import crypto from "crypto"
+import Safepay from "@sfpy/node-core"
 
 import type {
   CreateCheckoutArgs,
@@ -61,6 +61,10 @@ class SafePayService {
   private cachedClientId: string | null = null // Cached Client ID from previous auth response
   private merchantEmail: string // Merchant email for authentication
   private merchantPassword: string // Merchant password for authentication
+  // Official Safepay SDK instance
+  // Note: Safepay can be called as a function (not just with 'new')
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private safepaySDK: any
 
   constructor() {
     // Secret key is required for server-side API calls (checkout, status, refunds)
@@ -74,6 +78,15 @@ class SafePayService {
       this.environment === "production"
         ? "https://api.getsafepay.com"
         : "https://sandbox.api.getsafepay.com"
+
+    // Initialize official Safepay SDK for webhook verification
+    // According to Safepay docs: call as function, not with 'new'
+    // const safepay = require('@sfpy/node-core')('SAFEPAY_SECRET_KEY', {...})
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    this.safepaySDK = (Safepay as any)(this.secretKey, {
+      authType: "secret",
+      host: this.baseUrl,
+    })
 
     // Auth endpoints might use a different base URL
     // Try both the main API URL and potentially auth-specific URLs
@@ -1039,113 +1052,41 @@ class SafePayService {
   }
 
   /**
-   * Verify webhook signature
-   *
-   * According to Safepay documentation, the signature is computed using:
-   * - HMAC SHA256 (or SHA1 depending on Safepay version)
-   * - The raw request body (as string, without whitespace normalization)
-   * - The webhook secret key
-   *
-   * Note: The signature should be verified using the raw body string,
-   * not the JSON-stringified parsed object, to match Safepay's computation.
-   */
-  public verifyWebhookSignature(rawBody: string, signature: string): boolean {
-    try {
-      if (!this.webhookSecret) {
-        console.error("Webhook secret not configured")
-        return false
-      }
-
-      // Try SHA256 first (most common)
-      const expectedSignature = crypto
-        .createHmac("sha256", this.webhookSecret)
-        .update(rawBody)
-        .digest("hex")
-
-      const isValid = crypto.timingSafeEqual(
-        Buffer.from(signature),
-        Buffer.from(expectedSignature)
-      )
-
-      // If SHA256 doesn't match, try SHA1 (for older Safepay versions)
-      if (!isValid) {
-        const expectedSignatureSHA1 = crypto
-          .createHmac("sha1", this.webhookSecret)
-          .update(rawBody)
-          .digest("base64")
-
-        return crypto.timingSafeEqual(
-          Buffer.from(signature),
-          Buffer.from(expectedSignatureSHA1)
-        )
-      }
-
-      return isValid
-    } catch (error) {
-      console.error("Webhook signature verification failed:", error)
-      return false
-    }
-  }
-
-  /**
    * Process webhook from SafePay
    *
-   * According to Safepay documentation, webhooks have the following structure:
-   * - type: Event type (e.g., "payment.succeeded", "payment.failed")
-   * - version: Webhook version
-   * - data: Event data containing payment information
-   * - token: Event token
-   * - merchant_api_key: Merchant API key
-   * - endpoint: Webhook endpoint URL
-   * - created_at: Timestamp
+   * Following Safepay documentation exactly:
+   * https://safepay-docs.netlify.app/
+   *
+   * const event = safepay.webhooks.constructEvent(payload, signature, webhookSecret)
    */
   public async processWebhook(args: ProcessWebhookArgs) {
     const { payload, signature, rawBody } = args
 
-    // Verify webhook signature using raw body
-    // The signature must be verified against the raw request body,
-    // not the JSON-stringified parsed object
-    if (rawBody) {
-      const isValid = this.verifyWebhookSignature(rawBody, signature)
-
-      if (!isValid) {
-        throw new TRPCError({
-          code: "UNAUTHORIZED",
-          message: "Invalid webhook signature",
-        })
-      }
-    } else {
-      // Fallback: verify using JSON stringified payload (less secure)
-      console.warn(
-        "⚠️ [SafePay] Webhook verification using JSON stringified payload (less secure). Use raw body for proper verification."
+    let event: typeof payload
+    try {
+      // Use official Safepay SDK to verify webhook signature
+      // Following Safepay docs exactly: safepay.webhooks.constructEvent(payload, signature, webhookSecret)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      event = this.safepaySDK.webhooks.constructEvent(
+        rawBody,
+        signature,
+        this.webhookSecret
       )
-      const payloadString = JSON.stringify(payload)
-      const isValid = this.verifyWebhookSignature(payloadString, signature)
-
-      if (!isValid) {
-        throw new TRPCError({
-          code: "UNAUTHORIZED",
-          message: "Invalid webhook signature",
-        })
-      }
-    }
-
-    // Validate webhook structure
-    if (!payload.type || !payload.data) {
-      console.error("⚠️ [SafePay] Invalid webhook structure:", {
-        hasType: !!payload.type,
-        hasData: !!payload.data,
-      })
+    } catch (err) {
+      // On error, log and return the error message (as per Safepay docs)
+      const errorMessage = err instanceof Error ? err.message : String(err)
+      console.error(`❌ [SafePay] Webhook Error: ${errorMessage}`)
       throw new TRPCError({
-        code: "BAD_REQUEST",
-        message: "Invalid webhook structure: missing type or data",
+        code: "UNAUTHORIZED",
+        message: `Webhook Error: ${errorMessage}`,
+        cause: err,
       })
     }
 
-    // Extract tracker from data
-    const tracker = payload.data.tracker
+    // Extract tracker from verified event data
+    const tracker = event.data?.tracker
     if (!tracker) {
-      console.error("⚠️ [SafePay] Webhook missing tracker:", payload)
+      console.error("⚠️ [SafePay] Webhook missing tracker:", event)
       throw new TRPCError({
         code: "BAD_REQUEST",
         message: "Webhook missing tracker in data",
@@ -1162,8 +1103,8 @@ class SafePayService {
         "⚠️ [SafePay] Webhook received for deleted/unknown payment:",
         {
           tracker,
-          type: payload.type,
-          state: payload.data.state,
+          type: event.type,
+          state: event.data?.state,
           note: "Payment may have been deleted when user created a new checkout",
         }
       )
@@ -1172,31 +1113,33 @@ class SafePayService {
     }
 
     // Process based on webhook event type
-    // We only handle: payment.succeeded (success), payment.failed (failed), and cancelled states
-    // According to Safepay docs: https://safepay-docs.netlify.app/developers/webhooks/webhook-types/
-    switch (payload.type) {
+    // Following Safepay docs pattern exactly
+    switch (event.type) {
       case SafePayWebhookType.PAYMENT_SUCCEEDED:
-        await this.handlePaymentSucceeded(payload.data)
+        // const payment = event.data (as per Safepay docs)
+        await this.handlePaymentSucceeded(event.data)
         break
 
       case SafePayWebhookType.PAYMENT_FAILED:
-        await this.handlePaymentFailed(payload.data)
+        // const error = event.data (as per Safepay docs)
+        await this.handlePaymentFailed(event.data)
         break
 
       default: {
         // Check if the state indicates cancellation
-        // Some payment states might indicate cancellation even if the event type doesn't
-        const state = payload.data.state?.toUpperCase() || ""
+        const state = event.data?.state?.toUpperCase() || ""
         if (state.includes("CANCELLED") || state.includes("CANCEL")) {
-          await this.handlePaymentCancelled(payload.data)
+          await this.handlePaymentCancelled(event.data)
         } else {
-          console.log(`⚠️ [SafePay] Unhandled webhook type: ${payload.type}`, {
-            type: payload.type,
-            tracker,
-            state: payload.data.state,
-            version: payload.version,
-            note: "Only handling payment.succeeded, payment.failed, and cancelled states",
-          })
+          console.log(
+            `⚠️ [SafePay] Received unknown event type: ${event.type}`,
+            {
+              type: event.type,
+              tracker,
+              state: event.data?.state,
+              version: event.version,
+            }
+          )
         }
         break
       }

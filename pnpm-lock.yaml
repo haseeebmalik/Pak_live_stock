@@ -334,6 +334,9 @@ importers:
       '@package/validations':
         specifier: workspace:*
         version: link:../validations
+      '@sfpy/node-core':
+        specifier: ^0.3.0
+        version: 0.3.0
       '@trpc/server':
         specifier: 11.0.0-rc.364
         version: 11.0.0-rc.364
@@ -3996,6 +3999,12 @@ packages:
     dependencies:
       domhandler: 5.0.3
       selderee: 0.11.0
+    dev: false
+
+  /@sfpy/node-core@0.3.0:
+    resolution: {integrity: sha512-K1uCbyJ88xgOwMafkXPds018mpqSI3pra0JFZuP86nhuf3NLUw1ZgiGO5IO/CwVLmXTtIMG0wY/6Uo8E22n4pg==}
+    dependencies:
+      qs: 6.13.0
     dev: false
 
   /@shikijs/core@1.21.0:

@@ -48,6 +48,15 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Missing signature" }, { status: 401 })
     }
 
+    // Log signature details for debugging
+    console.log(`🔐 [SafePay Webhook] Signature details:`, {
+      length: signature.length,
+      preview:
+        signature.substring(0, 30) + (signature.length > 30 ? "..." : ""),
+      isHex: /^[0-9a-fA-F]+$/.test(signature.trim()),
+      isBase64: /^[A-Za-z0-9+/=]+$/.test(signature.trim()),
+    })
+
     // Get the raw body as text for signature verification
     // This is critical - the signature must be verified against the raw body,
     // not the JSON-parsed object, to match Safepay's signature computation
