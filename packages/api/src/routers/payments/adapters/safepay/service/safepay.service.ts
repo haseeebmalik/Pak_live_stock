@@ -1061,7 +1061,7 @@ class SafePayService {
    */
   public async processWebhook(args: ProcessWebhookArgs) {
     const { payload, signature, rawBody } = args
-
+    //
     let event: typeof payload
     try {
       // Use official Safepay SDK to verify webhook signature
