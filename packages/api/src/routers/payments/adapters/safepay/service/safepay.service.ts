@@ -799,11 +799,23 @@ class SafePayService {
         note: string
         workflow: "MANUAL"
         payment_methods?: string[]
+        metadata?: {
+          order_id?: string
+          [key: string]: unknown
+        }
       } = {
         amount: Math.round(args.amount), // Amount in main currency unit (rupees)
         currency: args.currency.toUpperCase(),
         note: `Payment for Cycle Id: ${formatId(args.orderId)}`,
         workflow: "MANUAL", // MANUAL workflow for immediate payment
+      }
+
+      // Add metadata with order_id so we can retrieve it from webhook
+      // SafePay will return this in webhook metadata.order_id
+      // Always set order_id from args.orderId (cycleId) to ensure it's present in webhook
+      sessionPayload.metadata = {
+        ...args.metadata, // Merge any additional metadata first
+        order_id: args.orderId, // Always set order_id from orderId (cycleId) - this ensures it's in webhook
       }
 
       // Add payment methods if specified (check SafePay API docs for exact parameter name)
@@ -1227,8 +1239,52 @@ class SafePayService {
     }
 
     // Get payment record
+    // IMPORTANT: Quick Links API returns link_xxx, but webhooks send track_xxx
+    // Solution: Use metadata.order_id (cycleId) from webhook to find payment directly
     console.log("🔍 [SafePay] Searching for payment with tracker:", tracker)
-    const payment = await safePayRepository.getPaymentByTracker(tracker)
+    let payment = await safePayRepository.getPaymentByTracker(tracker)
+
+    // If not found by tracker (expected since link_xxx != track_xxx),
+    // use metadata.order_id (which is cycleId) to find payment directly
+    if (!payment) {
+      console.log(
+        "🔍 [SafePay] Payment not found by tracker (link_xxx != track_xxx), trying metadata.order_id (cycleId)..."
+      )
+
+      // Extract order_id from webhook metadata (this is the cycleId we set when creating the link)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const orderId = (event.data?.metadata as any)?.order_id
+
+      if (orderId) {
+        console.log("🔍 [SafePay] Found order_id in webhook metadata:", orderId)
+        // Find payment by cycle ID (order_id is the cycleId)
+        payment = await safePayRepository.getPaymentByCycleId(orderId)
+
+        if (payment) {
+          console.log("✅ [SafePay] Found payment using metadata.order_id:", {
+            paymentId: payment.id,
+            cycleId: orderId,
+            storedLinkId: payment.safepayTracker,
+            webhookTracker: tracker,
+          })
+        } else {
+          console.error(
+            "❌ [SafePay] Payment not found by cycleId from metadata.order_id:",
+            orderId
+          )
+        }
+      } else {
+        console.error(
+          "❌ [SafePay] Missing metadata.order_id in webhook - cannot find payment",
+          {
+            hasMetadata: !!event.data?.metadata,
+            metadataKeys: event.data?.metadata
+              ? Object.keys(event.data.metadata)
+              : [],
+          }
+        )
+      }
+    }
 
     console.log("🔍 [SafePay] Payment lookup result:", {
       found: !!payment,
@@ -1239,14 +1295,14 @@ class SafePayService {
 
     if (!payment) {
       // Payment might have been deleted if user created a new checkout
-      // This is okay - the old payment was abandoned, we can ignore this webhook
+      // OR we couldn't match it using amount + email + status check
       console.log(
         "⚠️ [SafePay] Webhook received for deleted/unknown payment:",
         {
           tracker,
           type: event.type,
           state: event.data?.state,
-          note: "Payment may have been deleted when user created a new checkout",
+          note: "Payment may have been deleted when user created a new checkout, or couldn't be matched",
         }
       )
       // Return success to prevent SafePay from retrying

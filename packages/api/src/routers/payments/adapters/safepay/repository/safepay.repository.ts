@@ -235,6 +235,14 @@ class SafePayRepository {
               dueDate: true,
             },
           },
+          seller: {
+            select: {
+              id: true,
+              email: true,
+              phone: true,
+              name: true,
+            },
+          },
         },
         orderBy: {
           createdAt: "desc",
