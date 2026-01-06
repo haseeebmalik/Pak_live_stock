@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic"
  * It verifies the webhook signature and processes the payment accordingly.
  *
  * Security:
- * - Verifies webhook signature using HMAC SHA256
+ * - Verifies webhook signature using HMAC SHA512
  * - Only processes webhooks with valid signatures
  * - Uses timing-safe comparison to prevent timing attacks
  */
@@ -60,7 +60,13 @@ export async function POST(req: Request) {
     // Get the raw body as text for signature verification
     // This is critical - the signature must be verified against the raw body,
     // not the JSON-parsed object, to match Safepay's signature computation
+    // In Next.js, we use req.text() to get the raw body as a string
     const rawBody = await req.text()
+
+    if (!rawBody) {
+      console.error("❌ [SafePay Webhook] Empty request body")
+      return NextResponse.json({ error: "Empty request body" }, { status: 400 })
+    }
 
     // Parse the webhook payload
     /*eslint-disable-next-line @typescript-eslint/no-explicit-any*/

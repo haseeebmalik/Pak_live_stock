@@ -1,6 +1,7 @@
 /*eslint-disable import/order, @typescript-eslint/no-unnecessary-condition, max-depth, max-lines, sort-imports, no-nested-ternary*/
 import { TRPCError } from "@trpc/server"
 import Safepay from "@sfpy/node-core"
+import crypto from "crypto"
 
 import type {
   CreateCheckoutArgs,
@@ -1071,109 +1072,139 @@ class SafePayService {
   }
 
   /**
-   * Ensure SafePay SDK is initialized
-   * Re-initializes if it wasn't initialized in constructor or if initialization failed
+   * Verify webhook signature using HMAC SHA512
+   * Following SafePay documentation: https://safepay-docs.netlify.app/
+   *
+   * Steps:
+   * 1. Convert payload into a JSON Buffer
+   * 2. Calculate the HMAC signature using SHA512
+   *
+   * @param rawBody - The raw request body as a string (JSON string)
+   * @param signature - The signature from the X-SFPY-SIGNATURE header
+   * @param webhookSecret - The webhook secret configured in SafePay dashboard
+   * @returns true if signature is valid, false otherwise
    */
-  private ensureSafepaySDK() {
-    // If SDK is already initialized and has webhooks, return it
-    if (this.safepaySDK && this.safepaySDK.webhooks) {
-      return this.safepaySDK
+  private verifyWebhookSignature(
+    rawBody: string,
+    signature: string,
+    webhookSecret: string
+  ): boolean {
+    if (!webhookSecret) {
+      console.error("❌ [SafePay] Webhook secret not configured")
+      return false
     }
 
-    // Try to initialize the SDK
     try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const SafepayConstructor = (Safepay as any).default || Safepay
+      // Step 1: Convert payload into a JSON Buffer (as per SafePay docs)
+      // rawBody is already a JSON string, so we convert it to a Buffer
+      const data = Buffer.from(rawBody, "utf8")
 
-      if (typeof SafepayConstructor === "function") {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        this.safepaySDK = SafepayConstructor(this.secretKey, {
-          authType: "secret",
-          host: this.baseUrl,
+      // Step 2: Calculate the HMAC signature using SHA512 (as per SafePay docs)
+      const computedSignature = crypto
+        .createHmac("sha512", webhookSecret)
+        .update(data)
+        .digest("hex")
+
+      // Use timing-safe comparison to prevent timing attacks
+      // SafePay sends signature in hex format
+      const signatureToCompare = signature.trim().toLowerCase()
+      const computedSignatureLower = computedSignature.toLowerCase()
+
+      // Compare signatures using constant-time comparison
+      if (signatureToCompare.length !== computedSignatureLower.length) {
+        console.error("❌ [SafePay] Signature length mismatch", {
+          receivedLength: signatureToCompare.length,
+          computedLength: computedSignatureLower.length,
+        })
+        return false
+      }
+
+      // Timing-safe comparison
+      let isValid = true
+      for (let i = 0; i < signatureToCompare.length; i++) {
+        if (signatureToCompare[i] !== computedSignatureLower[i]) {
+          isValid = false
+        }
+      }
+
+      if (!isValid) {
+        console.error("❌ [SafePay] Signature verification failed", {
+          receivedPreview: signature.substring(0, 20) + "...",
+          computedPreview: computedSignature.substring(0, 20) + "...",
         })
       } else {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        this.safepaySDK = SafepayConstructor
+        console.log("✅ [SafePay] Signature verification successful")
       }
 
-      // Verify webhooks property exists
-      if (!this.safepaySDK || !this.safepaySDK.webhooks) {
-        console.error(
-          "❌ [SafePay] SDK initialized but webhooks property not found",
-          {
-            sdkExists: !!this.safepaySDK,
-            sdkKeys: this.safepaySDK ? Object.keys(this.safepaySDK) : [],
-            sdkType: typeof this.safepaySDK,
-          }
-        )
-        throw new Error("SafePay SDK webhooks property not available")
-      }
-
-      return this.safepaySDK
+      return isValid
     } catch (error) {
-      console.error("❌ [SafePay] Failed to initialize SDK:", error)
-      throw new TRPCError({
-        code: "INTERNAL_SERVER_ERROR",
-        message: "Failed to initialize SafePay SDK for webhook verification",
-        cause: error,
-      })
+      console.error("❌ [SafePay] Error during signature verification:", error)
+      return false
     }
   }
 
   /**
    * Process webhook from SafePay
    *
-   * Following Safepay documentation exactly:
+   * Verifies webhook signature using HMAC SHA512 and processes the event
+   * Following SafePay webhook documentation for signature verification
    * https://safepay-docs.netlify.app/
-   *
-   * const event = safepay.webhooks.constructEvent(payload, signature, webhookSecret)
    */
   public async processWebhook(args: ProcessWebhookArgs) {
     const { payload, signature, rawBody } = args
 
-    // Ensure SDK is initialized (re-initialize if needed)
-    const safepaySDK = this.ensureSafepaySDK()
-
-    // Verify constructEvent method exists
-    if (typeof safepaySDK.webhooks.constructEvent !== "function") {
-      console.error("❌ [SafePay] constructEvent method not found", {
-        webhooksKeys: Object.keys(safepaySDK.webhooks || {}),
-        webhooksType: typeof safepaySDK.webhooks,
-      })
-      throw new TRPCError({
-        code: "INTERNAL_SERVER_ERROR",
-        message: "SafePay SDK constructEvent method not available",
-      })
-    }
-
-    let event: typeof payload
-    try {
-      // Use official Safepay SDK to verify webhook signature
-      // Following Safepay docs exactly: safepay.webhooks.constructEvent(payload, signature, webhookSecret)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      event = safepaySDK.webhooks.constructEvent(
-        rawBody,
-        signature,
-        this.webhookSecret
-      )
-    } catch (err) {
-      // On error, log and return the error message (as per Safepay docs)
-      const errorMessage = err instanceof Error ? err.message : String(err)
-      console.error(`❌ [SafePay] Webhook Error: ${errorMessage}`)
-      throw new TRPCError({
-        code: "UNAUTHORIZED",
-        message: `Webhook Error: ${errorMessage}`,
-        cause: err,
-      })
-    }
-
-    // Extract tracker from verified event data
-    const tracker = event.data?.tracker
-    if (!tracker) {
-      console.error("⚠️ [SafePay] Webhook missing tracker:", event)
+    // Validate required parameters
+    if (!rawBody) {
       throw new TRPCError({
         code: "BAD_REQUEST",
-        message: "Webhook missing tracker in data",
+        message: "Raw body is required for webhook signature verification",
+      })
+    }
+
+    if (!this.webhookSecret) {
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "Webhook secret not configured",
+      })
+    }
+
+    // Verify webhook signature using HMAC SHA512
+    const isValidSignature = this.verifyWebhookSignature(
+      rawBody,
+      signature,
+      this.webhookSecret
+    )
+
+    if (!isValidSignature) {
+      console.error("❌ [SafePay] Invalid webhook signature", {
+        signaturePreview: signature.substring(0, 30) + "...",
+        bodyLength: rawBody.length,
+      })
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "Invalid webhook signature",
+      })
+    }
+
+    // Use the parsed payload as the verified event
+    // Since we've verified the signature, we can trust the payload
+    const event = payload
+
+    // Extract tracker from verified event data
+    // SafePay may send tracker at top level or inside data object
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const eventAny = event as any
+    const tracker = event.data?.tracker || eventAny.tracker
+    if (!tracker) {
+      console.error("⚠️ [SafePay] Webhook missing tracker:", {
+        eventKeys: Object.keys(event),
+        hasData: !!event.data,
+        dataKeys: event.data ? Object.keys(event.data) : [],
+        event,
+      })
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Webhook missing tracker",
       })
     }
 
