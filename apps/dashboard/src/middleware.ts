@@ -32,6 +32,12 @@ export default async function middleware(request: NextRequest) {
     return NextResponse.next()
   }
 
+  // CRITICAL: Skip middleware for all API routes (including webhooks)
+  // API routes should not be processed by locale/auth middleware
+  if (pathname.startsWith("/api/")) {
+    return NextResponse.next()
+  }
+
   // Get auth token with error handling
   let token
   try {

@@ -17,6 +17,21 @@ export const dynamic = "force-dynamic"
  * - Uses timing-safe comparison to prevent timing attacks
  */
 export async function POST(req: Request) {
+  // Log immediately when endpoint is hit
+  const timestamp = new Date().toISOString()
+  console.log(`🔔 [SafePay Webhook] POST request received at ${timestamp}`)
+  console.log(`🔔 [SafePay Webhook] URL: ${req.url}`)
+  console.log(`🔔 [SafePay Webhook] Headers:`, {
+    "x-sfpy-signature": req.headers.get("X-SFPY-SIGNATURE")
+      ? "present"
+      : "missing",
+    "x-safepay-signature": req.headers.get("x-safepay-signature")
+      ? "present"
+      : "missing",
+    "content-type": req.headers.get("content-type"),
+    "user-agent": req.headers.get("user-agent"),
+  })
+
   try {
     // Get the signature from headers
     // According to Safepay docs, the signature header may be "X-SFPY-SIGNATURE" or "x-safepay-signature"
@@ -25,7 +40,11 @@ export async function POST(req: Request) {
       req.headers.get("x-safepay-signature")
 
     if (!signature) {
-      console.error("Missing SafePay webhook signature")
+      console.error(`❌ [SafePay Webhook] Missing signature at ${timestamp}`)
+      console.error(
+        `❌ [SafePay Webhook] All headers:`,
+        Object.fromEntries(req.headers.entries())
+      )
       return NextResponse.json({ error: "Missing signature" }, { status: 401 })
     }
 
@@ -74,9 +93,19 @@ export async function POST(req: Request) {
       rawBody, // Pass raw body for proper signature verification
     })
 
+    console.log(`✅ [SafePay Webhook] Successfully processed at ${timestamp}`)
     return NextResponse.json({ received: true }, { status: 200 })
   } catch (error) {
-    console.error("❌ [SafePay] Webhook error:", error)
+    const errorTimestamp = new Date().toISOString()
+    console.error(`❌ [SafePay Webhook] Error at ${errorTimestamp}:`, error)
+    console.error(
+      `❌ [SafePay Webhook] Error stack:`,
+      error instanceof Error ? error.stack : "No stack trace"
+    )
+    console.error(`❌ [SafePay Webhook] Error details:`, {
+      message: error instanceof Error ? error.message : String(error),
+      name: error instanceof Error ? error.name : typeof error,
+    })
 
     // According to Safepay docs, we should return 2xx status code within 10 seconds
     // to acknowledge receipt. If we return an error status, Safepay will retry.
@@ -87,4 +116,19 @@ export async function POST(req: Request) {
       { status: 200 }
     )
   }
+}
+
+/**
+ * GET handler for testing webhook endpoint accessibility
+ * This helps verify the route is deployed and accessible
+ */
+export function GET() {
+  const timestamp = new Date().toISOString()
+  console.log(`🧪 [SafePay Webhook] GET test request at ${timestamp}`)
+
+  return NextResponse.json({
+    message: "SafePay webhook endpoint is accessible",
+    timestamp,
+    note: "This endpoint only accepts POST requests from SafePay. Use POST with proper signature for actual webhooks.",
+  })
 }
