@@ -36,10 +36,10 @@ export function BuyerArrivedDeliveryCard({
           <CheckCircle className="size-5 text-orange-600" />
         </div>
         <h4 className="mb-2 text-sm font-semibold text-orange-900">
-          Buyer Has Arrived
+          Buyer Arrived
         </h4>
         <p className="mb-3 text-sm text-orange-700">
-          The buyer has arrived at your farm. Once you've handed over the order,
+          The buyer arrived at your farm. Once you've handed over the order,
           mark it as delivered.
         </p>
         <div className="flex justify-center">

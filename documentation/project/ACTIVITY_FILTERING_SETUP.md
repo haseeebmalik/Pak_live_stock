@@ -36,7 +36,7 @@ Based on the current database schema, the valid activity types are:
 
 **Buyer Transport Activities:**
 - `BUYER_ON_WAY` - Buyer is on the way with own vehicle
-- `BUYER_ARRIVED` - Buyer has arrived at seller/farm or pickup point
+- `BUYER_ARRIVED` - Buyer arrived at seller/farm or pickup point
 
 **Offer Activities:**
 - `OFFER_SUBMITTED` (buyer side only)

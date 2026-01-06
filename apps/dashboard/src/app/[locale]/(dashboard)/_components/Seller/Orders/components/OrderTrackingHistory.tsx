@@ -92,7 +92,7 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
             {
               id: "buyer-arrived",
               title: "Buyer Arrived",
-              description: "Buyer has arrived at pickup location",
+              description: "Buyer arrived at pickup location",
               status: (tracking.buyerArrivedAt ? "completed" : "pending") as
                 | "completed"
                 | "pending",

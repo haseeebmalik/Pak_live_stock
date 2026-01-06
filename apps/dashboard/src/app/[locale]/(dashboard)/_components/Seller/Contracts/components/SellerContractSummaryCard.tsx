@@ -145,8 +145,8 @@ export function SellerContractSummaryCard({
                   Buyer Counter Offer Received
                 </h4>
                 <p className="text-sm text-orange-700">
-                  The buyer has sent a counter offer against your offer. Review
-                  the details and respond accordingly.
+                  A buyer sent a counter offer against your offer. Review the
+                  details and respond accordingly.
                 </p>
                 <Button
                   className="mt-2 bg-orange-600 text-white hover:bg-orange-700"

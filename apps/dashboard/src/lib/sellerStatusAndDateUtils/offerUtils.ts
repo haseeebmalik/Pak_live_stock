@@ -104,8 +104,7 @@ export const SELLER_OFFER_STATUS_CONFIG: Record<
     displayText: "🔥 Buyer's Counter Offer",
     priority: 1, // Higher priority to show first
     icon: MessageSquare,
-    description:
-      "Buyer has made a counter offer - review and respond immediately!",
+    description: "Buyer made a counter offer - review and respond immediately!",
     actionText: "Review Counter Offer Now",
   },
   [SellerOfferStatus.OFFER_EXPIRED]: {

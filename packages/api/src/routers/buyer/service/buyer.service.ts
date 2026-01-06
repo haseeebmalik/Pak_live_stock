@@ -681,7 +681,7 @@ class BuyerService {
     if (order?.farm?.ownerId) {
       this.sendPushNotificationToUser(order.farm.ownerId, {
         title: "Buyer Arrived",
-        body: `The buyer has arrived at your farm. Order ID: ${orderId}`,
+        body: `The buyer arrived at your farm. Order ID: ${orderId}`,
         url: `/seller/orders/${orderId}`,
       }).catch(() => {
         // Already handled in the function, but catch here to be safe

@@ -78,7 +78,7 @@ export function SimpleCounterResponse({
             <Badge className="bg-blue-100 text-blue-800">New</Badge>
           </CardTitle>
           <p className="text-sm text-muted-foreground">
-            The buyer has responded with a counter offer
+            A buyer has responded with a counter offer
           </p>
         </CardHeader>
         <CardContent className="space-y-5">

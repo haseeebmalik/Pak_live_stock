@@ -1827,7 +1827,7 @@ class BuyerRepository {
             orderId: order.id,
             activityType: ActivityType.BUYER_ON_WAY,
             subjectType: ActivitySubjectType.ORDER,
-            description: "Buyer has started the ride to pick up the order",
+            description: "Buyer started the ride to pick up the order",
             performedById: buyerId,
           },
         })
@@ -1913,7 +1913,7 @@ class BuyerRepository {
             orderId: order.id,
             activityType: ActivityType.BUYER_ARRIVED,
             subjectType: ActivitySubjectType.ORDER,
-            description: "Buyer has reached at the farm",
+            description: "Buyer reached at the farm",
             performedById: userId,
           },
         })

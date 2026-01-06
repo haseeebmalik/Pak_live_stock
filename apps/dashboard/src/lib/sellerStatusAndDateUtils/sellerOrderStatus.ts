@@ -107,7 +107,7 @@ export const SELLER_ORDER_STATUS_CONFIG: Record<
     displayText: "Buyer Arrived",
     priority: 4,
     icon: MapPin,
-    description: "Buyer has arrived at the pickup location",
+    description: "Buyer arrived at the pickup location",
   },
   [SellerOrderStatus.ORDER_DELIVERED]: {
     badgeClass: "bg-green-100 text-green-800",

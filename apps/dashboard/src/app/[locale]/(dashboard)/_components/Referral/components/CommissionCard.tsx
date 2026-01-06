@@ -281,7 +281,7 @@ export function CommissionCard({
               ) : (
                 <>
                   <CreditCard className="mr-2 size-5" />
-                  Pay Now (Required)
+                  Pay Now
                 </>
               )}
             </Button>
