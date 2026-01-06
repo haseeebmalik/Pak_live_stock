@@ -82,11 +82,30 @@ class SafePayService {
     // Initialize official Safepay SDK for webhook verification
     // According to Safepay docs: call as function, not with 'new'
     // const safepay = require('@sfpy/node-core')('SAFEPAY_SECRET_KEY', {...})
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    this.safepaySDK = (Safepay as any)(this.secretKey, {
-      authType: "secret",
-      host: this.baseUrl,
-    })
+    try {
+      // Handle both CommonJS and ES module imports
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const SafepayConstructor = (Safepay as any).default || Safepay
+
+      if (typeof SafepayConstructor === "function") {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        this.safepaySDK = SafepayConstructor(this.secretKey, {
+          authType: "secret",
+          host: this.baseUrl,
+        })
+      } else {
+        // If it's already an object, use it directly
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        this.safepaySDK = SafepayConstructor
+      }
+    } catch (error) {
+      console.error(
+        "❌ [SafePay] Failed to initialize SDK in constructor:",
+        error
+      )
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      this.safepaySDK = null
+    }
 
     // Auth endpoints might use a different base URL
     // Try both the main API URL and potentially auth-specific URLs
@@ -1052,6 +1071,56 @@ class SafePayService {
   }
 
   /**
+   * Ensure SafePay SDK is initialized
+   * Re-initializes if it wasn't initialized in constructor or if initialization failed
+   */
+  private ensureSafepaySDK() {
+    // If SDK is already initialized and has webhooks, return it
+    if (this.safepaySDK && this.safepaySDK.webhooks) {
+      return this.safepaySDK
+    }
+
+    // Try to initialize the SDK
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const SafepayConstructor = (Safepay as any).default || Safepay
+
+      if (typeof SafepayConstructor === "function") {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        this.safepaySDK = SafepayConstructor(this.secretKey, {
+          authType: "secret",
+          host: this.baseUrl,
+        })
+      } else {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        this.safepaySDK = SafepayConstructor
+      }
+
+      // Verify webhooks property exists
+      if (!this.safepaySDK || !this.safepaySDK.webhooks) {
+        console.error(
+          "❌ [SafePay] SDK initialized but webhooks property not found",
+          {
+            sdkExists: !!this.safepaySDK,
+            sdkKeys: this.safepaySDK ? Object.keys(this.safepaySDK) : [],
+            sdkType: typeof this.safepaySDK,
+          }
+        )
+        throw new Error("SafePay SDK webhooks property not available")
+      }
+
+      return this.safepaySDK
+    } catch (error) {
+      console.error("❌ [SafePay] Failed to initialize SDK:", error)
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "Failed to initialize SafePay SDK for webhook verification",
+        cause: error,
+      })
+    }
+  }
+
+  /**
    * Process webhook from SafePay
    *
    * Following Safepay documentation exactly:
@@ -1061,13 +1130,28 @@ class SafePayService {
    */
   public async processWebhook(args: ProcessWebhookArgs) {
     const { payload, signature, rawBody } = args
-    //
+
+    // Ensure SDK is initialized (re-initialize if needed)
+    const safepaySDK = this.ensureSafepaySDK()
+
+    // Verify constructEvent method exists
+    if (typeof safepaySDK.webhooks.constructEvent !== "function") {
+      console.error("❌ [SafePay] constructEvent method not found", {
+        webhooksKeys: Object.keys(safepaySDK.webhooks || {}),
+        webhooksType: typeof safepaySDK.webhooks,
+      })
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "SafePay SDK constructEvent method not available",
+      })
+    }
+
     let event: typeof payload
     try {
       // Use official Safepay SDK to verify webhook signature
       // Following Safepay docs exactly: safepay.webhooks.constructEvent(payload, signature, webhookSecret)
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      event = this.safepaySDK.webhooks.constructEvent(
+      event = safepaySDK.webhooks.constructEvent(
         rawBody,
         signature,
         this.webhookSecret
