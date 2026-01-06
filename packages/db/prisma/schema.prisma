@@ -47,19 +47,20 @@ model VerificationToken {
 }
 
 model User {
-  id            String    @id @default(cuid())
-  name          String?
-  email         String?   @unique
-  emailVerified DateTime?
-  image         String?
-  hasOnboarded  Boolean   @default(false)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  role          Role      @default(CLIENT)
-  password      String?
-  phone         String?   @unique
-  countryCode   String?   @default("+92")
-  isBanned      Boolean   @default(false)
+  id                String    @id @default(cuid())
+  name              String?
+  email             String?   @unique
+  emailVerified     DateTime?
+  image             String?
+  hasOnboarded      Boolean   @default(false)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  role              Role      @default(CLIENT)
+  password          String?
+  phone             String?   @unique
+  countryCode       String?   @default("+92")
+  isBanned          Boolean   @default(false)
+  safepayCustomerId String?   @unique // SafePay customer ID (token) for payment tracking - must be unique
 
   // Referral System
   refKey       String  @unique @default(cuid()) // Unique referral key for this user
@@ -789,27 +790,56 @@ model CommissionPaymentCycle {
   @@index([sellerId, status, dueDate]) // For seller's active cycles
 }
 
-// Commission payment from seller
-// Seller pays base amount (sum of all commissions in cycle) + late fees (if any)
+// Commission payment transactions
+// Seller pays commission (baseAmount + lateFee) for a payment cycle
 // Late fee: Rs 20 per day after due date
 model CommissionPaymentTransactions {
-  id            String                  @id @default(cuid())
-  sellerId      String // Seller making the payment
-  cycleId       String // Payment cycle this payment belongs to
-  baseAmount    Decimal                 @default(2000) @db.Decimal(18, 2) // Base commission amount (sum of all commissions in the cycle, e.g., Rs 2300 if cycle includes that much)
-  lateFee       Decimal                 @default(0) @db.Decimal(18, 2) // Late fee amount (Rs 20 per day overdue)
-  totalAmount   Decimal                 @db.Decimal(18, 2) // Total amount paid (baseAmount + lateFee)
-  daysOverdue   Int                     @default(0) // Number of days overdue when payment was made
+  id String @id @default(cuid())
+
+  // Seller commission payment
+  sellerId String // Seller making the payment
+  cycleId  String // Payment cycle this payment belongs to
+
+  // Amount fields
+  baseAmount  Decimal @default(2000) @db.Decimal(18, 2) // Base commission amount (sum of all commissions in the cycle)
+  lateFee     Decimal @default(0) @db.Decimal(18, 2) // Late fee amount (Rs 20 per day overdue)
+  totalAmount Decimal @db.Decimal(18, 2) // Total amount paid (baseAmount + lateFee)
+  daysOverdue Int     @default(0) // Number of days overdue when payment was made
+
   status        CommissionPaymentStatus @default(PROCESSING)
-  paymentMethod PaymentMethod // Payment method used (EASYPAISA, JAZZCASH, QR_CODE)
+  paymentMethod PaymentMethod // Payment method used (EASYPAISA, JAZZCASH, QR_CODE, SAFEPAY)
+
+  // Traditional payment fields (for EASYPAISA, JAZZCASH, QR_CODE)
   accountNumber String? // Account number (for easypaisa/jazzcash)
   accountName   String? // Account holder name
   qrCodeUrl     String? // QR code URL (for QR payment)
-  transactionId String? // External transaction ID from payment provider
-  failureReason String?                 @db.Text // Reason if payment failed
+
+  // SafePay specific fields (for SAFEPAY payment method)
+  safepayTracker String? @unique // SafePay tracker/token for the payment session
+  safepayOrderId String? @unique // SafePay order reference
+  safepayToken   String? // SafePay payment token
+  checkoutUrl    String? @db.Text // SafePay checkout URL for customer
+
+  // Transaction tracking
+  transactionId String?   @unique // External transaction ID from payment provider
+  failureReason String?   @db.Text // Reason if payment failed
   completedAt   DateTime? // When payment was confirmed
-  createdAt     DateTime                @default(now())
-  updatedAt     DateTime                @updatedAt
+
+  // Webhook tracking (for SafePay)
+  webhookReceived Boolean @default(false) // Whether webhook was received
+  webhookData     Json? // Store webhook payload for audit
+
+  // Refund tracking
+  refundReason        String?   @db.Text // Reason for refund if applicable
+  refundedAt          DateTime? // When refund was processed
+  refundTransactionId String? // Refund transaction ID
+
+  // Metadata (for SafePay payments)
+  ipAddress String? // Seller IP address for fraud detection
+  userAgent String? @db.Text // Seller user agent
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   seller   User                   @relation("SellerCommissionPayments", fields: [sellerId], references: [id], onDelete: Cascade)
   cycle    CommissionPaymentCycle @relation(fields: [cycleId], references: [id], onDelete: Cascade)
@@ -818,6 +848,8 @@ model CommissionPaymentTransactions {
   @@index([sellerId, status])
   @@index([paymentMethod])
   @@index([cycleId, status])
+  @@index([safepayTracker])
+  @@index([transactionId])
 }
 
 model TransportAssignment {
@@ -1265,6 +1297,7 @@ enum PaymentMethod {
   EASYPAISA
   JAZZCASH
   QR_CODE // QR code scan through PayFast
+  SAFEPAY // SafePay payment gateway for customer payments
 }
 
 // Track referrals made by users

@@ -62,6 +62,32 @@ function formatDate(dateString: string): string {
   }).format(new Date(dateString))
 }
 
+/**
+ * Formats an ID to show first 6 and last 6 characters with stars in between
+ * This helps avoid UI issues with long IDs while still showing enough info for identification
+ * Example: "clx1234567890abcdef" -> "clx123************cdef"
+ */
+function formatId(id: string | null | undefined): string {
+  if (!id || typeof id !== "string") {
+    return ""
+  }
+
+  // If ID is 12 characters or less, return as-is (no need to mask)
+  if (id.length <= 12) {
+    return id
+  }
+
+  // Get first 6 and last 6 characters
+  const first6 = id.substring(0, 6)
+  const last6 = id.substring(id.length - 6)
+
+  // Calculate how many stars to use (minimum 4 stars for readability)
+  const middleLength = id.length - 12
+  const stars = "*".repeat(Math.max(4, middleLength))
+
+  return `${first6}${stars}${last6}`
+}
+
 export function CommissionCard({
   data,
   isLoading = false,
@@ -210,6 +236,9 @@ export function CommissionCard({
                     ? "1 order"
                     : `${activeCycle.ordersCount} orders`}
                 </p>
+                <p className="mt-1 text-center text-xs text-white/70 lg:text-left">
+                  Cycle ID: {formatId(activeCycle.id)}
+                </p>
               </div>
             ) : totalPending > 0 ? (
               <div className="flex items-center justify-center gap-2 text-white/90 lg:justify-start">
@@ -244,8 +273,17 @@ export function CommissionCard({
               }`}
               onClick={onPayNow}
             >
-              <CreditCard className="mr-2 size-5" />
-              Pay Now (Required)
+              {isLoading ? (
+                <>
+                  <Loader2 className="mr-2 size-5 animate-spin" />
+                  Processing...
+                </>
+              ) : (
+                <>
+                  <CreditCard className="mr-2 size-5" />
+                  Pay Now (Required)
+                </>
+              )}
             </Button>
           </div>
         )}

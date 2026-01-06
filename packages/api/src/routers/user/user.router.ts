@@ -48,4 +48,7 @@ export const userRouter = createTRPCRouter({
   deleteMe: protectedProcedure.mutation(({ ctx }) => {
     return userService.deleteUserById(ctx.session.user)
   }),
+  createSafePayCustomer: protectedProcedure.mutation(({ ctx }) => {
+    return userService.createSafePayCustomer(ctx.session.user)
+  }),
 })

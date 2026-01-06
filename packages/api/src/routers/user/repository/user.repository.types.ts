@@ -30,3 +30,8 @@ export type UpdateReferralPaymentDetailsByIdData = {
   referralPaymentAccName: string
   referralPaymentBankName: string
 }
+
+export type UpdateSafePayCustomerIdByIdData = {
+  userId: string
+  safepayCustomerId: string
+}

@@ -14,6 +14,7 @@ import type { SellerMetrics } from "@/lib/types/seller"
 import { useLocale } from "@/hooks/useLocale"
 import { api } from "@/lib/trpc/react"
 import { getMarketingUrl } from "@/lib/marketing-url"
+import { useToast } from "@package/ui/toast"
 
 import { SellerAnalyticsCard } from "./components/SellerAnalyticsCard"
 import { SellerFarms } from "./Farms"
@@ -27,8 +28,34 @@ export function SellerDashboard(): JSX.Element {
   const pathname = usePathname()
   const { locale } = useLocale()
   const utils = api.useUtils()
+  const { toast } = useToast()
   const initialTab = (searchParams.get("tab") ?? "orders") as "orders" | "farms"
   const [activeTab, setActiveTab] = useState<typeof initialTab>(initialTab)
+
+  // Mutation for creating checkout session
+  const createCheckout =
+    api.sellerCommissionPayments.createCheckout.useMutation({
+      onSuccess: (result) => {
+        if (result.success && result.checkoutUrl) {
+          // Directly redirect to SafePay checkout
+          window.location.href = result.checkoutUrl
+        } else {
+          toast({
+            title: "Payment Error",
+            description: "Failed to create checkout session. Please try again.",
+            variant: "destructive",
+          })
+        }
+      },
+      onError: (error) => {
+        toast({
+          title: "Payment Error",
+          description:
+            error.message || "Failed to initiate payment. Please try again.",
+          variant: "destructive",
+        })
+      },
+    })
 
   // Invalidate all seller-related queries on mount to trigger silent background refetch
   useEffect(() => {
@@ -166,8 +193,16 @@ export function SellerDashboard(): JSX.Element {
         {/* Service Fee Card - Seller Only */}
         <CommissionCard
           data={serviceFeeQuery.data}
-          isLoading={serviceFeeQuery.isFetching}
+          isLoading={serviceFeeQuery.isFetching || createCheckout.isPending}
           transactionsHref={`/${locale}/service-fee/transactions`}
+          onPayNow={() => {
+            // Directly create checkout and redirect to SafePay
+            if (serviceFeeQuery.data?.activeCycle?.id) {
+              createCheckout.mutate({
+                cycleId: serviceFeeQuery.data.activeCycle.id,
+              })
+            }
+          }}
         />
 
         {/* Government Price Portals */}
