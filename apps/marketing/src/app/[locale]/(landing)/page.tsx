@@ -15,8 +15,6 @@ import { SupportChatbot } from "@/components/SupportChatbot"
 
 import { MarketplaceHero } from "./_components/MarketplaceHero/MarketplaceHero"
 import { MarketplaceOrdersFeed } from "./_components/MarketplaceOrdersFeed/MarketplaceOrdersFeed"
-import { OrdersLaunchTimer } from "./_components/OrdersLaunchTimer/OrdersLaunchTimer"
-import { PartnerBanner } from "./_components/PartnerBanner/PartnerBanner"
 
 export const metadata: Metadata = {
   title: "VitoFarms | Poultry Marketplace ",
@@ -25,14 +23,9 @@ export const metadata: Metadata = {
 }
 
 export default function LandingPage() {
-  // Orders launch date: January 7, 2026 at 12:00 AM
-  const launchDate = new Date("2026-01-07T00:00:00")
-
   return (
     <>
       <section className="container mx-auto space-y-8 p-4">
-        <PartnerBanner />
-        <OrdersLaunchTimer launchDate={launchDate} />
         <MarketplaceHero />
         <MarketplaceOrdersFeed />
       </section>

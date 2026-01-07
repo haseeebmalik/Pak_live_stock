@@ -60,7 +60,7 @@ export function DesktopLinks({ className, onLinkClick }: LinksProps) {
         href={`${getAppBaseUrl()}${locale}/signup`}
         onClick={onLinkClick}
       >
-        Sell Stock
+        Sell Flock
       </a>
 
       {/* Become Buyer Link */}
@@ -69,7 +69,7 @@ export function DesktopLinks({ className, onLinkClick }: LinksProps) {
         href={`${getAppBaseUrl()}${locale}/signup`}
         onClick={onLinkClick}
       >
-        Find Stock
+        Order Now
       </a>
 
       {featureFlags.blog && (

@@ -8,7 +8,7 @@ html {
 
 @layer base {
   :root {
-    --background: 228 98.65% 98.26%;
+    --background: 0 0% 100%;
     --foreground: 228 7.3% 0.52%;
 
     --muted: 228 7.3% 91.3%;
@@ -89,6 +89,15 @@ html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+  }
+  /* Increase base font size on mobile devices */
+  html {
+    font-size: 18px; /* Default mobile size */
+  }
+  @media (min-width: 640px) {
+    html {
+      font-size: 16px; /* Standard size for larger screens */
+    }
   }
   h1,h2,h3,h4,h5,h6 {
     @apply text-balance;
