@@ -20,10 +20,7 @@ const nextConfig = {
     "@package/typescript-config",
     "@package/prettier-config",
   ],
-  // Ensure Prisma binaries are properly handled in serverless environments
-  experimental: {
-    serverComponentsExternalPackages: ["@prisma/client"],
-  },
+ 
 }
 
 const withMDX = createMDX()
