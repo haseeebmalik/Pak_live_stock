@@ -138,17 +138,17 @@ export function ReferralSection({
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-3 text-xs text-gray-600">
+            <div className="flex flex-wrap gap-3">
               <TipPill
-                icon={<Info className="size-3.5 text-orange-500" />}
+                icon={<Info className="size-4 shrink-0 text-orange-500" />}
                 text="Earn Rs 100 when your referred poultry farmer completed an order."
               />
               <TipPill
-                icon={<Info className="size-3.5 text-orange-500" />}
+                icon={<Info className="size-4 shrink-0 text-orange-500" />}
                 text="Earn Rs 200 when your referred poultry transporter completed an order."
               />
               <TipPill
-                icon={<Info className="size-3.5 text-orange-500" />}
+                icon={<Info className="size-4 shrink-0 text-orange-500" />}
                 text="Refer both sides of the same order to unlock Rs 300."
               />
             </div>
@@ -161,7 +161,7 @@ export function ReferralSection({
 
 function TipPill({ icon, text }: { icon: ReactNode; text: string }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white/80 px-3 py-1 text-[11px] font-medium text-gray-600 shadow-sm">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white/80 px-3 py-1.5 text-sm font-medium text-gray-600 shadow-sm">
       {icon}
       {text}
     </span>
