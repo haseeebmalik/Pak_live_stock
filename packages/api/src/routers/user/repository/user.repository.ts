@@ -5,7 +5,6 @@ import type {
   ChangePhoneByIdData,
   UpdateProfileByIdData,
   UpdateReferralPaymentDetailsByIdData,
-  UpdateSafePayCustomerIdByIdData,
   UpdateUserOnboardingByIdData,
 } from "./user.repository.types"
 import type { Role } from "@package/db"
@@ -109,19 +108,6 @@ class UserRepository {
         referralPaymentAccName: data.referralPaymentAccName,
         referralPaymentBankName: data.referralPaymentBankName,
         referralPaymentUpdatedAt: new Date(),
-      },
-    })
-  }
-
-  public async updateSafePayCustomerIdById(
-    data: UpdateSafePayCustomerIdByIdData
-  ) {
-    await db.user.update({
-      where: {
-        id: data.userId,
-      },
-      data: {
-        safepayCustomerId: data.safepayCustomerId,
       },
     })
   }

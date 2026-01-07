@@ -1,5 +1,6 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x", "linux-musl-openssl-3.0.x", "debian-openssl-3.0.x"]
 }
 
 datasource db {
@@ -47,20 +48,19 @@ model VerificationToken {
 }
 
 model User {
-  id                String    @id @default(cuid())
-  name              String?
-  email             String?   @unique
-  emailVerified     DateTime?
-  image             String?
-  hasOnboarded      Boolean   @default(false)
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-  role              Role      @default(CLIENT)
-  password          String?
-  phone             String?   @unique
-  countryCode       String?   @default("+92")
-  isBanned          Boolean   @default(false)
-  safepayCustomerId String?   @unique // SafePay customer ID (token) for payment tracking - must be unique
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  hasOnboarded  Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  role          Role      @default(CLIENT)
+  password      String?
+  phone         String?   @unique
+  countryCode   String?   @default("+92")
+  isBanned      Boolean   @default(false)
 
   // Referral System
   refKey       String  @unique @default(cuid()) // Unique referral key for this user
@@ -807,36 +807,22 @@ model CommissionPaymentTransactions {
   daysOverdue Int     @default(0) // Number of days overdue when payment was made
 
   status        CommissionPaymentStatus @default(PROCESSING)
-  paymentMethod PaymentMethod // Payment method used (EASYPAISA, JAZZCASH, QR_CODE, SAFEPAY)
+  paymentMethod PaymentMethod // Payment method used (EASYPAISA, JAZZCASH, QR_CODE)
 
   // Traditional payment fields (for EASYPAISA, JAZZCASH, QR_CODE)
   accountNumber String? // Account number (for easypaisa/jazzcash)
   accountName   String? // Account holder name
   qrCodeUrl     String? // QR code URL (for QR payment)
 
-  // SafePay specific fields (for SAFEPAY payment method)
-  safepayTracker String? @unique // SafePay tracker/token for the payment session
-  safepayOrderId String? @unique // SafePay order reference
-  safepayToken   String? // SafePay payment token
-  checkoutUrl    String? @db.Text // SafePay checkout URL for customer
-
   // Transaction tracking
   transactionId String?   @unique // External transaction ID from payment provider
   failureReason String?   @db.Text // Reason if payment failed
   completedAt   DateTime? // When payment was confirmed
 
-  // Webhook tracking (for SafePay)
-  webhookReceived Boolean @default(false) // Whether webhook was received
-  webhookData     Json? // Store webhook payload for audit
-
   // Refund tracking
   refundReason        String?   @db.Text // Reason for refund if applicable
   refundedAt          DateTime? // When refund was processed
   refundTransactionId String? // Refund transaction ID
-
-  // Metadata (for SafePay payments)
-  ipAddress String? // Seller IP address for fraud detection
-  userAgent String? @db.Text // Seller user agent
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -848,7 +834,6 @@ model CommissionPaymentTransactions {
   @@index([sellerId, status])
   @@index([paymentMethod])
   @@index([cycleId, status])
-  @@index([safepayTracker])
   @@index([transactionId])
 }
 
@@ -1297,7 +1282,6 @@ enum PaymentMethod {
   EASYPAISA
   JAZZCASH
   QR_CODE // QR code scan through PayFast
-  SAFEPAY // SafePay payment gateway for customer payments
 }
 
 // Track referrals made by users

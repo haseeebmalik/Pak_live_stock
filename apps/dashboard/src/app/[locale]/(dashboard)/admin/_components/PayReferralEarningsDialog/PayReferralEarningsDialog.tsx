@@ -33,7 +33,6 @@ const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   [PaymentMethod.EASYPAISA]: "Easypaisa",
   [PaymentMethod.JAZZCASH]: "JazzCash",
   [PaymentMethod.QR_CODE]: "QR Code",
-  [PaymentMethod.SAFEPAY]: "SafePay",
 }
 
 const PAYMENT_METHODS = Object.entries(PAYMENT_METHOD_LABELS).map(

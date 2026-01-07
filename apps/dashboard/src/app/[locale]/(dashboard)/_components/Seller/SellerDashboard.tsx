@@ -32,31 +32,6 @@ export function SellerDashboard(): JSX.Element {
   const initialTab = (searchParams.get("tab") ?? "orders") as "orders" | "farms"
   const [activeTab, setActiveTab] = useState<typeof initialTab>(initialTab)
 
-  // Mutation for creating checkout session
-  const createCheckout =
-    api.sellerCommissionPayments.createCheckout.useMutation({
-      onSuccess: (result) => {
-        if (result.success && result.checkoutUrl) {
-          // Directly redirect to SafePay checkout
-          window.location.href = result.checkoutUrl
-        } else {
-          toast({
-            title: "Payment Error",
-            description: "Failed to create checkout session. Please try again.",
-            variant: "destructive",
-          })
-        }
-      },
-      onError: (error) => {
-        toast({
-          title: "Payment Error",
-          description:
-            error.message || "Failed to initiate payment. Please try again.",
-          variant: "destructive",
-        })
-      },
-    })
-
   // Invalidate all seller-related queries on mount to trigger silent background refetch
   useEffect(() => {
     void Promise.all([
@@ -193,15 +168,15 @@ export function SellerDashboard(): JSX.Element {
         {/* Service Fee Card - Seller Only */}
         <CommissionCard
           data={serviceFeeQuery.data}
-          isLoading={serviceFeeQuery.isFetching || createCheckout.isPending}
+          isLoading={serviceFeeQuery.isFetching}
           transactionsHref={`/${locale}/service-fee/transactions`}
           onPayNow={() => {
-            // Directly create checkout and redirect to SafePay
-            if (serviceFeeQuery.data?.activeCycle?.id) {
-              createCheckout.mutate({
-                cycleId: serviceFeeQuery.data.activeCycle.id,
-              })
-            }
+            // Payment functionality removed - SafePay integration removed
+            toast({
+              title: "Payment Unavailable",
+              description: "Payment functionality is currently unavailable.",
+              variant: "destructive",
+            })
           }}
         />
 
