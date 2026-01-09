@@ -98,10 +98,10 @@ export const SELLER_OFFER_STATUS_CONFIG: Record<
   },
   [SellerOfferStatus.OFFER_COUNTERED]: {
     badgeClass:
-      "bg-green-100 text-green-800 ring-2 ring-green-300 font-semibold",
-    textColor: "text-green-600",
-    backgroundColor: "bg-green-50",
-    displayText: "🔥 Buyer's Counter Offer",
+      "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 font-medium",
+    textColor: "text-emerald-600",
+    backgroundColor: "bg-emerald-50",
+    displayText: "Buyer's Counter Offer",
     priority: 1, // Higher priority to show first
     icon: MessageSquare,
     description: "Buyer made a counter offer - review and respond immediately!",

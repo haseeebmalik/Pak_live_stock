@@ -71,20 +71,20 @@ export const SELLER_CONTRACT_STATUS_CONFIG: Record<
   },
   BUYER_COUNTER: {
     badgeClass:
-      "bg-green-100 text-green-800 ring-2 ring-green-300 font-semibold",
-    textColor: "text-green-600",
-    backgroundColor: "bg-green-50",
-    displayText: "🔥 Buyer's Counter Offer",
+      "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 font-medium",
+    textColor: "text-emerald-600",
+    backgroundColor: "bg-emerald-50",
+    displayText: "Buyer's Counter Offer",
     priority: 1,
     icon: Flame,
     description: "Buyer sent counter offer - review and respond",
   },
   OFFER_COUNTERED: {
     badgeClass:
-      "bg-green-100 text-green-800 ring-2 ring-green-300 font-semibold",
-    textColor: "text-green-600",
-    backgroundColor: "bg-green-50",
-    displayText: "🔥 Buyer's Counter Offer",
+      "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 font-medium",
+    textColor: "text-emerald-600",
+    backgroundColor: "bg-emerald-50",
+    displayText: "Buyer's Counter Offer",
     priority: 1,
     icon: Flame,
     description: "Buyer sent counter offer - review and respond",
