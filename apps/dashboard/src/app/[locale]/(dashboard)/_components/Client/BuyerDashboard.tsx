@@ -188,7 +188,7 @@ export function BuyerDashboard() {
                 </p>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  From <span className="font-semibold">7 January 2026</span>,
+                  From <span className="font-semibold">20 January 2026</span>,
                   tap this button to create order and receive multiple offers
                   from verified poultry farmers. Until then, build your network,
                   invite friends, and warm up your referral earnings.
