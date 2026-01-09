@@ -21,6 +21,7 @@ import {
   type FarmProductType,
   // getEggSubtypesFor,
   getSubtypesFor,
+  ORDERS_OPEN_FROM,
 } from "@package/utils"
 
 import type { OrderApiItem, OrderListItem } from "./types"
@@ -263,6 +264,9 @@ export function OrdersFeed({
   const [, setIsMobile] = useState(false)
 
   const ordersOpen = areOrdersOpen()
+
+  // Check if we're before launch date (works in dev mode too)
+  const isBeforeLaunchDate = new Date() < ORDERS_OPEN_FROM
 
   // Detect mobile viewport
   useEffect(() => {
@@ -571,8 +575,6 @@ export function OrdersFeed({
     return true
   })
 
-  // Helpers moved to ./utils
-
   return (
     <section className="space-y-4">
       <div className="flex items-end justify-between">
@@ -585,6 +587,15 @@ export function OrdersFeed({
           </p>
         </div>
       </div>
+
+      {/* Launch notification banner */}
+      {isBeforeLaunchDate && (
+        <div className="rounded-lg border border-orange-200 bg-orange-50/50 px-4 py-3 text-sm text-orange-900 shadow-sm">
+          <div className="flex items-center justify-center gap-2">
+            <span className="font-semibold">Orders opening soon!</span>
+          </div>
+        </div>
+      )}
 
       {/* Filters */}
       <div className="grid grid-cols-1 gap-3 sm:[grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
