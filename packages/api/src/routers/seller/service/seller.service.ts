@@ -261,37 +261,44 @@ class SellerService {
       })
     }
 
-    // Check if seller has any overdue commission cycles
-    const now = new Date()
-    const overdueCycle = await db.commissionPaymentCycle.findFirst({
-      where: {
-        sellerId: args.sellerId,
-        status: {
-          in: [CommissionPaymentStatus.ACTIVE, CommissionPaymentStatus.OVERDUE],
+    // Check if seller has any overdue commission cycles (skip in dev mode)
+    const isProduction = process.env.NEXT_PUBLIC_APP_ENV === "production"
+    if (isProduction) {
+      const now = new Date()
+      const overdueCycle = await db.commissionPaymentCycle.findFirst({
+        where: {
+          sellerId: args.sellerId,
+          status: {
+            in: [
+              CommissionPaymentStatus.ACTIVE,
+              CommissionPaymentStatus.OVERDUE,
+            ],
+          },
+          dueDate: {
+            lt: now, // Due date has passed
+          },
         },
-        dueDate: {
-          lt: now, // Due date has passed
+        select: {
+          id: true,
+          payableAmount: true,
+          dueDate: true,
+          status: true,
         },
-      },
-      select: {
-        id: true,
-        payableAmount: true,
-        dueDate: true,
-        status: true,
-      },
-    })
-
-    if (overdueCycle) {
-      // Calculate overdue days using the exact same formula as getCommissionData
-      // to ensure consistency with the UI display
-      const daysDiff = Math.floor(
-        (overdueCycle.dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
-      )
-      const daysOverdue = daysDiff < 0 ? Math.abs(daysDiff) : 0
-      throw new TRPCError({
-        message: `You cannot place bids until you pay your overdue payments. Payment of Rs ${Number(overdueCycle.payableAmount)} is ${daysOverdue} day(s) overdue. Please pay your commission cycle to continue placing bids.`,
-        code: "FORBIDDEN",
       })
+
+      if (overdueCycle) {
+        // Calculate overdue days using the exact same formula as getCommissionData
+        // to ensure consistency with the UI display
+        const daysDiff = Math.floor(
+          (overdueCycle.dueDate.getTime() - now.getTime()) /
+            (1000 * 60 * 60 * 24)
+        )
+        const daysOverdue = daysDiff < 0 ? Math.abs(daysDiff) : 0
+        throw new TRPCError({
+          message: `You cannot place bids until you pay your overdue payments. Payment of Rs ${Number(overdueCycle.payableAmount)} is ${daysOverdue} day(s) overdue. Please pay your commission cycle to continue placing bids.`,
+          code: "FORBIDDEN",
+        })
+      }
     }
 
     try {
@@ -869,29 +876,16 @@ class SellerService {
 
   /**
    * Reject a counter offer from buyer
+   * Note: No push notification is sent when counter offer is rejected
    */
   public async rejectCounterOffer(
     args: RejectCounterOfferArgs
   ): Promise<RejectCounterOfferResponse> {
     try {
-      // Get counter offer details before rejecting (to get buyerId and order info for notification)
+      // Verify counter offer exists before rejecting
       const offerResponse = await db.offerResponse.findUnique({
         where: { id: args.offerResponseId },
-        include: {
-          offer: {
-            include: {
-              order: {
-                select: {
-                  id: true,
-                  buyerId: true,
-                  productType: true,
-                  buyerServiceFee: true,
-                  quantity: true,
-                },
-              },
-            },
-          },
-        },
+        select: { id: true },
       })
 
       if (!offerResponse) {
@@ -906,32 +900,7 @@ class SellerService {
         offerResponseId: args.offerResponseId,
       })
 
-      // Send push notification to buyer (non-blocking)
-      if (offerResponse.offer.order.buyerId) {
-        // Get counter offer price
-        const counterPricePerUnit = offerResponse.counterPricePerUnit
-          ? Number(offerResponse.counterPricePerUnit)
-          : 0
-
-        // Get unit label for the product type
-        const unit = getUnitFor(offerResponse.offer.order.productType)
-
-        // Format price per unit for notification
-        const formattedPricePerUnit = new Intl.NumberFormat("en-PK", {
-          style: "currency",
-          currency: "PKR",
-          minimumFractionDigits: 0,
-        }).format(counterPricePerUnit)
-
-        this.sendPushNotificationToUser(offerResponse.offer.order.buyerId, {
-          title: "Counter Offer Rejected",
-          body: `Your counter offer of ${formattedPricePerUnit}/${unit} has been rejected by the seller. OrderId: ${offerResponse.offer.order.id}`,
-          url: `/client/orders/${offerResponse.offer.order.id}/negotiate`,
-        }).catch(() => {
-          // Already handled in the function, but catch here to be safe
-        })
-      }
-
+      // No push notification sent when counter offer is rejected
       return result
     } catch (error) {
       if (error instanceof Error) {

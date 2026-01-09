@@ -18,12 +18,6 @@ export function PushNotificationBanner() {
 
   const { role } = useAuthorization()
 
-  // Check if running as PWA (added to home screen)
-  const isStandalone =
-    typeof window !== "undefined" &&
-    (window.matchMedia("(display-mode: standalone)").matches ||
-      (navigator as any).standalone === true)
-
   // Get role-specific notification description
   const getNotificationDescription = () => {
     const isBuyer = role === "CLIENT"
@@ -46,11 +40,15 @@ export function PushNotificationBanner() {
   // - Still loading (wait for subscription check to complete)
   // - Not supported (and finished checking)
   // - Already subscribed on THIS device (isSubscribed is true - checked from local service worker)
+  // - Permission is granted (user already allowed - either via banner or browser settings)
+  //   When permission is granted, auto-subscribe will handle subscription creation
   // - Permission is denied/ignored (browser won't allow re-requesting once denied)
-  // - Not running in standalone mode (iOS requirement - must be opened from home screen)
   //
   // Note: Each device subscribes independently. The banner shows/hides based on THIS device's
   // subscription status, not other devices. User can subscribe on multiple devices.
+  //
+  // If permission is granted (via banner click OR manual browser settings), banner disappears
+  // and auto-subscribe will create subscription if it doesn't exist in DB.
   //
   // If permission is denied/ignored (from OS settings or browser), we don't show the banner
   // because the browser won't allow re-requesting permission programmatically.
@@ -59,8 +57,8 @@ export function PushNotificationBanner() {
     isLoading ||
     (!isSupported && !isLoading) ||
     isSubscribed || // This device is subscribed (checked from local service worker)
-    permission === "denied" || // Permission denied - browser won't allow re-requesting
-    !isStandalone
+    permission === "granted" || // Permission granted - auto-subscribe will handle it
+    permission === "denied" // Permission denied - browser won't allow re-requesting
   ) {
     return null
   }

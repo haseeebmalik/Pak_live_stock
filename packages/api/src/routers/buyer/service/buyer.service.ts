@@ -546,55 +546,17 @@ class BuyerService {
     return { success: true }
   }
 
+  /**
+   * Reject an offer from seller
+   * Note: No push notification is sent when offer is rejected
+   */
   public async rejectOffer({
     userId,
     offerId,
   }: AcceptRejectOfferArgs): Promise<AcceptRejectOfferResponse> {
-    // Get offer details before rejecting (to get sellerId and order info for notification)
-    const offer = await db.offer.findUnique({
-      where: { id: offerId },
-      select: {
-        pricePerUnit: true,
-        totalAmount: true,
-        farm: {
-          select: {
-            ownerId: true,
-          },
-        },
-        order: {
-          select: {
-            id: true,
-            quantity: true,
-            productType: true,
-            buyerServiceFee: true,
-          },
-        },
-      },
-    })
-
     await buyerRepository.rejectOffer({ buyerId: userId, offerId })
 
-    // Send push notification to seller (non-blocking)
-    if (offer?.farm?.ownerId) {
-      // Get unit label for the product type
-      const unit = getUnitFor(offer.order.productType)
-
-      // Format price per unit for notification
-      const formattedPricePerUnit = new Intl.NumberFormat("en-PK", {
-        style: "currency",
-        currency: "PKR",
-        minimumFractionDigits: 0,
-      }).format(Number(offer.pricePerUnit))
-
-      this.sendPushNotificationToUser(offer.farm.ownerId, {
-        title: "Offer Rejected",
-        body: `Your offer of ${formattedPricePerUnit}/${unit} has been rejected by the buyer. OrderId: ${offer.order.id}`,
-        url: `/seller/orders/${offer.order.id}/negotiate`,
-      }).catch(() => {
-        // Already handled in the function, but catch here to be safe
-      })
-    }
-
+    // No push notification sent when offer is rejected
     return { success: true }
   }
 

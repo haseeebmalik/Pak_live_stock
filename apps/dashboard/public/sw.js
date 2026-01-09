@@ -1,8 +1,8 @@
 /* eslint-env serviceworker */
 /*eslint-disable @typescript-eslint/no-unnecessary-condition */
 // Service Worker for Web Push Notifications
-const CACHE_NAME = "push-notifications-v1"
-const NOTIFICATION_ICON = "/logo.svg" // You can customize this
+const CACHE_NAME = "push-notifications-v4"
+const NOTIFICATION_ICON = "/favicon-vitofarms.svg"
 
 // Install event - cache resources
 self.addEventListener("install", () => {
@@ -49,10 +49,17 @@ self.addEventListener("push", (event) => {
     }
   }
 
+  // For PWA notifications, omit badge to let system use app icon from manifest automatically
+  // This is the recommended approach - the browser/OS will use the manifest icon (192x192 or 512x512)
+  // Specifying an SVG badge can cause "badge missing" errors since many browsers don't support SVG badges
   const notificationOptions = {
     body: notificationData.body,
     icon: notificationData.icon || NOTIFICATION_ICON,
-    badge: notificationData.badge || NOTIFICATION_ICON,
+    // Omit badge - PWA will automatically use app icon from manifest
+    // Only include badge if explicitly provided (and it's a PNG, not SVG)
+    ...(notificationData.badge && !notificationData.badge.endsWith(".svg")
+      ? { badge: notificationData.badge }
+      : {}),
     tag: notificationData.tag || "default",
     requireInteraction: notificationData.requireInteraction || false,
     data: notificationData.data || {},

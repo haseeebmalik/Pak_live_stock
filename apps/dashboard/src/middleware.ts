@@ -27,8 +27,15 @@ function getLocaleFromPath(pathname: string): string {
 export default async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
-  // Skip middleware for service worker
-  if (pathname === "/sw.js") {
+  // Skip middleware for service worker and static assets
+  if (
+    pathname === "/sw.js" ||
+    pathname === "/vito.png" ||
+    pathname === "/push_logo.svg" ||
+    pathname === "/logo.svg" ||
+    pathname === "/logo.png" ||
+    pathname === "/favicon-vitofarms.svg"
+  ) {
     return NextResponse.next()
   }
 
@@ -268,6 +275,6 @@ export const config = {
    * - Root routes (/) - for all locales
    */
   matcher: [
-    "/((?!favicon.ico|logo.png|logo.svg|favicon-vitofarms.svg|icon.svg|manifest.webmanifest|sw.js|_next/static|_next/image/|api/|^/$).*)",
+    "/((?!favicon.ico|logo.png|logo.svg|vito.png|push_logo.svg|favicon-vitofarms.svg|icon.svg|manifest.webmanifest|sw.js|_next/static|_next/image/|api/|^/$).*)",
   ],
 }
