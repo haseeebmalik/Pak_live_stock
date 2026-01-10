@@ -54,7 +54,7 @@ export function FooterMenu() {
 
           {
             href: "/contact",
-            title: "Contact Support",
+            title: "Contact Us",
             onClick: openSupportChat,
           },
 

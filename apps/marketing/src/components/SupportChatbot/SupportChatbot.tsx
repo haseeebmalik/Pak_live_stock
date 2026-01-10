@@ -256,6 +256,49 @@ export function SupportChatbot() {
               )
             })}
           </div>
+
+          <div className="mt-6 space-y-4 rounded-lg border border-gray-200 bg-gray-50 p-4">
+            <div className="space-y-3">
+              <p className="text-sm font-semibold text-gray-900">
+                If you have an issue or question that requires immediate
+                assistance, you can contact a customer service representative on
+                the numbers given below:
+              </p>
+
+              <div className="space-y-2 text-sm text-gray-700">
+                <p>
+                  <span className="font-medium">Phone:</span> 03156736069
+                </p>
+                <p>
+                  <span className="font-medium">For customer queries</span>{" "}
+                  <a
+                    className="text-orange-600 hover:underline"
+                    href="mailto:hi.vitofarms@gmail.com"
+                  >
+                    hi.vitofarms@gmail.com
+                  </a>
+                </p>
+              </div>
+
+              <p className="text-sm text-gray-700">
+                If we aren&apos;t available, drop us an email and we&apos;ll
+                respond within 24-48 hours
+              </p>
+
+              <div className="space-y-1 text-sm text-gray-700">
+                <p className="font-medium">
+                  Our customer service team is available
+                </p>
+                <p>From 9 AM to 9 PM</p>
+                <p>Monday - Sunday</p>
+              </div>
+
+              <div className="pt-2 text-sm text-gray-700">
+                <p className="font-medium">Head Office Location:</p>
+                <p>Moh. Station Jand, Attock, Pakistan</p>
+              </div>
+            </div>
+          </div>
         </div>
       )
     }
@@ -525,7 +568,7 @@ export function SupportChatbot() {
             onClick={toggleChatbot}
             onKeyDown={(e) => e.key === "Enter" && toggleChatbot()}
           />
-          <Card className="relative my-6 flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-xl duration-300 animate-in slide-in-from-bottom-4 sm:my-8 sm:max-h-[85vh] sm:slide-in-from-right-4">
+          <Card className="relative my-6 flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-xl duration-300 animate-in slide-in-from-bottom-4 sm:my-8 sm:max-h-[85vh] sm:slide-in-from-right-4 md:max-w-xl lg:max-w-2xl xl:max-w-3xl">
             <CardHeader className="sticky top-0 z-10 rounded-t-xl bg-orange-600 py-3 text-white md:py-2">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-lg font-semibold md:text-lg">

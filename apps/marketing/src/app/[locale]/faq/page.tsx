@@ -292,8 +292,10 @@ export default function FAQPage() {
                       Service Fee Structure:
                     </strong>{" "}
                     The platform charges PKR 199 seller service fee and PKR 299
-                    buyer service fee per completed order. Both fees are
-                    collected from the seller after order completion.
+                    buyer service fee per completed order. Seller need to get
+                    buyer service fee from buyer within the order price and pay
+                    it to the platform, both fees are collected from the seller
+                    after order completion.
                   </Typography>
                   <Typography
                     className="leading-relaxed text-slate-700"
@@ -302,9 +304,8 @@ export default function FAQPage() {
                     <strong className="font-semibold text-slate-900">
                       Payment Terms:
                     </strong>{" "}
-                    Sellers can accumulate service fees up to PKR 2,000. Once
-                    this threshold is reached, payment must be made within 3
-                    days to avoid account suspension.
+                    Seller need to pay service fees with in due date after each
+                    order completion.
                   </Typography>
                   <Typography
                     className="leading-relaxed text-slate-700"
@@ -314,8 +315,8 @@ export default function FAQPage() {
                       Fee Tracking:
                     </strong>{" "}
                     Service fees are automatically calculated and tracked in
-                    your seller account dashboard. You can monitor your
-                    accumulated fees and payment due dates at any time.
+                    your seller account dashboard. You can monitor your fees and
+                    payment due dates at any time.
                   </Typography>
                 </div>
               </AccordionContent>
