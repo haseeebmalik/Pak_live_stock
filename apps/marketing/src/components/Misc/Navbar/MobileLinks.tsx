@@ -89,11 +89,6 @@ export function MobileLinks({ onLinkClick, docsPageTree }: LinksProps) {
             onClick={onLinkClick}
           /> */}
           <MobileLink
-            icon={<Handshake className="size-5" />}
-            links={[{ href: `/${locale}/partnership`, text: "Partnership" }]}
-            onClick={onLinkClick}
-          />
-          <MobileLink
             icon={<Store className="size-5" />}
             links={[{ href: `${url}${locale}/signup`, text: "Sell Flock" }]}
             onClick={onLinkClick}
@@ -118,6 +113,11 @@ export function MobileLinks({ onLinkClick, docsPageTree }: LinksProps) {
               onClick={onLinkClick}
             />
           )}
+          <MobileLink
+            icon={<Handshake className="size-5" />}
+            links={[{ href: `/${locale}/partnership`, text: "Partnership" }]}
+            onClick={onLinkClick}
+          />
         </section>
 
         <section className="flex flex-col gap-2">

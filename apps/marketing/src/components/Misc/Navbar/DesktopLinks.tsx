@@ -38,22 +38,6 @@ export function DesktopLinks({ className, onLinkClick }: LinksProps) {
         Home
       </Link> */}
 
-      {/* Partnership Link */}
-      <Link
-        href={`/${locale}/partnership`}
-        className={cn(
-          "text-muted-foreground hover:text-foreground text-sm font-medium transition-colors",
-          {
-            "text-foreground font-bold": pathname.startsWith(
-              `/${locale}/partnership`
-            ),
-          }
-        )}
-        onClick={onLinkClick}
-      >
-        Partnership
-      </Link>
-
       {/* Become Seller Link */}
       <a
         className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
@@ -104,6 +88,22 @@ export function DesktopLinks({ className, onLinkClick }: LinksProps) {
           Docs
         </Link>
       )}
+
+      {/* Partnership Link */}
+      <Link
+        href={`/${locale}/partnership`}
+        className={cn(
+          "text-muted-foreground hover:text-foreground text-sm font-medium transition-colors",
+          {
+            "text-foreground font-bold": pathname.startsWith(
+              `/${locale}/partnership`
+            ),
+          }
+        )}
+        onClick={onLinkClick}
+      >
+        Partnership
+      </Link>
     </section>
   )
 }
