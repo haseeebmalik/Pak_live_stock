@@ -413,13 +413,13 @@ export default function FAQPage() {
               </AccordionContent>
             </AccordionItem>
 
-            {/* Reviews & seller levels */}
+            {/* Reviews */}
             <AccordionItem
               className="rounded-lg border border-slate-200 bg-white shadow-sm transition-shadow duration-200 hover:shadow-md"
-              value="reviews-levels"
+              value="reviews"
             >
               <AccordionTrigger className="px-6 py-5 text-left font-semibold text-slate-900 hover:text-slate-700 hover:no-underline">
-                How are reviews and seller levels managed?
+                How are reviews managed?
               </AccordionTrigger>
               <AccordionContent className="px-6 pb-6">
                 <Typography
@@ -428,10 +428,8 @@ export default function FAQPage() {
                 >
                   Buyers can review sellers after delivery. Reviews are linked
                   to the order and both users, and prevent duplicates per order.
-                  Seller performance is tracked with metrics like average
-                  rating, and completed orders. Seller levels progress from NEW
-                  SELLER to LEVEL 1, LEVEL 2, TOP RATED, and ACE, based on
-                  performance.
+                  Seller performance is tracked with metrics like average rating
+                  and completed orders to help buyers make informed decisions.
                 </Typography>
               </AccordionContent>
             </AccordionItem>
@@ -504,10 +502,9 @@ export default function FAQPage() {
                       <strong className="font-semibold text-slate-900">
                         Seller Verification:
                       </strong>{" "}
-                      Always check the seller's level and ratings in the
-                      negotiation screen before accepting any offer.
-                      Higher-rated sellers with good track records are generally
-                      more reliable.
+                      Always check the seller's ratings in the negotiation
+                      screen before accepting any offer. Higher-rated sellers
+                      with good track records are generally more reliable.
                     </Typography>
                   </div>
                 </div>
