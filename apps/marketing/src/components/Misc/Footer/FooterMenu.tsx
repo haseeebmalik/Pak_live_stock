@@ -60,6 +60,14 @@ export function FooterMenu() {
 
           { href: "/legal/terms-of-service", title: "Terms of Service" },
           { href: "/legal/privacy-policy", title: "Privacy Policy" },
+          {
+            href: "/legal/return-refund-policy",
+            title: "Return/Refund Policy",
+          },
+          {
+            href: "/legal/shipping-service-policy",
+            title: "Shipping/Service Policy",
+          },
         ]}
       />
     </div>
