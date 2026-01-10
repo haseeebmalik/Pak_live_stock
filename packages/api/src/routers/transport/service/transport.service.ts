@@ -1,5 +1,6 @@
-/* eslint-disable sort-imports  */
+/* eslint-disable sort-imports, no-nested-ternary, @typescript-eslint/no-unnecessary-condition  */
 import { db } from "@package/db"
+import { BUYER_SERVICE_FEE, getUnitFor } from "@package/utils"
 import { setVapidDetails, sendNotification } from "web-push"
 
 import { transportRepository } from "../repository/transport.repository"
@@ -16,6 +17,8 @@ class TransportService {
       body: string
       url?: string
       icon?: string
+      tag?: string // Unique tag to prevent replacing notifications
+      priority?: "high" | "normal" | "low" // Notification priority
     }
   ): Promise<void> {
     try {
@@ -48,6 +51,7 @@ class TransportService {
       const notificationPayload = JSON.stringify({
         ...payload,
         timestamp: Date.now(),
+        tag: payload.tag || `notification-${Date.now()}`, // Unique tag per notification
         data: {
           url: payload.url || "/",
         },
@@ -61,6 +65,14 @@ class TransportService {
           : [],
       })
 
+      // Determine urgency based on priority (web-push supports: "very-low", "low", "normal", "high")
+      const urgency =
+        payload.priority === "high"
+          ? "high"
+          : payload.priority === "low"
+            ? "low"
+            : "normal"
+
       // Send notifications to all user's devices
       await Promise.allSettled(
         subscriptions.map(async (subscription) => {
@@ -73,7 +85,11 @@ class TransportService {
                   auth: subscription.auth,
                 },
               },
-              notificationPayload
+              notificationPayload,
+              {
+                urgency, // Set priority: "very-low", "low", "normal", "high"
+                TTL: 86400, // Time to live: 24 hours (notifications stored if device offline)
+              }
             )
           } catch (error) {
             // If subscription is invalid, remove it
@@ -109,28 +125,94 @@ class TransportService {
       deviceFingerprint
     )
 
-    // Send push notification to buyer if order was dispatched (non-blocking)
+    // Send push notifications to both buyer and seller if order was dispatched (non-blocking)
     if (
       "status" in result &&
       result.status === "ORDER_DISPATCHED" &&
       "orderId" in result
     ) {
-      // Get order to find buyer ID
+      // Get order with farm to find buyer ID and seller name
       const order = await db.order.findUnique({
         where: { id: result.orderId },
-        select: {
-          buyerId: true,
+        include: {
+          farm: {
+            select: {
+              ownerId: true,
+              owner: {
+                select: {
+                  name: true,
+                },
+              },
+            },
+          },
         },
       })
 
-      if (order?.buyerId) {
-        this.sendPushNotificationToUser(order.buyerId, {
-          title: "Order Dispatched",
-          body: `Your order has been dispatched and is on the way. Order ID: ${result.orderId}`,
-          url: `/client/orders/${result.orderId}`,
-        }).catch(() => {
-          // Already handled in the function, but catch here to be safe
+      if (order?.buyerId && order?.farm?.owner) {
+        const sellerName = order.farm.owner.name || "The seller"
+        const sellerId = order.farm.ownerId
+
+        // Get order details for price info
+        const orderDetails = await db.order.findUnique({
+          where: { id: result.orderId },
+          select: {
+            productType: true,
+            pricePerUnit: true,
+            totalAmount: true,
+            buyerServiceFee: true,
+          },
         })
+
+        if (orderDetails) {
+          const unit = getUnitFor(orderDetails.productType)
+          const formattedPricePerUnit = orderDetails.pricePerUnit
+            ? new Intl.NumberFormat("en-PK", {
+                style: "currency",
+                currency: "PKR",
+                minimumFractionDigits: 0,
+              }).format(Number(orderDetails.pricePerUnit.toString()))
+            : "N/A"
+
+          // Get buyer service fee from order or use constant as fallback
+          const buyerServiceFee = orderDetails.buyerServiceFee
+            ? Number(orderDetails.buyerServiceFee)
+            : BUYER_SERVICE_FEE
+
+          // Calculate total amount including buyer service fee
+          const totalAmountWithFee = orderDetails.totalAmount
+            ? Number(orderDetails.totalAmount) + buyerServiceFee
+            : null
+
+          const formattedTotalAmount = totalAmountWithFee
+            ? new Intl.NumberFormat("en-PK", {
+                style: "currency",
+                currency: "PKR",
+                minimumFractionDigits: 0,
+              }).format(totalAmountWithFee)
+            : "N/A"
+
+          // Notify buyer
+          this.sendPushNotificationToUser(order.buyerId, {
+            title: `🚚 ${sellerName} Dispatched Your Order!`,
+            body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${result.orderId}`,
+            url: `/client/orders/${result.orderId}`,
+            tag: `dispatch-${result.orderId}`, // Unique tag
+            priority: "normal", // Normal priority for dispatch
+          }).catch(() => {
+            // Already handled in the function, but catch here to be safe
+          })
+
+          // Notify seller
+          this.sendPushNotificationToUser(sellerId, {
+            title: `🚚 Your Order Has Been Dispatched!`,
+            body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${result.orderId}`,
+            url: `/seller/orders/${result.orderId}`,
+            tag: `dispatch-${result.orderId}`, // Unique tag
+            priority: "normal", // Normal priority for dispatch
+          }).catch(() => {
+            // Already handled in the function, but catch here to be safe
+          })
+        }
       }
     }
 
@@ -144,33 +226,11 @@ class TransportService {
     code: string
     deviceFingerprint: string
   }) {
-    const result = await transportRepository.markSellerDriverArrivedAtBuyer(
+    // Repository now handles notifications for both buyer and seller
+    return transportRepository.markSellerDriverArrivedAtBuyer(
       code,
       deviceFingerprint
     )
-
-    // Send push notification to buyer (non-blocking)
-    if (result.orderId) {
-      // Get order to find buyer ID
-      const order = await db.order.findUnique({
-        where: { id: result.orderId },
-        select: {
-          buyerId: true,
-        },
-      })
-
-      if (order?.buyerId) {
-        this.sendPushNotificationToUser(order.buyerId, {
-          title: "Order Arrived",
-          body: `Order has arrived at your location. Order ID: ${result.orderId}`,
-          url: `/client/orders/${result.orderId}`,
-        }).catch(() => {
-          // Already handled in the function, but catch here to be safe
-        })
-      }
-    }
-
-    return result
   }
 
   public async markOrderDeliveredBySellerDriver({

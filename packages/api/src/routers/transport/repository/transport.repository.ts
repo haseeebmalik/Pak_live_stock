@@ -1,4 +1,4 @@
-/* eslint-disable max-lines, sort-imports  */
+/* eslint-disable max-lines, sort-imports, no-nested-ternary, @typescript-eslint/no-unnecessary-condition  */
 /* eslint-disable max-params */
 import {
   ActivitySubjectType,
@@ -9,6 +9,7 @@ import {
   ReferralEarningStatus,
   ReferralType,
 } from "@package/db"
+import { BUYER_SERVICE_FEE } from "@package/utils"
 import { setVapidDetails, sendNotification } from "web-push"
 
 import { sellerRepository } from "../../seller/repository/seller.repository"
@@ -25,6 +26,8 @@ class TransportRepository {
       body: string
       url?: string
       icon?: string
+      tag?: string // Unique tag to prevent replacing notifications
+      priority?: "high" | "normal" | "low" // Notification priority
     }
   ): Promise<void> {
     try {
@@ -57,6 +60,7 @@ class TransportRepository {
       const notificationPayload = JSON.stringify({
         ...payload,
         timestamp: Date.now(),
+        tag: payload.tag || `notification-${Date.now()}`, // Unique tag per notification
         data: {
           url: payload.url || "/",
         },
@@ -70,6 +74,14 @@ class TransportRepository {
           : [],
       })
 
+      // Determine urgency based on priority (web-push supports: "very-low", "low", "normal", "high")
+      const urgency =
+        payload.priority === "high"
+          ? "high"
+          : payload.priority === "low"
+            ? "low"
+            : "normal"
+
       // Send notifications to all user's devices
       await Promise.allSettled(
         subscriptions.map(async (subscription) => {
@@ -82,7 +94,11 @@ class TransportRepository {
                   auth: subscription.auth,
                 },
               },
-              notificationPayload
+              notificationPayload,
+              {
+                urgency, // Set priority: "very-low", "low", "normal", "high"
+                TTL: 86400, // Time to live: 24 hours (notifications stored if device offline)
+              }
             )
           } catch (error) {
             // If subscription is invalid, remove it
@@ -466,7 +482,20 @@ class TransportRepository {
     const transportAssignment = await db.transportAssignment.findUnique({
       where: { driverCode: code },
       include: {
-        order: true,
+        order: {
+          include: {
+            farm: {
+              include: {
+                owner: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
+              },
+            },
+          },
+        },
       },
     })
 
@@ -498,7 +527,7 @@ class TransportRepository {
       )
     }
 
-    return await db.$transaction(
+    const transactionResult = await db.$transaction(
       async (tx) => {
         const existingActivity = await tx.activity.findFirst({
           where: {
@@ -538,6 +567,72 @@ class TransportRepository {
         timeout: 30000,
       }
     )
+
+    // Send push notifications to both buyer and seller (non-blocking)
+    if (order.farm?.ownerId && transportAssignment) {
+      // TypeScript narrowing: we've checked these exist in the if condition
+      const farm = order.farm!
+      // const assignment = transportAssignment!
+      const sellerId = farm.ownerId
+      const buyerName = order.buyerId
+        ? await db.user
+            .findUnique({
+              where: { id: order.buyerId },
+              select: { name: true },
+            })
+            .then((user) => user?.name || "The buyer")
+        : "The buyer"
+
+      const sellerName = farm.owner?.name || "The seller"
+      // const driverName = assignment.driverName || "Driver"
+
+      // Get unit label for the product type
+      const { getUnitFor } = await import("@package/utils")
+      const unit = getUnitFor(order.productType)
+
+      // Format prices for notification
+      // Use non-null assertion since we've already checked the values exist in the ternary condition
+      const formattedPricePerUnit = order.pricePerUnit
+        ? new Intl.NumberFormat("en-PK", {
+            style: "currency",
+            currency: "PKR",
+            minimumFractionDigits: 0,
+          }).format(Number(order.pricePerUnit!.toString()))
+        : "N/A"
+      const formattedTotalAmount = order.totalAmount
+        ? new Intl.NumberFormat("en-PK", {
+            style: "currency",
+            currency: "PKR",
+            minimumFractionDigits: 0,
+          }).format(Number(order.totalAmount!.toString()))
+        : "N/A"
+
+      // Notify buyer
+      if (order.buyerId) {
+        this.sendPushNotificationToUser(order.buyerId, {
+          title: `📍 Your Driver Arrived at ${sellerName}'s Farm!`,
+          body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${order.id}`,
+          url: `/client/orders/${order.id}`,
+          tag: `buyer-arrived-${order.id}`, // Unique tag
+          priority: "normal", // Normal priority for status update
+        }).catch(() => {
+          // Already handled in the function, but catch here to be safe
+        })
+      }
+
+      // Notify seller
+      this.sendPushNotificationToUser(sellerId, {
+        title: `📍 ${buyerName}'s Driver Arrived at Your Farm!`,
+        body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${order.id}`,
+        url: `/seller/orders/${order.id}`,
+        tag: `buyer-arrived-${order.id}`, // Unique tag
+        priority: "normal", // Normal priority for status update
+      }).catch(() => {
+        // Already handled in the function, but catch here to be safe
+      })
+    }
+
+    return { success: true as const, orderId: transactionResult.orderId }
   }
 
   public async markSellerDriverArrivedAtBuyer(
@@ -554,8 +649,13 @@ class TransportRepository {
         order: {
           include: {
             farm: {
-              select: {
-                ownerId: true,
+              include: {
+                owner: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
               },
             },
           },
@@ -596,7 +696,7 @@ class TransportRepository {
     }
     const sellerId = order.farm.ownerId
 
-    return await db.$transaction(
+    const transactionResult = await db.$transaction(
       async (tx) => {
         const existingActivity = await tx.activity.findFirst({
           where: {
@@ -636,6 +736,72 @@ class TransportRepository {
         timeout: 30000,
       }
     )
+
+    // Send push notifications to both buyer and seller (non-blocking)
+    // We already checked order.farm exists above, and transportAssignment exists
+    if (order.farm && transportAssignment) {
+      const farm = order.farm
+      const assignment = transportAssignment
+      const sellerName = farm.owner?.name || "The seller"
+      const driverName = assignment.driverName || "Driver"
+
+      // Get unit label for the product type
+      const { getUnitFor } = await import("@package/utils")
+      const unit = getUnitFor(order.productType)
+
+      // Format prices for notification
+      const formattedPricePerUnit = order.pricePerUnit
+        ? new Intl.NumberFormat("en-PK", {
+            style: "currency",
+            currency: "PKR",
+            minimumFractionDigits: 0,
+          }).format(Number(order.pricePerUnit.toString()))
+        : "N/A"
+
+      // Get buyer service fee from order or use constant as fallback
+      const buyerServiceFee = order.buyerServiceFee
+        ? Number(order.buyerServiceFee)
+        : BUYER_SERVICE_FEE
+
+      // Calculate total amount including buyer service fee
+      const totalAmountWithFee = order.totalAmount
+        ? Number(order.totalAmount) + buyerServiceFee
+        : null
+
+      const formattedTotalAmount = totalAmountWithFee
+        ? new Intl.NumberFormat("en-PK", {
+            style: "currency",
+            currency: "PKR",
+            minimumFractionDigits: 0,
+          }).format(totalAmountWithFee)
+        : "N/A"
+
+      // Notify buyer
+      if (order.buyerId) {
+        this.sendPushNotificationToUser(order.buyerId, {
+          title: `📍 Your Order from ${sellerName} Has Arrived!`,
+          body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${order.id}`,
+          url: `/client/orders/${order.id}`,
+          tag: `order-arrived-${order.id}`, // Unique tag
+          priority: "normal", // Normal priority for status update
+        }).catch(() => {
+          // Already handled in the function, but catch here to be safe
+        })
+      }
+
+      // Notify seller
+      this.sendPushNotificationToUser(sellerId, {
+        title: `📍 ${driverName} Arrived at Buyer Location!`,
+        body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${order.id}`,
+        url: `/seller/orders/${order.id}`,
+        tag: `order-arrived-${order.id}`, // Unique tag
+        priority: "normal", // Normal priority for status update
+      }).catch(() => {
+        // Already handled in the function, but catch here to be safe
+      })
+    }
+
+    return { success: true as const, orderId: transactionResult.orderId }
   }
 
   public async markOrderDeliveredBySellerDriver(
@@ -652,8 +818,13 @@ class TransportRepository {
         order: {
           include: {
             farm: {
-              select: {
-                ownerId: true,
+              include: {
+                owner: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
               },
             },
           },
@@ -773,21 +944,57 @@ class TransportRepository {
     // Send push notifications to both buyer and seller (non-blocking)
     // This is for third-party driver delivery case
     const driverName = transportAssignment.driverName || "Driver"
+    const sellerName = order.farm?.owner?.name || "The seller"
+
+    // Get unit label for the product type
+    const { getUnitFor } = await import("@package/utils")
+    const unit = getUnitFor(order.productType)
+
+    // Format prices for notification
+    const formattedPricePerUnit = order.pricePerUnit
+      ? new Intl.NumberFormat("en-PK", {
+          style: "currency",
+          currency: "PKR",
+          minimumFractionDigits: 0,
+        }).format(Number(order.pricePerUnit.toString()))
+      : "N/A"
+
+    // Get buyer service fee from order or use constant as fallback
+    const buyerServiceFee = order.buyerServiceFee
+      ? Number(order.buyerServiceFee)
+      : BUYER_SERVICE_FEE
+
+    // Calculate total amount including buyer service fee
+    const totalAmountWithFee = order.totalAmount
+      ? Number(order.totalAmount) + buyerServiceFee
+      : null
+
+    const formattedTotalAmount = totalAmountWithFee
+      ? new Intl.NumberFormat("en-PK", {
+          style: "currency",
+          currency: "PKR",
+          minimumFractionDigits: 0,
+        }).format(totalAmountWithFee)
+      : "N/A"
 
     // Notify buyer
     this.sendPushNotificationToUser(order.buyerId, {
-      title: "Order Delivered",
-      body: `Your order has been delivered by ${driverName}. Order ID: ${order.id}`,
+      title: `✅ Your Order from ${sellerName} is Delivered!`,
+      body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${order.id}`,
       url: `/client/orders/${order.id}`,
+      tag: `delivered-${order.id}`, // Unique tag
+      priority: "normal", // Normal priority for delivery
     }).catch(() => {
       // Already handled in the function, but catch here to be safe
     })
 
     // Notify seller
     this.sendPushNotificationToUser(sellerId, {
-      title: "Order Delivered",
-      body: `${driverName} has successfully delivered the order. Order ID: ${order.id}`,
+      title: `✅ ${driverName} Delivered Your Order!`,
+      body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${order.id}`,
       url: `/seller/orders/${order.id}`,
+      tag: `delivered-${order.id}`, // Unique tag
+      priority: "normal", // Normal priority for delivery
     }).catch(() => {
       // Already handled in the function, but catch here to be safe
     })

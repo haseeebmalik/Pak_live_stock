@@ -1,4 +1,4 @@
-/*eslint-disable import/order, sort-imports, @typescript-eslint/no-unnecessary-condition, max-lines */
+/*eslint-disable import/order, sort-imports, @typescript-eslint/no-unnecessary-condition, max-lines, no-nested-ternary */
 import type {
   AcceptRejectOfferArgs,
   AcceptRejectOfferResponse,
@@ -42,6 +42,8 @@ class BuyerService {
       body: string
       url?: string
       icon?: string
+      tag?: string // Unique tag to prevent replacing notifications
+      priority?: "high" | "normal" | "low" // Notification priority
     }
   ): Promise<void> {
     try {
@@ -74,6 +76,7 @@ class BuyerService {
       const notificationPayload = JSON.stringify({
         ...payload,
         timestamp: Date.now(),
+        tag: payload.tag || `notification-${Date.now()}`, // Unique tag per notification
         data: {
           url: payload.url || "/",
         },
@@ -87,6 +90,14 @@ class BuyerService {
           : [],
       })
 
+      // Determine urgency based on priority (web-push supports: "very-low", "low", "normal", "high")
+      const urgency =
+        payload.priority === "high"
+          ? "high"
+          : payload.priority === "low"
+            ? "low"
+            : "normal"
+
       // Send notifications to all user's devices
       await Promise.allSettled(
         subscriptions.map(async (subscription) => {
@@ -99,7 +110,11 @@ class BuyerService {
                   auth: subscription.auth,
                 },
               },
-              notificationPayload
+              notificationPayload,
+              {
+                urgency, // Set priority: "very-low", "low", "normal", "high"
+                TTL: 86400, // Time to live: 24 hours (notifications stored if device offline)
+              }
             )
           } catch (error) {
             // If subscription is invalid, remove it
@@ -466,10 +481,19 @@ class BuyerService {
         minimumFractionDigits: 0,
       }).format(totalAmountWithFee)
 
+      // Get buyer name for notification
+      const buyer = await db.user.findUnique({
+        where: { id: userId },
+        select: { name: true },
+      })
+      const buyerName = buyer?.name || "A buyer"
+
       this.sendPushNotificationToUser(offer.farm.ownerId, {
-        title: "Counter Offer Received",
-        body: `A buyer respond to your offer with ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. OrderId: ${offer.order.id}`,
+        title: `💬 ${buyerName} Sent You a Counter Offer!`,
+        body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${offer.order.id}`,
         url: `/seller/orders/${offer.order.id}/negotiate`,
+        tag: `counter-offer-${offer.order.id}-${offer.id}`, // Unique tag
+        priority: "high", // High priority - counter offer
       }).catch(() => {
         // Already handled in the function, but catch here to be safe
       })
@@ -534,10 +558,19 @@ class BuyerService {
         minimumFractionDigits: 0,
       }).format(totalAmountWithFee)
 
+      // Get buyer name for notification
+      const buyer = await db.user.findUnique({
+        where: { id: userId },
+        select: { name: true },
+      })
+      const buyerName = buyer?.name || "The buyer"
+
       this.sendPushNotificationToUser(offer.farm.ownerId, {
-        title: "Offer Accepted!",
-        body: `Your offer of ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount} has been accepted by the buyer. Your order is confirmed now! OrderId: ${offer.order.id}`,
+        title: `✅${buyerName} Accepted Your Offer!`,
+        body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${offer.order.id}`,
         url: `/seller/orders/${offer.order.id}`,
+        tag: `offer-accepted-${offer.order.id}`, // Unique tag
+        priority: "high", // High priority - order accepted
       }).catch(() => {
         // Already handled in the function, but catch here to be safe
       })
@@ -602,13 +635,62 @@ class BuyerService {
 
     // Send push notification to seller (non-blocking)
     if (order?.farm?.ownerId) {
-      this.sendPushNotificationToUser(order.farm.ownerId, {
-        title: "Buyer On The Way",
-        body: `Buyer is on the way to pick up the order. Order ID: ${orderId}`,
-        url: `/seller/orders/${orderId}`,
-      }).catch(() => {
-        // Already handled in the function, but catch here to be safe
+      // Get buyer name for notification
+      const buyer = await db.user.findUnique({
+        where: { id: userId },
+        select: { name: true },
       })
+      const buyerName = buyer?.name || "The buyer"
+
+      // Get order details for price info
+      const orderDetails = await db.order.findUnique({
+        where: { id: orderId },
+        select: {
+          productType: true,
+          pricePerUnit: true,
+          totalAmount: true,
+          buyerServiceFee: true,
+        },
+      })
+
+      if (orderDetails) {
+        const unit = getUnitFor(orderDetails.productType)
+        const formattedPricePerUnit = orderDetails.pricePerUnit
+          ? new Intl.NumberFormat("en-PK", {
+              style: "currency",
+              currency: "PKR",
+              minimumFractionDigits: 0,
+            }).format(Number(orderDetails.pricePerUnit.toString()))
+          : "N/A"
+
+        // Get buyer service fee from order table or use constant as fallback
+        const buyerServiceFee = orderDetails.buyerServiceFee
+          ? Number(orderDetails.buyerServiceFee)
+          : BUYER_SERVICE_FEE
+
+        // Calculate total amount including buyer service fee
+        const totalAmountWithFee = orderDetails.totalAmount
+          ? Number(orderDetails.totalAmount) + buyerServiceFee
+          : null
+
+        const formattedTotalAmount = totalAmountWithFee
+          ? new Intl.NumberFormat("en-PK", {
+              style: "currency",
+              currency: "PKR",
+              minimumFractionDigits: 0,
+            }).format(totalAmountWithFee)
+          : "N/A"
+
+        this.sendPushNotificationToUser(order.farm.ownerId, {
+          title: `🚗 ${buyerName} is On The Way!`,
+          body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${orderId}`,
+          url: `/seller/orders/${orderId}`,
+          tag: `buyer-on-way-${orderId}`, // Unique tag
+          priority: "normal", // Normal priority for status update
+        }).catch(() => {
+          // Already handled in the function, but catch here to be safe
+        })
+      }
     }
 
     return result
@@ -641,13 +723,62 @@ class BuyerService {
 
     // Send push notification to seller (non-blocking)
     if (order?.farm?.ownerId) {
-      this.sendPushNotificationToUser(order.farm.ownerId, {
-        title: "Buyer Arrived",
-        body: `The buyer arrived at your farm. Order ID: ${orderId}`,
-        url: `/seller/orders/${orderId}`,
-      }).catch(() => {
-        // Already handled in the function, but catch here to be safe
+      // Get buyer name for notification
+      const buyer = await db.user.findUnique({
+        where: { id: userId },
+        select: { name: true },
       })
+      const buyerName = buyer?.name || "The buyer"
+
+      // Get order details for price info
+      const orderDetails = await db.order.findUnique({
+        where: { id: orderId },
+        select: {
+          productType: true,
+          pricePerUnit: true,
+          totalAmount: true,
+          buyerServiceFee: true,
+        },
+      })
+
+      if (orderDetails) {
+        const unit = getUnitFor(orderDetails.productType)
+        const formattedPricePerUnit = orderDetails.pricePerUnit
+          ? new Intl.NumberFormat("en-PK", {
+              style: "currency",
+              currency: "PKR",
+              minimumFractionDigits: 0,
+            }).format(Number(orderDetails.pricePerUnit.toString()))
+          : "N/A"
+
+        // Get buyer service fee from order table or use constant as fallback
+        const buyerServiceFee = orderDetails.buyerServiceFee
+          ? Number(orderDetails.buyerServiceFee)
+          : BUYER_SERVICE_FEE
+
+        // Calculate total amount including buyer service fee
+        const totalAmountWithFee = orderDetails.totalAmount
+          ? Number(orderDetails.totalAmount) + buyerServiceFee
+          : null
+
+        const formattedTotalAmount = totalAmountWithFee
+          ? new Intl.NumberFormat("en-PK", {
+              style: "currency",
+              currency: "PKR",
+              minimumFractionDigits: 0,
+            }).format(totalAmountWithFee)
+          : "N/A"
+
+        this.sendPushNotificationToUser(order.farm.ownerId, {
+          title: `📍 ${buyerName} Arrived at Your Farm!`,
+          body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${orderId}`,
+          url: `/seller/orders/${orderId}`,
+          tag: `buyer-arrived-${orderId}`, // Unique tag
+          priority: "normal", // Normal priority for status update
+        }).catch(() => {
+          // Already handled in the function, but catch here to be safe
+        })
+      }
     }
 
     return result

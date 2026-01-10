@@ -1,4 +1,4 @@
-/* eslint-disable max-lines, sort-imports  */
+/* eslint-disable max-lines, sort-imports, no-nested-ternary  */
 import { CommissionPaymentStatus, db } from "@package/db"
 import { BUYER_SERVICE_FEE, getUnitFor } from "@package/utils"
 import { TRPCError } from "@trpc/server"
@@ -49,6 +49,8 @@ class SellerService {
       body: string
       url?: string
       icon?: string
+      tag?: string // Unique tag to prevent replacing notifications
+      priority?: "high" | "normal" | "low" // Notification priority
     }
   ): Promise<void> {
     try {
@@ -81,6 +83,7 @@ class SellerService {
       const notificationPayload = JSON.stringify({
         ...payload,
         timestamp: Date.now(),
+        tag: payload.tag || `notification-${Date.now()}`, // Unique tag per notification
         data: {
           url: payload.url || "/",
         },
@@ -94,6 +97,14 @@ class SellerService {
           : [],
       })
 
+      // Determine urgency based on priority (web-push supports: "very-low", "low", "normal", "high")
+      const urgency =
+        payload.priority === "high"
+          ? "high"
+          : payload.priority === "low"
+            ? "low"
+            : "normal"
+
       // Send notifications to all user's devices
       await Promise.allSettled(
         subscriptions.map(async (subscription) => {
@@ -106,7 +117,11 @@ class SellerService {
                   auth: subscription.auth,
                 },
               },
-              notificationPayload
+              notificationPayload,
+              {
+                urgency, // Set priority: "very-low", "low", "normal", "high"
+                TTL: 86400, // Time to live: 24 hours (notifications stored if device offline)
+              }
             )
           } catch (error) {
             // If subscription is invalid, remove it
@@ -319,6 +334,13 @@ class SellerService {
 
       // Send push notification to buyer (non-blocking)
       if (order?.buyerId) {
+        // Get seller name for notification
+        const seller = await db.user.findUnique({
+          where: { id: args.sellerId },
+          select: { name: true },
+        })
+        const sellerName = seller?.name || "A seller"
+
         // Get buyer service fee from order or use constant as fallback
         const buyerServiceFee = order.buyerServiceFee
           ? Number(order.buyerServiceFee)
@@ -344,9 +366,11 @@ class SellerService {
         }).format(totalAmountWithFee)
 
         this.sendPushNotificationToUser(order.buyerId, {
-          title: "New Offer Received",
-          body: `A seller has sent an offer of ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount} OrderId: ${args.orderId}`,
+          title: `🚨 ${sellerName} Sent You an Offer!`,
+          body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${args.orderId}`,
           url: `/client/orders/${args.orderId}/negotiate`,
+          tag: `offer-${args.orderId}`, // Unique tag per order to prevent replacing
+          priority: "high", // High priority for new offers
         }).catch(() => {
           // Already handled in the function, but catch here to be safe
         })
@@ -805,6 +829,13 @@ class SellerService {
 
       // Send push notification to buyer (non-blocking)
       if (offerResponse.offer.order.buyerId) {
+        // Get seller name for notification
+        const seller = await db.user.findUnique({
+          where: { id: args.sellerId },
+          select: { name: true },
+        })
+        const sellerName = seller?.name || "The seller"
+
         // Get buyer service fee from order or use constant as fallback
         const buyerServiceFee = offerResponse.offer.order.buyerServiceFee
           ? Number(offerResponse.offer.order.buyerServiceFee)
@@ -840,9 +871,11 @@ class SellerService {
         }).format(totalAmountWithFee)
 
         this.sendPushNotificationToUser(offerResponse.offer.order.buyerId, {
-          title: "Counter Offer Accepted",
-          body: `Your counter offer of ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount} is being accepted by the seller. OrderId: ${offerResponse.offer.order.id}`,
+          title: `✅ ${sellerName} Accepted Your Counter Offer!`,
+          body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${offerResponse.offer.order.id}`,
           url: `/client/orders/${offerResponse.offer.order.id}`,
+          tag: `counter-accepted-${offerResponse.offer.order.id}`, // Unique tag
+          priority: "high", // High priority - order accepted
         }).catch(() => {
           // Already handled in the function, but catch here to be safe
         })
@@ -1047,18 +1080,55 @@ class SellerService {
       // Send push notification to buyer (non-blocking)
       // This covers both buyer transport (buyer pickup) and seller self-delivery cases
       if (orderData.buyerId) {
-        const notificationTitle = orderData.hasOwnVehicle
-          ? "Order Received"
-          : "Order Delivered"
+        // Get seller name for notification
+        const seller = await db.user.findUnique({
+          where: { id: userId },
+          select: { name: true },
+        })
+        const sellerName = seller?.name || "The seller"
 
-        const notificationBody = orderData.hasOwnVehicle
-          ? `Your have successfully received your order. Order ID: ${orderId}`
-          : `Your order has been delivered to your location. Order ID: ${orderId}`
+        // Get unit label for the product type
+        const unit = getUnitFor(orderData.productType)
+
+        // Format prices for notification
+        const formattedPricePerUnit = orderData.pricePerUnit
+          ? new Intl.NumberFormat("en-PK", {
+              style: "currency",
+              currency: "PKR",
+              minimumFractionDigits: 0,
+            }).format(orderData.pricePerUnit)
+          : "N/A"
+
+        // Get buyer service fee from order table or use constant as fallback
+        const buyerServiceFee = orderData.buyerServiceFee
+          ? Number(orderData.buyerServiceFee)
+          : BUYER_SERVICE_FEE
+
+        // Calculate total amount including buyer service fee
+        const totalAmountWithFee = orderData.totalAmount
+          ? Number(orderData.totalAmount) + buyerServiceFee
+          : null
+
+        const formattedTotalAmount = totalAmountWithFee
+          ? new Intl.NumberFormat("en-PK", {
+              style: "currency",
+              currency: "PKR",
+              minimumFractionDigits: 0,
+            }).format(totalAmountWithFee)
+          : "N/A"
+
+        const notificationTitle = orderData.hasOwnVehicle
+          ? `✅ Order Received from ${sellerName}!`
+          : `📦 ${sellerName} Delivered Your Order!`
+
+        const notificationBody = `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${orderId}`
 
         this.sendPushNotificationToUser(orderData.buyerId, {
           title: notificationTitle,
           body: notificationBody,
           url: `/client/orders/${orderId}`,
+          tag: `delivered-${orderId}`, // Unique tag
+          priority: "normal", // Normal priority for delivery
         }).catch(() => {
           // Already handled in the function, but catch here to be safe
         })
@@ -1254,13 +1324,62 @@ class SellerService {
 
     // Send push notification to buyer (non-blocking)
     if (order?.buyerId) {
-      this.sendPushNotificationToUser(order.buyerId, {
-        title: "Order Dispatched",
-        body: `Your order has been dispatched and is on the way. Order ID: ${orderId}`,
-        url: `/client/orders/${orderId}`,
-      }).catch(() => {
-        // Already handled in the function, but catch here to be safe
+      // Get seller name for notification
+      const seller = await db.user.findUnique({
+        where: { id: userId },
+        select: { name: true },
       })
+      const sellerName = seller?.name || "The seller"
+
+      // Get order details for price info
+      const orderDetails = await db.order.findUnique({
+        where: { id: orderId },
+        select: {
+          productType: true,
+          pricePerUnit: true,
+          totalAmount: true,
+          buyerServiceFee: true,
+        },
+      })
+
+      if (orderDetails) {
+        const unit = getUnitFor(orderDetails.productType)
+        const formattedPricePerUnit = orderDetails.pricePerUnit
+          ? new Intl.NumberFormat("en-PK", {
+              style: "currency",
+              currency: "PKR",
+              minimumFractionDigits: 0,
+            }).format(Number(orderDetails.pricePerUnit.toString()))
+          : "N/A"
+
+        // Get buyer service fee from order table or use constant as fallback
+        const buyerServiceFee = orderDetails.buyerServiceFee
+          ? Number(orderDetails.buyerServiceFee)
+          : BUYER_SERVICE_FEE
+
+        // Calculate total amount including buyer service fee
+        const totalAmountWithFee = orderDetails.totalAmount
+          ? Number(orderDetails.totalAmount) + buyerServiceFee
+          : null
+
+        const formattedTotalAmount = totalAmountWithFee
+          ? new Intl.NumberFormat("en-PK", {
+              style: "currency",
+              currency: "PKR",
+              minimumFractionDigits: 0,
+            }).format(totalAmountWithFee)
+          : "N/A"
+
+        this.sendPushNotificationToUser(order.buyerId, {
+          title: `🚚 ${sellerName} Dispatched Your Order!`,
+          body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${orderId}`,
+          url: `/client/orders/${orderId}`,
+          tag: `dispatch-${orderId}`, // Unique tag
+          priority: "normal", // Normal priority for dispatch
+        }).catch(() => {
+          // Already handled in the function, but catch here to be safe
+        })
+      }
     }
 
     return result
@@ -1308,13 +1427,60 @@ class SellerService {
 
     // Send push notification to buyer (non-blocking)
     if (order?.buyerId) {
-      this.sendPushNotificationToUser(order.buyerId, {
-        title: "Order Dispatched",
-        body: `Your order has been dispatched and is on the way. Order ID: ${orderId}`,
-        url: `/client/orders/${orderId}`,
-      }).catch(() => {
-        // Already handled in the function, but catch here to be safe
+      // Get seller name for notification
+      const seller = await db.user.findUnique({
+        where: { id: userId },
+        select: { name: true },
       })
+      const sellerName = seller?.name || "The seller"
+
+      // Get order details for price info
+      const orderDetails = await db.order.findUnique({
+        where: { id: orderId },
+        select: {
+          productType: true,
+          pricePerUnit: true,
+          totalAmount: true,
+          buyerServiceFee: true,
+        },
+      })
+
+      if (orderDetails) {
+        const unit = getUnitFor(orderDetails.productType)
+        const formattedPricePerUnit = orderDetails.pricePerUnit
+          ? new Intl.NumberFormat("en-PK", {
+              style: "currency",
+              currency: "PKR",
+              minimumFractionDigits: 0,
+            }).format(Number(orderDetails.pricePerUnit.toString()))
+          : "N/A"
+
+        // Get buyer service fee from order table or use constant as fallback
+        const buyerServiceFee = orderDetails.buyerServiceFee
+          ? Number(orderDetails.buyerServiceFee)
+          : BUYER_SERVICE_FEE
+
+        // Calculate total amount including buyer service fee
+        const totalAmountWithFee = orderDetails.totalAmount
+          ? Number(orderDetails.totalAmount) + buyerServiceFee
+          : null
+
+        const formattedTotalAmount = totalAmountWithFee
+          ? new Intl.NumberFormat("en-PK", {
+              style: "currency",
+              currency: "PKR",
+              minimumFractionDigits: 0,
+            }).format(totalAmountWithFee)
+          : "N/A"
+
+        this.sendPushNotificationToUser(order.buyerId, {
+          title: `🚚 ${sellerName} Dispatched Your Order!`,
+          body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${orderId}`,
+          url: `/client/orders/${orderId}`,
+        }).catch(() => {
+          // Already handled in the function, but catch here to be safe
+        })
+      }
     }
 
     return result
