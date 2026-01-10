@@ -380,15 +380,31 @@ export default function FAQPage() {
                 What happens if an order is cancelled?
               </AccordionTrigger>
               <AccordionContent className="px-6 pb-6">
-                <Typography
-                  className="leading-relaxed text-slate-700"
-                  variant="body"
-                >
-                  Only pending or scheduled orders can be cancelled. Once an
-                  order status is confirmed it cannot be cancelled.
-                  Cancellations store who cancelled, when, and why, preserving a
-                  clear audit trail for support.
-                </Typography>
+                <div className="space-y-3">
+                  <Typography
+                    className="leading-relaxed text-slate-700"
+                    variant="body"
+                  >
+                    Only pending orders can be cancelled. Once an order status
+                    is confirmed it cannot be cancelled. Cancellations store who
+                    cancelled, when, and why, preserving a clear audit trail for
+                    support.
+                  </Typography>
+                  <Typography
+                    className="leading-relaxed text-slate-700"
+                    variant="body"
+                  >
+                    <strong className="font-semibold text-slate-900">
+                      Important:
+                    </strong>{" "}
+                    Even though confirmed orders cannot be cancelled, if you
+                    have a valid reason to not accept the order or find an issue
+                    with the product (such as misinformation, affected/damaged
+                    products, or products not matching the description), you can
+                    report the order and choose not to accept it. However, the
+                    non-acceptance reason must be valid and legitimate.
+                  </Typography>
+                </div>
               </AccordionContent>
             </AccordionItem>
 
