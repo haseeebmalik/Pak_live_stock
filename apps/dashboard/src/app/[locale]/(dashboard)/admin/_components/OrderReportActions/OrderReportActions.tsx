@@ -55,8 +55,7 @@ export function OrderReportActions({ report }: OrderReportActionsProps) {
   const assignMutation = api.admin.orderReports.assign.useMutation({
     onSuccess: () => {
       toast({
-        title: "Success",
-        description: "Report assigned successfully",
+        title: "Report assigned",
       })
       router.refresh()
     },
@@ -72,8 +71,7 @@ export function OrderReportActions({ report }: OrderReportActionsProps) {
   const updateStatusMutation = api.admin.orderReports.updateStatus.useMutation({
     onSuccess: () => {
       toast({
-        title: "Success",
-        description: "Report status updated successfully",
+        title: "Status updated",
       })
       router.refresh()
     },

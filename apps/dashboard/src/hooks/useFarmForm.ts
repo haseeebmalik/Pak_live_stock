@@ -158,10 +158,7 @@ export function useFarmForm() {
   const createFarmMutation = api.farm.create.useMutation({
     onSuccess: async (data) => {
       toast({
-        variant: "success",
-        title: "🎉 Congratulations! Farm Created Successfully!",
-        description:
-          "Your farm has been created and is now ready to start selling products!",
+        title: "Farm created",
       })
 
       // Clear any existing timeout to prevent bugs

@@ -147,9 +147,7 @@ export function SellerNegotiationPanel() {
         })
       }
       toast({
-        variant: "success",
-        title: "Offer submitted successfully",
-        description: "We'll notify you when the buyer responds.",
+        title: "Offer submitted",
       })
     },
     onError: (error) => {
@@ -172,9 +170,7 @@ export function SellerNegotiationPanel() {
         })
       }
       toast({
-        variant: "success",
         title: "Offer withdrawn",
-        description: "Your Offer has been withdrawn successfully.",
       })
     },
     onError: (error) => {
@@ -196,9 +192,7 @@ export function SellerNegotiationPanel() {
         })
       }
       toast({
-        variant: "success",
         title: "Counter offer accepted",
-        description: "The order has been confirmed at the counter offer price.",
       })
       // Redirect to order details page
       if (order) {
@@ -223,9 +217,7 @@ export function SellerNegotiationPanel() {
         })
       }
       toast({
-        variant: "success",
         title: "Counter offer rejected",
-        description: "The counter offer has been rejected.",
       })
     },
     onError: (error) => {

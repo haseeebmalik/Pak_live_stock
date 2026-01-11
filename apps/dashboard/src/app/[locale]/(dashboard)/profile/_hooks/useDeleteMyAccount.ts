@@ -20,9 +20,7 @@ export function useDeleteMyAccount({ userEmail }: UseDeleteUserProps) {
   const deleteUserMutation = api.user.deleteMe.useMutation({
     onSuccess: async () => {
       toast({
-        description: "Account deleted",
-        variant: "success",
-        title: "Success",
+        title: "Account deleted",
       })
       await new Promise((resolve) => setTimeout(resolve, 3000))
       await signOut({ redirect: true, callbackUrl: "/" })

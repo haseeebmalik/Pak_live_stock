@@ -94,9 +94,6 @@ export function ReferralPaymentDetailsDialog({
       onSuccess: () => {
         toast({
           title: "Payment details updated",
-          description:
-            "Your referral payment details have been updated successfully.",
-          variant: "success",
         })
         void utils.user.getMe.invalidate()
         onOpenChange(false)

@@ -72,13 +72,11 @@ export function PayReferralEarningsDialog() {
   )
 
   const payMutation = api.admin.referralEarnings.pay.useMutation({
-    onSuccess: async (data) => {
+    onSuccess: async () => {
       await utils.admin.referralEarnings.list.invalidate()
       await utils.admin.referralPayments.list.invalidate()
       toast({
-        variant: "success",
-        title: "Success",
-        description: `Successfully processed payment for ${data.earningsProcessed} earnings!`,
+        title: "Payment processed",
       })
       setOpen(false)
       resetForm()

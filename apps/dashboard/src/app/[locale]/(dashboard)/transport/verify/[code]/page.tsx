@@ -137,7 +137,6 @@ export default function TransportVerifyPage({
       setIsLoading(false)
       toast({
         title: "Code verified",
-        description: "Order details loaded successfully.",
       })
     },
     onError: (error) => {
@@ -212,8 +211,7 @@ export default function TransportVerifyPage({
           })
         }
         toast({
-          title: "Success",
-          description: "You have been marked as arrived at buyer location.",
+          title: "Arrived",
         })
       },
       onError: (error) => {

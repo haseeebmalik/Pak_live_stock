@@ -24,9 +24,7 @@ function CopyableReferrerId({ referrerId }: { referrerId: string }) {
       await navigator.clipboard.writeText(referrerId)
       setCopied(true)
       toast({
-        variant: "success",
-        title: "Copied!",
-        description: "Referrer ID copied to clipboard",
+        title: "Copied",
       })
       setTimeout(() => setCopied(false), 2000)
     } catch (_err) {

@@ -336,10 +336,7 @@ export function ContractCreateForm() {
   const createContractMutation = api.contract.createContract.useMutation({
     onSuccess: (contract) => {
       toast({
-        variant: "success",
-        title: "🎉 Congratulations! Contract Created Successfully!",
-        description:
-          "Sellers will start sending offers soon. Let the deals begin!",
+        title: "Contract created",
       })
 
       // Clear any existing timeout to prevent bugs

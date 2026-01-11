@@ -73,12 +73,10 @@ export function CreateFakeOrderDialog() {
   const { toast } = useToast()
 
   const createMutation = api.admin.orders.createFakeOrder.useMutation({
-    onSuccess: async (data) => {
+    onSuccess: async () => {
       await utils.admin.orders.list.invalidate()
       toast({
-        variant: "success",
-        title: "Success",
-        description: `Successfully created ${data.count} fake order(s)!`,
+        title: "Orders created",
       })
       setOpen(false)
       resetForm()

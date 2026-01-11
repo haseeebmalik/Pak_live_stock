@@ -215,7 +215,7 @@ export function NegotiationPanel() {
       // Invalidate order details cache to ensure fresh data when redirecting
       await utils.buyer.getOrderDetail.invalidate({ orderId })
 
-      toast({ variant: "success", title: "Offer accepted" })
+      toast({ title: "Offer accepted" })
       setStatusBanner({
         type: "success",
         message: "Offer accepted. Order is now confirmed.",
@@ -283,7 +283,7 @@ export function NegotiationPanel() {
       if (orderId) {
         await utils.buyer.getOrderDetail.invalidate({ orderId })
       }
-      toast({ variant: "success", title: "Offer rejected" })
+      toast({ title: "Offer rejected" })
       // Do not show an info banner for rejected offers and avoid extra refetches.
       // Optimistic cache update above already removed the offer; a background invalidate is sufficient later if needed.
     },
@@ -302,7 +302,7 @@ export function NegotiationPanel() {
       if (orderId) {
         await utils.buyer.getOrderDetail.invalidate({ orderId })
       }
-      toast({ variant: "success", title: "Counter offer sent by Buyer" })
+      toast({ title: "Counter offer sent" })
       // No status banner - counter offer card shows the status instead
       setLastCounter({ price: counterPrice[0], transport: counterTransport })
       // Optimistically mark the selected offer as still pending; avoid refetch to keep single API call

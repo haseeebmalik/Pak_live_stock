@@ -254,9 +254,7 @@ export function useEditFarmForm(farmId: string): UseEditFarmFormReturn {
   const updateFarmMutation = api.farm.update.useMutation({
     onSuccess: async () => {
       toast({
-        variant: "success",
-        title: "🎉 Great! Farm Updated Successfully!",
-        description: "Your farm details have been updated successfully!",
+        title: "Farm updated",
       })
 
       // Invalidate and refetch farm queries

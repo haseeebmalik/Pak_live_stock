@@ -33,9 +33,7 @@ export function useDeleteUser({
       })
       await utils.admin.users.getById.invalidate({ userId: data.id })
       toast({
-        description: "User deleted.",
-        variant: "success",
-        title: "Success",
+        title: "User deleted",
       })
     },
   })

@@ -54,9 +54,7 @@ export function SimpleCapacityDialog({
   const updateFarmMutation = api.farm.update.useMutation({
     onSuccess: async () => {
       toast({
-        variant: "success",
-        title: "🎉 Capacity Updated Successfully!",
-        description: "Your farm capacity has been updated successfully!",
+        title: "Capacity updated",
       })
 
       // Clear input

@@ -20,9 +20,7 @@ export function useUnbanUser() {
       await utils.admin.users.getById.invalidate({ userId: data.id })
       await utils.admin.users.getById.invalidate({ userId: user?.id })
       toast({
-        description: "User unbanned",
-        variant: "success",
-        title: "Success",
+        title: "User unbanned",
       })
     },
   })

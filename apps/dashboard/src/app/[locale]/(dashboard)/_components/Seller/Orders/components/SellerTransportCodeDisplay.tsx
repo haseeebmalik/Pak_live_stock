@@ -143,7 +143,6 @@ export function SellerTransportCodeDisplay({
         })
         toast({
           title: "Link shared",
-          description: "Driver verification link has been shared successfully.",
         })
       } catch (error) {
         // User cancelled or error occurred
@@ -166,7 +165,6 @@ export function SellerTransportCodeDisplay({
     onSuccess: () => {
       toast({
         title: "Dispatch started",
-        description: "Your dispatch has been started. Order status updated.",
       })
       void utils.seller.getOrderDetail.invalidate({ orderId })
       onCodeRegenerated?.()

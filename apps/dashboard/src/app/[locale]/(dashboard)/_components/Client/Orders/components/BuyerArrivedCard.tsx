@@ -60,8 +60,7 @@ export function BuyerArrivedCard({
     onSuccess: () => {
       setMarkArrivedSuccess(true) // Mark as successfully completed
       toast({
-        title: "Success",
-        description: "You have been marked as arrived at the farm.",
+        title: "Arrived",
       })
       // Refetch order details to update status
       void utils.buyer.getOrderDetail.invalidate({ orderId })

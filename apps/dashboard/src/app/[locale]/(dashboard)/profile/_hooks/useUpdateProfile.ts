@@ -62,9 +62,7 @@ export function useUpdateProfile() {
       // Don't reset the form - keep the current values
       await utils.user.getMe.invalidate()
       toast({
-        variant: "success",
-        title: "Success",
-        description: "Profile updated successfully!",
+        title: "Profile updated",
       })
 
       // Check if user came from order create page

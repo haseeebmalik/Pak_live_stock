@@ -13,9 +13,7 @@ export function CopyToClipboard({ link }: CopyToClipboardProps) {
   async function copyToClipboard() {
     await navigator.clipboard.writeText(link)
     toast({
-      description: "Copied to clipboard!",
-      variant: "success",
-      title: "Success",
+      title: "Copied",
     })
   }
 

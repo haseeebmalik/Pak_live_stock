@@ -207,27 +207,6 @@ export function OrderSummary({
         </div>
 
         <Separator />
-
-        {/* Order Process Info */}
-        <div className="space-y-2">
-          <h4 className="text-sm font-medium text-muted-foreground">
-            What happens next?
-          </h4>
-          <div className="space-y-1 text-xs text-muted-foreground">
-            <p>• Sellers will review your order and send competitive offers</p>
-            <p>• You can compare prices and negotiate with sellers</p>
-            <p>• Final price will be determined through negotiations</p>
-            <p>• Market rates are updated daily</p>
-          </div>
-        </div>
-
-        <div className="rounded-md bg-blue-50 p-3 text-xs text-blue-700">
-          <p className="font-medium">💡 Pro Tip:</p>
-          <p>
-            Having a phone number helps sellers contact you directly for faster
-            delivery.
-          </p>
-        </div>
       </CardContent>
 
       <PhoneUpdateDialog

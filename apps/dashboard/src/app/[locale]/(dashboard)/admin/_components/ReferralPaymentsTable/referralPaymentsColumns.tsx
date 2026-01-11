@@ -94,9 +94,7 @@ function StatusUpdateDialog({
       onSuccess: async () => {
         await utils.admin.referralPayments.list.invalidate()
         toast({
-          variant: "success",
-          title: "Success",
-          description: "Referral payment status updated successfully!",
+          title: "Status updated",
         })
         setOpen(false)
         setTransactionId("")

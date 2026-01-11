@@ -95,9 +95,7 @@ export default function OrderDetailsPage({
   const createReviewMutation = api.buyer.createReview.useMutation({
     onSuccess: async () => {
       toast({
-        variant: "success",
-        title: "Review submitted successfully",
-        description: "Thank you for your feedback!",
+        title: "Review submitted",
       })
 
       // Invalidate and refetch order details to update hasReview status

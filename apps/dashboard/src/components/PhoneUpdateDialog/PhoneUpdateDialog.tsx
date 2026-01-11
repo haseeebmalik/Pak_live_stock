@@ -96,7 +96,6 @@ export function PhoneUpdateDialog({
       // Show success toast
       toast({
         title: "Phone number updated",
-        description: "Your phone number has been updated successfully.",
       })
       // Invalidate queries to refresh user data
       void utils.user.getMe.invalidate()

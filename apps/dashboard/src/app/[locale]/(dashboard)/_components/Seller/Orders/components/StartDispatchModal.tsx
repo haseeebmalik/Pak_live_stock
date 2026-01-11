@@ -74,7 +74,6 @@ export function StartDispatchModal({
       onSuccess: () => {
         toast({
           title: "Transport assignment created",
-          description: "Driver code has been generated successfully.",
         })
         void utils.seller.getOrderDetail.invalidate({ orderId })
         onSuccess()
@@ -104,7 +103,6 @@ export function StartDispatchModal({
       onSuccess: () => {
         toast({
           title: "Dispatch started",
-          description: "Your dispatch has been started. Order status updated.",
         })
         void utils.seller.getOrderDetail.invalidate({ orderId })
         onSuccess()

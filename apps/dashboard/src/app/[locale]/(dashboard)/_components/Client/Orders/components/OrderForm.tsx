@@ -35,6 +35,7 @@ import type { OrderInput } from "@package/validations"
 import type { Control } from "react-hook-form"
 
 import { formatDate, formatTimeRange } from "@/lib/buyerStatusAndDateUtils"
+import { formatLocationName } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 
 import { DeliveryDateAndTime } from "./DeliveryDateAndTime"
 import { GoogleMapsLocation } from "./GoogleMapsLocation"
@@ -346,7 +347,7 @@ export function OrderForm({
               provinceLabels[
                 watchedDeliveryProvince as keyof typeof FORM_TO_DB_PROVINCE_MAP
               ] || watchedDeliveryProvince
-            return `${watchedDeliveryTehsil}, ${watchedDeliveryDistrict}, ${provinceLabel}`
+            return `${formatLocationName(watchedDeliveryTehsil)}, ${formatLocationName(watchedDeliveryDistrict)}, ${formatLocationName(provinceLabel)}`
           })()}
           productLabel={formatProductDisplay(
             watchedProductType as $Enums.FarmType,

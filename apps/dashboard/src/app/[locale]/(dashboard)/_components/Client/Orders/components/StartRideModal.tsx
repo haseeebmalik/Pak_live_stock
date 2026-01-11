@@ -77,8 +77,6 @@ export function StartRideModal({
       onSuccess: () => {
         toast({
           title: "Ride started",
-          description:
-            "Transport assignment created and ride started successfully.",
         })
         void utils.buyer.getOrderDetail.invalidate({ orderId })
         onSuccess()

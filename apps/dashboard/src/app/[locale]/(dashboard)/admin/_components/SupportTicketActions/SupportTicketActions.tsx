@@ -55,8 +55,7 @@ export function SupportTicketActions({ ticket }: SupportTicketActionsProps) {
   const assignMutation = api.admin.support.assign.useMutation({
     onSuccess: () => {
       toast({
-        title: "Success",
-        description: "Ticket assigned successfully",
+        title: "Ticket assigned",
       })
       router.refresh()
     },
@@ -72,8 +71,7 @@ export function SupportTicketActions({ ticket }: SupportTicketActionsProps) {
   const updateStatusMutation = api.admin.support.updateStatus.useMutation({
     onSuccess: () => {
       toast({
-        title: "Success",
-        description: "Ticket status updated successfully",
+        title: "Status updated",
       })
       router.refresh()
     },

@@ -22,9 +22,7 @@ export function useImpersonateUser(userId: string) {
       }
       await navigator.clipboard.writeText(magicLink.data)
       toast({
-        description: "Magic link copied to clipboard",
-        variant: "success",
-        title: "Success",
+        title: "Link copied",
       })
     } catch (error) {
       /* empty */

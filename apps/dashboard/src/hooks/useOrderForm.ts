@@ -67,10 +67,8 @@ export function useOrderForm() {
       await utils.buyer.getActivities.invalidate()
 
       toast({
-        variant: "success",
-        title: "🎉 Congratulations! Order Placed Successfully!",
-        description:
-          "Sellers will start sending offers soon. Get ready for some amazing deals!",
+        title: "Order placed",
+        description: "Sellers will start sending offers soon.",
       })
 
       // Clear any existing timeout to prevent bugs

@@ -24,6 +24,7 @@ import {
   isOrderPendingWithOffers,
   shouldShowPriceInfo,
 } from "@/lib/buyerStatusAndDateUtils"
+import { formatLocationName } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 
 import { OrderActionButtons } from "./OrderActionButtons"
 
@@ -203,7 +204,11 @@ export function OrderListItem({
           {(deliveryProvince || deliveryDistrict || deliveryTehsil) && (
             <div className="mt-2 text-sm text-muted-foreground">
               <span className="font-medium">Location:</span>{" "}
-              {[deliveryTehsil, deliveryDistrict, deliveryProvince]
+              {[
+                formatLocationName(deliveryTehsil),
+                formatLocationName(deliveryDistrict),
+                formatLocationName(deliveryProvince),
+              ]
                 .filter(Boolean)
                 .join(", ")}
             </div>

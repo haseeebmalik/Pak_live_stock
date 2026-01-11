@@ -45,9 +45,7 @@ function NotificationButton({ cycleId }: { cycleId: string }) {
       onSuccess: async () => {
         await utils.admin.paymentCycles.list.invalidate()
         toast({
-          variant: "success",
-          title: "Success",
-          description: "Payment cycle marked as notified successfully!",
+          title: "Status updated",
         })
       },
       onError: (error) => {

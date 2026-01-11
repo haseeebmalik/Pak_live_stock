@@ -15,6 +15,7 @@ import type { UseFormReturn } from "react-hook-form"
 import { TurnstileWidget } from "@/components/Security/Turnstile/TurnstileWidget"
 import { useAuth } from "@/hooks/useAuth"
 import { formatDate, formatTimeRange } from "@/lib/buyerStatusAndDateUtils"
+import { formatLocationName } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 import { isTurnstileEnabled } from "@/lib/turnstile.client"
 
 type ContractSummaryProps = {
@@ -159,7 +160,9 @@ export function ContractSummary({
                 <div className="flex justify-between">
                   <span>Address:</span>
                   <span className="font-medium">
-                    {deliveryTehsil}, {deliveryDistrict}, {deliveryProvince}
+                    {formatLocationName(deliveryTehsil)},{" "}
+                    {formatLocationName(deliveryDistrict)},{" "}
+                    {formatLocationName(deliveryProvince)}
                   </span>
                 </div>
               )}
@@ -231,29 +234,6 @@ export function ContractSummary({
           </div>
 
           <Separator />
-
-          {/* Contract Process Info */}
-          <div className="space-y-2">
-            <h4 className="text-sm font-medium text-muted-foreground">
-              What happens next?
-            </h4>
-            <div className="space-y-1 text-xs text-muted-foreground">
-              <p>
-                • Sellers will review your contract and send competitive offers
-              </p>
-              <p>• You can compare prices and negotiate with sellers</p>
-              <p>• Final price will be determined through negotiations</p>
-              <p>• Orders will be auto-generated based on your schedule</p>
-            </div>
-          </div>
-
-          <div className="rounded-md bg-blue-50 p-3 text-xs text-blue-700">
-            <p className="font-medium">💡 Pro Tip:</p>
-            <p>
-              Having a phone number helps sellers contact you directly for
-              faster delivery coordination.
-            </p>
-          </div>
 
           {/* Turnstile Widget */}
           {enabled && onTurnstileToken && (

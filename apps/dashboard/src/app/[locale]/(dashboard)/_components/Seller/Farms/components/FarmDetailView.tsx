@@ -141,9 +141,7 @@ export function FarmDetailView({
   const deleteFarmMutation = api.farm.delete.useMutation({
     onSuccess: () => {
       toast({
-        variant: "success",
-        title: "🗑️ Farm Deleted Successfully!",
-        description: "Your farm has been deleted successfully!",
+        title: "Farm deleted",
       })
 
       // Call the onDelete callback if provided

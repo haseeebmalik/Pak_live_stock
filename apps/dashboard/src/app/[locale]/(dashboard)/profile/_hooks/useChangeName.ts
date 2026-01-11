@@ -35,9 +35,7 @@ export function useChangeName() {
       form.reset()
       await utils.user.getMe.invalidate()
       toast({
-        variant: "success",
-        title: "Success",
-        description: "Name changed successfully!",
+        title: "Name changed",
       })
     },
   })
