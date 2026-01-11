@@ -347,7 +347,7 @@ export function OrderActivities() {
                             <Badge
                               className={`text-xs ${getSafeOrderBadgeClass("BUYER_ARRIVED")}`}
                             >
-                              Buyer arrived
+                              Buyer Arrived
                             </Badge>
                           )
                         }
