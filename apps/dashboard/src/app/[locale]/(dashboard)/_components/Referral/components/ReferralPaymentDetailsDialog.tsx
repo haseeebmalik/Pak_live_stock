@@ -117,19 +117,19 @@ export function ReferralPaymentDetailsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="mx-auto w-[calc(100%-2rem)] max-w-[500px] rounded-2xl sm:w-[calc(100%-3rem)] sm:rounded-2xl">
-        <DialogHeader>
-          <DialogTitle>Update Payment Details</DialogTitle>
-          <DialogDescription>
-            Add your payment account details to receive referral earnings. We
-            need your account number, account name, and payment method
-            (EasyPaisa or JazzCash).
+      <DialogContent className="mx-auto w-[calc(100%-2rem)] max-w-[500px] gap-0 overflow-y-auto rounded-2xl p-2.5 sm:w-[calc(100%-3rem)] sm:max-h-[calc(100vh-4rem)] sm:rounded-2xl sm:p-3.5 lg:max-h-[calc(100vh-6rem)]">
+        <DialogHeader className="space-y-0.5 pb-1.5">
+          <DialogTitle className="text-sm font-medium sm:text-base">
+            Update Payment Details
+          </DialogTitle>
+          <DialogDescription className="text-xs leading-tight">
+            Add your payment account details to receive referral earnings.
           </DialogDescription>
         </DialogHeader>
 
         <Form {...form}>
           <form
-            className="space-y-6"
+            className="space-y-2"
             onSubmit={(e) => {
               e.preventDefault()
               e.stopPropagation()
@@ -141,15 +141,17 @@ export function ReferralPaymentDetailsDialog({
               control={form.control}
               name="referralPaymentBankName"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Payment Method</FormLabel>
+                <FormItem className="space-y-1">
+                  <FormLabel className="text-xs sm:text-sm">
+                    Payment Method
+                  </FormLabel>
                   <Select
                     disabled={userQuery.isPending}
                     onValueChange={field.onChange}
                     value={field.value}
                   >
                     <FormControl>
-                      <SelectTrigger>
+                      <SelectTrigger className="h-8 text-sm sm:h-9">
                         <SelectValue placeholder="Select payment method" />
                       </SelectTrigger>
                     </FormControl>
@@ -158,7 +160,7 @@ export function ReferralPaymentDetailsDialog({
                       <SelectItem value="jazzcash">JazzCash</SelectItem>
                     </SelectContent>
                   </Select>
-                  <FormMessage />
+                  <FormMessage className="text-xs" />
                 </FormItem>
               )}
             />
@@ -167,16 +169,19 @@ export function ReferralPaymentDetailsDialog({
               control={form.control}
               name="referralPaymentAccNo"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Account Number</FormLabel>
+                <FormItem className="space-y-1">
+                  <FormLabel className="text-xs sm:text-sm">
+                    Account Number
+                  </FormLabel>
                   <FormControl>
                     <Input
+                      className="h-8 text-sm sm:h-9"
                       disabled={userQuery.isPending}
                       placeholder="Enter your account number"
                       {...field}
                     />
                   </FormControl>
-                  <FormMessage />
+                  <FormMessage className="text-xs" />
                 </FormItem>
               )}
             />
@@ -185,22 +190,26 @@ export function ReferralPaymentDetailsDialog({
               control={form.control}
               name="referralPaymentAccName"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Account Holder Name</FormLabel>
+                <FormItem className="space-y-1">
+                  <FormLabel className="text-xs sm:text-sm">
+                    Account Holder Name
+                  </FormLabel>
                   <FormControl>
                     <Input
+                      className="h-8 text-sm sm:h-9"
                       disabled={userQuery.isPending}
                       placeholder="Enter account holder name"
                       {...field}
                     />
                   </FormControl>
-                  <FormMessage />
+                  <FormMessage className="text-xs" />
                 </FormItem>
               )}
             />
 
-            <DialogFooter>
+            <DialogFooter className="gap-2 pt-1 sm:gap-2 sm:pt-1.5">
               <Button
+                className="h-8 text-xs sm:h-9 sm:text-sm"
                 disabled={updatePaymentDetailsMutation.isPending}
                 type="button"
                 variant="outline"
@@ -209,6 +218,7 @@ export function ReferralPaymentDetailsDialog({
                 Cancel
               </Button>
               <Button
+                className="h-8 text-xs sm:h-9 sm:text-sm"
                 disabled={updatePaymentDetailsMutation.isPending}
                 isLoading={updatePaymentDetailsMutation.isPending}
                 type="submit"
