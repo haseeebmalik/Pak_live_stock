@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unnecessary-condition, import/order*/
+/* eslint-disable @typescript-eslint/no-unnecessary-condition, import/order, react/no-unescaped-entities*/
 "use client"
 
 import { useState } from "react"
@@ -22,6 +22,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@package/ui/select"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@package/ui/tooltip"
+import { Info } from "lucide-react"
 
 import type { ContractInput } from "@package/validations"
 import type { UseFormReturn } from "react-hook-form"
@@ -352,7 +359,27 @@ export function AddressTransportSection({
         name="hasOwnVehicle"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Own Vehicle?</FormLabel>
+            <FormLabel className="flex items-center gap-2">
+              Own Vehicle?
+              <TooltipProvider delayDuration={200}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="size-4 cursor-help text-muted-foreground hover:text-foreground transition-colors" />
+                  </TooltipTrigger>
+                  <TooltipContent
+                    className="max-w-xs z-[9999] bg-gray-900 text-white border border-gray-700 shadow-lg"
+                    side="top"
+                    sideOffset={5}
+                  >
+                    <p>
+                      Select "Yes" if you have your own vehicle to pick up the
+                      order. Select "No" if you need the seller to arrange
+                      transport for you.
+                    </p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </FormLabel>
             <FormControl>
               <RadioGroup
                 className="mt-2 grid grid-cols-2 gap-2"

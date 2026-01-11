@@ -24,11 +24,11 @@ export function PushNotificationBanner() {
     const isSeller = role === "SELLER" || role === "ADMIN"
 
     if (isBuyer) {
-      return "Never miss any notification when you get an offer on your order from a seller."
+      return "Never miss any notification from sellers."
     }
 
     if (isSeller) {
-      return "Never miss any notification when buyer accept your offer."
+      return "Never miss any notification from buyers."
     }
 
     return "Stay updated with instant notifications about your orders and offers."

@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unnecessary-condition, import/order*/
+/* eslint-disable @typescript-eslint/no-unnecessary-condition, import/order, react/no-unescaped-entities*/
 "use client"
 
 import { FORM_TO_DB_PROVINCE_MAP } from "@package/utils"
@@ -22,11 +22,18 @@ import {
 } from "@package/ui/select"
 import { Separator } from "@package/ui/separator"
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@package/ui/tooltip"
+import {
   EGG_SIZE_WEIGHTS,
   formatProductDisplay,
   getSubtypesFor,
   getUnitFor,
 } from "@package/utils"
+import { Info } from "lucide-react"
 
 import type { TurnstileStatus } from "@/hooks/useTurnstile"
 import type { $Enums } from "@package/db"
@@ -288,7 +295,27 @@ export function OrderForm({
           name="hasOwnVehicle"
           render={({ field }) => (
             <FormItem data-field="hasOwnVehicle">
-              <FormLabel>Own Vehicle?</FormLabel>
+              <FormLabel className="flex items-center gap-2">
+                Own Vehicle?
+                <TooltipProvider delayDuration={200}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Info className="size-4 cursor-help text-muted-foreground hover:text-foreground transition-colors" />
+                    </TooltipTrigger>
+                    <TooltipContent
+                      className="max-w-xs z-[9999] bg-gray-900 text-white border border-gray-700 shadow-lg"
+                      side="top"
+                      sideOffset={5}
+                    >
+                      <p>
+                        Select "Yes" if you have your own vehicle to pick up the
+                        order. Select "No" if you need the seller to arrange
+                        transport for you.
+                      </p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </FormLabel>
               <FormControl>
                 <RadioGroup
                   className="grid grid-cols-2 gap-2"

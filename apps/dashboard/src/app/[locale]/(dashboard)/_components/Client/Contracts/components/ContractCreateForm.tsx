@@ -167,7 +167,7 @@ export function ContractCreateForm() {
       deliveryTimeSlotStart: "",
       deliveryTimeSlotEnd: "",
       deliveryLocation: "",
-      hasOwnVehicle: "no",
+      hasOwnVehicle: undefined,
       eggCategory: undefined,
       deliveryProvince: "",
       deliveryDistrict: "",

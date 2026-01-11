@@ -1,5 +1,6 @@
 /* eslint-disable react/jsx-max-depth, import/order, react/jsx-sort-props   */
 import { Card, CardContent } from "@package/ui/card"
+import { Checkbox } from "@package/ui/checkbox"
 import {
   Form,
   FormControl,
@@ -9,17 +10,10 @@ import {
   FormMessage,
 } from "@package/ui/form"
 import { Input } from "@package/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@package/ui/select"
 import { useState } from "react"
 
 import { Button } from "@package/ui/button"
-import { Info, Languages, User, UserCircle } from "lucide-react"
+import { Check, Info, Languages, User, UserCircle } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { SUPPORTED_LOCALES } from "@package/utils"
@@ -94,19 +88,97 @@ export function StepOne() {
                         Role
                       </FormLabel>
                       <FormControl>
-                        <Select
-                          defaultValue={field.value}
-                          disabled={form.formState.isSubmitting}
-                          onValueChange={(v) => field.onChange(v)}
-                        >
-                          <SelectTrigger className="h-12 text-base">
-                            <SelectValue placeholder="Select your role" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="CLIENT">Buyer</SelectItem>
-                            <SelectItem value="SELLER">Seller</SelectItem>
-                          </SelectContent>
-                        </Select>
+                        <div className="grid gap-3 md:grid-cols-2">
+                          {/* Buyer Option */}
+                          <label
+                            htmlFor="role-client"
+                            className={`
+                              relative flex cursor-pointer items-center gap-4 rounded-lg border-2 p-4 transition-all duration-200
+                              ${
+                                field.value === "CLIENT"
+                                  ? "border-primary bg-primary/5 shadow-md ring-2 ring-primary/20"
+                                  : "border-gray-200 bg-white hover:border-primary/50 hover:bg-gray-50/50"
+                              }
+                              ${form.formState.isSubmitting ? "cursor-not-allowed opacity-50" : ""}
+                            `}
+                          >
+                            <div className="flex-shrink-0">
+                              <Checkbox
+                                id="role-client"
+                                checked={field.value === "CLIENT"}
+                                disabled={form.formState.isSubmitting}
+                                className="h-5 w-5"
+                                onCheckedChange={(checked) => {
+                                  if (checked) {
+                                    field.onChange("CLIENT")
+                                  } else if (field.value === "CLIENT") {
+                                    field.onChange(undefined)
+                                  }
+                                }}
+                              />
+                            </div>
+                            <div className="flex-1">
+                              <div className="text-base font-semibold text-gray-900">
+                                Buyer
+                              </div>
+                              <div className="mt-1 text-sm text-gray-500">
+                                Poultry Transporter or Business
+                              </div>
+                            </div>
+                            {field.value === "CLIENT" && (
+                              <div className="absolute right-3 top-3 flex-shrink-0">
+                                <div className="flex size-6 items-center justify-center rounded-full bg-primary text-white">
+                                  <Check className="size-4" />
+                                </div>
+                              </div>
+                            )}
+                          </label>
+
+                          {/* Seller Option */}
+                          <label
+                            htmlFor="role-seller"
+                            className={`
+                              relative flex cursor-pointer items-center gap-4 rounded-lg border-2 p-4 transition-all duration-200
+                              ${
+                                field.value === "SELLER"
+                                  ? "border-primary bg-primary/5 shadow-md ring-2 ring-primary/20"
+                                  : "border-gray-200 bg-white hover:border-primary/50 hover:bg-gray-50/50"
+                              }
+                              ${form.formState.isSubmitting ? "cursor-not-allowed opacity-50" : ""}
+                            `}
+                          >
+                            <div className="flex-shrink-0">
+                              <Checkbox
+                                id="role-seller"
+                                checked={field.value === "SELLER"}
+                                disabled={form.formState.isSubmitting}
+                                className="h-5 w-5"
+                                onCheckedChange={(checked) => {
+                                  if (checked) {
+                                    field.onChange("SELLER")
+                                  } else if (field.value === "SELLER") {
+                                    field.onChange(undefined)
+                                  }
+                                }}
+                              />
+                            </div>
+                            <div className="flex-1">
+                              <div className="text-base font-semibold text-gray-900">
+                                Seller
+                              </div>
+                              <div className="mt-1 text-sm text-gray-500">
+                                Poultry Farmer
+                              </div>
+                            </div>
+                            {field.value === "SELLER" && (
+                              <div className="absolute right-3 top-3 flex-shrink-0">
+                                <div className="flex size-6 items-center justify-center rounded-full bg-primary text-white">
+                                  <Check className="size-4" />
+                                </div>
+                              </div>
+                            )}
+                          </label>
+                        </div>
                       </FormControl>
                       <FormMessage />
                     </FormItem>

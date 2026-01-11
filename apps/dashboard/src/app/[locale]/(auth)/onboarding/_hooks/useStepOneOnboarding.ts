@@ -24,7 +24,7 @@ export function useStepOneOnboarding() {
     resolver: zodResolver(onboardingSingleStepSchema),
     defaultValues: {
       name: session?.user.name || "",
-      role: "CLIENT",
+      role: undefined,
     },
   })
 

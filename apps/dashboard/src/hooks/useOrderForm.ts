@@ -45,7 +45,7 @@ export function useOrderForm() {
       deliveryTimeSlotStart: "",
       deliveryTimeSlotEnd: "",
       deliveryLocation: "",
-      hasOwnVehicle: "no",
+      hasOwnVehicle: undefined,
       eggCategory: undefined,
       deliveryProvince: "",
       deliveryDistrict: "",
