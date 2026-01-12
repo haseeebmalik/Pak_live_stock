@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unnecessary-condition, import/order, sort-imports, no-nested-ternary */
+/* eslint-disable @typescript-eslint/no-unnecessary-condition, import/order, sort-imports, no-nested-ternary, max-lines */
 import {
   ActivitySubjectType,
   ActivityType,
@@ -86,12 +86,23 @@ class AdminOrdersRepository {
         totalAmount: true,
         isAdminCreated: true,
         fakeBuyerName: true,
+        farmId: true,
+        // Denormalized seller fields (available even if farm is deleted)
+        sellerId: true,
+        sellerName: true,
+        farmName: true,
+        sellerProvince: true,
+        sellerDistrict: true,
+        sellerTehsil: true,
+        sellerLocation: true,
+        sellerPhone: true,
         buyer: {
           select: {
             name: true,
             email: true,
           },
         },
+        // Include farm relation but don't rely on it (may be null if deleted)
         farm: {
           select: {
             name: true,
@@ -104,14 +115,56 @@ class AdminOrdersRepository {
             },
           },
         },
+        // Include accepted offer to get seller info if farm is deleted
+        offers: {
+          where: {
+            status: OfferStatus.OFFER_ACCEPTED,
+          },
+          take: 1,
+          select: {
+            farm: {
+              select: {
+                ownerId: true,
+                owner: {
+                  select: {
+                    id: true,
+                    name: true,
+                    email: true,
+                  },
+                },
+                name: true,
+              },
+            },
+          },
+        },
       },
     })
 
-    return orders.map(
-      (order): OrderListItem => ({
+    return orders.map((order): OrderListItem => {
+      // Use denormalized fields from order (available even if farm is deleted)
+      // Fallback to farm relation or offer if denormalized fields are not set (for old orders)
+      const sellerId =
+        order.sellerId ||
+        order.farm?.owner?.id ||
+        order.offers[0]?.farm?.owner?.id ||
+        null
+      const sellerName =
+        order.sellerName ||
+        order.farm?.owner?.name ||
+        order.offers[0]?.farm?.owner?.name ||
+        null
+      const sellerEmail =
+        order.farm?.owner?.email || order.offers[0]?.farm?.owner?.email || null
+      const farmName =
+        order.farmName ||
+        order.farm?.name ||
+        order.offers[0]?.farm?.name ||
+        null
+
+      return {
         id: order.id,
         status: order.status,
-        sellerId: order.farm?.owner?.id || null,
+        sellerId,
         buyerId: order.buyerId,
         createdAt: order.createdAt,
         pricePerUnit: order.pricePerUnit?.toString() || null,
@@ -123,14 +176,14 @@ class AdminOrdersRepository {
             ? order.fakeBuyerName
             : order.buyer.name,
         buyerEmail: order.buyer.email,
-        sellerName: order.farm?.owner?.name || null,
-        sellerEmail: order.farm?.owner?.email || null,
-        farmName: order.farm?.name || null,
+        sellerName,
+        sellerEmail,
+        farmName,
         productType: order.productType,
         totalAmount: order.totalAmount?.toString() || null,
         isAdminCreated: order.isAdminCreated,
-      })
-    )
+      }
+    })
   }
 
   public async getTotalOrdersCount(
@@ -372,9 +425,11 @@ class AdminOrdersRepository {
               district: true,
               tehsil: true,
               location: true,
+              ownerId: true,
               owner: {
                 select: {
                   id: true,
+                  name: true,
                   phone: true,
                 },
               },
@@ -415,6 +470,10 @@ class AdminOrdersRepository {
           sellerServiceFee: SELLER_SERVICE_FEE,
           buyerServiceFee: BUYER_SERVICE_FEE,
           hasOwnVehicle: hasOwnVehicleValue,
+          // Denormalize seller and farm info for resilience when farm is deleted
+          sellerId: offer.farm.ownerId,
+          sellerName: offer.farm.owner?.name || null,
+          farmName: offer.farm.name || null,
           sellerProvince: offer.farm.province,
           sellerDistrict: offer.farm.district,
           sellerTehsil: offer.farm.tehsil,

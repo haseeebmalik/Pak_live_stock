@@ -426,7 +426,10 @@ model Order {
   autoConfirm      Boolean   @default(false) // Whether order should auto confirm in case of contrcat orders
   autoConfirmAt    DateTime? // Date and time at which order should consider as confirmed, we use it at the creation of contract order in general cases that value should be 24hrs before delivery, and if there is some order which has less the 24hrs from delivery during contract creation it is given imediate data at that time
 
-  // seller basic location info
+  // seller basic info (denormalized for resilience when farm is deleted)
+  sellerId       String? // Seller user ID (denormalized from farm.ownerId when offer is accepted)
+  sellerName     String? // Seller name (denormalized from farm.owner.name when offer is accepted)
+  farmName       String? // Farm name (denormalized from farm.name when offer is accepted)
   sellerProvince String?
   sellerDistrict String?
   sellerTehsil   String?

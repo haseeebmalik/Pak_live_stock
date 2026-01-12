@@ -263,13 +263,21 @@ class OrderRepository {
           where: { id: data.farmId },
           select: {
             id: true,
+            name: true,
             capacityMode: true,
             totalDailyCapacity: true,
             province: true,
             district: true,
             tehsil: true,
             location: true,
+            ownerId: true,
             ownerPhone: true,
+            owner: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
           },
         })
 
@@ -449,6 +457,10 @@ class OrderRepository {
             sellerServiceFee: SELLER_SERVICE_FEE,
             buyerServiceFee: BUYER_SERVICE_FEE,
             hasOwnVehicle: hasOwnVehicleValue,
+            // Denormalize seller and farm info for resilience when farm is deleted
+            sellerId: farm.ownerId,
+            sellerName: farm.owner.name || null,
+            farmName: farm.name || null,
             sellerProvince: farm.province,
             sellerDistrict: farm.district,
             sellerTehsil: farm.tehsil,

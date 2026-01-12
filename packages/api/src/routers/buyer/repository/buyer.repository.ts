@@ -519,7 +519,7 @@ class BuyerRepository {
         buyerId: userId, // Only return orders owned by this buyer
       },
       include: {
-        // Include farm and seller information (when order is confirmed)
+        // Include farm and seller information (when order is confirmed, may be null if deleted)
         farm: {
           select: {
             id: true,
@@ -609,44 +609,74 @@ class BuyerRepository {
     const activeOffersCount = order.offers.length
 
     // Determine seller info (only when order is confirmed or later)
+    // Use denormalized fields directly from order (available even if farm is deleted)
     let sellerInfo: OrderDetailData["sellerInfo"] = undefined
     if (
-      order.farm &&
-      (order.status === OrderStatus.ORDER_CONFIRMED ||
-        order.status === OrderStatus.ORDER_DISPATCHED ||
-        order.status === OrderStatus.ORDER_ARRIVED ||
-        order.status === OrderStatus.ORDER_DELIVERED ||
-        order.status === OrderStatus.BUYER_ON_WAY ||
-        order.status === OrderStatus.BUYER_ARRIVED)
+      order.status === OrderStatus.ORDER_CONFIRMED ||
+      order.status === OrderStatus.ORDER_DISPATCHED ||
+      order.status === OrderStatus.ORDER_ARRIVED ||
+      order.status === OrderStatus.ORDER_DELIVERED ||
+      order.status === OrderStatus.BUYER_ON_WAY ||
+      order.status === OrderStatus.BUYER_ARRIVED
     ) {
-      const sellerId = order.farm.owner.id
+      // Use denormalized fields from order (always available, even if farm is deleted)
+      const sellerId = order.sellerId
+      const sellerName = order.sellerName
+      const farmName = order.farmName
+      const farmLocation = order.farm?.location || order.sellerLocation || null
+      const sellerPhone = order.sellerPhone || ""
+      const sellerProvince = order.sellerProvince || undefined
+      const sellerDistrict = order.sellerDistrict || undefined
+      const sellerTehsil = order.sellerTehsil || undefined
+      const sellerLocation = order.sellerLocation || undefined
 
-      // Get seller rating and review count
-      const [ratingResult, reviewCount] = await Promise.all([
-        db.review.aggregate({
-          _avg: { rating: true },
-          where: { sellerId },
-        }),
-        db.review.count({
-          where: { sellerId },
-        }),
-      ])
+      // Get seller joined date from User table if we have sellerId
+      let sellerJoinedDate: Date | undefined = undefined
+      if (sellerId) {
+        const seller = await db.user.findUnique({
+          where: { id: sellerId },
+          select: {
+            createdAt: true,
+          },
+        })
+        sellerJoinedDate = seller?.createdAt || undefined
+      }
 
-      sellerInfo = {
-        id: sellerId,
-        name: order.farm.owner.name || "Unknown",
-        farmName: order.farm.name || "Unknown Farm",
-        farmLocation: order.farm.location || "",
-        phone: order.farm.owner.phone || "",
-        sellerProvince: order.farm.province || undefined,
-        sellerDistrict: order.farm.district || undefined,
-        sellerTehsil: order.farm.tehsil || undefined,
-        sellerLocation: order.farm.location || undefined,
-        sellerRating: ratingResult._avg.rating
+      // Get seller rating and review count if we have sellerId
+      let sellerRating: number | null = null
+      let sellerReviewCount = 0
+      if (sellerId) {
+        const [ratingResult, reviewCount] = await Promise.all([
+          db.review.aggregate({
+            _avg: { rating: true },
+            where: { sellerId },
+          }),
+          db.review.count({
+            where: { sellerId },
+          }),
+        ])
+        sellerRating = ratingResult._avg.rating
           ? Number(ratingResult._avg.rating)
-          : null,
-        sellerReviewCount: reviewCount,
-        joinedDate: order.farm.owner.createdAt,
+          : null
+        sellerReviewCount = reviewCount
+      }
+
+      // Only set sellerInfo if we have at least sellerId or denormalized location info
+      if (sellerId || sellerProvince || sellerLocation) {
+        sellerInfo = {
+          id: sellerId || "unknown",
+          name: sellerName || "Unknown Seller",
+          farmName: farmName || "Unknown Farm",
+          farmLocation: farmLocation || sellerLocation || "",
+          phone: sellerPhone,
+          sellerProvince,
+          sellerDistrict,
+          sellerTehsil,
+          sellerLocation,
+          sellerRating,
+          sellerReviewCount,
+          joinedDate: sellerJoinedDate,
+        }
       }
     }
 
@@ -666,12 +696,12 @@ class BuyerRepository {
     if (order.cancellation) {
       if (order.cancellation.cancelledByID === order.buyerId) {
         cancelledBy = "BUYER"
-      } else if (
-        order.cancellation.cancelledByID &&
-        order.farm?.ownerId &&
-        order.cancellation.cancelledByID === order.farm.ownerId
-      ) {
-        cancelledBy = "SELLER"
+      } else if (order.cancellation.cancelledByID) {
+        // Check if cancelled by seller - use denormalized sellerId from order
+        const sellerId = order.sellerId
+        if (sellerId && order.cancellation.cancelledByID === sellerId) {
+          cancelledBy = "SELLER"
+        }
       } else {
         cancelledBy = "SYSTEM"
       }
@@ -1952,7 +1982,7 @@ class BuyerRepository {
       include: {
         farm: {
           select: {
-            ownerId: true, // Get seller ID from farm owner
+            ownerId: true, // Get seller ID from farm owner (may be null if farm deleted)
           },
         },
         reviews: {
@@ -1973,17 +2003,19 @@ class BuyerRepository {
       )
     }
 
-    // Validate order has a farm (seller) assigned
-    if (!order.farm || !order.farm.ownerId) {
-      throw new Error("Order does not have a seller assigned")
-    }
-
     // Validate review doesn't already exist (unique constraint also prevents this, but check early for better error)
     if (order.reviews.length > 0) {
       throw new Error("You have already reviewed this order")
     }
 
-    const sellerId = order.farm.ownerId
+    // Get sellerId from farm relation if available, otherwise from payment
+    // Get sellerId from denormalized field on order (available even if farm is deleted)
+    const sellerId = order.sellerId
+
+    // Validate order has a seller assigned
+    if (!sellerId) {
+      throw new Error("Order does not have a seller assigned")
+    }
 
     // Create the review
     const review = await db.review.create({

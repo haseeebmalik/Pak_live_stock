@@ -4,6 +4,7 @@ import {
   ActivitySubjectType,
   ActivityType,
   db,
+  OfferStatus,
   OrderStatus,
   type Prisma,
   ReferralEarningStatus,
@@ -441,8 +442,11 @@ class TransportRepository {
       orderId: order.id,
       status: order.status as string,
       hasOwnVehicle: order.hasOwnVehicle,
-      farmInfo: order.farm
-        ? {
+      // Use farm relation if available, otherwise use denormalized fields and fallback to offers
+      farmInfo: (() => {
+        // If farm relation exists, use it
+        if (order.farm) {
+          return {
             name: order.farm.name,
             location: order.farm.location || "",
             province: order.farm.province,
@@ -452,7 +456,22 @@ class TransportRepository {
             ownerPhone: order.farm.owner.phone || "",
             ownerCountryCode: order.farm.owner.countryCode || "+92",
           }
-        : null,
+        }
+        // Farm deleted - use denormalized fields from order
+        if (order.sellerProvince || order.sellerLocation) {
+          return {
+            name: order.farmName || "Unknown Farm", // Use denormalized farm name
+            location: order.sellerLocation || "",
+            province: order.sellerProvince || "",
+            district: order.sellerDistrict || "",
+            tehsil: order.sellerTehsil || "",
+            ownerName: order.sellerName || "Unknown Seller", // Use denormalized seller name
+            ownerPhone: order.sellerPhone || "",
+            ownerCountryCode: "+92", // Default country code
+          }
+        }
+        return null
+      })(),
       buyerPhone: order.buyer.phone || "",
       buyerCountryCode: order.buyer.countryCode || "+92",
       productType: order.productType,
@@ -569,11 +588,32 @@ class TransportRepository {
     )
 
     // Send push notifications to both buyer and seller (non-blocking)
-    if (order.farm?.ownerId && transportAssignment) {
-      // TypeScript narrowing: we've checked these exist in the if condition
-      const farm = order.farm!
-      // const assignment = transportAssignment!
-      const sellerId = farm.ownerId
+    // Get sellerId from denormalized field, farm relation, or accepted offer
+    let sellerId: string | null = order.sellerId || null
+    if (!sellerId) {
+      if (order.farm?.ownerId) {
+        sellerId = order.farm.ownerId
+      } else if (order.farmId) {
+        // Farm deleted, get sellerId from accepted offer
+        const acceptedOffer = await db.offer.findFirst({
+          where: {
+            orderId: order.id,
+            farmId: order.farmId,
+            status: OfferStatus.OFFER_ACCEPTED,
+          },
+          select: {
+            farm: {
+              select: {
+                ownerId: true,
+              },
+            },
+          },
+        })
+        sellerId = acceptedOffer?.farm?.ownerId || null
+      }
+    }
+
+    if (sellerId && transportAssignment) {
       const buyerName = order.buyerId
         ? await db.user
             .findUnique({
@@ -583,7 +623,8 @@ class TransportRepository {
             .then((user) => user?.name || "The buyer")
         : "The buyer"
 
-      const sellerName = farm.owner?.name || "The seller"
+      const sellerName =
+        order.sellerName || order.farm?.owner?.name || "The seller"
       // const driverName = assignment.driverName || "Driver"
 
       // Get unit label for the product type
@@ -691,10 +732,34 @@ class TransportRepository {
       )
     }
 
-    if (!order.farm) {
-      throw new Error("Farm not found for this order")
+    // Get sellerId from denormalized field, farm relation, or accepted offer
+    let sellerId: string | null = order.sellerId || null
+    if (!sellerId) {
+      if (order.farm?.ownerId) {
+        sellerId = order.farm.ownerId
+      } else if (order.farmId) {
+        // Farm deleted, get sellerId from accepted offer
+        const acceptedOffer = await db.offer.findFirst({
+          where: {
+            orderId: order.id,
+            farmId: order.farmId,
+            status: OfferStatus.OFFER_ACCEPTED,
+          },
+          select: {
+            farm: {
+              select: {
+                ownerId: true,
+              },
+            },
+          },
+        })
+        sellerId = acceptedOffer?.farm?.ownerId || null
+      }
     }
-    const sellerId = order.farm.ownerId
+
+    if (!sellerId) {
+      throw new Error("Seller not found for this order")
+    }
 
     const transactionResult = await db.$transaction(
       async (tx) => {
@@ -725,7 +790,7 @@ class TransportRepository {
             activityType: ActivityType.ORDER_ARRIVED,
             subjectType: ActivitySubjectType.ORDER,
             description: activityDescription,
-            performedById: sellerId,
+            performedById: sellerId, // sellerId is guaranteed to be non-null here (checked above)
           },
         })
 
@@ -738,12 +803,11 @@ class TransportRepository {
     )
 
     // Send push notifications to both buyer and seller (non-blocking)
-    // We already checked order.farm exists above, and transportAssignment exists
-    if (order.farm && transportAssignment) {
-      const farm = order.farm
-      const assignment = transportAssignment
-      const sellerName = farm.owner?.name || "The seller"
-      const driverName = assignment.driverName || "Driver"
+    // sellerId is already defined above, reuse it
+    if (sellerId && transportAssignment) {
+      const sellerName =
+        order.sellerName || order.farm?.owner?.name || "The seller"
+      const driverName = transportAssignment.driverName || "Driver"
 
       // Get unit label for the product type
       const { getUnitFor } = await import("@package/utils")
@@ -860,10 +924,32 @@ class TransportRepository {
       )
     }
 
-    if (!order.farm) {
-      throw new Error("Farm not found for this order")
+    // Get sellerId from farm relation if available, otherwise from accepted offer
+    let sellerId: string | null = null
+    if (order.farm?.ownerId) {
+      sellerId = order.farm.ownerId
+    } else if (order.farmId) {
+      // Farm deleted, get sellerId from accepted offer
+      const acceptedOffer = await db.offer.findFirst({
+        where: {
+          orderId: order.id,
+          farmId: order.farmId,
+          status: OfferStatus.OFFER_ACCEPTED,
+        },
+        select: {
+          farm: {
+            select: {
+              ownerId: true,
+            },
+          },
+        },
+      })
+      sellerId = acceptedOffer?.farm?.ownerId || null
     }
-    const sellerId = order.farm.ownerId
+
+    if (!sellerId) {
+      throw new Error("Seller not found for this order")
+    }
 
     const result = await db.$transaction(
       async (tx) => {

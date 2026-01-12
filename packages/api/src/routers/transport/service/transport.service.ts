@@ -1,5 +1,5 @@
 /* eslint-disable sort-imports, no-nested-ternary, @typescript-eslint/no-unnecessary-condition  */
-import { db } from "@package/db"
+import { db, OfferStatus } from "@package/db"
 import { BUYER_SERVICE_FEE, getUnitFor } from "@package/utils"
 import { setVapidDetails, sendNotification } from "web-push"
 
@@ -148,10 +148,49 @@ class TransportService {
         },
       })
 
-      if (order?.buyerId && order?.farm?.owner) {
-        const sellerName = order.farm.owner.name || "The seller"
-        const sellerId = order.farm.ownerId
+      // Get sellerId from denormalized field, farm relation, or accepted offer
+      let sellerId: string | null = order?.sellerId || null
+      let sellerName = order?.sellerName || "The seller"
 
+      if (!sellerId) {
+        if (order?.farm?.owner) {
+          sellerId = order.farm.ownerId
+          sellerName = order.farm.owner.name || "The seller"
+        } else if (order?.farmId) {
+          // Farm deleted, get seller info from accepted offer
+          const acceptedOffer = await db.offer.findFirst({
+            where: {
+              orderId: order.id,
+              farmId: order.farmId,
+              status: OfferStatus.OFFER_ACCEPTED,
+            },
+            include: {
+              farm: {
+                select: {
+                  ownerId: true,
+                  owner: {
+                    select: {
+                      id: true,
+                      name: true,
+                    },
+                  },
+                },
+              },
+            },
+          })
+          if (acceptedOffer?.farm?.owner) {
+            sellerId = acceptedOffer.farm.ownerId
+            sellerName = acceptedOffer.farm.owner.name || "The seller"
+          }
+        }
+      } else {
+        // If we have sellerId but sellerName is not set, try to get it from farm relation
+        if (!order?.sellerName && order?.farm?.owner?.name) {
+          sellerName = order.farm.owner.name
+        }
+      }
+
+      if (order?.buyerId && sellerId) {
         // Get order details for price info
         const orderDetails = await db.order.findUnique({
           where: { id: result.orderId },
