@@ -790,7 +790,7 @@ class TransportRepository {
             activityType: ActivityType.ORDER_ARRIVED,
             subjectType: ActivitySubjectType.ORDER,
             description: activityDescription,
-            performedById: sellerId ?? undefined, // sellerId is guaranteed to be non-null here (checked above)
+            performedById: sellerId!, // sellerId is guaranteed to be non-null here (checked above)
           },
         })
 
