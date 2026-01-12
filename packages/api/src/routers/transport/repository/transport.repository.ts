@@ -790,7 +790,7 @@ class TransportRepository {
             activityType: ActivityType.ORDER_ARRIVED,
             subjectType: ActivitySubjectType.ORDER,
             description: activityDescription,
-            performedById: sellerId, // sellerId is guaranteed to be non-null here (checked above)
+            performedById: sellerId!, // sellerId is guaranteed to be non-null here (checked above)
           },
         })
 
@@ -995,7 +995,7 @@ class TransportRepository {
             activityType: ActivityType.ORDER_DELIVERED,
             subjectType: ActivitySubjectType.ORDER,
             description: activityDescription,
-            performedById: sellerId,
+            performedById: sellerId!, // sellerId is guaranteed to be non-null here (checked above)
             metadata: {
               hasOwnVehicle: order.hasOwnVehicle,
             },
