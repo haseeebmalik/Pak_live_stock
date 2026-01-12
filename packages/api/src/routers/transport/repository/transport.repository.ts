@@ -790,7 +790,7 @@ class TransportRepository {
             activityType: ActivityType.ORDER_ARRIVED,
             subjectType: ActivitySubjectType.ORDER,
             description: activityDescription,
-            performedById: sellerId!, // sellerId is guaranteed to be non-null here (checked above)
+            performedById: sellerId ?? undefined, // sellerId is guaranteed to be non-null here (checked above)
           },
         })
 
@@ -925,7 +925,7 @@ class TransportRepository {
     }
 
     // Get sellerId from farm relation if available, otherwise from accepted offer
-    let sellerId: string | null = null
+    let sellerId: string = ""
     if (order.farm?.ownerId) {
       sellerId = order.farm.ownerId
     } else if (order.farmId) {
@@ -944,7 +944,7 @@ class TransportRepository {
           },
         },
       })
-      sellerId = acceptedOffer?.farm?.ownerId || null
+      sellerId = acceptedOffer?.farm?.ownerId ?? ""
     }
 
     if (!sellerId) {
