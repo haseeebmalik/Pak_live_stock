@@ -1,7 +1,7 @@
 /* eslint-disable max-lines, @typescript-eslint/no-unnecessary-condition, import/order*/
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { PROVINCES_WITH_ALL_OPTIONS } from "@package/utils"
 
 import {
@@ -267,6 +267,16 @@ export function OrdersFeed({
 
   // Check if we're before launch date (works in dev mode too)
   const isBeforeLaunchDate = new Date() < ORDERS_OPEN_FROM
+
+  const formattedLaunchDate = useMemo(
+    () =>
+      ORDERS_OPEN_FROM.toLocaleDateString(undefined, {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }),
+    []
+  )
 
   // Detect mobile viewport
   useEffect(() => {
@@ -592,7 +602,9 @@ export function OrdersFeed({
       {isBeforeLaunchDate && (
         <div className="rounded-lg border border-orange-200 bg-orange-50/50 px-4 py-3 text-sm text-orange-900 shadow-sm">
           <div className="flex items-center justify-center gap-2">
-            <span className="font-semibold">Orders opening soon!</span>
+            <span className="font-semibold">
+              Orders opening on {formattedLaunchDate}
+            </span>
           </div>
         </div>
       )}

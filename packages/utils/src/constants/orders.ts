@@ -1,4 +1,4 @@
-export const ORDERS_OPEN_FROM = new Date("2026-01-20T00:00:00.000Z")
+export const ORDERS_OPEN_FROM = new Date("2026-01-13T00:00:00.000Z")
 
 /**
  * Returns whether orders are open.

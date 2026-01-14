@@ -40,6 +40,16 @@ export function OrdersLaunchTimer({
     [launchDate]
   )
 
+  const formattedLaunchDate = useMemo(
+    () =>
+      defaultLaunchDate.toLocaleDateString(undefined, {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }),
+    [defaultLaunchDate]
+  )
+
   const [timeLeft, setTimeLeft] = useState({
     days: "00",
     hours: "00",
@@ -132,7 +142,7 @@ export function OrdersLaunchTimer({
               <div className="flex items-center gap-2 rounded-full border-2 border-white/30 bg-white/20 px-4 py-2 shadow-lg backdrop-blur-sm">
                 <Sparkles className="size-4 text-black sm:size-5" />
                 <span className="text-xs font-extrabold uppercase tracking-wider text-black sm:text-sm">
-                  New Year 2026
+                  Orders Launch
                 </span>
                 <Clock className="size-4 text-black sm:size-5" />
               </div>
@@ -148,7 +158,7 @@ export function OrdersLaunchTimer({
             <h1 className="mb-3 text-2xl font-black leading-tight text-black drop-shadow-lg sm:text-3xl lg:text-4xl">
               <span className="block">Registration is Open Now!</span>
               <span className="block text-black">
-                Orders launch on January 20, 2026
+                Orders launch on {formattedLaunchDate}
               </span>
             </h1>
 
@@ -158,7 +168,7 @@ export function OrdersLaunchTimer({
               Sign up today to secure your spot! Register now for early access.
               Orders go live on{" "}
               <span className="font-bold decoration-2 ">
-                January 20, 2026
+                {formattedLaunchDate}
               </span>{" "}
               — Don't miss out on the best Poultry Marketplace out there!
             </p>
