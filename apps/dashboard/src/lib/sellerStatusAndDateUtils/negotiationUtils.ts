@@ -46,6 +46,7 @@ export type SellerNegotiationContext = {
   orderStatus: $Enums.OrderStatus
   orderExpiresAt?: string
   sellerFarms: SellerFarmInfo[]
+  orderFarmId?: string // The farmId of the accepted offer (if order is confirmed)
 }
 
 export type SellerOfferData = {

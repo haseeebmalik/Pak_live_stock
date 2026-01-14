@@ -3,6 +3,8 @@
 import { Button } from "@package/ui/button"
 import { ArrowLeft } from "lucide-react"
 
+import { FreeOrdersBadge } from "./FreeOrdersBadge"
+
 type OrderHeaderProps = {
   onBack: () => void
 }
@@ -17,7 +19,7 @@ export function OrderHeader({ onBack }: OrderHeaderProps) {
         }}
       />
 
-      <div className="relative mb-4 sm:mb-6">
+      <div className="relative mb-4 flex items-center justify-between sm:mb-6">
         <Button
           className="border-white/20 bg-white/10 text-sm text-white backdrop-blur-sm hover:bg-white/20 hover:text-white sm:text-base"
           variant="outline"
@@ -27,6 +29,9 @@ export function OrderHeader({ onBack }: OrderHeaderProps) {
           <span className="hidden sm:inline">Back</span>
           <span className="sm:hidden">Back</span>
         </Button>
+        <div className="flex sm:shrink-0">
+          <FreeOrdersBadge />
+        </div>
       </div>
 
       <div className="relative space-y-3 sm:space-y-4">

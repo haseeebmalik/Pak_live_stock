@@ -184,6 +184,7 @@ class SellerService {
       orderStatus: orderData.status,
       orderExpiresAt: orderData.expiresAt?.toISOString(),
       sellerFarms: orderData.sellerFarms,
+      farmId: orderData.farmId || undefined, // The farmId of the accepted offer (if order is confirmed)
     }
 
     // Only include egg-specific fields when productType is EGG
@@ -1121,7 +1122,7 @@ class SellerService {
           ? `✅ Order Received from ${sellerName}!`
           : `📦 ${sellerName} Delivered Your Order!`
 
-        const notificationBody = `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${orderId}`
+        const notificationBody = `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${orderId}. Thank you for trusting VitoFarms!`
 
         this.sendPushNotificationToUser(orderData.buyerId, {
           title: notificationTitle,

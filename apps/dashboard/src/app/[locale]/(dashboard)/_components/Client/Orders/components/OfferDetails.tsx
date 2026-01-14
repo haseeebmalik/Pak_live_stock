@@ -1,3 +1,4 @@
+/*eslint-disable import/order */
 "use client"
 
 import { Badge } from "@package/ui/badge"
@@ -7,6 +8,8 @@ import { Label } from "@package/ui/label"
 import { Separator } from "@package/ui/separator"
 import { BUYER_SERVICE_FEE } from "@package/utils"
 import { CheckCircle, XCircle } from "lucide-react"
+
+import { useAuth } from "@/hooks/useAuth"
 
 import type { $Enums } from "@package/db"
 
@@ -111,6 +114,11 @@ export function OfferDetails({
   hideActions,
   onOfferAction,
 }: OfferDetailsProps) {
+  const { userQuery } = useAuth()
+  const freeOrdersRemaining = userQuery.data?.freeOrdersRemaining ?? 0
+  const hasFreeOrders = freeOrdersRemaining > 0
+  const serviceFee = hasFreeOrders ? 0 : BUYER_SERVICE_FEE
+
   // Get transport display
   const getTransportDisplay = (offersTransport: boolean) => {
     return offersTransport
@@ -178,17 +186,27 @@ export function OfferDetails({
                   <span className="text-sm font-medium text-green-700">
                     Service Fee:
                   </span>
-                  <span className="text-base font-semibold text-green-800">
-                    PKR {BUYER_SERVICE_FEE}
-                  </span>
+                  {hasFreeOrders ? (
+                    <div className="flex items-center gap-2">
+                      <span className="text-base font-semibold line-through text-muted-foreground">
+                        PKR {BUYER_SERVICE_FEE}
+                      </span>
+                      <span className="text-base font-semibold text-green-800">
+                        PKR 0
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="text-base font-semibold text-green-800">
+                      PKR {BUYER_SERVICE_FEE}
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center justify-between border-t border-green-300 pt-3">
                   <span className="text-base font-semibold text-green-900">
                     Subtotal:
                   </span>
                   <span className="text-xl font-bold text-green-900">
-                    PKR{" "}
-                    {(offer.totalAmount + BUYER_SERVICE_FEE).toLocaleString()}
+                    PKR {(offer.totalAmount + serviceFee).toLocaleString()}
                   </span>
                 </div>
               </div>

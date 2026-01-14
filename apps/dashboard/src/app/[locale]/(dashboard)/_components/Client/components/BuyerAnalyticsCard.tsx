@@ -6,6 +6,8 @@ import { CheckCircle, Loader2, User, Users } from "lucide-react"
 
 import { formatDateConsistent } from "@/lib/sellerStatusAndDateUtils"
 
+import { FreeOrdersBadge } from "../Orders/components/FreeOrdersBadge"
+
 interface BuyerAnalytics {
   userId: string
   createdAt: string
@@ -148,30 +150,39 @@ export function BuyerAnalyticsCard({
                     Since {formatDateConsistent(metrics?.createdAt || "")}
                   </p>
                 </div>
+                {/* Free Orders Badge */}
+                <div className="mt-2">
+                  <FreeOrdersBadge />
+                </div>
               </div>
 
               {/* Desktop Layout: Side by side */}
               <div className="hidden items-center justify-between text-white sm:flex">
-                <div className="flex items-center space-x-3">
-                  <div className="flex size-12 items-center justify-center rounded-2xl bg-white/10 p-3 sm:size-14">
-                    <User className="size-6 text-white sm:size-7" />
+                <div className="flex items-center space-x-3 lg:space-x-4">
+                  <div className="flex size-12 items-center justify-center rounded-2xl bg-white/10 p-3 sm:size-14 lg:size-16">
+                    <User className="size-6 text-white sm:size-7 lg:size-8" />
                   </div>
                   <div>
-                    <h2 className="text-lg font-bold tracking-tight sm:text-2xl lg:text-3xl">
+                    <h2 className="text-lg font-bold tracking-tight sm:text-2xl lg:text-3xl xl:text-4xl">
                       {buyerName}
                     </h2>
-                    <p className="flex items-center text-xs font-medium text-orange-100 sm:text-sm">
+                    <p className="flex items-center text-xs font-medium text-orange-100 sm:text-sm lg:text-base">
                       Since {formatDateConsistent(metrics?.createdAt || "")}
                     </p>
                   </div>
                 </div>
-                {/* Buyer badge on the right side */}
-                <Badge
-                  className="border-white/20 bg-white px-3 py-1.5 text-xs font-semibold text-orange-600 hover:bg-orange-50 sm:text-sm"
-                  variant="outline"
-                >
-                  Buyer
-                </Badge>
+                {/* Badges on the right side */}
+                <div className="flex items-center gap-2 sm:gap-3 lg:gap-4">
+                  {/* Buyer badge */}
+                  <Badge
+                    className="border-white/20 bg-white px-2.5 py-1 text-xs font-semibold text-orange-600 hover:bg-orange-50 sm:px-3 sm:py-1.5 sm:text-sm lg:px-4 lg:py-2 lg:text-base"
+                    variant="outline"
+                  >
+                    Buyer
+                  </Badge>
+                  {/* Free Orders Badge - on the far right */}
+                  <FreeOrdersBadge />
+                </div>
               </div>
             </div>
           )}

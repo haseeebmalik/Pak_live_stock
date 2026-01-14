@@ -48,7 +48,7 @@ function PricePerUnitField({
           className="pl-12 text-lg font-medium"
           id="price"
           min="0"
-          placeholder="0"
+          placeholder="PKR"
           step="0.01"
           type="number"
           value={pricePerUnit}

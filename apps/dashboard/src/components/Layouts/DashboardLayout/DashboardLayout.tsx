@@ -1,8 +1,26 @@
-/* eslint-disable tailwindcss/classnames-order*/
+/* eslint-disable tailwindcss/classnames-order, import/order, sort-imports*/
 import dynamic from "next/dynamic"
 
 import { DashboardHeader } from "./DashboardHeader"
 import { DashboardSideNav } from "./DashboardSideNav"
+import {
+  FREE_ORDERS_ON_SIGNUP,
+  FREE_ORDERS_AFTER_EVERY_X_COMPLETED,
+  FREE_ORDERS_REWARD_COUNT,
+} from "@package/utils"
+import type { Announcement } from "@/components/AnnouncementBanner"
+import { SELLER_SERVICE_FEE, BUYER_SERVICE_FEE } from "@package/utils"
+// Dynamically import AnnouncementBanner with SSR disabled to prevent hydration errors
+const AnnouncementBanner = dynamic(
+  () =>
+    import("@/components/AnnouncementBanner").then((mod) => ({
+      default: mod.AnnouncementBanner,
+    })),
+  {
+    ssr: false,
+    loading: () => null,
+  }
+)
 
 // Dynamically import InstallPwaBanner with SSR disabled to prevent hydration errors
 const InstallPwaBanner = dynamic(
@@ -33,12 +51,95 @@ type DashboardLayoutProps = {
   hideSideMenu?: boolean
 }
 
+// Example announcements - can be moved to a config file or fetched from API
+// Announcements are filtered by role, so buyers (CLIENT) and sellers (SELLER/ADMIN) see different content
+const defaultAnnouncements: Announcement[] = [
+  // Announcements for buyers (CLIENT)
+  {
+    id: "buyer-1",
+    message: `🎁 Get ${FREE_ORDERS_ON_SIGNUP} free orders on first signup - No service fee, start with free orders!`,
+    type: "info" as const,
+    roles: ["CLIENT"],
+  },
+
+  {
+    id: "buyer-2",
+    message: `🎯 Pro Tip: Get ${FREE_ORDERS_REWARD_COUNT} free orders after every ${FREE_ORDERS_AFTER_EVERY_X_COMPLETED} completed orders!`,
+    type: "info" as const,
+    roles: ["CLIENT"],
+  },
+  {
+    id: "buyer-3",
+    message: `💳 Transparent pricing: Only Rs.${BUYER_SERVICE_FEE} service fee/order. No hidden charges!`,
+    type: "info" as const,
+    roles: ["CLIENT"],
+  },
+  {
+    id: "buyer-4",
+    message:
+      "⚡ Quick tip: Respond to offers quickly and secure your orders faster!",
+    type: "info" as const,
+    roles: ["CLIENT"],
+  },
+  // Announcements for sellers (SELLER/ADMIN)
+  {
+    id: "seller-1",
+    message:
+      "🏪 Welcome to VitoFarms! Manage your farms and fulfill orders efficiently.",
+    type: "info" as const,
+    roles: ["SELLER", "ADMIN"],
+  },
+  {
+    id: "seller-2",
+    message:
+      "🚀 Send offers to unlimited orders and win the best deals! Grow your business today.",
+    type: "success" as const,
+    roles: ["SELLER", "ADMIN"],
+  },
+  {
+    id: "seller-3",
+    message:
+      "⚡ Quick tip: Offer good price per kg to increase your order completion rate!",
+    type: "info" as const,
+    roles: ["SELLER", "ADMIN"],
+  },
+  {
+    id: "seller-4",
+    message: `💵 Affordable pricing: Only Rs.${SELLER_SERVICE_FEE} service fee/order.  No hidden charges!`,
+    type: "success" as const,
+    roles: ["SELLER", "ADMIN"],
+  },
+  // Announcements for all users
+  {
+    id: "all-1",
+    message:
+      "📞 Need help? Contact us: +923156736069 or hi.vitofarms@gmail.com",
+    type: "warning" as const,
+    // No roles specified = shown to all
+  },
+]
+
 export function DashboardLayout({
   children,
   hideSideMenu,
 }: DashboardLayoutProps) {
   return (
     <div className="flex flex-col overflow-x-hidden min-h-dynamic-screen">
+      <AnnouncementBanner
+        announcements={defaultAnnouncements}
+        duration={9000}
+        showCloseButton={true}
+      />
+      {/* Spacer to push header below fixed banner */}
+      <div
+        id="announcement-banner-spacer"
+        style={{
+          height: "var(--announcement-banner-height, 0px)",
+          margin: 0,
+          padding: 0,
+          flexShrink: 0,
+        }}
+      />
       <DashboardHeader />
 
       {/* <div className="container flex flex-1 flex-col gap-12 px-4 pb-8 lg:flex-row"> */}

@@ -71,22 +71,18 @@ function PriceInputSection({
       <Label className="text-base font-semibold" htmlFor="price">
         Price per {unit}
       </Label>
-      <div className="relative">
-        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-          PKR
-        </span>
-        <Input
-          required
-          className="pl-12 text-lg font-medium"
-          id="price"
-          min="0"
-          placeholder="0"
-          step="0.01"
-          type="number"
-          value={pricePerUnit}
-          onChange={(e) => setPricePerUnit(e.target.value)}
-        />
-      </div>
+
+      <Input
+        required
+        className="pl-12 text-lg font-medium"
+        id="price"
+        min="0"
+        placeholder="PKR 0"
+        step="0.01"
+        type="number"
+        value={pricePerUnit}
+        onChange={(e) => setPricePerUnit(e.target.value)}
+      />
 
       {pricePerUnit && !isNaN(parseFloat(pricePerUnit)) && (
         <div className="space-y-3">

@@ -35,6 +35,7 @@ export type GetOrderDetailForNegotiationResponse = {
   orderExpiresAt?: string // ISO string
   sellerFarms: SellerFarmInfo[]
   myOffer?: GetMyOfferForOrderResponse | null
+  farmId?: string // The farmId of the accepted offer (if order is confirmed)
 }
 
 export type GetMyOfferForOrderArgs = {

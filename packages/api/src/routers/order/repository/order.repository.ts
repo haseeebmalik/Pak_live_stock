@@ -298,6 +298,7 @@ class OrderRepository {
             order: {
               select: {
                 id: true,
+                buyerId: true, // Need buyerId to check free orders
                 status: true,
                 hasOwnVehicle: true, // Fetch original hasOwnVehicle to preserve buyer's initial choice
                 expiresAt: true, // Order expiration date for validation
@@ -440,6 +441,19 @@ class OrderRepository {
 
         // Get service fees from shared constants (already imported at top)
 
+        // Step 4.5: Check if buyer has free orders remaining and apply free order logic
+        // Get buyer's free orders count atomically
+        const buyer = await tx.user.findUnique({
+          where: { id: offer.order.buyerId },
+          select: { freeOrdersRemaining: true },
+        })
+
+        const hasFreeOrders = !!(
+          buyer?.freeOrdersRemaining && buyer.freeOrdersRemaining > 0
+        )
+        const noBuyerFee = hasFreeOrders
+        const buyerServiceFee = hasFreeOrders ? 0 : BUYER_SERVICE_FEE
+
         // Step 5: Confirm order atomically with WHERE guard (only one winner)
         // Use updateMany with WHERE clause for atomic check-and-update
         // If no rows are updated, it means another transaction already accepted a offer
@@ -455,7 +469,8 @@ class OrderRepository {
             pricePerUnit: finalPricePerUnit,
             totalAmount: finalTotalAmount,
             sellerServiceFee: SELLER_SERVICE_FEE,
-            buyerServiceFee: BUYER_SERVICE_FEE,
+            buyerServiceFee: buyerServiceFee,
+            noBuyerFee: noBuyerFee,
             hasOwnVehicle: hasOwnVehicleValue,
             // Denormalize seller and farm info for resilience when farm is deleted
             sellerId: farm.ownerId,
@@ -485,6 +500,20 @@ class OrderRepository {
           throw new Error(
             "Unable to accept offer. Order may have already been confirmed by another concurrent offer acceptance."
           )
+        }
+
+        // Step 5.5: Decrement free order count AFTER order is successfully confirmed
+        // This ensures we only decrement when the order is actually confirmed
+        if (hasFreeOrders) {
+          await tx.user.update({
+            where: {
+              id: offer.order.buyerId,
+              freeOrdersRemaining: { gt: 0 }, // Atomic check: only update if > 0
+            },
+            data: {
+              freeOrdersRemaining: { decrement: 1 },
+            },
+          })
         }
 
         // Step 6: Mark offer as ACCEPTED

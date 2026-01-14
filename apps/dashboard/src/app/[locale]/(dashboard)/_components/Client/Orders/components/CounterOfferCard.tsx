@@ -1,7 +1,10 @@
+/*eslint-disable import/order */
 "use client"
 
 import { Card, CardHeader, CardTitle } from "@package/ui/card"
 import { BUYER_SERVICE_FEE } from "@package/utils"
+
+import { useAuth } from "@/hooks/useAuth"
 
 import type { $Enums } from "@package/db"
 
@@ -32,6 +35,11 @@ export function CounterOfferCard({
   orderContext,
   lastCounter,
 }: CounterOfferCardProps) {
+  const { userQuery } = useAuth()
+  const freeOrdersRemaining = userQuery.data?.freeOrdersRemaining ?? 0
+  const hasFreeOrders = freeOrdersRemaining > 0
+  const serviceFee = hasFreeOrders ? 0 : BUYER_SERVICE_FEE
+
   const counterPrice =
     lastCounter?.price ?? offer.counterPricePerUnit ?? offer.pricePerUnit
   const counterTransport =
@@ -135,9 +143,18 @@ export function CounterOfferCard({
             </div>
             <div className="flex items-center justify-between text-sm">
               <span className="font-medium text-green-700">Service Fee:</span>
-              <span className="font-semibold text-green-800">
-                PKR {BUYER_SERVICE_FEE}
-              </span>
+              {hasFreeOrders ? (
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold line-through text-muted-foreground">
+                    PKR {BUYER_SERVICE_FEE}
+                  </span>
+                  <span className="font-semibold text-green-800">PKR 0</span>
+                </div>
+              ) : (
+                <span className="font-semibold text-green-800">
+                  PKR {BUYER_SERVICE_FEE}
+                </span>
+              )}
             </div>
             <div className="flex items-center justify-between border-t border-green-300 pt-3">
               <span className="text-base font-semibold text-green-900">
@@ -147,7 +164,7 @@ export function CounterOfferCard({
                 PKR{" "}
                 {(
                   counterPrice * orderContext.quantity +
-                  BUYER_SERVICE_FEE
+                  serviceFee
                 ).toLocaleString()}
               </span>
             </div>

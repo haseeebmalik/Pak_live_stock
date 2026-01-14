@@ -99,6 +99,7 @@ function useSellerNegotiationContext(): {
     orderStatus: orderData.orderStatus,
     orderExpiresAt: orderData.orderExpiresAt,
     sellerFarms: orderData.sellerFarms || [],
+    orderFarmId: orderData.farmId,
   }
 
   // Transform offer data to SellerOfferData
@@ -338,9 +339,22 @@ export function SellerNegotiationPanel() {
     }
   }
 
-  // Check if order is confirmed
-  const isOrderConfirmed =
-    order.orderStatus === $Enums.OrderStatus.ORDER_CONFIRMED
+  // Check if order is in a status that means negotiation is over
+  // Negotiation is only active for ORDER_PENDING and ORDER_SCHEDULED
+  const isNegotiationActive =
+    order.orderStatus === $Enums.OrderStatus.ORDER_PENDING ||
+    order.orderStatus === $Enums.OrderStatus.ORDER_SCHEDULED
+
+  // Check if order has moved past negotiation stage (confirmed or later)
+  const isOrderPastNegotiation = !isNegotiationActive
+
+  // Check if the seller's offer was accepted
+  // If order has moved past negotiation and has a farmId, check if it matches any of the seller's farms
+  // This works even if the offer object is not available (since getMyOfferForOrder only returns pending/countered offers)
+  const isSellerOfferAccepted =
+    isOrderPastNegotiation &&
+    order.orderFarmId &&
+    order.sellerFarms.some((farm) => farm.id === order.orderFarmId)
 
   return (
     <div className="space-y-6">
@@ -349,7 +363,7 @@ export function SellerNegotiationPanel() {
 
       {/* <SimpleNegotiationHeader order={order} offer={offer} /> */}
 
-      {isOrderConfirmed && (
+      {isOrderPastNegotiation && (
         <Card className="border-green-200 bg-green-50">
           <CardContent className="p-6">
             <div className="flex items-start gap-4">
@@ -370,65 +384,74 @@ export function SellerNegotiationPanel() {
               </div>
               <div className="flex-1">
                 <h3 className="text-lg font-semibold text-green-900">
-                  Offer Confirmed
+                  {isSellerOfferAccepted
+                    ? "This order is being accepted"
+                    : "Order Confirmed"}
                 </h3>
                 <p className="mt-1 text-sm text-green-800">
-                  Your Offer has been accepted and the order is now confirmed.
-                  You can view the order details to track its progress and
-                  manage delivery.
+                  {isSellerOfferAccepted
+                    ? "Your offer has been accepted and the order is now confirmed. You can view the order details to track its progress and manage delivery."
+                    : "This order has been confirmed with another seller's offer."}
                 </p>
-                <div className="mt-4">
-                  <Button
-                    className="bg-green-600 text-white hover:bg-green-700"
-                    onClick={() =>
-                      (window.location.href = `/seller/orders/${order.orderId}`)
-                    }
-                  >
-                    View Detail
-                  </Button>
-                </div>
+                {isSellerOfferAccepted && (
+                  <div className="mt-4">
+                    <Button
+                      className="bg-green-600 text-white hover:bg-green-700"
+                      onClick={() => {
+                        const orderDetailPath = locale
+                          ? `/${locale}/seller/orders/${order.orderId}`
+                          : `/seller/orders/${order.orderId}`
+                        window.location.href = orderDetailPath
+                      }}
+                    >
+                      View Detail
+                    </Button>
+                  </div>
+                )}
               </div>
             </div>
           </CardContent>
         </Card>
       )}
 
-      {(() => {
-        if (!offer) {
-          // State 1: No offer yet - show offer placement form
-          return (
-            <SimpleOfferForm
-              isSubmitting={isSubmitting}
-              order={order}
-              orderId={order.orderId}
-              onSubmit={handleOfferSubmit}
-            />
-          )
-        }
+      {/* Only show negotiation forms if order is still in negotiation stage */}
+      {isNegotiationActive &&
+        (() => {
+          if (!offer) {
+            // State 1: No offer yet - show offer placement form
+            return (
+              <SimpleOfferForm
+                isSubmitting={isSubmitting}
+                order={order}
+                orderId={order.orderId}
+                onSubmit={handleOfferSubmit}
+              />
+            )
+          }
 
-        if (offer.hasCounterOffer && !offer.counterOfferAccepted) {
-          // State 2: Buyer's counter offer - show accept/reject
-          // Check both hasCounterOffer flag and ensure it hasn't been accepted yet
+          if (offer.hasCounterOffer && !offer.counterOfferAccepted) {
+            // State 2: Buyer's counter offer - show accept/reject
+            // Check both hasCounterOffer flag and ensure it hasn't been accepted yet
+            return (
+              <SimpleCounterResponse
+                isSubmitting={isSubmitting}
+                offer={offer}
+                order={order}
+                onResponse={handleCounterResponse}
+              />
+            )
+          }
+
+          // State 3: Offer sent - show offer details with built-in confirm dialog
           return (
-            <SimpleCounterResponse
-              isSubmitting={isSubmitting}
+            <OfferSentDetails
+              isWithdrawing={isSubmitting}
               offer={offer}
               order={order}
-              onResponse={handleCounterResponse}
+              onWithdraw={handleWithdraw}
             />
           )
-        }
-
-        // State 3: Offer sent - show offer details with built-in confirm dialog
-        return (
-          <OfferSentDetails
-            isWithdrawing={isSubmitting}
-            offer={offer}
-            order={order}
-            onWithdraw={handleWithdraw}
-          />
-        )
-      })()}
+        })()}
     </div>
   )
 }

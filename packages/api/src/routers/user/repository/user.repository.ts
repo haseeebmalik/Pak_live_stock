@@ -1,4 +1,5 @@
 import { db, ReferralType } from "@package/db"
+import { FREE_ORDERS_ON_SIGNUP } from "@package/utils"
 
 import type {
   ChangeNameByIdData,
@@ -63,7 +64,11 @@ class UserRepository {
   public async updateUserOnboardingById(data: UpdateUserOnboardingByIdData) {
     const selectedRole = data.onboardingData.role as Role
 
+    // Determine if user is a buyer (CLIENT role)
+    const isBuyer = selectedRole === "CLIENT"
+
     // Update user role and onboarding status
+    // If user is a buyer, give them free orders on signup
     await db.user.update({
       where: { id: data.userId },
       data: {
@@ -71,6 +76,8 @@ class UserRepository {
         name: data.onboardingData.name,
         // Persist selected role
         role: selectedRole,
+        // Give free orders to buyers on signup
+        freeOrdersRemaining: isBuyer ? FREE_ORDERS_ON_SIGNUP : 0,
       },
     })
 

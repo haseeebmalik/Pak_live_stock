@@ -15,7 +15,15 @@ import {
   ReferralType,
   ReferralWithdrawalStatus,
 } from "@package/db"
-import { getUnitFor, SELLER_SERVICE_FEE } from "@package/utils"
+import {
+  BUYER_REFERRAL_EARNING,
+  BUYER_SERVICE_FEE,
+  FREE_ORDERS_AFTER_EVERY_X_COMPLETED,
+  FREE_ORDERS_REWARD_COUNT,
+  getUnitFor,
+  SELLER_REFERRAL_EARNING,
+  SELLER_SERVICE_FEE,
+} from "@package/utils"
 
 import type {
   PlaceOfferData,
@@ -46,9 +54,9 @@ export class SellerRepository {
    * 4. Handles errors gracefully (doesn't fail order delivery if referral creation fails)
    *
    * Commission amounts:
-   * - Seller referral: 100 per delivered order
-   * - Buyer referral: 200 per delivered order
-   * - If same user referred both: earns both (100 + 200 = 300)
+   * - Seller referral: SELLER_REFERRAL_EARNING per delivered order
+   * - Buyer referral: BUYER_REFERRAL_EARNING per delivered order
+   * - If same user referred both: earns both (COMBINED_REFERRAL_EARNING)
    */
   private async createReferralEarningsForDeliveredOrder(
     tx: Prisma.TransactionClient,
@@ -57,6 +65,16 @@ export class SellerRepository {
     sellerId: string
   ): Promise<void> {
     try {
+      // Check if this is a free order (noBuyerFee = true)
+      // For free orders: buyer referrers don't get earnings (no buyer fee collected)
+      // But seller referrers still get earnings (seller fee is still collected)
+      const order = await tx.order.findUnique({
+        where: { id: orderId },
+        select: { noBuyerFee: true },
+      })
+
+      const isFreeOrder = order?.noBuyerFee ?? false
+
       // Find referrals for buyer and seller
       const [buyerReferral, sellerReferral] = await Promise.all([
         // Find referral where buyer was referred (refereeId = buyerId)
@@ -82,8 +100,8 @@ export class SellerRepository {
       // Create earnings array to process
       // IMPORTANT: This array can contain 0, 1, or 2 records:
       // - 0 records: Neither buyer nor seller was referred
-      // - 1 record: Either buyer OR seller was referred, OR both referred by SAME user (combined 300)
-      // - 2 records: Both buyer AND seller were referred by DIFFERENT users (separate records)
+      // - 1 record: Either buyer OR seller was referred
+      // - 2 records: Both buyer AND seller were referred (even if by the same user - separate records for clarity)
       const earningsToCreate: Array<{
         referrerId: string
         referralId: string
@@ -91,53 +109,36 @@ export class SellerRepository {
         amount: number
       }> = []
 
-      // Check if both buyer and seller were referred by the SAME user
-      const sameUserReferredBoth =
-        buyerReferral &&
+      // Always create separate records for seller and buyer referrals
+      // This keeps things simple and easy to understand, even if the same user referred both
+
+      // Add seller referral earning - only if seller was referred
+      // Seller referral is ALWAYS included (even for free orders) because seller fee is collected
+      if (
         sellerReferral &&
-        buyerReferral.referralType === ReferralType.BUYER &&
-        sellerReferral.referralType === ReferralType.SELLER &&
-        buyerReferral.referrerId === sellerReferral.referrerId
-
-      if (sameUserReferredBoth) {
-        // SPECIAL CASE: Same user referred both buyer and seller
-        // Create ONE combined record with amount 300 (100 + 200)
-        // Use SELLER referralType (we need to pick one, using seller's referral)
+        sellerReferral.referralType === ReferralType.SELLER
+      ) {
         earningsToCreate.push({
-          referrerId: sellerReferral.referrerId, // Same as buyerReferral.referrerId
-          referralId: sellerReferral.id, // Using seller's referralId
-          referralType: ReferralType.SELLER, // Using SELLER type for the combined record
-          amount: 300, // Combined: 100 (seller) + 200 (buyer)
+          referrerId: sellerReferral.referrerId,
+          referralId: sellerReferral.id,
+          referralType: ReferralType.SELLER,
+          amount: SELLER_REFERRAL_EARNING,
         })
-      } else {
-        // DIFFERENT users referred buyer and seller (or only one was referred)
-        // Create separate records for each
+      }
 
-        // Add seller referral earning (100) - only if seller was referred
-        if (
-          sellerReferral &&
-          sellerReferral.referralType === ReferralType.SELLER
-        ) {
-          earningsToCreate.push({
-            referrerId: sellerReferral.referrerId,
-            referralId: sellerReferral.id,
-            referralType: ReferralType.SELLER,
-            amount: 100,
-          })
-        }
-
-        // Add buyer referral earning (200) - only if buyer was referred
-        if (
-          buyerReferral &&
-          buyerReferral.referralType === ReferralType.BUYER
-        ) {
-          earningsToCreate.push({
-            referrerId: buyerReferral.referrerId,
-            referralId: buyerReferral.id,
-            referralType: ReferralType.BUYER,
-            amount: 200,
-          })
-        }
+      // Add buyer referral earning - only if buyer was referred
+      // Buyer referral is EXCLUDED for free orders (no buyer fee collected)
+      if (
+        !isFreeOrder &&
+        buyerReferral &&
+        buyerReferral.referralType === ReferralType.BUYER
+      ) {
+        earningsToCreate.push({
+          referrerId: buyerReferral.referrerId,
+          referralId: buyerReferral.id,
+          referralType: ReferralType.BUYER,
+          amount: BUYER_REFERRAL_EARNING,
+        })
       }
 
       // Create earnings with duplicate prevention using unique constraint
@@ -164,6 +165,56 @@ export class SellerRepository {
       //   error instanceof Error ? error.message : String(error)
       // )
       // Don't throw - allow order delivery to complete even if referral creation fails
+    }
+  }
+
+  /**
+   * Check and award free orders to buyer after every X completed orders
+   * This is called after an order is marked as delivered
+   * Made public so it can be called from transport repository
+   *
+   * Logic: Awards free orders when buyer reaches milestones (15, 30, 45, etc. completed orders)
+   * Uses modulo check to ensure we only award once per milestone
+   */
+  public async checkAndAwardFreeOrdersAfterCompletedOrders(
+    tx: Prisma.TransactionClient,
+    buyerId: string
+  ): Promise<void> {
+    try {
+      // Count completed orders for this buyer (ORDER_DELIVERED status)
+      // This count includes the order that was just delivered
+      const completedOrdersCount = await tx.order.count({
+        where: {
+          buyerId,
+          status: OrderStatus.ORDER_DELIVERED,
+        },
+      })
+
+      // Check if buyer has reached a milestone (every X completed orders)
+      // Only award if the count is exactly divisible by the threshold
+      // This ensures we only award once per milestone (15, 30, 45, etc.)
+      // Example: At 15 orders, we award. At 16, we don't. At 30, we award again.
+      if (
+        completedOrdersCount > 0 &&
+        completedOrdersCount % FREE_ORDERS_AFTER_EVERY_X_COMPLETED === 0
+      ) {
+        // Award free orders to the buyer atomically
+        // Using increment ensures thread-safety if called concurrently
+        await tx.user.update({
+          where: { id: buyerId },
+          data: {
+            freeOrdersRemaining: { increment: FREE_ORDERS_REWARD_COUNT },
+          },
+        })
+      }
+    } catch (error) {
+      // Log error but don't fail order delivery
+      // Free order rewards are a bonus feature and shouldn't block order completion
+      // console.error(
+      //   `[FreeOrders] Failed to check/award free orders for buyer ${buyerId}:`,
+      //   error instanceof Error ? error.message : String(error)
+      // )
+      // Don't throw - allow order delivery to complete even if free order check fails
     }
   }
 
@@ -212,10 +263,14 @@ export class SellerRepository {
 
       // Get the order to retrieve the stored service fees
       // Seller pays both buyer and seller service fees
-      // We use the actual service fees stored on the order, not constants
+      // For free orders (noBuyerFee = true), buyer doesn't pay buyer fee, but seller still pays full commission
       const order = await tx.order.findUnique({
         where: { id: orderId },
-        select: { sellerServiceFee: true, buyerServiceFee: true },
+        select: {
+          sellerServiceFee: true,
+          buyerServiceFee: true,
+          noBuyerFee: true,
+        },
       })
 
       if (!order) {
@@ -223,17 +278,24 @@ export class SellerRepository {
         return
       }
 
-      // Calculate commission: seller pays both buyer and seller service fees
+      // Calculate commission: seller pays seller service fee + buyer service fee (only if buyer paid it)
       // Use the service fees stored on the order
       // If for some reason they're null, fallback to constants (shouldn't happen for confirmed orders)
       const sellerFee =
         order.sellerServiceFee !== null
           ? Number(order.sellerServiceFee)
           : SELLER_SERVICE_FEE
-      const buyerFee =
-        order.buyerServiceFee !== null ? Number(order.buyerServiceFee) : 0 // Buyer fee should always be set, but fallback to 0 if missing
 
-      const COMMISSION_AMOUNT = sellerFee + buyerFee
+      // For free orders (noBuyerFee = true), buyer doesn't pay buyer fee, so seller shouldn't pay it either
+      // Only include buyer fee in commission if buyer actually paid it (noBuyerFee is false or null)
+      const buyerFeeForCommission =
+        order.noBuyerFee === true
+          ? 0 // Free order - buyer didn't pay, so seller doesn't pay buyer fee
+          : order.buyerServiceFee !== null
+            ? Number(order.buyerServiceFee)
+            : BUYER_SERVICE_FEE // Fallback to constant if buyerServiceFee is null
+
+      const COMMISSION_AMOUNT = sellerFee + buyerFeeForCommission
 
       await tx.payment.create({
         data: {
@@ -619,6 +681,7 @@ export class SellerRepository {
                 select: {
                   sellerServiceFee: true,
                   buyerServiceFee: true,
+                  noBuyerFee: true,
                 },
               },
             },
@@ -675,15 +738,21 @@ export class SellerRepository {
         daysOverdue > 0 ? "OVERDUE" : "ACTIVE"
 
       // Calculate seller and buyer fee breakdown from orders
+      // For free orders (noBuyerFee = true), buyer fee is 0 (buyer didn't pay, so seller doesn't pay it)
       let sellerFeeTotal = 0
       let buyerFeeTotal = 0
       for (const payment of activeCycle.payments) {
         const sellerFee = payment.order.sellerServiceFee
           ? Number(payment.order.sellerServiceFee)
           : 0
-        const buyerFee = payment.order.buyerServiceFee
-          ? Number(payment.order.buyerServiceFee)
-          : 0
+        // For free orders, buyer fee should be 0 (already excluded from commission)
+        // Check noBuyerFee to ensure we don't count buyer fee for free orders
+        const buyerFee =
+          payment.order.noBuyerFee === true
+            ? 0 // Free order - buyer didn't pay, so seller doesn't pay buyer fee
+            : payment.order.buyerServiceFee
+              ? Number(payment.order.buyerServiceFee)
+              : 0
         sellerFeeTotal += sellerFee
         buyerFeeTotal += buyerFee
       }
@@ -3514,6 +3583,13 @@ export class SellerRepository {
         // CRITICAL: Create Payment record and manage CommissionPaymentCycle
         // This must be done atomically within the same transaction
         await this.createPaymentAndManageCycle(tx, order.id, sellerId)
+
+        // Check and award free orders to buyer after every X completed orders
+        // This is a bonus feature and won't block order delivery if it fails
+        await this.checkAndAwardFreeOrdersAfterCompletedOrders(
+          tx,
+          order.buyerId
+        )
       },
       {
         maxWait: 10000, // Maximum time to wait for a transaction slot (10 seconds)
@@ -4485,6 +4561,11 @@ export class SellerRepository {
             sellerId
           )
           await this.createPaymentAndManageCycle(tx, order.id, sellerId)
+          // Check and award free orders (idempotent - won't award twice)
+          await this.checkAndAwardFreeOrdersAfterCompletedOrders(
+            tx,
+            order.buyerId
+          )
           return
         }
 
@@ -4529,6 +4610,13 @@ export class SellerRepository {
 
         // CRITICAL: Create Payment record and manage CommissionPaymentCycle
         await this.createPaymentAndManageCycle(tx, order.id, sellerId)
+
+        // Check and award free orders to buyer after every X completed orders
+        // This is a bonus feature and won't block order delivery if it fails
+        await this.checkAndAwardFreeOrdersAfterCompletedOrders(
+          tx,
+          order.buyerId
+        )
       },
       {
         maxWait: 10000, // Maximum time to wait for a transaction slot (10 seconds)

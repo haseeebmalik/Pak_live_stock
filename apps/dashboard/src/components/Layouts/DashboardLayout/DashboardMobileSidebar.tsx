@@ -25,7 +25,14 @@ export function DashboardMobileSidebar() {
           <span className="sr-only">Toggle navigation menu</span>
         </Button>
       </SheetTrigger>
-      <SheetContent className="flex flex-col" side="left">
+      <SheetContent
+        className="flex flex-col"
+        side="left"
+        style={{
+          top: "var(--announcement-banner-height, 0px)",
+          height: "calc(100vh - var(--announcement-banner-height, 0px))",
+        }}
+      >
         <DashboardLinks onLinkClick={handleCloseSidebar} />
       </SheetContent>
     </Sheet>

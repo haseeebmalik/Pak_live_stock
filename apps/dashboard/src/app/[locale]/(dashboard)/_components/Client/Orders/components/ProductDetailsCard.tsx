@@ -1,3 +1,4 @@
+/*eslint-disable import/order, sort-imports, no-nested-ternary, @typescript-eslint/no-unnecessary-condition */
 import { Badge } from "@package/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import {
@@ -5,12 +6,14 @@ import {
   EGG_SIZE_LABELS,
   EGG_SIZE_WEIGHTS,
   type EggSize,
+  BUYER_SERVICE_FEE,
   getUnitFor,
 } from "@package/utils"
 import { DollarSign, Droplets, Hash, Package, Tag, Weight } from "lucide-react"
 
 import type { $Enums } from "@package/db"
 
+import { useAuth } from "@/hooks/useAuth"
 import { shouldShowPriceInfo } from "@/lib/buyerStatusAndDateUtils"
 
 type OrderStatus = $Enums.OrderStatus
@@ -78,6 +81,27 @@ export function ProductDetailsCard({
   eggSize,
   eggCategory,
 }: ProductDetailsCardProps) {
+  const { userQuery } = useAuth()
+  const freeOrdersRemaining = userQuery.data?.freeOrdersRemaining ?? 0
+  const hasFreeOrders = freeOrdersRemaining > 0
+
+  // Use the actual buyerServiceFee from order if available
+  // For pending orders, check if buyer currently has free orders
+  const actualServiceFee =
+    buyerServiceFee !== undefined &&
+    buyerServiceFee !== null &&
+    Number.isFinite(buyerServiceFee)
+      ? buyerServiceFee
+      : hasFreeOrders
+        ? 0
+        : BUYER_SERVICE_FEE
+
+  // Show discount UI if:
+  // 1. Order had a free order applied (service fee is 0), OR
+  // 2. Order is pending and buyer currently has free orders
+  const showDiscountUI =
+    actualServiceFee === 0 && (buyerServiceFee === 0 || hasFreeOrders)
+
   const formatCurrency = (amount: number | string) => {
     const numeric =
       typeof amount === "number"
@@ -124,13 +148,14 @@ export function ProductDetailsCard({
   // Calculate total amount including buyer service fee
   const calculateTotalWithFee = (): string => {
     const baseTotal = Number(String(totalAmount).replace(/[^0-9.-]/g, "")) || 0
-    const serviceFee =
-      buyerServiceFee && Number.isFinite(buyerServiceFee) ? buyerServiceFee : 0
-    const totalWithFee = baseTotal + serviceFee
+    const totalWithFee = baseTotal + actualServiceFee
     return totalWithFee.toString()
   }
 
   const finalTotalAmount = calculateTotalWithFee()
+  const baseTotal = Number(String(totalAmount).replace(/[^0-9.-]/g, "")) || 0
+  // Calculate total with full service fee for strikethrough display
+  const totalWithFullFee = baseTotal + BUYER_SERVICE_FEE
 
   return (
     <Card className="h-full border-l-4 border-l-blue-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
@@ -256,9 +281,20 @@ export function ProductDetailsCard({
               icon={<DollarSign className="size-4" />}
               label="Total Amount"
               value={
-                <span className="text-lg font-bold text-emerald-700">
-                  {formatCurrency(finalTotalAmount)}
-                </span>
+                showDiscountUI ? (
+                  <div className="flex items-center gap-2">
+                    <span className="text-lg font-bold line-through text-muted-foreground">
+                      {formatCurrency(totalWithFullFee)}
+                    </span>
+                    <span className="text-lg font-bold text-emerald-700">
+                      {formatCurrency(finalTotalAmount)}
+                    </span>
+                  </div>
+                ) : (
+                  <span className="text-lg font-bold text-emerald-700">
+                    {formatCurrency(finalTotalAmount)}
+                  </span>
+                )
               }
             />
           )}

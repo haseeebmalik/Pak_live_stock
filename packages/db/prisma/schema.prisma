@@ -75,6 +75,9 @@ model User {
   // Seller Level System (inspired by Fiverr)// we are not using is yet
   sellerLevel SellerLevel?
 
+  // Free Orders System (for buyers)
+  freeOrdersRemaining Int? @default(0) // Number of free orders remaining for this buyer
+
   bans            Ban[]
   performedBans   Ban[] @relation("performedBans")
   performedUnbans Ban[] @relation("performedUnbans")
@@ -406,6 +409,7 @@ model Order {
   totalAmount            Decimal?     @db.Decimal(18, 2) // Order total (pricePerUnit * quantity, excluding service fees)
   sellerServiceFee       Decimal?     @db.Decimal(18, 2) // Service fee charged to seller (set when order is confirmed)
   buyerServiceFee        Decimal?     @db.Decimal(18, 2) // Service fee charged to buyer (set when order is confirmed)
+  noBuyerFee             Boolean?     @default(false) // True if this is a free order (no buyer fee, excluded from referral earnings)
 
   status                OrderStatus @default(ORDER_PENDING)
   buyerPhone            String

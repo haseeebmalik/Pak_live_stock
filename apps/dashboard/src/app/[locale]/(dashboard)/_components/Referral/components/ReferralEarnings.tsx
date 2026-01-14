@@ -95,8 +95,8 @@ export function ReferralEarnings({
               Referral Earnings
             </CardTitle>
             <CardDescription className="text-sm text-gray-600">
-              Your lifetime referral earnings and available withdrawal amount.
-              Payments are processed twice monthly.
+              Your lifetime referral earnings and available amount. Payments are
+              processed twice monthly.
             </CardDescription>
           </div>
           <Button
@@ -128,8 +128,7 @@ export function ReferralEarnings({
                 </div>
                 <p className="text-sm text-orange-800">
                   To receive your referral payments, please add your payment
-                  account details. We need your account number, account name,
-                  and payment method (EasyPaisa or JazzCash).
+                  account details.
                 </p>
                 <div className="pt-2">
                   <Button
@@ -215,8 +214,7 @@ export function ReferralEarnings({
               <div className="mt-2 flex items-center justify-center gap-1.5 rounded-lg bg-blue-50 px-3 py-2 lg:justify-start">
                 <Info className="size-3.5 flex-shrink-0 text-blue-600" />
                 <p className="text-center text-xs font-medium text-blue-700 lg:text-left">
-                  VitoFarms automatically sends you payments twice a month, in
-                  your given payment account.
+                  VitoFarms sends you payments twice a month.
                 </p>
               </div>
               <p className="mt-2 text-center text-xs text-gray-600 lg:text-left">

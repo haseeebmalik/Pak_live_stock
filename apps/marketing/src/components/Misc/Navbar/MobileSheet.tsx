@@ -31,7 +31,14 @@ export function MobileSheet({ docsPageTree }: MobileSheetProps) {
           <span className="sr-only">Toggle navigation menu</span>
         </Button>
       </SheetTrigger>
-      <SheetContent className="h-full overflow-y-auto" side="top">
+      <SheetContent
+        className="h-full overflow-y-auto"
+        side="top"
+        style={{
+          top: "var(--announcement-banner-height, 0px)",
+          height: "calc(100vh - var(--announcement-banner-height, 0px))",
+        }}
+      >
         <header className="grid h-full gap-6 text-lg font-medium">
           <MobileLinks
             docsPageTree={docsPageTree}

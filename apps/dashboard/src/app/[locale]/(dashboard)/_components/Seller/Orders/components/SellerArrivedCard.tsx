@@ -115,10 +115,8 @@ export function SellerArrivedCard({
                 Important: Share Location Before Starting
               </p>
               <p className="mt-1 text-xs text-amber-800">
-                Please share your WhatsApp live location with the buyer{" "}
-                <strong>before you start your journey</strong> toward the
-                delivery location. This allows the buyer to track your progress
-                and ensures a smooth delivery process.
+                This allows the buyer to track your progress and ensures a
+                smooth delivery process.
               </p>
             </div>
           </div>
@@ -238,12 +236,6 @@ export function SellerArrivedCard({
                 Tap <strong>"Send"</strong> to share your live location
               </li>
             </ol>
-            <p className="mt-2 text-orange-700">
-              <strong>Remember:</strong> Share your location{" "}
-              <strong>before starting</strong> toward the buyer location. This
-              allows the buyer to track your delivery progress in real-time from
-              the beginning of your journey.
-            </p>
           </div>
         )}
       </div>

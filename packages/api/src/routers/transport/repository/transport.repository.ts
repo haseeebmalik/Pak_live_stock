@@ -10,7 +10,11 @@ import {
   ReferralEarningStatus,
   ReferralType,
 } from "@package/db"
-import { BUYER_SERVICE_FEE } from "@package/utils"
+import {
+  BUYER_REFERRAL_EARNING,
+  BUYER_SERVICE_FEE,
+  SELLER_REFERRAL_EARNING,
+} from "@package/utils"
 import { setVapidDetails, sendNotification } from "web-push"
 
 import { sellerRepository } from "../../seller/repository/seller.repository"
@@ -132,9 +136,9 @@ class TransportRepository {
    * 4. Handles errors gracefully (doesn't fail order delivery if referral creation fails)
    *
    * Commission amounts:
-   * - Seller referral: 100 per delivered order
-   * - Buyer referral: 200 per delivered order
-   * - If same user referred both: earns both (100 + 200 = 300)
+   * - Seller referral: SELLER_REFERRAL_EARNING per delivered order
+   * - Buyer referral: BUYER_REFERRAL_EARNING per delivered order
+   * - If same user referred both: earns both (COMBINED_REFERRAL_EARNING)
    */
   private async createReferralEarningsForDeliveredOrder(
     tx: Prisma.TransactionClient,
@@ -143,6 +147,16 @@ class TransportRepository {
     sellerId: string
   ): Promise<void> {
     try {
+      // Check if this is a free order (noBuyerFee = true)
+      // For free orders: buyer referrers don't get earnings (no buyer fee collected)
+      // But seller referrers still get earnings (seller fee is still collected)
+      const order = await tx.order.findUnique({
+        where: { id: orderId },
+        select: { noBuyerFee: true },
+      })
+
+      const isFreeOrder = order?.noBuyerFee ?? false
+
       // Find referrals for buyer and seller
       const [buyerReferral, sellerReferral] = await Promise.all([
         // Find referral where buyer was referred (refereeId = buyerId)
@@ -168,8 +182,8 @@ class TransportRepository {
       // Create earnings array to process
       // IMPORTANT: This array can contain 0, 1, or 2 records:
       // - 0 records: Neither buyer nor seller was referred
-      // - 1 record: Either buyer OR seller was referred, OR both referred by SAME user (combined 300)
-      // - 2 records: Both buyer AND seller were referred by DIFFERENT users (separate records)
+      // - 1 record: Either buyer OR seller was referred
+      // - 2 records: Both buyer AND seller were referred (even if by the same user - separate records for clarity)
       const earningsToCreate: Array<{
         referrerId: string
         referralId: string
@@ -177,53 +191,36 @@ class TransportRepository {
         amount: number
       }> = []
 
-      // Check if both buyer and seller were referred by the SAME user
-      const sameUserReferredBoth =
-        buyerReferral &&
+      // Always create separate records for seller and buyer referrals
+      // This keeps things simple and easy to understand, even if the same user referred both
+
+      // Add seller referral earning - only if seller was referred
+      // Seller referral is ALWAYS included (even for free orders) because seller fee is collected
+      if (
         sellerReferral &&
-        buyerReferral.referralType === ReferralType.BUYER &&
-        sellerReferral.referralType === ReferralType.SELLER &&
-        buyerReferral.referrerId === sellerReferral.referrerId
-
-      if (sameUserReferredBoth) {
-        // SPECIAL CASE: Same user referred both buyer and seller
-        // Create ONE combined record with amount 300 (100 + 200)
-        // Use SELLER referralType (we need to pick one, using seller's referral)
+        sellerReferral.referralType === ReferralType.SELLER
+      ) {
         earningsToCreate.push({
-          referrerId: sellerReferral.referrerId, // Same as buyerReferral.referrerId
-          referralId: sellerReferral.id, // Using seller's referralId
-          referralType: ReferralType.SELLER, // Using SELLER type for the combined record
-          amount: 300, // Combined: 100 (seller) + 200 (buyer)
+          referrerId: sellerReferral.referrerId,
+          referralId: sellerReferral.id,
+          referralType: ReferralType.SELLER,
+          amount: SELLER_REFERRAL_EARNING,
         })
-      } else {
-        // DIFFERENT users referred buyer and seller (or only one was referred)
-        // Create separate records for each
+      }
 
-        // Add seller referral earning (100) - only if seller was referred
-        if (
-          sellerReferral &&
-          sellerReferral.referralType === ReferralType.SELLER
-        ) {
-          earningsToCreate.push({
-            referrerId: sellerReferral.referrerId,
-            referralId: sellerReferral.id,
-            referralType: ReferralType.SELLER,
-            amount: 100,
-          })
-        }
-
-        // Add buyer referral earning (200) - only if buyer was referred
-        if (
-          buyerReferral &&
-          buyerReferral.referralType === ReferralType.BUYER
-        ) {
-          earningsToCreate.push({
-            referrerId: buyerReferral.referrerId,
-            referralId: buyerReferral.id,
-            referralType: ReferralType.BUYER,
-            amount: 200,
-          })
-        }
+      // Add buyer referral earning - only if buyer was referred
+      // Buyer referral is EXCLUDED for free orders (no buyer fee collected)
+      if (
+        !isFreeOrder &&
+        buyerReferral &&
+        buyerReferral.referralType === ReferralType.BUYER
+      ) {
+        earningsToCreate.push({
+          referrerId: buyerReferral.referrerId,
+          referralId: buyerReferral.id,
+          referralType: ReferralType.BUYER,
+          amount: BUYER_REFERRAL_EARNING,
+        })
       }
 
       // Create earnings with duplicate prevention using unique constraint
@@ -1017,6 +1014,13 @@ class TransportRepository {
           tx,
           order.id,
           sellerId
+        )
+
+        // Check and award free orders to buyer after every X completed orders
+        // This is a bonus feature and won't block order delivery if it fails
+        await sellerRepository.checkAndAwardFreeOrdersAfterCompletedOrders(
+          tx,
+          order.buyerId
         )
 
         return { success: true, orderId: order.id }

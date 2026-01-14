@@ -6,6 +6,7 @@ import { Badge } from "@package/ui/badge"
 import { Card, CardContent } from "@package/ui/card"
 import { BUYER_SERVICE_FEE } from "@package/utils"
 
+import { useAuth } from "@/hooks/useAuth"
 import { getOfferExpirationBanner } from "@/lib/buyerStatusAndDateUtils"
 import { SellerRatingDisplay } from "../../../shared/SellerRatingDisplay"
 
@@ -43,6 +44,11 @@ export function OfferCard({
   onSelect,
   unitLabel = "unit",
 }: OfferCardProps) {
+  const { userQuery } = useAuth()
+  const freeOrdersRemaining = userQuery.data?.freeOrdersRemaining ?? 0
+  const hasFreeOrders = freeOrdersRemaining > 0
+  const serviceFee = hasFreeOrders ? 0 : BUYER_SERVICE_FEE
+
   type SellerOfferProps = { pricePerUnit: number; unitLabel: string }
   function SellerOffer({ pricePerUnit, unitLabel }: SellerOfferProps) {
     return (
@@ -137,17 +143,25 @@ export function OfferCard({
                     </div>
                     <div className="flex justify-between text-sm">
                       <span className="text-green-700">Service Fee:</span>
-                      <span className="font-medium text-green-800">
-                        PKR {BUYER_SERVICE_FEE}
-                      </span>
+                      {hasFreeOrders ? (
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium line-through text-muted-foreground">
+                            PKR {BUYER_SERVICE_FEE}
+                          </span>
+                          <span className="font-medium text-green-800">
+                            PKR 0
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="font-medium text-green-800">
+                          PKR {BUYER_SERVICE_FEE}
+                        </span>
+                      )}
                     </div>
                     <div className="flex justify-between border-t border-green-300 pt-2 text-sm font-semibold">
                       <span className="text-green-900">Subtotal:</span>
                       <span className="text-green-900">
-                        PKR{" "}
-                        {(
-                          offer.totalAmount + BUYER_SERVICE_FEE
-                        ).toLocaleString()}
+                        PKR {(offer.totalAmount + serviceFee).toLocaleString()}
                       </span>
                     </div>
                   </div>

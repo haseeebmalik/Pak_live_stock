@@ -29,7 +29,12 @@ export function Navbar({ docsPageTree }: NavbarProps) {
   }
 
   return (
-    <section className="sticky top-0 z-50 h-16 border-b bg-background">
+    <section
+      className="sticky z-50 h-16 border-b bg-background"
+      style={{
+        top: "var(--announcement-banner-height, 0px)",
+      }}
+    >
       <header className="container flex h-full items-center justify-between gap-4">
         {/* Logo - always visible */}
         <Link className="flex items-center" href={`/${locale}`}>
