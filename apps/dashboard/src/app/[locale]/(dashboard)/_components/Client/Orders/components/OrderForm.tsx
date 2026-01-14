@@ -1,5 +1,7 @@
-/* eslint-disable @typescript-eslint/no-unnecessary-condition, import/order, react/no-unescaped-entities*/
+/* eslint-disable @typescript-eslint/no-unnecessary-condition, react/jsx-sort-props, import/order, react/no-unescaped-entities*/
 "use client"
+
+import { useState } from "react"
 
 import { FORM_TO_DB_PROVINCE_MAP } from "@package/utils"
 import { Badge } from "@package/ui/badge"
@@ -21,12 +23,7 @@ import {
   SelectValue,
 } from "@package/ui/select"
 import { Separator } from "@package/ui/separator"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@package/ui/tooltip"
+import { Popover, PopoverContent, PopoverTrigger } from "@package/ui/popover"
 import {
   EGG_SIZE_WEIGHTS,
   formatProductDisplay,
@@ -135,6 +132,7 @@ export function OrderForm({
   getButtonText,
 }: OrderFormProps) {
   const unit = getUnitFor(watchedProductType as $Enums.FarmType)
+  const [isTransportInfoOpen, setIsTransportInfoOpen] = useState(false)
 
   return (
     <Card className="w-full">
@@ -297,24 +295,35 @@ export function OrderForm({
             <FormItem data-field="hasOwnVehicle">
               <FormLabel className="flex items-center gap-2">
                 Own Vehicle?
-                <TooltipProvider delayDuration={200}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Info className="size-4 cursor-help text-muted-foreground hover:text-foreground transition-colors" />
-                    </TooltipTrigger>
-                    <TooltipContent
-                      className="max-w-xs z-[9999] bg-gray-900 text-white border border-gray-700 shadow-lg"
-                      side="top"
-                      sideOffset={5}
+                <Popover
+                  open={isTransportInfoOpen}
+                  onOpenChange={setIsTransportInfoOpen}
+                >
+                  <PopoverTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={() => setIsTransportInfoOpen((prev) => !prev)}
+                      onMouseEnter={() => setIsTransportInfoOpen(true)}
+                      onMouseLeave={() => setIsTransportInfoOpen(false)}
+                      className="inline-flex items-center justify-center rounded-full p-0.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                      aria-label="Own vehicle information"
                     >
-                      <p>
-                        Select "Yes" if you have your own vehicle to pick up the
-                        order. Select "No" if you need the seller to arrange
-                        transport for you.
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
+                      <Info className="size-4" />
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    className="z-[9999] max-w-xs border border-gray-200 bg-popover text-popover-foreground shadow-lg"
+                    side="top"
+                    sideOffset={5}
+                    align="start"
+                  >
+                    <p className="text-sm">
+                      Select "Yes" if you have your own vehicle to pick up the
+                      order. Select "No" if you need the seller to arrange
+                      transport for you.
+                    </p>
+                  </PopoverContent>
+                </Popover>
               </FormLabel>
               <FormControl>
                 <RadioGroup
