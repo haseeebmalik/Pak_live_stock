@@ -1547,6 +1547,7 @@ export class SellerRepository {
       buyerServiceFee: order.buyerServiceFee
         ? Number(order.buyerServiceFee)
         : undefined,
+      noBuyerFee: order.noBuyerFee ?? undefined,
       status: order.status,
       createdAt: order.createdAt,
       updatedAt: order.updatedAt,

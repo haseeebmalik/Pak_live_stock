@@ -199,6 +199,7 @@ class TransportService {
             pricePerUnit: true,
             totalAmount: true,
             buyerServiceFee: true,
+            noBuyerFee: true,
           },
         })
 
@@ -213,11 +214,14 @@ class TransportService {
             : "N/A"
 
           // Get buyer service fee from order or use constant as fallback
-          const buyerServiceFee = orderDetails.buyerServiceFee
-            ? Number(orderDetails.buyerServiceFee)
-            : BUYER_SERVICE_FEE
+          // For free orders (noBuyerFee = true), buyerServiceFee should be 0
+          const buyerServiceFee = orderDetails.noBuyerFee
+            ? 0
+            : orderDetails.buyerServiceFee
+              ? Number(orderDetails.buyerServiceFee)
+              : BUYER_SERVICE_FEE
 
-          // Calculate total amount including buyer service fee
+          // Calculate total amount including buyer service fee (only if not a free order)
           const totalAmountWithFee = orderDetails.totalAmount
             ? Number(orderDetails.totalAmount) + buyerServiceFee
             : null

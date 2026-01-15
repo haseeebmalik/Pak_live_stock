@@ -330,7 +330,12 @@ class SellerService {
       // Get order to find buyerId and buyerServiceFee for push notification
       const order = await db.order.findUnique({
         where: { id: args.orderId },
-        select: { buyerId: true, buyerServiceFee: true, productType: true },
+        select: {
+          buyerId: true,
+          buyerServiceFee: true,
+          noBuyerFee: true,
+          productType: true,
+        },
       })
 
       // Send push notification to buyer (non-blocking)
@@ -342,12 +347,24 @@ class SellerService {
         })
         const sellerName = seller?.name || "A seller"
 
-        // Get buyer service fee from order or use constant as fallback
-        const buyerServiceFee = order.buyerServiceFee
-          ? Number(order.buyerServiceFee)
-          : BUYER_SERVICE_FEE
+        // Check if buyer has free orders remaining (for pending orders, noBuyerFee isn't set yet)
+        const buyer = await db.user.findUnique({
+          where: { id: order.buyerId },
+          select: { freeOrdersRemaining: true },
+        })
+        const hasFreeOrders = !!(
+          buyer?.freeOrdersRemaining && buyer.freeOrdersRemaining > 0
+        )
 
-        // Calculate total amount including buyer service fee
+        // Get buyer service fee - check free orders first (for pending orders), then noBuyerFee (for confirmed orders)
+        const buyerServiceFee =
+          hasFreeOrders || order.noBuyerFee
+            ? 0
+            : order.buyerServiceFee
+              ? Number(order.buyerServiceFee)
+              : BUYER_SERVICE_FEE
+
+        // Calculate total amount including buyer service fee (only if not a free order)
         const totalAmountWithFee = args.totalAmount + buyerServiceFee
 
         // Get unit label for the product type
@@ -808,6 +825,7 @@ class SellerService {
                   buyerId: true,
                   productType: true,
                   buyerServiceFee: true,
+                  noBuyerFee: true,
                   quantity: true,
                 },
               },
@@ -837,10 +855,22 @@ class SellerService {
         })
         const sellerName = seller?.name || "The seller"
 
-        // Get buyer service fee from order or use constant as fallback
-        const buyerServiceFee = offerResponse.offer.order.buyerServiceFee
-          ? Number(offerResponse.offer.order.buyerServiceFee)
-          : BUYER_SERVICE_FEE
+        // Check if buyer has free orders remaining (for pending orders, noBuyerFee isn't set yet)
+        const buyer = await db.user.findUnique({
+          where: { id: offerResponse.offer.order.buyerId },
+          select: { freeOrdersRemaining: true },
+        })
+        const hasFreeOrders = !!(
+          buyer?.freeOrdersRemaining && buyer.freeOrdersRemaining > 0
+        )
+
+        // Get buyer service fee - check free orders first (for pending orders), then noBuyerFee (for confirmed orders)
+        const buyerServiceFee =
+          hasFreeOrders || offerResponse.offer.order.noBuyerFee
+            ? 0
+            : offerResponse.offer.order.buyerServiceFee
+              ? Number(offerResponse.offer.order.buyerServiceFee)
+              : BUYER_SERVICE_FEE
 
         // Get counter offer price and calculate total
         const counterPricePerUnit = offerResponse.counterPricePerUnit
@@ -1101,11 +1131,16 @@ class SellerService {
           : "N/A"
 
         // Get buyer service fee from order table or use constant as fallback
-        const buyerServiceFee = orderData.buyerServiceFee
-          ? Number(orderData.buyerServiceFee)
-          : BUYER_SERVICE_FEE
+        // For free orders, check if buyerServiceFee is 0 or noBuyerFee is true
+        const buyerServiceFee =
+          orderData.noBuyerFee ||
+          (orderData.buyerServiceFee && Number(orderData.buyerServiceFee) === 0)
+            ? 0
+            : orderData.buyerServiceFee
+              ? Number(orderData.buyerServiceFee)
+              : BUYER_SERVICE_FEE
 
-        // Calculate total amount including buyer service fee
+        // Calculate total amount including buyer service fee (only if not a free order)
         const totalAmountWithFee = orderData.totalAmount
           ? Number(orderData.totalAmount) + buyerServiceFee
           : null
@@ -1340,6 +1375,7 @@ class SellerService {
           pricePerUnit: true,
           totalAmount: true,
           buyerServiceFee: true,
+          noBuyerFee: true,
         },
       })
 
@@ -1354,11 +1390,14 @@ class SellerService {
           : "N/A"
 
         // Get buyer service fee from order table or use constant as fallback
-        const buyerServiceFee = orderDetails.buyerServiceFee
-          ? Number(orderDetails.buyerServiceFee)
-          : BUYER_SERVICE_FEE
+        // For free orders (noBuyerFee = true), buyerServiceFee should be 0
+        const buyerServiceFee = orderDetails.noBuyerFee
+          ? 0
+          : orderDetails.buyerServiceFee
+            ? Number(orderDetails.buyerServiceFee)
+            : BUYER_SERVICE_FEE
 
-        // Calculate total amount including buyer service fee
+        // Calculate total amount including buyer service fee (only if not a free order)
         const totalAmountWithFee = orderDetails.totalAmount
           ? Number(orderDetails.totalAmount) + buyerServiceFee
           : null
@@ -1443,6 +1482,7 @@ class SellerService {
           pricePerUnit: true,
           totalAmount: true,
           buyerServiceFee: true,
+          noBuyerFee: true,
         },
       })
 
@@ -1457,11 +1497,14 @@ class SellerService {
           : "N/A"
 
         // Get buyer service fee from order table or use constant as fallback
-        const buyerServiceFee = orderDetails.buyerServiceFee
-          ? Number(orderDetails.buyerServiceFee)
-          : BUYER_SERVICE_FEE
+        // For free orders (noBuyerFee = true), buyerServiceFee should be 0
+        const buyerServiceFee = orderDetails.noBuyerFee
+          ? 0
+          : orderDetails.buyerServiceFee
+            ? Number(orderDetails.buyerServiceFee)
+            : BUYER_SERVICE_FEE
 
-        // Calculate total amount including buyer service fee
+        // Calculate total amount including buyer service fee (only if not a free order)
         const totalAmountWithFee = orderDetails.totalAmount
           ? Number(orderDetails.totalAmount) + buyerServiceFee
           : null

@@ -820,11 +820,14 @@ class TransportRepository {
         : "N/A"
 
       // Get buyer service fee from order or use constant as fallback
-      const buyerServiceFee = order.buyerServiceFee
-        ? Number(order.buyerServiceFee)
-        : BUYER_SERVICE_FEE
+      // For free orders (noBuyerFee = true), buyerServiceFee should be 0
+      const buyerServiceFee = order.noBuyerFee
+        ? 0
+        : order.buyerServiceFee
+          ? Number(order.buyerServiceFee)
+          : BUYER_SERVICE_FEE
 
-      // Calculate total amount including buyer service fee
+      // Calculate total amount including buyer service fee (only if not a free order)
       const totalAmountWithFee = order.totalAmount
         ? Number(order.totalAmount) + buyerServiceFee
         : null
