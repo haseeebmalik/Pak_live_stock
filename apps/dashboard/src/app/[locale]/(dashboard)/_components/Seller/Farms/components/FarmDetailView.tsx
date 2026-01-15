@@ -79,6 +79,7 @@ export function FarmDetailView({
     useState<LocalDateRange>(undefined)
   const [capacityDate, setCapacityDate] = useState<Date | undefined>(undefined)
   const [showCapacityDialog, setShowCapacityDialog] = useState(false)
+  const [isCapacityDateOpen, setIsCapacityDateOpen] = useState(false)
 
   const ordersOpen = areOrdersOpen()
 
@@ -561,7 +562,10 @@ export function FarmDetailView({
                       >
                         Update Capacity
                       </Button>
-                      <Popover>
+                      <Popover
+                        open={isCapacityDateOpen}
+                        onOpenChange={setIsCapacityDateOpen}
+                      >
                         <PopoverTrigger asChild>
                           <Button
                             className="w-full justify-start sm:w-auto"
@@ -591,7 +595,27 @@ export function FarmDetailView({
                             defaultMonth={getDefaultMonth()}
                             mode="single"
                             selected={capacityDate}
-                            onSelect={(date) => setCapacityDate(date)}
+                            onSelect={(date) => {
+                              if (date) {
+                                // Normalize date to midnight UTC to prevent timezone shift issues
+                                // This ensures the selected calendar date is preserved
+                                const normalizedDate = new Date(
+                                  Date.UTC(
+                                    date.getFullYear(),
+                                    date.getMonth(),
+                                    date.getDate(),
+                                    0,
+                                    0,
+                                    0,
+                                    0
+                                  )
+                                )
+                                setCapacityDate(normalizedDate)
+                                setIsCapacityDateOpen(false)
+                              } else {
+                                setCapacityDate(date)
+                              }
+                            }}
                           />
                         </PopoverContent>
                       </Popover>

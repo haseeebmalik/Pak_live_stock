@@ -11,6 +11,7 @@ import {
   BUYER_SERVICE_FEE,
   SELLER_SERVICE_FEE,
   normalizeProvinceToDb,
+  calculateExpirationDate,
 } from "@package/utils"
 import {
   generatePakistaniName,
@@ -271,6 +272,22 @@ class AdminOrdersRepository {
       const encodedAddress = address.replace(/ /g, "+").replace(/,/g, "%2C")
       const uniqueDeliveryLocation = `https://www.google.com/maps/place/${encodedAddress}`
 
+      // Normalize delivery date to midnight UTC to prevent timezone shift issues
+      // This ensures the selected calendar date is preserved regardless of timezone
+      // Use UTC methods to ensure consistency regardless of server timezone
+      const inputDate = new Date(data.input.deliveryDate)
+      const normalizedDeliveryDate = new Date(
+        Date.UTC(
+          inputDate.getUTCFullYear(),
+          inputDate.getUTCMonth(),
+          inputDate.getUTCDate(),
+          0,
+          0,
+          0,
+          0
+        )
+      )
+
       const order = await db.order.create({
         data: {
           id: orderId,
@@ -286,12 +303,13 @@ class AdminOrdersRepository {
           deliveryDistrict: deliveryDistrict,
           deliveryTehsil: deliveryTehsil,
           deliveryLocation: uniqueDeliveryLocation,
-          deliveryDate: new Date(data.input.deliveryDate),
+          deliveryDate: normalizedDeliveryDate,
           deliveryTimeSlotStart: data.input.deliveryTimeSlotStart,
           deliveryTimeSlotEnd: data.input.deliveryTimeSlotEnd,
           hasOwnVehicle: data.input.hasOwnVehicle,
-          // Set expiration to 24 hours from now
-          expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+          // Calculate expiration as next calendar day at midnight UTC
+          // Globally scalable - works for any timezone without hardcoding
+          expiresAt: calculateExpirationDate(normalizedDeliveryDate),
           // Mark as admin-created order
           isAdminCreated: true,
           fakeBuyerName: fakeBuyerName,

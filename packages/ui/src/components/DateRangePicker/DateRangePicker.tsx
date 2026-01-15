@@ -1,5 +1,7 @@
-/* eslint-disable no-nested-ternary */
+/* eslint-disable no-nested-ternary, import/order */
 "use client"
+
+import { useState } from "react"
 
 import type * as React from "react"
 
@@ -25,9 +27,11 @@ export function DatePickerWithRange({
   calendarProps,
   className,
 }: DatePickerWithRangeProps) {
+  const [isOpen, setIsOpen] = useState(false)
+
   return (
     <div className={cn("grid gap-2", className)}>
-      <Popover>
+      <Popover open={isOpen} onOpenChange={setIsOpen}>
         <PopoverTrigger asChild>
           <Button
             id="date"
@@ -64,6 +68,8 @@ export function DatePickerWithRange({
                 const adjustedToDate = new Date(newRange.to)
                 adjustedToDate.setHours(23, 59, 59, 999)
                 setDate({ ...newRange, to: adjustedToDate })
+                // Close the calendar when both dates are selected
+                setIsOpen(false)
               } else {
                 // Handle the case when newRange.to is undefined
                 // For example, keep the existing toDate or set it to a default value

@@ -1,5 +1,7 @@
 "use client"
 
+import { useState } from "react"
+
 import { Button } from "@package/ui/button"
 import { Calendar } from "@package/ui/calendar"
 import {
@@ -49,6 +51,8 @@ export function DeliveryDateAndTime({
   onTimeEndChange,
   onTimeStartChange,
 }: DeliveryDateAndTimeProps) {
+  const [isCalendarOpen, setIsCalendarOpen] = useState(false)
+
   return (
     <div className="space-y-5">
       <FormField
@@ -58,7 +62,7 @@ export function DeliveryDateAndTime({
           <FormItem data-field="deliveryDate">
             <FormLabel className="text-sm font-medium">Date *</FormLabel>
             <FormControl>
-              <Popover>
+              <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
@@ -89,7 +93,27 @@ export function DeliveryDateAndTime({
                       dateToCheck.setHours(0, 0, 0, 0)
                       return dateToCheck < today
                     }}
-                    onSelect={field.onChange}
+                    onSelect={(date) => {
+                      if (date) {
+                        // Normalize date to midnight UTC to prevent timezone shift issues
+                        // This ensures the selected calendar date is preserved
+                        const normalizedDate = new Date(
+                          Date.UTC(
+                            date.getFullYear(),
+                            date.getMonth(),
+                            date.getDate(),
+                            0,
+                            0,
+                            0,
+                            0
+                          )
+                        )
+                        field.onChange(normalizedDate)
+                        setIsCalendarOpen(false)
+                      } else {
+                        field.onChange(date)
+                      }
+                    }}
                   />
                 </PopoverContent>
               </Popover>

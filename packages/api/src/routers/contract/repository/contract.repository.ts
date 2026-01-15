@@ -1,4 +1,5 @@
 import { db } from "@package/db"
+import { calculateExpirationDate } from "@package/utils"
 
 import type { CreateContractData } from "./contract.repository.types"
 
@@ -25,8 +26,9 @@ class ContractRepository {
         deliveryTimeSlotStart: data.deliveryTimeSlotStart,
         deliveryTimeSlotEnd: data.deliveryTimeSlotEnd,
         hasOwnVehicle: data.hasOwnVehicle,
-        // Set expiration to 24 hours from now
-        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        // Calculate expiration as next calendar day at midnight UTC
+        // Globally scalable - works for any timezone without hardcoding
+        expiresAt: calculateExpirationDate(data.startDate),
       },
       include: {
         buyer: {

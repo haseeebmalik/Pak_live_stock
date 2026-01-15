@@ -16,6 +16,26 @@ class ContractService {
     // Convert hasOwnVehicle from "yes"/"no" to boolean
     const hasOwnVehicle = args.input.hasOwnVehicle === "yes"
 
+    // Normalize dates to midnight UTC to prevent timezone shift issues
+    // This ensures the selected calendar dates are preserved regardless of user's timezone
+    // Use UTC methods to ensure consistency regardless of server timezone
+    const normalizeDate = (date: Date) => {
+      return new Date(
+        Date.UTC(
+          date.getUTCFullYear(),
+          date.getUTCMonth(),
+          date.getUTCDate(),
+          0,
+          0,
+          0,
+          0
+        )
+      )
+    }
+
+    const startDate = normalizeDate(args.input.startDate)
+    const endDate = normalizeDate(args.input.endDate)
+
     // Create the contract
     const contract = await contractRepository.createContract({
       buyerId: args.session.id,
@@ -31,8 +51,8 @@ class ContractService {
       deliveryTehsil: args.input.deliveryTehsil,
       buyerPhone: args.input.buyerPhone,
       deliveryFrequency: args.input.deliveryFrequency,
-      startDate: args.input.startDate,
-      endDate: args.input.endDate,
+      startDate,
+      endDate,
       deliveryTimeSlotStart: args.input.deliveryTimeSlotStart,
       deliveryTimeSlotEnd: args.input.deliveryTimeSlotEnd,
       hasOwnVehicle,

@@ -42,6 +42,22 @@ class OrderService {
       args.input.deliveryTimeSlotEnd
     )
 
+    // Normalize delivery date to midnight UTC to prevent timezone shift issues
+    // This ensures the selected calendar date is preserved regardless of user's timezone
+    // Use UTC methods to ensure consistency regardless of server timezone
+    const deliveryDate = new Date(args.input.deliveryDate)
+    const normalizedDeliveryDate = new Date(
+      Date.UTC(
+        deliveryDate.getUTCFullYear(),
+        deliveryDate.getUTCMonth(),
+        deliveryDate.getUTCDate(),
+        0,
+        0,
+        0,
+        0
+      )
+    )
+
     // Create the order
     const order = await orderRepository.createOrder({
       buyerId: args.session.id,
@@ -56,7 +72,7 @@ class OrderService {
       deliveryDistrict: args.input.deliveryDistrict,
       deliveryTehsil: args.input.deliveryTehsil,
       deliveryLocation: args.input.deliveryLocation,
-      deliveryDate: args.input.deliveryDate,
+      deliveryDate: normalizedDeliveryDate,
       deliveryTimeSlotStart,
       deliveryTimeSlotEnd,
       hasOwnVehicle,

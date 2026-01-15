@@ -40,3 +40,35 @@ export function getAllDaysBetweenTwoDates(from: Date, to: Date): Date[] {
   }
   return days
 }
+
+/**
+ * Calculate expiration date as the next calendar day at midnight UTC
+ * This is globally scalable - works for any timezone without hardcoding offsets
+ *
+ * The expiration date represents the next calendar day. When displayed in different
+ * timezones, the exact time will vary, but the date will always be correct.
+ *
+ * @param date - The base date (should be normalized to midnight UTC representing a calendar date)
+ * @returns The next calendar day at midnight UTC
+ *
+ * @example
+ * // Delivery date: Jan 22 00:00:00 UTC (represents Jan 22 calendar date)
+ * // Expiration: Jan 23 00:00:00 UTC (represents Jan 23 calendar date)
+ * // When displayed:
+ * //   - In UTC: Jan 23 00:00:00
+ * //   - In PKT (UTC+5): Jan 23 05:00:00 (date is correct, time varies by timezone)
+ * //   - In EST (UTC-5): Jan 22 19:00:00 (date is correct, time varies by timezone)
+ */
+export function calculateExpirationDate(date: Date): Date {
+  return new Date(
+    Date.UTC(
+      date.getUTCFullYear(),
+      date.getUTCMonth(),
+      date.getUTCDate() + 1, // Next calendar day
+      0,
+      0,
+      0,
+      0
+    )
+  )
+}

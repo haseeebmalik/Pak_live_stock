@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unnecessary-condition, max-lines */
+/* eslint-disable @typescript-eslint/no-unnecessary-condition, max-lines, sort-imports */
 import {
   ActivitySubjectType,
   ActivityType,
@@ -6,7 +6,11 @@ import {
   OfferStatus,
   OrderStatus,
 } from "@package/db"
-import { BUYER_SERVICE_FEE, SELLER_SERVICE_FEE } from "@package/utils"
+import {
+  BUYER_SERVICE_FEE,
+  SELLER_SERVICE_FEE,
+  calculateExpirationDate,
+} from "@package/utils"
 
 import type {
   CancelOrderData,
@@ -39,8 +43,9 @@ class OrderRepository {
         deliveryTimeSlotStart: data.deliveryTimeSlotStart,
         deliveryTimeSlotEnd: data.deliveryTimeSlotEnd,
         hasOwnVehicle: data.hasOwnVehicle,
-        // Set expiration to 24 hours from now
-        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        // Calculate expiration as next calendar day at midnight UTC
+        // Globally scalable - works for any timezone without hardcoding
+        expiresAt: calculateExpirationDate(data.deliveryDate),
       },
       include: {
         buyer: {

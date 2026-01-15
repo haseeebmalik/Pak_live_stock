@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-unnecessary-condition */
 "use client"
 
+import { useState } from "react"
+
 import { Button } from "@package/ui/button"
 import { Calendar } from "@package/ui/calendar"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
@@ -52,6 +54,9 @@ export function DeliveryScheduleSection({
   form,
   isTimeSlotValid,
 }: DeliveryScheduleSectionProps) {
+  const [isStartDateOpen, setIsStartDateOpen] = useState(false)
+  const [isEndDateOpen, setIsEndDateOpen] = useState(false)
+
   return (
     <Card>
       <CardHeader>
@@ -91,7 +96,10 @@ export function DeliveryScheduleSection({
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Start Date</FormLabel>
-                <Popover>
+                <Popover
+                  open={isStartDateOpen}
+                  onOpenChange={setIsStartDateOpen}
+                >
                   <PopoverTrigger asChild>
                     <FormControl>
                       <Button
@@ -124,7 +132,27 @@ export function DeliveryScheduleSection({
                         dateToCheck.setHours(0, 0, 0, 0)
                         return dateToCheck < today
                       }}
-                      onSelect={field.onChange}
+                      onSelect={(date) => {
+                        if (date) {
+                          // Normalize date to midnight UTC to prevent timezone shift issues
+                          // This ensures the selected calendar date is preserved
+                          const normalizedDate = new Date(
+                            Date.UTC(
+                              date.getFullYear(),
+                              date.getMonth(),
+                              date.getDate(),
+                              0,
+                              0,
+                              0,
+                              0
+                            )
+                          )
+                          field.onChange(normalizedDate)
+                          setIsStartDateOpen(false)
+                        } else {
+                          field.onChange(date)
+                        }
+                      }}
                     />
                   </PopoverContent>
                 </Popover>
@@ -139,7 +167,7 @@ export function DeliveryScheduleSection({
             render={({ field }) => (
               <FormItem>
                 <FormLabel>End Date</FormLabel>
-                <Popover>
+                <Popover open={isEndDateOpen} onOpenChange={setIsEndDateOpen}>
                   <PopoverTrigger asChild>
                     <FormControl>
                       <Button
@@ -180,7 +208,27 @@ export function DeliveryScheduleSection({
                         }
                         return dateToCheck < today
                       }}
-                      onSelect={field.onChange}
+                      onSelect={(date) => {
+                        if (date) {
+                          // Normalize date to midnight UTC to prevent timezone shift issues
+                          // This ensures the selected calendar date is preserved
+                          const normalizedDate = new Date(
+                            Date.UTC(
+                              date.getFullYear(),
+                              date.getMonth(),
+                              date.getDate(),
+                              0,
+                              0,
+                              0,
+                              0
+                            )
+                          )
+                          field.onChange(normalizedDate)
+                          setIsEndDateOpen(false)
+                        } else {
+                          field.onChange(date)
+                        }
+                      }}
                     />
                   </PopoverContent>
                 </Popover>

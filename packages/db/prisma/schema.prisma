@@ -422,7 +422,7 @@ model Order {
   deliveryTimeSlotEnd   String // "10:00PM"
   hasOwnVehicle         Boolean     @default(false)
 
-  expiresAt DateTime? // 24hr after creation if not confirmed
+  expiresAt DateTime? // 24hr after delivery date if not confirmed
 
   // Contract-specific fields (with better abbreviations)
   isRecurringOrder Boolean   @default(false) // True if generated from contract
@@ -1073,7 +1073,7 @@ model Contract {
   deliveryTimeSlotEnd   String //"10:00PM"                
 
   // Contract Terms
-  expiresAt DateTime // 24hr after creation if not confirmed
+  expiresAt DateTime // 24hr after start date if not confirmed
 
   // Enhanced Extension Management (with 24-hour advance notice)
   isExtendable     Boolean @default(true)
