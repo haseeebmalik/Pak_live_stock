@@ -102,7 +102,9 @@ export function DeliveryDetailsCard({
             <div className="flex items-center gap-2">
               <Calendar className="size-4 text-muted-foreground" />
               <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                Delivery Schedule
+                {hasOwnVehicle === true
+                  ? "Pick up Schedule"
+                  : "Delivery Schedule"}
               </p>
             </div>
             <div className="flex items-center gap-2">

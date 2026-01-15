@@ -61,6 +61,7 @@ interface OrderFormProps {
   watchedDeliveryProvince: string
   watchedDeliveryDistrict: string
   watchedDeliveryTehsil: string
+  watchedHasOwnVehicle?: string
   isTimeSlotValid: boolean
   minQuantity: string
   onProductTypeChange: (value: $Enums.FarmType) => void
@@ -102,6 +103,7 @@ export function OrderForm({
   watchedDeliveryProvince,
   watchedDeliveryDistrict,
   watchedDeliveryTehsil,
+  watchedHasOwnVehicle,
   isTimeSlotValid,
   minQuantity,
   onProductTypeChange,
@@ -259,10 +261,11 @@ export function OrderForm({
           <div className="rounded-lg border bg-card p-6 shadow-sm transition-shadow hover:shadow-md">
             <div className="mb-6 space-y-1">
               <h3 className="text-lg font-semibold text-foreground">
-                Preferred Delivery Date
+                Preferred Delivery Or Pick Up Date
               </h3>
               <p className="text-sm text-muted-foreground">
-                Choose your preferred date and time slot for delivery.
+                Choose your preferred date and time slot for delivery or pick
+                up.
               </p>
             </div>
             <DeliveryDateAndTime
@@ -350,7 +353,7 @@ export function OrderForm({
 
         <OrderSummary
           deliveryLocation={watchedDeliveryLocation}
-          hasOwnVehicle={control._formValues.hasOwnVehicle}
+          hasOwnVehicle={watchedHasOwnVehicle}
           isFormSubmitted={isFormSubmitted}
           phoneNumber={control._formValues.buyerPhone}
           phoneNumberError={phoneNumberError}

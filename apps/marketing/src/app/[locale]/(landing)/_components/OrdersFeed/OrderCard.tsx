@@ -3,7 +3,7 @@
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card } from "@package/ui/card"
-import { MapPin, Send } from "lucide-react"
+import { Send } from "lucide-react"
 
 import type { OrderListItem } from "./types"
 import type { FarmProductType } from "@package/utils"
@@ -130,16 +130,23 @@ export function OrderCard({
         <div className="space-y-3">
           <div className="grid grid-cols-1 gap-2 text-sm text-gray-600 sm:grid-cols-2">
             <div className="flex items-center gap-2">
-              <span className="font-medium text-gray-700">Delivery:</span>
+              <span className="font-medium text-gray-700">
+                {o.hasOwnVehicle ? "Pick up:" : "Delivery:"}
+              </span>
               <span>{formatPeriod(o)}</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="font-medium text-gray-700">Slot:</span>
+              <span className="font-medium text-gray-700">
+                {o.hasOwnVehicle ? "Pick up Time:" : "Delivery Time:"}
+              </span>
               <span>{formatTimeSlot(o)}</span>
             </div>
           </div>
           <div className="flex items-center gap-2 text-sm text-gray-600">
-            <MapPin className="size-4 text-gray-400" />
+            {/* <MapPin className="size-4 text-gray-400" /> */}
+            <span className="font-medium text-gray-700">
+              Delivery Location:
+            </span>
             <span className="truncate">
               {[
                 formatLocationName(o.deliveryTehsil),

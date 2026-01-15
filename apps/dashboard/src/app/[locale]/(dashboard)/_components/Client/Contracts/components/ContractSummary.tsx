@@ -149,7 +149,9 @@ export function ContractSummary({
                 </span>
               </div>
               <div className="flex justify-between">
-                <span>Delivery Time:</span>
+                <span>
+                  {hasOwnVehicle === "yes" ? "Pick up Time:" : "Delivery Time:"}
+                </span>
                 <span className="font-medium">
                   {deliveryTimeStart && deliveryTimeEnd
                     ? formatTimeRange(deliveryTimeStart, deliveryTimeEnd)

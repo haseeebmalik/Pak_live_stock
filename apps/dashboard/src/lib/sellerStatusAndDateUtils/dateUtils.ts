@@ -3,6 +3,30 @@
  * Provides consistent date/time formatting across seller components
  */
 
+// Month abbreviations for date formatting
+const MONTH_ABBREVIATIONS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const
+
+// Helper function to format date in "21 Dec, 2026" format
+function formatDateReadable(date: Date): string {
+  const day = date.getDate()
+  const month = MONTH_ABBREVIATIONS[date.getMonth()]
+  const year = date.getFullYear()
+  return `${day} ${month}, ${year}`
+}
+
 // ============================================
 // DATE FORMATTING UTILITIES
 // ============================================
@@ -139,11 +163,11 @@ export function formatCurrency(amount: number): string {
 }
 
 // ============================================
-// CONSISTENT DATE/TIME FORMATTING (dd/mm/yyyy format)
+// CONSISTENT DATE/TIME FORMATTING (21 Dec, 2026 format)
 // ============================================
 
 /**
- * Format date and time in dd/mm/yyyy h:mm AM/PM format
+ * Format date and time in 21 Dec, 2026 12:00 PM format
  * This matches the buyer side format for consistency
  */
 export function formatDateTimeConsistent(dateString: string): string {
@@ -151,9 +175,8 @@ export function formatDateTimeConsistent(dateString: string): string {
 
   if (isNaN(date.getTime())) return "Invalid Date"
 
-  const day = String(date.getDate()).padStart(2, "0")
-  const month = String(date.getMonth() + 1).padStart(2, "0")
-  const year = date.getFullYear()
+  // Format date in readable format: "21 Dec, 2026"
+  const dateStr = formatDateReadable(date)
 
   let hours = date.getHours()
   const minutes = String(date.getMinutes()).padStart(2, "0")
@@ -161,38 +184,31 @@ export function formatDateTimeConsistent(dateString: string): string {
   hours = hours % 12
   hours = hours ? hours : 12 // 0 should be 12
 
-  return `${day}/${month}/${year} ${hours}:${minutes} ${ampm}`
+  return `${dateStr} ${hours}:${minutes} ${ampm}`
 }
 
 /**
- * Format date only in dd/mm/yyyy format
+ * Format date only in 21 Dec, 2026 format
  */
 export function formatDateConsistent(dateString: string): string {
   const date = new Date(dateString)
 
   if (isNaN(date.getTime())) return "Invalid Date"
 
-  const day = String(date.getDate()).padStart(2, "0")
-  const month = String(date.getMonth() + 1).padStart(2, "0")
-  const year = date.getFullYear()
-
-  return `${day}/${month}/${year}`
+  return formatDateReadable(date)
 }
 
 /**
- * Format date in dd/M/yyyy (no leading zero on month), e.g., 14/2/1997
+ * Format date in 21 Dec, 2026 format (readable format)
  */
 export function formatDateDmy(dateString: string): string {
   const date = new Date(dateString)
   if (isNaN(date.getTime())) return "Invalid Date"
-  const day = String(date.getDate()).padStart(2, "0")
-  const month = String(date.getMonth() + 1) // no padStart
-  const year = date.getFullYear()
-  return `${day}/${month}/${year}`
+  return formatDateReadable(date)
 }
 
 /**
- * Format a contract period string (e.g., "2025-10-08 → 2026-01-06") into dd/M/yyyy → dd/M/yyyy
+ * Format a contract period string (e.g., "2025-10-08 → 2026-01-06") into 21 Dec, 2026 → 21 Dec, 2026
  */
 export function formatPeriodDmy(periodText?: string): string | undefined {
   if (!periodText) return periodText

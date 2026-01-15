@@ -186,7 +186,9 @@ export function SellerOrderListItem({
             <span className="font-medium">Buyer:</span> {buyerName}
           </div>
           <div className="text-sm text-muted-foreground">
-            <span className="font-medium">Delivery:</span>{" "}
+            <span className="font-medium">
+              {hasOwnVehicle ? "Pick up:" : "Delivery:"}
+            </span>{" "}
             {formatDeliverySchedule(deliveryDate, deliveryTimeSlot) ||
               formatDateConsistent(deliveryDate)}
           </div>

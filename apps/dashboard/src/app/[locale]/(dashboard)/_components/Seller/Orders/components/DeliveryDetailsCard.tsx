@@ -101,13 +101,19 @@ function DeliveryAddressSection({
   )
 }
 
-function DeliveryDateSection({ deliveryDate }: { deliveryDate: string }) {
+function DeliveryDateSection({
+  deliveryDate,
+  hasOwnVehicle,
+}: {
+  deliveryDate: string
+  hasOwnVehicle?: boolean
+}) {
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
         <Calendar className="size-4 text-muted-foreground" />
         <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          Delivery Date
+          {hasOwnVehicle ? "Pick up Date" : "Delivery Date"}
         </p>
       </div>
       <div className="flex items-center gap-2">
@@ -121,15 +127,17 @@ function DeliveryDateSection({ deliveryDate }: { deliveryDate: string }) {
 
 function DeliveryTimeSection({
   deliveryTimeSlot,
+  hasOwnVehicle,
 }: {
   deliveryTimeSlot: DeliveryTimeSlot
+  hasOwnVehicle?: boolean
 }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
         <Clock className="size-4 text-muted-foreground" />
         <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          Delivery Time
+          {hasOwnVehicle ? "Pick up Time" : "Delivery Time"}
         </p>
       </div>
       <div className="flex items-center gap-2">
@@ -327,8 +335,14 @@ export function DeliveryDetailsCard({
             deliveryProvince={deliveryProvince}
             deliveryTehsil={deliveryTehsil}
           />
-          <DeliveryDateSection deliveryDate={deliveryDate} />
-          <DeliveryTimeSection deliveryTimeSlot={deliveryTimeSlot} />
+          <DeliveryDateSection
+            deliveryDate={deliveryDate}
+            hasOwnVehicle={hasOwnVehicle}
+          />
+          <DeliveryTimeSection
+            deliveryTimeSlot={deliveryTimeSlot}
+            hasOwnVehicle={hasOwnVehicle}
+          />
           <TransportProviderSection
             hasOwnVehicle={hasOwnVehicle}
             orderStatus={orderStatus}

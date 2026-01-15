@@ -45,6 +45,7 @@ export function OrderPlacement() {
   const watchedDeliveryProvince = form.watch("deliveryProvince")
   const watchedDeliveryDistrict = form.watch("deliveryDistrict")
   const watchedDeliveryTehsil = form.watch("deliveryTehsil")
+  const watchedHasOwnVehicle = form.watch("hasOwnVehicle")
 
   const { isTimeSlotValid } = useTimeSlotValidation(
     watchedDeliveryTimeStart,
@@ -109,6 +110,7 @@ export function OrderPlacement() {
                 watchedDeliveryProvince={watchedDeliveryProvince}
                 watchedDeliveryDistrict={watchedDeliveryDistrict}
                 watchedDeliveryTehsil={watchedDeliveryTehsil}
+                watchedHasOwnVehicle={watchedHasOwnVehicle}
                 isTimeSlotValid={isTimeSlotValid}
                 minQuantity={minQuantity}
                 isFormSubmitted={form.formState.isSubmitted}

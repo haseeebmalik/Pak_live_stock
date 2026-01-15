@@ -26,8 +26,14 @@ type LandingLayoutProps = {
 const defaultAnnouncements: Announcement[] = [
   {
     id: "poultry-transporters-signup",
-    message: `🎁 Poultry transporters signup now and get ${FREE_ORDERS_ON_SIGNUP} free orders. Start with no service fee!`,
+    message: `🎁 Poultry transporters, sign up now as a buyer and get ${FREE_ORDERS_ON_SIGNUP} free orders. Start with no service fee!`,
     type: "success",
+  },
+  {
+    id: "poultry-farmers-offers",
+    message:
+      "👨‍🌾 Poultry Farmers, let's start sending offers to the orders listed below.",
+    type: "info",
   },
   {
     id: "contact-us",

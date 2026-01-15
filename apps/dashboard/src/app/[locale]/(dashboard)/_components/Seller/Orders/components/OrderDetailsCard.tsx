@@ -214,7 +214,9 @@ export function OrderDetailsCard({
               <div className="rounded-lg bg-white p-2 shadow-sm">
                 <CalendarDays className="size-4 text-blue-600" />
               </div>
-              <span className="font-medium text-blue-700">Delivery Date</span>
+              <span className="font-medium text-blue-700">
+                {order.hasOwnVehicle ? "Pick up Date" : "Delivery Date"}
+              </span>
             </div>
             <div className="text-right">
               <p className="font-semibold leading-tight text-blue-800">

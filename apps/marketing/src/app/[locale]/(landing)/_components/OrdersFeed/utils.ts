@@ -41,11 +41,27 @@ export const formatQuantity = (q: OrderListItem["quantity"]) => {
 export const isContractOrder = (o: OrderListItem) =>
   o.isRecurringOrder || !!o.contractId
 
+// Month abbreviations for date formatting
+const MONTH_ABBREVIATIONS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const
+
 export const formatDate = (date: Date) => {
-  const month = (date.getUTCMonth() + 1).toString()
-  const day = date.getUTCDate().toString()
+  const day = date.getUTCDate()
+  const month = MONTH_ABBREVIATIONS[date.getUTCMonth()]
   const year = date.getUTCFullYear()
-  return `${month}/${day}/${year}`
+  return `${day} ${month}, ${year}`
 }
 
 export const formatTime = (time: string) => {

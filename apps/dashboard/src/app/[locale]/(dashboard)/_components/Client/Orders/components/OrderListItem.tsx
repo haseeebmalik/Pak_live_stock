@@ -161,7 +161,9 @@ export function OrderListItem({
                 <div className="flex items-center gap-1">
                   <CalendarDays className="size-4 shrink-0" />
                   <span className="truncate">
-                    <span className="font-medium">Delivery:</span>{" "}
+                    <span className="font-medium">
+                      {hasOwnVehicle ? "Pick up:" : "Delivery:"}
+                    </span>{" "}
                     {formatDate(deliveryDate)}
                     {deliveryTimeSlot && (
                       <span className="ml-1">

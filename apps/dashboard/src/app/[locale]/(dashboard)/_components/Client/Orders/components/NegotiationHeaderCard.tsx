@@ -175,7 +175,11 @@ export function NegotiationHeaderCard({
           <div className="grid grid-cols-1 gap-3 text-sm md:grid-cols-2 lg:grid-cols-3">
             {orderContext.deliveryDate && (
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Delivery Date</span>
+                <span className="text-muted-foreground">
+                  {orderContext.hasOwnVehicle
+                    ? "Pick up Date"
+                    : "Delivery Date"}
+                </span>
                 <span className="font-semibold">
                   {formatDate(orderContext.deliveryDate)}
                 </span>

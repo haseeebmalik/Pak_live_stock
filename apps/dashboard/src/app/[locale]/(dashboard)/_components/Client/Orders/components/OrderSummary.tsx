@@ -102,7 +102,9 @@ export function OrderSummary({
           </h4>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
-              <span>Delivery Date:</span>
+              <span>
+                {hasOwnVehicle === "yes" ? "Pick up Date:" : "Delivery Date:"}
+              </span>
               <span className="font-medium">{deliveryDateLabel}</span>
             </div>
             {locationLabel && (

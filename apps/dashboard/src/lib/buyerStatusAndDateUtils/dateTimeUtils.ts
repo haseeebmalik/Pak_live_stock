@@ -13,11 +13,35 @@ export interface TimeConfig {
   timezone: string
 }
 
+// Month abbreviations for date formatting
+const MONTH_ABBREVIATIONS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const
+
+// Helper function to format date in "21 Dec, 2026" format
+function formatDateReadable(date: Date): string {
+  const day = date.getDate()
+  const month = MONTH_ABBREVIATIONS[date.getMonth()]
+  const year = date.getFullYear()
+  return `${day} ${month}, ${year}`
+}
+
 // Time format configuration - consistent across the application
 export const TIME_FORMAT_CONFIG = {
-  // Primary format: dd/MM/yyyy hh:mm AM/PM in user's local timezone (matches seller side)
-  DEFAULT: "dd/MM/yyyy hh:mm a",
-  DATE_ONLY: "dd/MM/yyyy",
+  // Primary format: 21 Dec, 2026 12:00 PM in user's local timezone
+  DEFAULT: "d MMM, yyyy hh:mm a",
+  DATE_ONLY: "d MMM, yyyy",
   TIME_ONLY: "hh:mm a",
   SHORT_DATE: "MMM dd",
   FULL_DATE: "MMMM dd, yyyy",
@@ -25,7 +49,7 @@ export const TIME_FORMAT_CONFIG = {
 
 /**
  * Format a date/time string to the standard application format
- * Format: 25/09/2025 12:00 PM (in user's local timezone)
+ * Format: 21 Dec, 2026 12:00 PM (in user's local timezone)
  */
 export function formatDateTime(dateInput?: string | Date | null): string {
   if (!dateInput) return "N/A"
@@ -34,18 +58,17 @@ export function formatDateTime(dateInput?: string | Date | null): string {
     const date = typeof dateInput === "string" ? new Date(dateInput) : dateInput
     if (isNaN(date.getTime())) return "Invalid Date"
 
-    // Format in user's local timezone (dd/MM/yyyy format to match seller side)
-    const day = String(date.getDate()).padStart(2, "0")
-    const month = String(date.getMonth() + 1).padStart(2, "0")
-    const year = date.getFullYear()
+    // Format date in readable format: "21 Dec, 2026"
+    const dateStr = formatDateReadable(date)
 
+    // Format time
     let hours = date.getHours()
     const minutes = String(date.getMinutes()).padStart(2, "0")
     const ampm = hours >= 12 ? "PM" : "AM"
     hours = hours % 12
     hours = hours ? hours : 12 // 0 should be 12
 
-    return `${day}/${month}/${year} ${hours}:${minutes} ${ampm}`
+    return `${dateStr} ${hours}:${minutes} ${ampm}`
   } catch {
     return "Invalid Date"
   }
@@ -53,7 +76,7 @@ export function formatDateTime(dateInput?: string | Date | null): string {
 
 /**
  * Format date only (without time)
- * Format: 25/09/2025
+ * Format: 21 Dec, 2026
  */
 export function formatDate(dateInput?: string | Date | null): string {
   if (!dateInput) return "N/A"
@@ -62,11 +85,7 @@ export function formatDate(dateInput?: string | Date | null): string {
     const date = typeof dateInput === "string" ? new Date(dateInput) : dateInput
     if (isNaN(date.getTime())) return "Invalid Date"
 
-    const day = String(date.getDate()).padStart(2, "0")
-    const month = String(date.getMonth() + 1).padStart(2, "0")
-    const year = date.getFullYear()
-
-    return `${day}/${month}/${year}`
+    return formatDateReadable(date)
   } catch {
     return "Invalid Date"
   }
@@ -192,7 +211,7 @@ export function formatTimeRange(
 
 /**
  * Parse and format a period string like "YYYY-MM-DD → YYYY-MM-DD" to
- * "MM/dd/yyyy → MM/dd/yyyy". If input doesn't match the expected pattern,
+ * "21 Dec, 2026 → 21 Dec, 2026". If input doesn't match the expected pattern,
  * return it unchanged.
  */
 export function formatPeriodRangeString(period?: string): string {
