@@ -37,6 +37,20 @@
   "marketing.orders.showingCount": "Showing {{shown}} of {{total}} orders.",
   "marketing.orders.loadMore": "Load more",
 
+  "marketing.orders.provinces.all": "All provinces",
+  "marketing.orders.provinces.punjab": "Punjab",
+  "marketing.orders.provinces.sindh": "Sindh",
+  "marketing.orders.provinces.khyber-pakhtunkhwa": "Khyber Pakhtunkhwa",
+  "marketing.orders.provinces.balochistan": "Balochistan",
+
+  "marketing.orders.weightRangeLabels.1-2kg": "1-2 kg per chick",
+  "marketing.orders.weightRangeLabels.2-3kg": "2-3 kg per chick",
+  "marketing.orders.weightRangeLabels.3-4kg": "3-4 kg per chick",
+
+  "marketing.orders.subtypes.broiler": "Broiler",
+  "marketing.orders.subtypes.desi": "Desi",
+  "marketing.orders.subtypes.layer": "Layer",
+
   "marketing.orders.badges.order": "Order",
   "marketing.orders.badges.contract": "Contract",
   "marketing.orders.badges.cod": "Cash on Delivery",

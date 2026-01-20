@@ -1,4 +1,4 @@
-/* eslint-disable no-nested-ternary */
+/* eslint-disable no-nested-ternary, import/order */
 "use client"
 
 import { Badge } from "@package/ui/badge"
@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next"
 
 import type { OrderListItem } from "./types"
 import type { FarmProductType } from "@package/utils"
+import { CHICKEN_WEIGHT_RANGE_LABELS } from "@package/utils"
 
 import { formatLocationName, formatPeriod, formatTimeSlot } from "./utils"
 
@@ -76,7 +77,14 @@ export function OrderCard({
         : o.productType === "EGG"
           ? t("marketing.orders.products.eggs")
           : t("marketing.orders.products.milk")
-    return `${base}${o.productSubType ? ` • ${o.productSubType}` : ""}`
+
+    const subtypeLabel = o.productSubType
+      ? t(`marketing.orders.subtypes.${o.productSubType.toLowerCase()}`, {
+          defaultValue: o.productSubType,
+        })
+      : ""
+
+    return `${base}${subtypeLabel ? ` • ${subtypeLabel}` : ""}`
   }
 
   return (
@@ -124,8 +132,15 @@ export function OrderCard({
               className="border-amber-200 bg-amber-100 text-xs text-amber-800"
               variant="secondary"
             >
-              {o.weightRangeInKgPerUnit.min}–{o.weightRangeInKgPerUnit.max}{" "}
-              {t("marketing.orders.kgPerChick")}
+              {(() => {
+                const rangeKey = `${o.weightRangeInKgPerUnit.min}-${o.weightRangeInKgPerUnit.max}kg`
+                return t(`marketing.orders.weightRangeLabels.${rangeKey}`, {
+                  defaultValue:
+                    CHICKEN_WEIGHT_RANGE_LABELS[
+                      rangeKey as keyof typeof CHICKEN_WEIGHT_RANGE_LABELS
+                    ],
+                })
+              })()}
             </Badge>
           )}
           {o.productType === "EGG" && o.eggCategory && (

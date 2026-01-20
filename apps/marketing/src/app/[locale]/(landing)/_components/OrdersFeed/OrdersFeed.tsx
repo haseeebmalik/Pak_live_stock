@@ -322,7 +322,7 @@ export function OrdersFeed({
     return () => clearTimeout(t)
   }, [idQuery])
 
-  const [province, setProvince] = useState("")
+  const [province, setProvince] = useState("ALL")
   const [district, setDistrict] = useState("")
   const [debouncedDistrict, setDebouncedDistrict] = useState("")
 
@@ -737,10 +737,7 @@ export function OrdersFeed({
             </SelectItem>
             {getSubtypesFor("CHICKEN" as FarmProductType).map((s) => (
               <SelectItem key={s} value={s}>
-                {s
-                  .replace("_", " ")
-                  .toLowerCase()
-                  .replace(/\b\w/g, (m) => m.toUpperCase())}
+                {t(`marketing.orders.subtypes.${s.toLowerCase()}`)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -766,11 +763,12 @@ export function OrdersFeed({
             </SelectItem>
             {Object.keys(CHICKEN_WEIGHT_RANGE_LABELS).map((key) => (
               <SelectItem key={key} value={key}>
-                {
-                  CHICKEN_WEIGHT_RANGE_LABELS[
-                    key as keyof typeof CHICKEN_WEIGHT_RANGE_LABELS
-                  ]
-                }
+                {t(`marketing.orders.weightRangeLabels.${key}`, {
+                  defaultValue:
+                    CHICKEN_WEIGHT_RANGE_LABELS[
+                      key as keyof typeof CHICKEN_WEIGHT_RANGE_LABELS
+                    ],
+                })}
               </SelectItem>
             ))}
           </SelectContent>
@@ -797,7 +795,9 @@ export function OrdersFeed({
           <SelectContent>
             {PROVINCES.map((p) => (
               <SelectItem key={p.value} value={p.value}>
-                {p.label}
+                {p.value === "ALL"
+                  ? t("marketing.orders.provinces.all")
+                  : t(`marketing.orders.provinces.${p.value}`)}
               </SelectItem>
             ))}
           </SelectContent>
