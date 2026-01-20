@@ -6,17 +6,9 @@ import { Separator } from "@package/ui/separator"
 import { ThemeToggle } from "@package/ui/theme-toggle"
 import { Typography } from "@package/ui/typography"
 import { featureFlags } from "@package/utils"
-import {
-  BookText,
-  Handshake,
-  LogIn,
-  Newspaper,
-  Store,
-  UserRoundPlus,
-  Users,
-} from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useTranslation } from "react-i18next"
 
 import type { Link as MobileNodeLink } from "./MobileLink"
 import type { PageTree } from "fumadocs-core/server"
@@ -35,6 +27,7 @@ type LinksProps = {
 export function MobileLinks({ onLinkClick, docsPageTree }: LinksProps) {
   const pathname = usePathname()
   const locale = getLocaleFromPath(pathname)
+  const { t } = useTranslation("common")
   const url = new URL(process.env.NEXT_PUBLIC_APP_URL!)
 
   if (process.env.NEXT_PUBLIC_APP_ENV === "production") {
@@ -81,7 +74,9 @@ export function MobileLinks({ onLinkClick, docsPageTree }: LinksProps) {
       </section>
       <Accordion className="flex size-full flex-col gap-12" type="multiple">
         <section className="flex flex-col gap-2">
-          <Typography className="text-muted-foreground">Menu</Typography>
+          <Typography className="text-muted-foreground">
+            {t("navbar.menu")}
+          </Typography>
           <Separator />
           {/* <MobileLink
             icon={<Home className="size-5" />}
@@ -89,54 +84,67 @@ export function MobileLinks({ onLinkClick, docsPageTree }: LinksProps) {
             onClick={onLinkClick}
           /> */}
           <MobileLink
-            icon={<Store className="size-5" />}
-            links={[{ href: `${url}${locale}/signup`, text: "Sell Flock" }]}
+            icon={<span className="size-5 text-lg">🐔</span>}
+            links={[
+              {
+                href: `/${locale}#orders-list-section`,
+                text: t("navbar.sellFlock"),
+              },
+            ]}
             onClick={onLinkClick}
           />
           <MobileLink
-            icon={<Users className="size-5" />}
-            links={[{ href: `${url}${locale}/signup`, text: "Order Now" }]}
+            icon={<span className="size-5 text-lg">🛒</span>}
+            links={[
+              { href: `${url}${locale}/signup`, text: t("navbar.orderNow") },
+            ]}
             onClick={onLinkClick}
           />
           {featureFlags.blog && (
             <MobileLink
-              icon={<Newspaper className="size-5" />}
-              links={[{ href: `/${locale}/blog`, text: "Blog" }]}
+              icon={<span className="size-5 text-lg">📰</span>}
+              links={[{ href: `/${locale}/blog`, text: t("blog") }]}
               onClick={onLinkClick}
             />
           )}
           {featureFlags.docs && (
             <MobileLink
-              icon={<BookText className="size-5" />}
-              iconTitle="Docs"
+              icon={<span className="size-5 text-lg">📚</span>}
+              iconTitle={t("docs")}
               links={docsLinks}
               onClick={onLinkClick}
             />
           )}
           <MobileLink
-            icon={<Handshake className="size-5" />}
-            links={[{ href: `/${locale}/partnership`, text: "Partnership" }]}
+            icon={<span className="size-5 text-lg">🤝</span>}
+            links={[
+              { href: `/${locale}/partnership`, text: t("navbar.partnership") },
+            ]}
             onClick={onLinkClick}
           />
         </section>
 
         <section className="flex flex-col gap-2">
-          <Typography className="text-muted-foreground">Account</Typography>
+          <Typography className="text-muted-foreground">
+            {t("navbar.account")}
+          </Typography>
           <Separator />
           <MobileLink
-            icon={<LogIn className="size-5" />}
-            links={[{ href: `${url}${locale}/signin`, text: "Sign in" }]}
+            icon={<span className="size-5 text-lg">🔐</span>}
+            links={[{ href: `${url}${locale}/signin`, text: t("signin") }]}
             onClick={onLinkClick}
           />
           <MobileLink
-            icon={<UserRoundPlus className="size-5" />}
-            links={[{ href: `${url}${locale}/signup`, text: "Sign up" }]}
+            icon={<span className="size-5 text-lg">➕</span>}
+            links={[{ href: `${url}${locale}/signup`, text: t("signup") }]}
             onClick={onLinkClick}
           />
         </section>
         {featureFlags.themeToggle && (
           <section className="flex flex-col gap-2">
-            <Typography className="text-muted-foreground">Theme</Typography>
+            <Typography className="text-muted-foreground">
+              {t("navbar.theme")}
+            </Typography>
             <Separator />
             <ThemeToggle />
           </section>

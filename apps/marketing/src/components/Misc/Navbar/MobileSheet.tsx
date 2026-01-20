@@ -3,8 +3,14 @@
 import { useState } from "react"
 
 import { Button } from "@package/ui/button"
-import { Sheet, SheetContent, SheetTrigger } from "@package/ui/sheet"
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from "@package/ui/sheet"
 import { Menu } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import type { PageTree } from "fumadocs-core/server"
 
@@ -16,6 +22,7 @@ type MobileSheetProps = {
 
 export function MobileSheet({ docsPageTree }: MobileSheetProps) {
   const [open, setOpen] = useState(false)
+  const { t } = useTranslation("common")
 
   function handleCloseSheet() {
     if (open) {
@@ -39,6 +46,7 @@ export function MobileSheet({ docsPageTree }: MobileSheetProps) {
           height: "calc(100vh - var(--announcement-banner-height, 0px))",
         }}
       >
+        <SheetTitle className="sr-only">{t("navbar.menu")}</SheetTitle>
         <header className="grid h-full gap-6 text-lg font-medium">
           <MobileLinks
             docsPageTree={docsPageTree}

@@ -3,6 +3,7 @@
 
 import { Button } from "@package/ui/button"
 import { usePathname } from "next/navigation"
+import { useTranslation } from "react-i18next"
 
 type MarketplaceHeroProps = {
   onBecomeSeller?: () => void
@@ -13,6 +14,7 @@ export function MarketplaceHero({
   onBecomeBuyer,
   onBecomeSeller,
 }: MarketplaceHeroProps) {
+  const { t } = useTranslation("common")
   const getAppBaseUrl = () => {
     const url = new URL(process.env.NEXT_PUBLIC_APP_URL!)
     if (process.env.NEXT_PUBLIC_APP_ENV === "production") {
@@ -29,9 +31,11 @@ export function MarketplaceHero({
     window.location.href = `${base}${locale}/signup`
   }
 
-  const defaultRedirectToSellerSignup = () => {
-    const base = getAppBaseUrl()
-    window.location.href = `${base}${locale}/signup?seller=true`
+  const scrollToOrdersList = () => {
+    const ordersSection = document.getElementById("orders-list-section")
+    if (ordersSection) {
+      ordersSection.scrollIntoView({ behavior: "smooth", block: "start" })
+    }
   }
 
   return (
@@ -75,7 +79,7 @@ export function MarketplaceHero({
         {/* Top Content Section */}
         <div className="mx-auto max-w-4xl px-4 py-8 text-center sm:px-6 sm:py-12">
           <h1 className="mb-4 flex flex-col items-center gap-2 text-2xl font-black leading-tight text-gray-900 sm:flex-row sm:justify-center sm:gap-3 sm:text-3xl lg:text-4xl">
-            <span>Farms to Market — Lets Connect</span>
+            <span>{t("marketing.hero.title")}</span>
             <div className="relative inline-block">
               <span className="text-3xl sm:text-4xl lg:text-5xl">🚛</span>
               <div className="road-animation" />
@@ -83,13 +87,7 @@ export function MarketplaceHero({
           </h1>
 
           <p className="mx-auto mb-4 max-w-2xl text-sm text-gray-600 sm:text-base">
-            Connect directly with nearby poultry farms and secure best pricing
-            on bulk orders of premium live chicken.
-            <span>
-              {" "}
-              Farmers enjoy unlimited orders while poultry transporters and
-              businesses get the best market prices.
-            </span>
+            {t("marketing.hero.subtitle")}
           </p>
 
           <div className="flex flex-col gap-2 sm:flex-row sm:justify-center sm:gap-3">
@@ -98,14 +96,14 @@ export function MarketplaceHero({
               size="lg"
               onClick={onBecomeBuyer ?? defaultRedirectToBuyerSignup}
             >
-              Become A Buyer
+              {t("navbar.orderNow")}
             </Button>
             <Button
               className="rounded-full bg-gradient-to-br from-gray-50 via-gray-100 to-gray-200 border border-gray-300 px-8 py-6 text-base font-semibold text-gray-900 shadow-lg transition-all hover:from-gray-100 hover:via-gray-200 hover:to-gray-300 hover:shadow-xl sm:text-lg"
               size="lg"
-              onClick={onBecomeSeller ?? defaultRedirectToSellerSignup}
+              onClick={onBecomeSeller ?? scrollToOrdersList}
             >
-              Become A Seller
+              {t("navbar.sellFlock")}
             </Button>
           </div>
         </div>

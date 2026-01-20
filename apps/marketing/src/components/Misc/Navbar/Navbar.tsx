@@ -5,10 +5,11 @@ import { Logo } from "@package/ui/logo"
 import { cn } from "@package/utils"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useTranslation } from "react-i18next"
 
 import type { PageTree } from "fumadocs-core/server"
 
-// import { LanguageSwitcher } from "@/components/LanguageSwitcher"
+import { LanguageSwitcher } from "@/components/LanguageSwitcher"
 import { MobileSheet } from "@/components/Misc/Navbar/MobileSheet"
 import { getLocaleFromPath } from "@/lib/locale"
 
@@ -21,6 +22,7 @@ type NavbarProps = {
 export function Navbar({ docsPageTree }: NavbarProps) {
   const pathname = usePathname()
   const locale = getLocaleFromPath(pathname)
+  const { t } = useTranslation("common")
 
   const url = new URL(process.env.NEXT_PUBLIC_APP_URL!)
 
@@ -52,8 +54,7 @@ export function Navbar({ docsPageTree }: NavbarProps) {
             {(featureFlags.blog || featureFlags.docs) && <DocsSearch />}
             {featureFlags.themeToggle && <ThemeToggle />}
           </section> */}
-          {/** Language switcher temporarily hidden */}
-          {/** <LanguageSwitcher /> */}
+          <LanguageSwitcher />
           <Button
             asChild
             variant="outline"
@@ -61,7 +62,7 @@ export function Navbar({ docsPageTree }: NavbarProps) {
               "w-fit border-orange-300 text-orange-700 hover:bg-orange-50"
             )}
           >
-            <a href={`${url}${locale}/signin`}>Sign in</a>
+            <a href={`${url}${locale}/signin`}>{t("signin")}</a>
           </Button>
           <Button
             asChild
@@ -69,12 +70,13 @@ export function Navbar({ docsPageTree }: NavbarProps) {
               "w-fit bg-orange-600 text-white hover:bg-orange-700 shadow"
             )}
           >
-            <a href={`${url}${locale}/signup`}>Sign up</a>
+            <a href={`${url}${locale}/signup`}>{t("signup")}</a>
           </Button>
         </div>
 
-        {/* Mobile Hamburger Menu - positioned at the rightmost */}
-        <div className="lg:hidden">
+        {/* Mobile: language switcher + hamburger menu on the right */}
+        <div className="flex items-center gap-2 lg:hidden">
+          <LanguageSwitcher />
           <MobileSheet docsPageTree={docsPageTree} />
         </div>
       </header>

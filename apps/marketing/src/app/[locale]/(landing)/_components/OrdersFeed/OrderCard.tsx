@@ -1,20 +1,16 @@
+/* eslint-disable no-nested-ternary */
 "use client"
 
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card } from "@package/ui/card"
 import { Send } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import type { OrderListItem } from "./types"
 import type { FarmProductType } from "@package/utils"
 
-import {
-  formatLocationName,
-  formatPeriod,
-  formatQuantityWithFrequency,
-  formatTimeSlot,
-  getProductTitle,
-} from "./utils"
+import { formatLocationName, formatPeriod, formatTimeSlot } from "./utils"
 
 function ProductIcon({ productType }: { productType: FarmProductType }) {
   if (productType === "CHICKEN") {
@@ -52,6 +48,37 @@ export function OrderCard({
   onViewDetails,
   isActionsDisabled,
 }: Props) {
+  const { t, i18n } = useTranslation("common")
+  const locale = i18n.language || "en"
+
+  const formatQuantity = () => {
+    const value = new Intl.NumberFormat(locale).format(o.quantity.value)
+    const unitKey =
+      o.quantity.unit === "KG"
+        ? "kg"
+        : o.quantity.unit === "DOZEN"
+          ? "dozen"
+          : "liters"
+    return `${value} ${t(`marketing.orders.units.${unitKey}`)}`
+  }
+
+  const quantityWithFrequency = () => {
+    const qty = formatQuantity()
+    return o.isRecurringOrder || !!o.contractId
+      ? `${qty} ${t("marketing.orders.perOrder")}`
+      : qty
+  }
+
+  const productTitle = () => {
+    const base =
+      o.productType === "CHICKEN"
+        ? t("marketing.orders.products.chicken")
+        : o.productType === "EGG"
+          ? t("marketing.orders.products.eggs")
+          : t("marketing.orders.products.milk")
+    return `${base}${o.productSubType ? ` • ${o.productSubType}` : ""}`
+  }
+
   return (
     <Card
       key={o.id}
@@ -69,24 +96,24 @@ export function OrderCard({
             </div>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
               <h3 className="text-lg font-semibold text-gray-900">
-                {getProductTitle(o)}
+                {productTitle()}
               </h3>
               <div className="text-lg font-semibold text-gray-900">
-                {formatQuantityWithFrequency(o)}
+                {quantityWithFrequency()}
               </div>
             </div>
           </div>
           <div className="flex items-center gap-2">
             {o.isRecurringOrder || !!o.contractId ? (
               <Badge className="border-emerald-200 bg-emerald-100 px-2.5 py-0.5 text-xs leading-tight text-emerald-700">
-                Contract
+                {t("marketing.orders.badges.contract")}
               </Badge>
             ) : (
               <Badge
                 className="border-orange-200 bg-orange-100 px-2.5 py-0.5 text-xs leading-tight text-orange-700"
                 variant="secondary"
               >
-                Order
+                {t("marketing.orders.badges.order")}
               </Badge>
             )}
           </div>
@@ -98,7 +125,7 @@ export function OrderCard({
               variant="secondary"
             >
               {o.weightRangeInKgPerUnit.min}–{o.weightRangeInKgPerUnit.max}{" "}
-              kg/chick
+              {t("marketing.orders.kgPerChick")}
             </Badge>
           )}
           {o.productType === "EGG" && o.eggCategory && (
@@ -121,7 +148,7 @@ export function OrderCard({
             className="border-green-200 bg-green-100 text-xs text-green-700"
             variant="secondary"
           >
-            Cash on Delivery
+            {t("marketing.orders.badges.cod")}
           </Badge>
         </div>
       </div>
@@ -131,13 +158,17 @@ export function OrderCard({
           <div className="grid grid-cols-1 gap-2 text-sm text-gray-600 sm:grid-cols-2">
             <div className="flex items-center gap-2">
               <span className="font-medium text-gray-700">
-                {o.hasOwnVehicle ? "Pick up:" : "Delivery:"}
+                {o.hasOwnVehicle
+                  ? t("marketing.orders.labels.pickup")
+                  : t("marketing.orders.labels.delivery")}
               </span>
               <span>{formatPeriod(o)}</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="font-medium text-gray-700">
-                {o.hasOwnVehicle ? "Pick up Time:" : "Delivery Time:"}
+                {o.hasOwnVehicle
+                  ? t("marketing.orders.labels.pickupTime")
+                  : t("marketing.orders.labels.deliveryTime")}
               </span>
               <span>{formatTimeSlot(o)}</span>
             </div>
@@ -145,7 +176,7 @@ export function OrderCard({
           <div className="flex items-center gap-2 text-sm text-gray-600">
             {/* <MapPin className="size-4 text-gray-400" /> */}
             <span className="font-medium text-gray-700">
-              Delivery Location:
+              {t("marketing.orders.labels.deliveryLocation")}
             </span>
             <span className="truncate">
               {[
@@ -171,7 +202,7 @@ export function OrderCard({
                   )
                 }
               >
-                View on maps
+                {t("marketing.orders.actions.viewOnMaps")}
               </Button>
             </div>
           )}
@@ -185,8 +216,8 @@ export function OrderCard({
               }
             >
               {o.hasOwnVehicle
-                ? "Transport provided by buyer"
-                : "Need Transport"}
+                ? t("marketing.orders.badges.transportProvided")
+                : t("marketing.orders.badges.needTransport")}
             </Badge>
           </div>
         </div>
@@ -200,7 +231,7 @@ export function OrderCard({
             }}
           >
             <Send className="mr-2 size-4" />
-            Send Offer
+            {t("marketing.orders.actions.sendOffer")}
           </Button>
           <Button
             className="flex-1 border-gray-300 text-gray-700 transition-all duration-200 hover:border-gray-400 hover:bg-gray-50"
@@ -209,7 +240,7 @@ export function OrderCard({
               if (!isActionsDisabled) onViewDetails?.(o.id)
             }}
           >
-            View Details
+            {t("marketing.orders.actions.viewDetails")}
           </Button>
         </div>
       </div>

@@ -127,7 +127,7 @@ export function DashboardLayout({
     <div className="flex flex-col overflow-x-hidden min-h-dynamic-screen">
       <AnnouncementBanner
         announcements={defaultAnnouncements}
-        duration={9000}
+        duration={10000}
         showCloseButton={true}
       />
       {/* Spacer to push header below fixed banner */}

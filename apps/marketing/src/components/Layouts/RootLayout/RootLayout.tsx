@@ -1,12 +1,13 @@
+/* eslint-disable import/order */
 import { CrispChat } from "@package/crisp"
 import { featureFlags } from "@package/utils"
 import { Analytics } from "@vercel/analytics/react"
 import { Archivo_Black, Sarabun } from "next/font/google"
+import dynamic from "next/dynamic"
 import Script from "next/script"
 
 import { Providers } from "@/app/providers"
 import { LandingLayout } from "@/components/Layouts/LandingLayout/LandingLayout"
-import { SupportChatbot } from "@/components/SupportChatbot"
 
 import "@/app/globals.css"
 
@@ -21,6 +22,15 @@ const archivoBlack = Archivo_Black({
   subsets: ["latin"],
   variable: "--font-archivo-black",
 })
+
+// SupportChatbot uses client-side i18n; disable SSR to avoid hydration mismatches.
+const SupportChatbotNoSSR = dynamic(
+  () =>
+    import("@/components/SupportChatbot").then((mod) => ({
+      default: mod.SupportChatbot,
+    })),
+  { ssr: false, loading: () => null }
+)
 
 export function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -42,7 +52,7 @@ export function RootLayout({ children }: { children: React.ReactNode }) {
         <Providers>
           <LandingLayout>
             {children}
-            <SupportChatbot />
+            <SupportChatbotNoSSR />
           </LandingLayout>
         </Providers>
         <Analytics />

@@ -1,5 +1,8 @@
+"use client"
+
 import { Container } from "@package/ui/container"
 import { Typography } from "@package/ui/typography"
+import { useTranslation } from "react-i18next"
 // Custom SVG icons that match the official app icons
 function FacebookIcon({ className }: { className?: string }) {
   return (
@@ -43,6 +46,9 @@ function EmailIcon({ className }: { className?: string }) {
 import { FooterMenu } from "./FooterMenu"
 
 export function Footer() {
+  const { t } = useTranslation("common")
+  const currentYear = new Date().getFullYear()
+
   return (
     <footer className="relative w-full overflow-hidden bg-slate-900 text-white">
       <Container className="relative z-10">
@@ -63,7 +69,7 @@ export function Footer() {
                 className="text-xs text-slate-400 md:text-sm"
                 variant="body"
               >
-                © {new Date().getFullYear()} VitoFarms. All rights reserved.
+                {t("footer.copyright", { year: currentYear })}
               </Typography>
             </div>
 
