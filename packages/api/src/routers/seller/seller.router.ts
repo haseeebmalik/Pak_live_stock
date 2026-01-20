@@ -235,4 +235,18 @@ export const sellerRouter = createTRPCRouter({
         cursor: input.cursor,
       })
     }),
+
+  // Initiate service fee payment using PayFast (cycleId is used as BASKET_ID)
+  initiateServiceFeePayment: protectedProcedure
+    .input(
+      z.object({
+        locale: z.string().min(2).max(10),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      return sellerService.initiateServiceFeePayment({
+        userId: ctx.session.user.id,
+        locale: input.locale,
+      })
+    }),
 })

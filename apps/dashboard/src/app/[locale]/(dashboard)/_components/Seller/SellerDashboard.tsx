@@ -80,6 +80,9 @@ export function SellerDashboard(): JSX.Element {
   const isReferralLoading =
     analyticsQuery.isLoading || analyticsQuery.isFetching
 
+  const initiateServiceFeePayment =
+    api.seller.initiateServiceFeePayment.useMutation()
+
   // Build metrics, falling back to a lightweight placeholder while loading
   const metrics = useMemo((): SellerMetrics => {
     const now = new Date()
@@ -170,13 +173,35 @@ export function SellerDashboard(): JSX.Element {
           data={serviceFeeQuery.data}
           isLoading={serviceFeeQuery.isFetching}
           transactionsHref={`/${locale}/service-fee/transactions`}
-          onPayNow={() => {
-            // Payment functionality removed - SafePay integration removed
-            toast({
-              title: "Payment Unavailable",
-              description: "Payment functionality is currently unavailable.",
-              variant: "destructive",
-            })
+          onPayNow={async () => {
+            try {
+              const result = await initiateServiceFeePayment.mutateAsync({
+                locale,
+              })
+
+              const form = document.createElement("form")
+              form.method = result.method
+              form.action = result.action
+
+              Object.entries(result.fields).forEach(([key, value]) => {
+                const input = document.createElement("input")
+                input.type = "hidden"
+                input.name = key
+                input.value = String(value ?? "")
+                form.appendChild(input)
+              })
+
+              document.body.appendChild(form)
+              form.submit()
+            } catch (error) {
+              console.error(error)
+              toast({
+                title: "Payment Error",
+                description:
+                  "Could not initiate service fee payment. Please try again.",
+                variant: "destructive",
+              })
+            }
           }}
         />
 

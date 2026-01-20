@@ -1,5 +1,5 @@
 /* eslint-disable max-lines, sort-imports, no-nested-ternary  */
-import { CommissionPaymentStatus, db } from "@package/db"
+import { CommissionPaymentStatus, PaymentMethod, db } from "@package/db"
 import { BUYER_SERVICE_FEE, getUnitFor } from "@package/utils"
 import { TRPCError } from "@trpc/server"
 import { setVapidDetails, sendNotification } from "web-push"
@@ -38,6 +38,124 @@ import type {
 import { sellerRepository } from "../repository/seller.repository"
 
 class SellerService {
+  /**
+   * Internal helper to get PayFast access token using the same params
+   * as the sample PHP integration (merchantId, securedKey, basketId, amount, currency).
+   */
+  private async getPayfastAccessToken(args: {
+    merchantId: string
+    securedKey: string
+    basketId: string
+    amount: number
+    currencyCode?: string
+  }): Promise<string> {
+    const {
+      merchantId,
+      securedKey,
+      basketId,
+      amount,
+      currencyCode = "PKR",
+    } = args
+
+    // Server log: starting token request (no secrets)
+    console.log("[PayFast] Requesting ACCESS_TOKEN", {
+      merchantId,
+      basketId,
+      amount,
+      currencyCode,
+    })
+
+    const body = new URLSearchParams({
+      MERCHANT_ID: merchantId,
+      SECURED_KEY: securedKey,
+      BASKET_ID: basketId,
+      TXNAMT: amount.toFixed(0),
+      CURRENCY_CODE: currencyCode,
+    })
+
+    let response: Response
+    try {
+      response = await fetch(
+        "https://ipguat.apps.net.pk/Ecommerce/api/Transaction/GetAccessToken",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            "User-Agent": "CURL/Node PayFast Integration",
+          },
+          body,
+        }
+      )
+    } catch (error) {
+      console.error("[PayFast] Network error while fetching ACCESS_TOKEN", {
+        basketId,
+        amount,
+        error,
+      })
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "Network error while contacting PayFast for access token",
+      })
+    }
+
+    if (!response.ok) {
+      const text = await response.text().catch(() => "")
+      console.error("[PayFast] ACCESS_TOKEN response not OK", {
+        status: response.status,
+        statusText: response.statusText,
+        basketId,
+        amount,
+        rawBody: text,
+      })
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: `Failed to get PayFast access token (status ${response.status})`,
+      })
+    }
+
+    let payload: unknown
+    try {
+      payload = await response.json()
+    } catch (error) {
+      console.error("[PayFast] Failed to parse ACCESS_TOKEN JSON", {
+        basketId,
+        amount,
+        error,
+      })
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "Failed to parse PayFast access token response",
+      })
+    }
+
+    const token =
+      typeof payload === "object" &&
+      payload !== null &&
+      "ACCESS_TOKEN" in payload &&
+      typeof (payload as { ACCESS_TOKEN?: unknown }).ACCESS_TOKEN === "string"
+        ? (payload as { ACCESS_TOKEN: string }).ACCESS_TOKEN
+        : null
+
+    if (!token) {
+      console.error("[PayFast] ACCESS_TOKEN missing in response payload", {
+        basketId,
+        amount,
+        payload,
+      })
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "PayFast access token not found in response",
+      })
+    }
+
+    console.log("[PayFast] ACCESS_TOKEN received successfully", {
+      basketId,
+      amount,
+    })
+
+    return token
+  }
+
   /**
    * Helper function to send push notification to a user
    * Fails silently to not interrupt the main flow
@@ -142,6 +260,149 @@ class SellerService {
     } catch (error) {
       // Log error but don't throw - push notification failure shouldn't break offer creation
       // Silently fail - push notification failure shouldn't break offer creation
+    }
+  }
+
+  /**
+   * Initiate service fee (commission) payment for the active commission cycle.
+   * Uses PayFast redirection flow with cycleId as the BASKET_ID.
+   */
+  public async initiateServiceFeePayment(args: {
+    userId: string
+    locale: string
+  }): Promise<{
+    action: string
+    method: "POST"
+    fields: Record<string, string>
+  }> {
+    const { userId, locale } = args
+
+    const merchantId = process.env.PAYFAST_MERCHANT_ID
+    const securedKey = process.env.PAYFAST_SECURED_KEY
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL
+
+    if (!merchantId || !securedKey || !appUrl) {
+      console.error("[PayFast] Missing PAYFAST env configuration", {
+        hasMerchantId: !!merchantId,
+        hasSecuredKey: !!securedKey,
+        appUrl,
+      })
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message:
+          "Payment configuration is missing. Please contact support (PAYFAST env).",
+      })
+    }
+
+    const serviceFeeData = await this.getServiceFeeData({ userId })
+    const activeCycle = serviceFeeData.activeCycle
+
+    if (!activeCycle) {
+      console.warn(
+        "[PayFast] initiateServiceFeePayment called without active cycle",
+        {
+          userId,
+          commissionData: serviceFeeData,
+        }
+      )
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "No active service fee cycle to pay.",
+      })
+    }
+
+    const baseAmount = activeCycle.payableAmount
+    const lateFee = activeCycle.lateFee
+    const totalAmount = activeCycle.totalAmount
+
+    if (totalAmount <= 0) {
+      console.warn("[PayFast] Active cycle has non-positive totalAmount", {
+        userId,
+        activeCycle,
+      })
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Total service fee amount must be greater than 0.",
+      })
+    }
+
+    const basketId = activeCycle.id
+
+    // Create a commission payment transaction in PROCESSING state for this cycle
+    const commissionTx = await db.commissionPaymentTransactions.create({
+      data: {
+        sellerId: userId,
+        cycleId: activeCycle.id,
+        baseAmount,
+        lateFee,
+        totalAmount,
+        daysOverdue: activeCycle.daysOverdue,
+        status: CommissionPaymentStatus.PROCESSING,
+        paymentMethod: PaymentMethod.QR_CODE,
+      },
+    })
+
+    console.log("[PayFast] Created commission payment transaction", {
+      userId,
+      cycleId: activeCycle.id,
+      commissionTxId: commissionTx.id,
+      baseAmount,
+      lateFee,
+      totalAmount,
+    })
+
+    const token = await this.getPayfastAccessToken({
+      merchantId,
+      securedKey,
+      basketId,
+      amount: totalAmount,
+      currencyCode: "PKR",
+    })
+
+    const callbackBaseUrl = `${appUrl}/api/payfast/service-fee/callback`
+    const callbackUrl = `${callbackBaseUrl}?locale=${encodeURIComponent(
+      locale
+    )}`
+
+    const orderDate = new Date().toISOString().replace("T", " ").slice(0, 19)
+
+    const fields: Record<string, string> = {
+      CURRENCY_CODE: "PKR",
+      MERCHANT_ID: merchantId,
+      MERCHANT_NAME: "VitoFarms",
+      TOKEN: token,
+      BASKET_ID: basketId,
+      TXNAMT: totalAmount.toFixed(0),
+      ORDER_DATE: orderDate,
+      SUCCESS_URL: callbackUrl,
+      FAILURE_URL: callbackUrl,
+      CHECKOUT_URL: callbackUrl,
+      CUSTOMER_EMAIL_ADDRESS: "",
+      CUSTOMER_MOBILE_NO: "",
+      SIGNATURE: "SOME-RANDOM-STRING",
+      VERSION: "MERCHANT-CART-0.1",
+      TXNDESC: "Service fee payment",
+      PROCCODE: "00",
+      TRAN_TYPE: "ECOMM_PURCHASE",
+      STORE_ID: "",
+      RECURRING_TXN: "",
+    }
+
+    console.log("[PayFast] Returning PostTransaction payload to frontend", {
+      userId,
+      locale,
+      action:
+        "https://ipguat.apps.net.pk/Ecommerce/api/Transaction/PostTransaction",
+      basketId,
+      totalAmount,
+      fields,
+    })
+
+    return {
+      action:
+        "https://ipguat.apps.net.pk/Ecommerce/api/Transaction/PostTransaction",
+      method: "POST",
+      fields,
     }
   }
 
