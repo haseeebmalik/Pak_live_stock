@@ -32,7 +32,6 @@ export function MarketingAnnouncementBanner() {
       link: {
         href: `/${locale}/partnership`,
         text: t("marketing.announcement.referralButton"),
-        button: true,
       },
     },
     {

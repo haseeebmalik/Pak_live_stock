@@ -181,19 +181,25 @@ export function AnnouncementBanner({
                 <span className="inline">{currentAnnouncement.message}</span>
                 {currentAnnouncement.link &&
                   (currentAnnouncement.link.button ? (
-                    <a
-                      href={currentAnnouncement.link.href}
-                      className="ml-2 px-3 py-1 text-xs sm:text-sm font-semibold rounded-md bg-white/90 hover:bg-white text-blue-900 border border-blue-300 shadow-sm transition-colors whitespace-nowrap inline-flex items-center align-middle"
-                    >
-                      {currentAnnouncement.link.text}
-                    </a>
+                    <>
+                      {" "}
+                      <a
+                        href={currentAnnouncement.link.href}
+                        className="ms-2 px-3 py-1 text-xs sm:text-sm font-semibold rounded-md bg-white/90 hover:bg-white text-blue-900 border border-blue-300 shadow-sm transition-colors whitespace-nowrap inline-flex items-center align-middle"
+                      >
+                        {currentAnnouncement.link.text}
+                      </a>
+                    </>
                   ) : (
-                    <a
-                      href={currentAnnouncement.link.href}
-                      className="ml-2 underline hover:no-underline whitespace-nowrap inline align-middle"
-                    >
-                      {currentAnnouncement.link.text}
-                    </a>
+                    <>
+                      {" "}
+                      <a
+                        href={currentAnnouncement.link.href}
+                        className="ms-3 sm:ms-4 underline decoration-2 underline-offset-2 font-semibold hover:decoration-[3px] transition-all whitespace-nowrap inline align-middle"
+                      >
+                        {currentAnnouncement.link.text}
+                      </a>
+                    </>
                   ))}
               </div>
             </div>
