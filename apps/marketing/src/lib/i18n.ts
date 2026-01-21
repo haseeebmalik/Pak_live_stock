@@ -11,10 +11,38 @@ import contactEn from "../../public/locales/en/contact.json"
 import contactUr from "../../public/locales/ur/contact.json"
 import faqEn from "../../public/locales/en/faq.json"
 import faqUr from "../../public/locales/ur/faq.json"
+import partnershipEn from "../../public/locales/en/partnership.json"
+import partnershipUr from "../../public/locales/ur/partnership.json"
+import privacyPolicyEn from "../../public/locales/en/privacy-policy.json"
+import privacyPolicyUr from "../../public/locales/ur/privacy-policy.json"
+import termsOfServiceEn from "../../public/locales/en/terms-of-service.json"
+import termsOfServiceUr from "../../public/locales/ur/terms-of-service.json"
+import returnRefundPolicyEn from "../../public/locales/en/return-refund-policy.json"
+import returnRefundPolicyUr from "../../public/locales/ur/return-refund-policy.json"
+import shippingServicePolicyEn from "../../public/locales/en/shipping-service-policy.json"
+import shippingServicePolicyUr from "../../public/locales/ur/shipping-service-policy.json"
 
 const resources = {
-  en: { common: commonEn, contact: contactEn, faq: faqEn },
-  ur: { common: commonUr, contact: contactUr, faq: faqUr },
+  en: {
+    common: commonEn,
+    contact: contactEn,
+    faq: faqEn,
+    partnership: partnershipEn,
+    "privacy-policy": privacyPolicyEn,
+    "terms-of-service": termsOfServiceEn,
+    "return-refund-policy": returnRefundPolicyEn,
+    "shipping-service-policy": shippingServicePolicyEn,
+  },
+  ur: {
+    common: commonUr,
+    contact: contactUr,
+    faq: faqUr,
+    partnership: partnershipUr,
+    "privacy-policy": privacyPolicyUr,
+    "terms-of-service": termsOfServiceUr,
+    "return-refund-policy": returnRefundPolicyUr,
+    "shipping-service-policy": shippingServicePolicyUr,
+  },
 }
 
 const i18nextInstance = createInstance()
@@ -26,7 +54,16 @@ void i18nextInstance
     fallbackLng: defaultLocale,
     supportedLngs: locales,
     resources,
-    ns: ["common", "contact", "faq"],
+    ns: [
+      "common",
+      "contact",
+      "faq",
+      "partnership",
+      "privacy-policy",
+      "terms-of-service",
+      "return-refund-policy",
+      "shipping-service-policy",
+    ],
     defaultNS: "common",
 
     detection: {

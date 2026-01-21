@@ -12,6 +12,7 @@ export type Announcement = {
   link?: {
     href: string
     text: string
+    button?: boolean // If true, renders as a button instead of a link
   }
 }
 
@@ -161,32 +162,41 @@ export function AnnouncementBanner({
       )}
       style={{ margin: 0, padding: 0 }}
     >
-      <div className={getBannerStyles()} style={{ minHeight: "48px" }}>
-        <div className="container mx-auto flex items-center justify-center px-4 py-3 min-h-[48px]">
+      <div
+        className={getBannerStyles()}
+        style={{ minHeight: "48px", maxHeight: "72px", overflow: "hidden" }}
+      >
+        <div className="container mx-auto flex items-center justify-center px-4 py-2.5 min-h-[48px] max-h-[72px]">
           <div
             className={cn(
-              "text-center transition-opacity duration-300 w-full flex items-center justify-center gap-2",
+              "text-center transition-opacity duration-300 w-full",
               isTransitioning ? "opacity-0" : "opacity-100"
             )}
           >
-            <div className="relative flex-shrink-0">
-              <div className="relative">
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="h-2 w-2 bg-yellow-300 rounded-full animate-ping" />
-                </div>
+            <div className="flex items-center justify-center gap-2 max-w-full">
+              <div
+                className="text-sm sm:text-base font-medium leading-snug inline-block max-w-full"
+                style={{ lineHeight: "1.5" }}
+              >
+                <span className="inline">{currentAnnouncement.message}</span>
+                {currentAnnouncement.link &&
+                  (currentAnnouncement.link.button ? (
+                    <a
+                      href={currentAnnouncement.link.href}
+                      className="ml-2 px-3 py-1 text-xs sm:text-sm font-semibold rounded-md bg-white/90 hover:bg-white text-blue-900 border border-blue-300 shadow-sm transition-colors whitespace-nowrap inline-flex items-center align-middle"
+                    >
+                      {currentAnnouncement.link.text}
+                    </a>
+                  ) : (
+                    <a
+                      href={currentAnnouncement.link.href}
+                      className="ml-2 underline hover:no-underline whitespace-nowrap inline align-middle"
+                    >
+                      {currentAnnouncement.link.text}
+                    </a>
+                  ))}
               </div>
             </div>
-            <p className="text-sm font-medium leading-relaxed">
-              {currentAnnouncement.message}
-              {currentAnnouncement.link && (
-                <a
-                  href={currentAnnouncement.link.href}
-                  className="ml-2 underline hover:no-underline"
-                >
-                  {currentAnnouncement.link.text}
-                </a>
-              )}
-            </p>
           </div>
         </div>
       </div>

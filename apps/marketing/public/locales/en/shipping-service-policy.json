@@ -1,0 +1,239 @@
+{
+  "title": "Shipping/Service Policy",
+  "description": "Shipping and service policy for VitoFarms B2B Marketplace Platform",
+  "effectiveDate": "Effective Date:",
+  "lastUpdated": "Last Updated:",
+  "date": "January 2025",
+  
+  "introduction.title": "1. Introduction",
+  "introduction.content": "At VitoFarms, we facilitate connections between poultry farmers (sellers) and poultry transporters (buyers) through our B2B marketplace platform. This Shipping/Service Policy outlines the guidelines and responsibilities regarding transportation and delivery services for orders placed through our platform.",
+  "introduction.agreement": "By using our services, you agree to comply with this policy. We strongly recommend that all users read and understand these guidelines before placing or accepting orders.",
+  
+  "nonInvolvement.title": "2. Platform Non-Involvement in Shipping Services",
+  "nonInvolvement.noDirect.title": "2.1 No Direct Shipping Services",
+  "nonInvolvement.noDirect.notice": "Important Notice:",
+  "nonInvolvement.noDirect.items": [
+    "VitoFarms is NOT involved in any shipping or transportation services upon order creation",
+    "We do not provide, arrange, manage, or coordinate shipping services",
+    "We do not own, operate, or contract with any transportation companies",
+    "Our platform serves solely as a marketplace facilitator connecting buyers and sellers"
+  ],
+  "nonInvolvement.userResponsibility.title": "2.2 User Responsibility",
+  "nonInvolvement.userResponsibility.items": [
+    "All shipping and transportation arrangements are the sole responsibility of the users (buyers and sellers)",
+    "Users must make their own arrangements for order pickup and delivery",
+    "VitoFarms is not liable for any shipping-related issues, delays, or damages"
+  ],
+  
+  "transportationOptions.title": "3. Transportation Arrangement Options",
+  "transportationOptions.negotiation.title": "3.1 Negotiation on Platform",
+  "transportationOptions.negotiation.content": "Our platform provides a negotiation system where buyers and sellers can discuss and agree upon transportation arrangements:",
+  "transportationOptions.negotiation.items": [
+    "Platform Negotiation: Users can negotiate transportation terms directly through our platform messaging system",
+    "Transparent Communication: All negotiations are recorded on the platform for transparency and dispute resolution",
+    "Mutual Agreement Required: Transportation arrangements must be agreed upon by both parties through the platform"
+  ],
+  "transportationOptions.serviceOptions.title": "3.2 Transportation Service Options",
+  "transportationOptions.serviceOptions.content": "Users have the flexibility to arrange transportation in the following ways:",
+  "transportationOptions.serviceOptions.option1.title": "Option 1: Buyer Provides Transportation",
+  "transportationOptions.serviceOptions.option1.items": [
+    "Buyer arranges and provides their own transportation",
+    "Buyer is responsible for pickup from the seller's location",
+    "Buyer handles all transportation costs and logistics"
+  ],
+  "transportationOptions.serviceOptions.option2.title": "Option 2: Seller Provides Transportation",
+  "transportationOptions.serviceOptions.option2.items": [
+    "Seller arranges and provides transportation for delivery",
+    "Seller is responsible for delivering the order to the buyer",
+    "Seller handles all transportation costs and logistics"
+  ],
+  "transportationOptions.serviceOptions.option3.title": "Option 3: Third-Party Transportation",
+  "transportationOptions.serviceOptions.option3.items": [
+    "Either party may arrange third-party transportation services",
+    "The arranging party is responsible for coordinating with the transportation provider",
+    "All agreements and costs are between the users and the transportation provider"
+  ],
+  "transportationOptions.mutualAgreement.title": "3.3 Mutual Agreement Requirement",
+  "transportationOptions.mutualAgreement.critical": "Critical Requirement:",
+  "transportationOptions.mutualAgreement.items": [
+    "Transportation arrangements MUST be agreed upon by mutual consent between buyer and seller",
+    "Agreements should be finalized through the platform's negotiation system",
+    "Both parties must confirm the transportation arrangement before order completion",
+    "Verbal agreements outside the platform are not recognized for dispute resolution purposes"
+  ],
+  
+  "userResponsibilities.title": "4. User Responsibilities",
+  "userResponsibilities.buyer.title": "4.1 Buyer Responsibilities",
+  "userResponsibilities.buyer.content": "When arranging transportation, buyers are responsible for:",
+  "userResponsibilities.buyer.items": [
+    "Communication: Clearly communicating transportation needs and preferences",
+    "Coordination: Coordinating pickup times and locations with sellers",
+    "Own Transportation: If providing own transport, ensuring timely arrival and proper handling",
+    "Third-Party Arrangements: If using third-party services, managing the relationship and ensuring service quality",
+    "Payment: Paying for transportation services as agreed with the seller or transportation provider"
+  ],
+  "userResponsibilities.seller.title": "4.2 Seller Responsibilities",
+  "userResponsibilities.seller.content": "When arranging transportation, sellers are responsible for:",
+  "userResponsibilities.seller.items": [
+    "Communication: Clearly communicating delivery capabilities and requirements",
+    "Coordination: Coordinating delivery times and locations with buyers",
+    "Own Transportation: If providing delivery service, ensuring timely delivery and proper handling",
+    "Third-Party Arrangements: If using third-party services, managing the relationship and ensuring service quality",
+    "Cost Management: Managing transportation costs as agreed with the buyer"
+  ],
+  
+  "reporting.title": "5. Reporting Transportation Issues",
+  "reporting.rights.title": "5.1 User Rights to Report",
+  "reporting.rights.content": "VitoFarms provides users with the right to report transportation-related issues through our platform:",
+  "reporting.rights.issuesTitle": "Reportable Issues Include:",
+  "reporting.rights.issues": [
+    "Late delivery or pickup",
+    "Damaged goods during transportation",
+    "Failure to provide agreed transportation services",
+    "Miscommunication regarding transportation arrangements",
+    "Unprofessional behavior by transportation providers",
+    "Any other transportation-related problems"
+  ],
+  "reporting.how.title": "5.2 How to Report",
+  "reporting.how.steps": [
+    "Access Order Details: Navigate to the specific order in your account",
+    "Report Function: Use the report button on the order detail page",
+    "Provide Details: Include:",
+    "Nature of the issue",
+    "Timeline of events",
+    "Relevant communication records",
+    "Photos or evidence when applicable",
+    "Contact Support: For urgent matters, contact our support team directly at: 03156736069"
+  ],
+  "reporting.timeline.title": "5.3 Reporting Timeline",
+  "reporting.timeline.items": [
+    "Immediate Reporting: Report issues as soon as they occur",
+    "Within 24 Hours: For late delivery issues, report within 24 hours of the scheduled delivery/pickup time",
+    "Documentation: Keep all relevant documentation and communication records"
+  ],
+  
+  "platformActions.title": "6. Platform Actions on Reported Issues",
+  "platformActions.investigation.title": "6.1 Investigation Process",
+  "platformActions.investigation.steps": [
+    "Review: Our support team reviews the reported issue and gathers information from both parties",
+    "Investigation: We examine platform communication records, order details, and evidence provided",
+    "Resolution: Appropriate action is taken based on the investigation findings"
+  ],
+  "platformActions.types.title": "6.2 Types of Actions",
+  "platformActions.types.content": "The platform may take the following actions based on reported issues:",
+  "platformActions.types.account.title": "Account Actions:",
+  "platformActions.types.account.items": [
+    "Account warnings for minor violations",
+    "Temporary account restrictions for repeated issues",
+    "Permanent account suspension for serious violations"
+  ],
+  "platformActions.types.platform.title": "Platform Actions:",
+  "platformActions.types.platform.items": [
+    "Mediation between parties",
+    "Adjustment of user ratings",
+    "Documentation of issues for future reference",
+    "Recommendations for resolution"
+  ],
+  "platformActions.types.serviceFee.title": "Service Fee Adjustments:",
+  "platformActions.types.serviceFee.content": "In cases where transportation issues affect order completion, service fee policies may apply as outlined in our Return/Refund Policy",
+  "platformActions.dispute.title": "6.3 Dispute Resolution",
+  "platformActions.dispute.items": [
+    "Mediation: We facilitate communication and mediation between parties",
+    "Evidence Review: All platform communication and evidence is reviewed",
+    "Fair Resolution: Decisions are made based on available evidence and platform policies",
+    "Final Decision: Platform decisions are final and binding"
+  ],
+  
+  "bestPractices.title": "7. Best Practices",
+  "bestPractices.communication.title": "7.1 Communication Guidelines",
+  "bestPractices.communication.content": "To avoid transportation issues:",
+  "bestPractices.communication.items": [
+    "Clear Communication: Clearly communicate all transportation requirements and expectations",
+    "Confirm Arrangements: Confirm transportation arrangements through the platform messaging system",
+    "Document Agreements: Keep records of all transportation agreements and communications",
+    "Timely Updates: Provide timely updates if transportation plans change"
+  ],
+  "bestPractices.planning.title": "7.2 Transportation Planning",
+  "bestPractices.planning.items": [
+    "Advance Planning: Plan transportation arrangements well in advance of order pickup/delivery",
+    "Backup Plans: Have contingency plans in case of transportation issues",
+    "Professional Services: Use reputable transportation providers when applicable",
+    "Insurance: Consider transportation insurance for valuable orders"
+  ],
+  
+  "limitations.title": "8. Limitations of Platform Responsibility",
+  "limitations.platform.title": "8.1 Platform Limitations",
+  "limitations.platform.content": "VitoFarms is NOT responsible for:",
+  "limitations.platform.items": [
+    "Transportation delays or failures",
+    "Damage to goods during transportation",
+    "Transportation costs or disputes",
+    "Actions of third-party transportation providers",
+    "Communication failures between users and transportation providers",
+    "Weather or external factors affecting transportation"
+  ],
+  "limitations.user.title": "8.2 User Liability",
+  "limitations.user.items": [
+    "Users are solely responsible for their transportation arrangements",
+    "Users are liable for any damages or issues arising from their transportation choices",
+    "Users must resolve transportation disputes directly with the responsible party",
+    "Platform involvement is limited to facilitating communication and taking appropriate account actions"
+  ],
+  
+  "providers.title": "9. Transportation Service Providers",
+  "providers.thirdParty.title": "9.1 Third-Party Providers",
+  "providers.thirdParty.content": "If users engage third-party transportation providers:",
+  "providers.thirdParty.items": [
+    "User Responsibility: Users are responsible for vetting and selecting transportation providers",
+    "No Endorsement: VitoFarms does not endorse or recommend any specific transportation providers",
+    "Direct Relationship: The relationship is directly between the user and the transportation provider",
+    "Platform Not Liable: VitoFarms is not liable for the actions or failures of third-party providers"
+  ],
+  "providers.agreements.title": "9.2 Transportation Agreements",
+  "providers.agreements.items": [
+    "All transportation agreements are between users and transportation providers",
+    "VitoFarms is not a party to these agreements",
+    "Users should have clear written agreements with transportation providers",
+    "Platform communication records can serve as evidence but do not constitute formal transportation contracts"
+  ],
+  
+  "orderCompletion.title": "10. Order Completion and Transportation",
+  "orderCompletion.status.title": "10.1 Order Status",
+  "orderCompletion.status.items": [
+    "Orders are considered complete when goods are successfully picked up or delivered as agreed",
+    "Transportation issues may affect order completion status",
+    "Service fees are only charged upon successful order completion"
+  ],
+  "orderCompletion.delays.title": "10.2 Transportation Delays",
+  "orderCompletion.delays.content": "In case of transportation delays:",
+  "orderCompletion.delays.items": [
+    "Communication: Both parties should communicate delays immediately",
+    "Rescheduling: Parties may reschedule pickup/delivery through mutual agreement",
+    "Reporting: Delays should be reported through the platform if they affect order completion",
+    "Resolution: Parties should work together to resolve delay issues"
+  ],
+  
+  "policyUpdates.title": "11. Policy Updates",
+  "policyUpdates.changes.title": "11.1 Changes to Policy",
+  "policyUpdates.changes.items": [
+    "We reserve the right to update this policy at any time",
+    "Significant changes will be communicated to users via email or platform notifications",
+    "Continued use of the platform after policy updates constitutes acceptance of the new terms",
+    "The \"Last Updated\" date at the top of this policy indicates the most recent revision"
+  ],
+  "policyUpdates.contact.title": "11.2 Contact Information",
+  "policyUpdates.contact.content": "For questions or concerns regarding this Shipping/Service Policy, please contact our support team through the platform or email us at hi.vitofarms@gmail.com or call us at: 03156736069.",
+  
+  "acceptance.title": "12. Acceptance of Policy",
+  "acceptance.content": "By using VitoFarms, you acknowledge that you have read, understood, and agree to be bound by this Shipping/Service Policy. You understand that:",
+  "acceptance.items": [
+    "VitoFarms is not involved in shipping or transportation services",
+    "You are responsible for arranging your own transportation",
+    "Transportation agreements must be made through mutual consent on the platform",
+    "You have the right to report transportation issues",
+    "The platform will take appropriate action on reported issues"
+  ],
+  "acceptance.footer": "If you do not agree with any part of this policy, you should not use our platform.",
+  
+  "footer": "Note: This policy is designed to clarify transportation responsibilities and protect all parties. We encourage all users to communicate clearly and arrange transportation services responsibly."
+}

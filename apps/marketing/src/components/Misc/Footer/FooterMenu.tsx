@@ -46,32 +46,32 @@ export function FooterMenu() {
             title: t("footer.business.becomeSeller"),
             onClick: defaultRedirectToSignup,
           },
-          { href: "/partnership", title: t("navbar.partnership") },
+          { href: `/${locale}/partnership`, title: t("navbar.partnership") },
         ]}
       />
       <FooterNav
         title={t("footer.support.title")}
         links={[
-          { href: "/faq", title: t("faq") },
+          { href: `/${locale}/faq`, title: t("faq") },
           {
             href: "/contact",
             title: t("footer.support.contactUs"),
             onClick: openSupportChat,
           },
           {
-            href: "/legal/terms-of-service",
+            href: `/${locale}/legal/terms-of-service`,
             title: t("footer.support.termsOfService"),
           },
           {
-            href: "/legal/privacy-policy",
+            href: `/${locale}/legal/privacy-policy`,
             title: t("footer.support.privacyPolicy"),
           },
           {
-            href: "/legal/return-refund-policy",
+            href: `/${locale}/legal/return-refund-policy`,
             title: t("footer.support.returnRefundPolicy"),
           },
           {
-            href: "/legal/shipping-service-policy",
+            href: `/${locale}/legal/shipping-service-policy`,
             title: t("footer.support.shippingServicePolicy"),
           },
         ]}

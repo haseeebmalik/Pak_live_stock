@@ -1,0 +1,44 @@
+{
+  "badge": "Start Earning Today",
+  "heroTitle": "Become a Partner",
+  "heroSubtitle": "Earn money by referring poultry farmers and poultry transporters to VitoFarms Poultry Marketplace. Share your unique link and get paid on every completed order.",
+
+  "earnSectionTitle": "How Much You Earn",
+  "earnSectionSubtitle": "You earn a clear, fixed amount on every completed order that comes through your referrals.",
+  "commission.seller.title": "Refer a Seller",
+  "commission.seller.amount": "Rs 100",
+  "commission.seller.description": "Earn Rs 100 on every completed order placed by poultry farmers who sign up using your link.",
+  "commission.buyer.title": "Refer a Buyer",
+  "commission.buyer.amount": "Rs 200",
+  "commission.buyer.description": "Earn Rs 200 on every completed order placed by poultry transporters who sign up using your link.",
+
+  "howItWorks.title": "How It Works",
+  "howItWorks.subtitle": "Follow these simple steps to start earning passive income through your network.",
+  "howItWorks.steps.getLink.title": "Get Your Link",
+  "howItWorks.steps.getLink.description": "Register on the app and receive your unique referral link with your personal refId.",
+  "howItWorks.steps.share.title": "Share & Earn",
+  "howItWorks.steps.share.description": "Share your link with poultry farmers and poultry transporters you know or work with.",
+  "howItWorks.steps.earn.title": "Get Paid",
+  "howItWorks.steps.earn.description": "Whenever your referrals complete an order, you earn extra income automatically.",
+
+  "referral.title": "Your Referral Link",
+  "referral.description.prefix": "Every user gets a unique ",
+  "referral.description.suffix": "and a shareable link as soon as they sign up:",
+  "referral.note": "Share this link with anyone involved in the poultry business. When they sign up and complete their orders, you earn money on every order — it really is that simple.",
+
+  "buttons.signUpNow": "Sign Up Now",
+
+  "specialNote.title": "No Farm? Not a Buyer or Seller? You Can Still Earn!",
+  "specialNote.body": "Simply register as a buyer by selecting the buyer role on the onboarding page that appears right after your first sign in. You will get your own refId and referral link. Share it with farmers, traders, and poultry transporters to earn on every completed order they place — a simple way to create ongoing passive income.",
+
+  "whyPartner.title": "Why Partner With Us?",
+  "whyPartner.cards.tracking.title": "Transparent Tracking",
+  "whyPartner.cards.tracking.body": "Every commission is tracked per order in the app so you always know how much you have earned.",
+  "whyPartner.cards.platform.title": "Fast‑Growing Platform",
+  "whyPartner.cards.platform.body": "Be part of a rapidly expanding B2B poultry marketplace that is bringing farmers, buyers, and transporters together.",
+  "whyPartner.cards.income.title": "Passive Income",
+  "whyPartner.cards.income.body": "Earn extra money just by sharing your link — no farm, stock, or daily management required.",
+
+  "cta.title": "Start Earning Today",
+  "cta.subtitle": "Get your referral link in minutes and start building passive income"
+}
