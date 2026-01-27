@@ -49,7 +49,7 @@ type Props = {
 export function OrderCard({
   order: o,
   onPostOffer,
-  onViewDetails,
+  // onViewDetails,
   isActionsDisabled,
 }: Props) {
   return (
@@ -191,7 +191,7 @@ export function OrderCard({
           </div>
         </div>
 
-        <div className="flex gap-3 pt-2">
+        <div className="flex pt-2">
           <Button
             className="flex-1 border-green-200 bg-green-50 font-medium text-green-700 shadow-sm transition-all duration-200 hover:border-green-300 hover:bg-green-100 hover:text-green-800"
             variant="outline"
@@ -201,15 +201,6 @@ export function OrderCard({
           >
             <Send className="mr-2 size-4" />
             Send Offer
-          </Button>
-          <Button
-            className="flex-1 border-gray-300 text-gray-700 transition-all duration-200 hover:border-gray-400 hover:bg-gray-50"
-            variant="outline"
-            onClick={() => {
-              if (!isActionsDisabled) onViewDetails?.(o.id)
-            }}
-          >
-            View Details
           </Button>
         </div>
       </div>
