@@ -4348,6 +4348,7 @@ export class SellerRepository {
       amount: number
       createdAt: Date
       status: string
+      cycleId: string | null
     }>
   }> {
     const { sellerId, limit = 15, startDate, endDate, cursor } = options
@@ -4387,6 +4388,7 @@ export class SellerRepository {
         totalAmount: true,
         createdAt: true,
         status: true,
+        cycleId: true,
       },
       orderBy: {
         createdAt: "desc",
@@ -4400,6 +4402,7 @@ export class SellerRepository {
         amount: Number(t.totalAmount),
         createdAt: t.createdAt,
         status: t.status,
+        cycleId: t.cycleId,
       })),
     }
   }

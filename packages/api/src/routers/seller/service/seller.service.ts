@@ -2131,6 +2131,7 @@ class SellerService {
         amount: transaction.amount,
         date: transaction.createdAt.toISOString(),
         status: transaction.status,
+        cycleId: transaction.cycleId,
       })
     )
 

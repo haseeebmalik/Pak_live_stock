@@ -1,4 +1,4 @@
-/* eslint-disable no-nested-ternary */
+/* eslint-disable no-nested-ternary, react/jsx-sort-props */
 "use client"
 
 import { useEffect, useState } from "react"
@@ -13,7 +13,7 @@ import {
 } from "@package/ui/card"
 import { DatePickerWithRange } from "@package/ui/date-range-picker"
 import { useToast } from "@package/ui/toast"
-import { ArrowLeft, CreditCard, Loader2 } from "lucide-react"
+import { ArrowLeft, Copy, CreditCard, Loader2 } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 
 import type { DateRange } from "@package/utils"
@@ -62,6 +62,14 @@ function formatStatus(status: string): string {
   return status.charAt(0) + status.slice(1).toLowerCase().replace(/_/g, " ")
 }
 
+function formatCycleId(cycleId: string | null | undefined): string {
+  if (!cycleId) return ""
+  if (cycleId.length <= 12) return cycleId
+  const first = cycleId.slice(0, 6)
+  const last = cycleId.slice(-6)
+  return `${first}•••${last}`
+}
+
 export default function ServiceFeeTransactionsPage(): JSX.Element {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -76,6 +84,7 @@ export default function ServiceFeeTransactionsPage(): JSX.Element {
       amount: number
       date: string
       status: string
+      cycleId?: string | null
     }>
   >([])
 
@@ -307,27 +316,61 @@ export default function ServiceFeeTransactionsPage(): JSX.Element {
                   return (
                     <div
                       key={transaction.id}
-                      className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition hover:shadow-md"
+                      className="flex items-center justify-between rounded-xl border border-gray-100 bg-white/80 p-4 shadow-sm transition hover:border-orange-200 hover:bg-orange-50/40 hover:shadow-md"
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="flex size-10 items-center justify-center rounded-lg bg-blue-100">
+                      <div className="flex flex-1 items-center gap-3">
+                        <div className="flex size-10 items-center justify-center rounded-xl bg-blue-50">
                           <CreditCard className="size-5 text-blue-600" />
                         </div>
-                        <div className="flex flex-col">
-                          <p className="text-lg font-bold text-gray-900">
-                            {formatCurrency(transaction.amount)}
+                        <div className="flex flex-1 flex-col gap-1">
+                          <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <p className="text-base font-semibold text-gray-900">
+                              {formatCurrency(transaction.amount)}
+                            </p>
+                            <span
+                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${getStatusBadgeColor(transaction.status)}`}
+                            >
+                              {formatStatus(transaction.status)}
+                            </span>
+                          </div>
+                          <p className="text-xs font-medium text-gray-500">
+                            Service fee payment
                           </p>
-                          <p className="text-xs text-gray-500">Payment</p>
-                          <p className="mt-1 text-xs text-gray-600">
-                            {formatDate(transaction.date)}
-                          </p>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-500">
+                            <span>{formatDate(transaction.date)}</span>
+                            {transaction.cycleId && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-[10px] text-gray-700">
+                                <span className="uppercase font-semibold text-[9px] text-gray-400">
+                                  Cycle
+                                </span>
+                                <span className="font-mono">
+                                  {formatCycleId(transaction.cycleId)}
+                                </span>
+                                <button
+                                  type="button"
+                                  className="ml-0.5 inline-flex items-center justify-center rounded-full border border-gray-300 bg-white p-0.5 text-gray-500 hover:border-orange-300 hover:text-orange-600"
+                                  onClick={(event) => {
+                                    event.stopPropagation()
+                                    if (transaction.cycleId) {
+                                      void navigator.clipboard
+                                        .writeText(transaction.cycleId)
+                                        .then(() => {
+                                          toast({
+                                            variant: "default",
+                                            description: "Copied",
+                                          })
+                                        })
+                                    }
+                                  }}
+                                  aria-label="Copy cycle ID"
+                                >
+                                  <Copy className="size-3" />
+                                </button>
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
-                      <span
-                        className={`inline-block w-fit rounded-full px-2 py-0.5 text-xs font-medium ${getStatusBadgeColor(transaction.status)}`}
-                      >
-                        {formatStatus(transaction.status)}
-                      </span>
                     </div>
                   )
                 })}

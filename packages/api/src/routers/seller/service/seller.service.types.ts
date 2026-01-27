@@ -397,6 +397,7 @@ export type ServiceFeeTransaction = {
   amount: number
   date: string
   status: string
+  cycleId?: string | null
 }
 
 export type GetServiceFeeTransactionsResponse = {
