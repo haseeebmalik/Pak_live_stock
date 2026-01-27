@@ -790,7 +790,8 @@ model CommissionPaymentCycle {
   payments           Payment[] // Payment records included in this cycle (all available commissions when cycle was created)
   commissionPayments CommissionPaymentTransactions[] // Payment transactions for this cycle
 
-  @@unique([sellerId, status]) // Only ONE ACTIVE cycle per seller at a time
+  // Note: Partial unique index on (sellerId, status) for ACTIVE and PROCESSING only
+  // is created via migration - allows multiple COMPLETED/FAILED/OVERDUE cycles
   @@index([sellerId, status])
   @@index([status, dueDate])
   @@index([dueDate]) // For finding overdue cycles
@@ -822,9 +823,10 @@ model CommissionPaymentTransactions {
   qrCodeUrl     String? // QR code URL (for QR payment)
 
   // Transaction tracking
-  transactionId String?   @unique // External transaction ID from payment provider
-  failureReason String?   @db.Text // Reason if payment failed
-  completedAt   DateTime? // When payment was confirmed
+  transactionId       String?   @unique // External transaction ID from payment provider
+  failureReason       String?   @db.Text // Reason if payment failed
+  completedAt         DateTime? // When payment was confirmed
+  payfastResponseJson Json? // Full PayFast callback response stored as JSON for debugging
 
   // Refund tracking
   refundReason        String?   @db.Text // Reason for refund if applicable
@@ -1288,7 +1290,7 @@ enum ReferralWithdrawalStatus {
 enum PaymentMethod {
   EASYPAISA
   JAZZCASH
-  QR_CODE // QR code scan through PayFast
+  PAYFAST // PayFast payment gateway (for service fee payments only)
 }
 
 // Track referrals made by users

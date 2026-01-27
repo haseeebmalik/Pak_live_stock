@@ -166,7 +166,7 @@ export function SimpleReportDialog({
               <SelectTrigger>
                 <SelectValue placeholder="Select the type of issue" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="z-[100]">
                 {SELLER_REPORT_REASONS.map((reasonValue) => (
                   <SelectItem key={reasonValue} value={reasonValue}>
                     <div className="flex items-center gap-2">

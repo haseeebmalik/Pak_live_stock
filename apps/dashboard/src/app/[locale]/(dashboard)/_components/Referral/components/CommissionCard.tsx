@@ -1,4 +1,4 @@
-/* eslint-disable no-nested-ternary, @typescript-eslint/no-unnecessary-condition */
+/* eslint-disable no-nested-ternary, @typescript-eslint/no-unnecessary-condition, react/no-unescaped-entities */
 "use client"
 
 import { Badge } from "@package/ui/badge"
@@ -31,7 +31,7 @@ interface CommissionData {
     daysOverdue: number
     lateFee: number
     totalAmount: number
-    status: "ACTIVE" | "OVERDUE"
+    status: "ACTIVE" | "OVERDUE" | "PROCESSING"
     ordersCount: number
     sellerFee: number // Seller service fee portion
     buyerFee: number // Buyer service fee portion
@@ -101,6 +101,7 @@ export function CommissionCard({
   const totalServiceFee = activeCycle ? activeCycle.totalAmount : totalPending
   const isRequiredPayment = activeCycle !== null && activeCycle !== undefined
   const isOverdue = activeCycle?.status === "OVERDUE"
+  const isProcessing = activeCycle?.status === "PROCESSING"
 
   // Get seller fee breakdown from API data
   const feeBreakdown = activeCycle
@@ -157,8 +158,12 @@ export function CommissionCard({
                 </p>
               </div>
               {isRequiredPayment && (
-                <Badge className="mx-auto w-fit border-white/30 bg-white/20 text-white backdrop-blur-sm lg:mx-0">
-                  Payment Required
+                <Badge
+                  className={`mx-auto w-fit border-white/30 bg-white/20 text-white backdrop-blur-sm lg:mx-0 ${
+                    isProcessing ? "bg-blue-500/30 border-blue-300/50" : ""
+                  }`}
+                >
+                  {isProcessing ? "Payment Processing" : "Payment Required"}
                 </Badge>
               )}
             </div>
@@ -208,20 +213,29 @@ export function CommissionCard({
 
             {activeCycle ? (
               <div className="space-y-2">
-                <div className="flex items-center justify-center gap-2 text-white/90 lg:justify-start">
-                  <Clock className="size-4" />
-                  <span className="text-sm font-medium">
-                    {activeCycle.daysRemaining > 0
-                      ? `${activeCycle.daysRemaining} ${
-                          activeCycle.daysRemaining === 1 ? "day" : "days"
-                        } remaining`
-                      : `${Math.abs(activeCycle.daysRemaining)} ${
-                          Math.abs(activeCycle.daysRemaining) === 1
-                            ? "day"
-                            : "days"
-                        } overdue`}
-                  </span>
-                </div>
+                {isProcessing ? (
+                  <div className="flex items-center justify-center gap-2 text-blue-100 lg:justify-start">
+                    <Loader2 className="size-4 animate-spin" />
+                    <span className="text-sm font-medium">
+                      Payment is being processed. Please wait for confirmation.
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-center gap-2 text-white/90 lg:justify-start">
+                    <Clock className="size-4" />
+                    <span className="text-sm font-medium">
+                      {activeCycle.daysRemaining > 0
+                        ? `${activeCycle.daysRemaining} ${
+                            activeCycle.daysRemaining === 1 ? "day" : "days"
+                          } remaining`
+                        : `${Math.abs(activeCycle.daysRemaining)} ${
+                            Math.abs(activeCycle.daysRemaining) === 1
+                              ? "day"
+                              : "days"
+                          } overdue`}
+                    </span>
+                  </div>
+                )}
                 {activeCycle.lateFee > 0 && (
                   <div className="flex items-center justify-center gap-2 text-red-100 lg:justify-start">
                     <AlertCircle className="size-4" />
@@ -267,9 +281,11 @@ export function CommissionCard({
               disabled={isLoading}
               size="lg"
               className={`w-full text-base font-semibold shadow-lg ${
-                isOverdue
-                  ? "bg-gradient-to-r from-red-600 to-red-700 text-white hover:from-red-700 hover:to-red-800"
-                  : "bg-gradient-to-r from-orange-600 to-amber-600 text-white hover:from-orange-700 hover:to-amber-700"
+                isProcessing
+                  ? "bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800"
+                  : isOverdue
+                    ? "bg-gradient-to-r from-red-600 to-red-700 text-white hover:from-red-700 hover:to-red-800"
+                    : "bg-gradient-to-r from-orange-600 to-amber-600 text-white hover:from-orange-700 hover:to-amber-700"
               }`}
               onClick={onPayNow}
             >
@@ -278,6 +294,11 @@ export function CommissionCard({
                   <Loader2 className="mr-2 size-5 animate-spin" />
                   Processing...
                 </>
+              ) : isProcessing ? (
+                <>
+                  <CreditCard className="mr-2 size-5" />
+                  Continue Payment
+                </>
               ) : (
                 <>
                   <CreditCard className="mr-2 size-5" />
@@ -285,6 +306,12 @@ export function CommissionCard({
                 </>
               )}
             </Button>
+            {isProcessing && (
+              <p className="mt-2 text-center text-xs text-white/70">
+                Click "Continue Payment" to return to the payment page and
+                complete your transaction.
+              </p>
+            )}
           </div>
         )}
 

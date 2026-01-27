@@ -63,7 +63,10 @@ export function CountryCodeSelector({
           <ChevronDown className="ml-2 size-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-[280px] p-0 sm:w-[320px]">
+      <PopoverContent
+        align="start"
+        className="z-[100] w-[280px] p-0 sm:w-[320px]"
+      >
         <Command>
           <CommandInput
             placeholder="Search countries..."

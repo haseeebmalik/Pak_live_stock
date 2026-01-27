@@ -12,8 +12,9 @@ import {
   CardTitle,
 } from "@package/ui/card"
 import { DatePickerWithRange } from "@package/ui/date-range-picker"
+import { useToast } from "@package/ui/toast"
 import { ArrowLeft, CreditCard, Loader2 } from "lucide-react"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 
 import type { DateRange } from "@package/utils"
 
@@ -32,6 +33,9 @@ function formatDate(dateString: string): string {
     year: "numeric",
     month: "short",
     day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
   }).format(new Date(dateString))
 }
 
@@ -60,7 +64,9 @@ function formatStatus(status: string): string {
 
 export default function ServiceFeeTransactionsPage(): JSX.Element {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const { locale } = useLocale()
+  const { toast } = useToast()
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined)
   const [cursor, setCursor] = useState<string | undefined>(undefined)
   const [allTransactions, setAllTransactions] = useState<
@@ -72,6 +78,112 @@ export default function ServiceFeeTransactionsPage(): JSX.Element {
       status: string
     }>
   >([])
+
+  // Handle payment status from callback redirect
+  useEffect(() => {
+    const status = searchParams.get("status")
+    const warning = searchParams.get("warning")
+
+    if (status === "success") {
+      if (warning === "no_transaction_found") {
+        toast({
+          variant: "default",
+          title: "Payment Processed",
+          description:
+            "Your payment was processed, but we couldn't find the transaction record. Please contact support if you don't see the payment in your transactions.",
+        })
+      } else {
+        toast({
+          variant: "success",
+          title: "Payment Successful!",
+          description:
+            "Your service fee payment has been processed successfully.",
+        })
+      }
+      // Clean up URL by removing query params
+      router.replace(`/${locale}/service-fee/transactions`, { scroll: false })
+    } else if (status === "failed") {
+      toast({
+        variant: "destructive",
+        title: "Payment Failed",
+        description:
+          "Your payment could not be processed. Please try again or contact support.",
+      })
+      router.replace(`/${locale}/service-fee/transactions`, { scroll: false })
+    } else if (status === "hash_error") {
+      toast({
+        variant: "destructive",
+        title: "Payment Verification Failed",
+        description:
+          "We couldn't verify the payment. Please contact support with your transaction ID.",
+      })
+      router.replace(`/${locale}/service-fee/transactions`, { scroll: false })
+    } else if (status === "amount_mismatch") {
+      toast({
+        variant: "destructive",
+        title: "Payment Amount Mismatch",
+        description:
+          "The payment amount doesn't match our records. Please contact support.",
+      })
+      router.replace(`/${locale}/service-fee/transactions`, { scroll: false })
+    } else if (status === "missing_cycle") {
+      toast({
+        variant: "destructive",
+        title: "Payment Error",
+        description:
+          "We couldn't identify the payment cycle. Please contact support.",
+      })
+      router.replace(`/${locale}/service-fee/transactions`, { scroll: false })
+    } else if (status === "config_error") {
+      toast({
+        variant: "destructive",
+        title: "Configuration Error",
+        description:
+          "There was a system configuration error. Please contact support.",
+      })
+      router.replace(`/${locale}/service-fee/transactions`, { scroll: false })
+    } else if (status === "invalid_cycle") {
+      toast({
+        variant: "destructive",
+        title: "Invalid Payment Cycle",
+        description:
+          "The payment cycle could not be found. Please contact support.",
+      })
+      router.replace(`/${locale}/service-fee/transactions`, { scroll: false })
+    } else if (status === "invalid_cycle_state") {
+      toast({
+        variant: "destructive",
+        title: "Payment Cycle Error",
+        description:
+          "The payment cycle is not in a valid state. Please contact support.",
+      })
+      router.replace(`/${locale}/service-fee/transactions`, { scroll: false })
+    } else if (status === "no_processing_transaction") {
+      toast({
+        variant: "destructive",
+        title: "Transaction Error",
+        description:
+          "No processing transaction found for this payment. Please contact support.",
+      })
+      router.replace(`/${locale}/service-fee/transactions`, { scroll: false })
+    } else if (status === "transaction_not_found") {
+      toast({
+        variant: "destructive",
+        title: "Transaction Not Found",
+        description:
+          "The payment transaction could not be found. Please contact support.",
+      })
+      router.replace(`/${locale}/service-fee/transactions`, { scroll: false })
+    } else if (status === "invalid_transaction_state") {
+      toast({
+        variant: "destructive",
+        title: "Transaction State Error",
+        description:
+          "The transaction is not in a valid state. Please contact support.",
+      })
+      router.replace(`/${locale}/service-fee/transactions`, { scroll: false })
+    }
+  }, [searchParams, toast, router, locale])
 
   // Convert date range to ISO strings for API
   const startDate = dateRange?.from

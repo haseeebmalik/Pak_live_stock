@@ -224,7 +224,7 @@ export function CreateFakeOrderDialog() {
               <SelectTrigger id="productType">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="z-[100]">
                 {PRODUCT_TYPES.map((type) => (
                   <SelectItem key={type.value} value={type.value}>
                     {type.label}
@@ -241,7 +241,7 @@ export function CreateFakeOrderDialog() {
               <SelectTrigger id="productSubType">
                 <SelectValue placeholder="Select subtype" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="z-[100]">
                 {getSubtypes().map((subtype) => (
                   <SelectItem key={subtype.value} value={subtype.value}>
                     {subtype.label}
@@ -275,7 +275,7 @@ export function CreateFakeOrderDialog() {
                   <SelectTrigger id="eggSize">
                     <SelectValue placeholder="Select size" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="z-[100]">
                     {EGG_SIZES.map((size) => (
                       <SelectItem key={size.value} value={size.value}>
                         {size.label}
@@ -296,7 +296,7 @@ export function CreateFakeOrderDialog() {
                   <SelectTrigger id="eggCategory">
                     <SelectValue placeholder="Select category" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="z-[100]">
                     {EGG_CATEGORIES.map((cat) => (
                       <SelectItem key={cat.value} value={cat.value}>
                         {cat.label}
@@ -316,7 +316,7 @@ export function CreateFakeOrderDialog() {
                 <SelectTrigger id="weightRange">
                   <SelectValue placeholder="Select weight range" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="z-[100]">
                   {WEIGHT_RANGES.map((range) => (
                     <SelectItem key={range.value} value={range.value}>
                       {range.label}
@@ -349,7 +349,7 @@ export function CreateFakeOrderDialog() {
               <SelectTrigger id="deliveryProvince">
                 <SelectValue placeholder="Select Province" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="z-[100]">
                 {PROVINCES_FORM_OPTIONS.map((province) => (
                   <SelectItem key={province.value} value={province.value}>
                     {province.label}

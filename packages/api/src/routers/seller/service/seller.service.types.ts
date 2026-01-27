@@ -158,7 +158,7 @@ export type SellerDashboardAnalytics = {
       daysOverdue: number
       lateFee: number
       totalAmount: number
-      status: "ACTIVE" | "OVERDUE"
+      status: "ACTIVE" | "OVERDUE" | "PROCESSING"
       ordersCount: number
     } | null
     nextCycleAmount: number

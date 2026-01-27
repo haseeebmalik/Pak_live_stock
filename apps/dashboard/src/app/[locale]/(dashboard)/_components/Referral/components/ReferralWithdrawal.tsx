@@ -1,4 +1,4 @@
-/* eslint-disable react/jsx-max-depth */
+/* eslint-disable react/jsx-max-depth, @typescript-eslint/no-unnecessary-condition */
 "use client"
 
 import { useState } from "react"
@@ -29,13 +29,13 @@ interface ReferralWithdrawalProps {
   availableAmount: number
   isLoading?: boolean
   onSubmit?: (data: {
-    paymentMethod: "EASYPAISA" | "JAZZCASH" | "QR_CODE"
+    paymentMethod: "EASYPAISA" | "JAZZCASH"
     accountNumber?: string
     accountName?: string
   }) => Promise<void>
 }
 
-type PaymentMethod = "EASYPAISA" | "JAZZCASH" | "QR_CODE"
+type PaymentMethod = "EASYPAISA" | "JAZZCASH"
 
 export function ReferralWithdrawal({
   availableAmount,
@@ -69,23 +69,30 @@ export function ReferralWithdrawal({
       return
     }
 
-    if (paymentMethod !== "QR_CODE") {
-      if (!accountNumber.trim()) {
-        toast({
-          title: "Account number required",
-          description: "Please enter your account number",
-          variant: "destructive",
-        })
-        return
-      }
-      if (!accountName.trim()) {
-        toast({
-          title: "Account name required",
-          description: "Please enter the account holder name",
-          variant: "destructive",
-        })
-        return
-      }
+    if (paymentMethod !== "EASYPAISA" && paymentMethod !== "JAZZCASH") {
+      toast({
+        title: "Payment method required",
+        description: "Please select a payment method",
+        variant: "destructive",
+      })
+      return
+    }
+
+    if (!accountNumber.trim()) {
+      toast({
+        title: "Account number required",
+        description: "Please enter your account number",
+        variant: "destructive",
+      })
+      return
+    }
+    if (!accountName.trim()) {
+      toast({
+        title: "Account name required",
+        description: "Please enter the account holder name",
+        variant: "destructive",
+      })
+      return
     }
 
     setIsSubmitting(true)
@@ -116,7 +123,7 @@ export function ReferralWithdrawal({
 
   const showAccountFields =
     paymentMethod === "EASYPAISA" || paymentMethod === "JAZZCASH"
-  const showQRInfo = paymentMethod === "QR_CODE"
+  const showQRInfo = false
 
   return (
     <Card className="overflow-hidden rounded-2xl border-0 shadow-xl">
@@ -193,12 +200,6 @@ export function ReferralWithdrawal({
                   <div className="flex items-center space-x-2">
                     <CreditCard className="size-4" />
                     <span>Jazzcash</span>
-                  </div>
-                </SelectItem>
-                <SelectItem value="QR_CODE">
-                  <div className="flex items-center space-x-2">
-                    <QrCode className="size-4" />
-                    <span>QR Code (PayFast)</span>
                   </div>
                 </SelectItem>
               </SelectContent>

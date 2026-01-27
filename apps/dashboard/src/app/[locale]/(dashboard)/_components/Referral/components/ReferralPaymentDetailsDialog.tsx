@@ -152,7 +152,7 @@ export function ReferralPaymentDetailsDialog({
                         <SelectValue placeholder="Select payment method" />
                       </SelectTrigger>
                     </FormControl>
-                    <SelectContent>
+                    <SelectContent className="z-[100]">
                       <SelectItem value="easypaisa">EasyPaisa</SelectItem>
                       <SelectItem value="jazzcash">JazzCash</SelectItem>
                     </SelectContent>

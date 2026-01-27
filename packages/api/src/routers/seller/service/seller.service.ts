@@ -151,6 +151,7 @@ class SellerService {
     console.log("[PayFast] ACCESS_TOKEN received successfully", {
       basketId,
       amount,
+      token,
     })
 
     return token
@@ -294,15 +295,54 @@ class SellerService {
       })
     }
 
-    const serviceFeeData = await this.getServiceFeeData({ userId })
-    const activeCycle = serviceFeeData.activeCycle
+    // Check for ACTIVE or PROCESSING cycle
+    // PROCESSING cycles can be retried if the previous attempt was abandoned
+    const activeCycle = await db.commissionPaymentCycle.findFirst({
+      where: {
+        sellerId: userId,
+        status: {
+          in: [
+            CommissionPaymentStatus.ACTIVE,
+            CommissionPaymentStatus.PROCESSING,
+          ],
+        },
+      },
+      include: {
+        payments: {
+          select: {
+            id: true,
+            orderId: true,
+            order: {
+              select: {
+                sellerServiceFee: true,
+                buyerServiceFee: true,
+                noBuyerFee: true,
+              },
+            },
+          },
+        },
+        commissionPayments: {
+          where: {
+            status: {
+              in: [
+                CommissionPaymentStatus.PROCESSING,
+                CommissionPaymentStatus.COMPLETED,
+              ],
+            },
+          },
+          orderBy: {
+            createdAt: "desc",
+          },
+          take: 5, // Get recent transactions to check for completed ones
+        },
+      },
+    })
 
     if (!activeCycle) {
       console.warn(
         "[PayFast] initiateServiceFeePayment called without active cycle",
         {
           userId,
-          commissionData: serviceFeeData,
         }
       )
       throw new TRPCError({
@@ -311,14 +351,184 @@ class SellerService {
       })
     }
 
-    const baseAmount = activeCycle.payableAmount
-    const lateFee = activeCycle.lateFee
-    const totalAmount = activeCycle.totalAmount
+    // CRITICAL: Check if cycle or any transaction is already COMPLETED
+    // This prevents double charging if payment completed while user clicked retry
+    const completedTransaction = activeCycle.commissionPayments.find(
+      (tx) => tx.status === CommissionPaymentStatus.COMPLETED
+    )
+
+    if (completedTransaction) {
+      console.warn(
+        "[PayFast] Payment already completed - preventing double charge",
+        {
+          userId,
+          cycleId: activeCycle.id,
+          completedTxId: completedTransaction.id,
+          transactionId: completedTransaction.transactionId,
+        }
+      )
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message:
+          "This payment has already been completed. Please check your transactions page.",
+      })
+    }
+
+    // Double-check cycle status (might have changed to COMPLETED)
+    const currentCycle = await db.commissionPaymentCycle.findUnique({
+      where: { id: activeCycle.id },
+      select: { status: true },
+    })
+
+    if (
+      !currentCycle ||
+      currentCycle.status === CommissionPaymentStatus.COMPLETED
+    ) {
+      console.warn(
+        "[PayFast] Cycle is already COMPLETED - preventing double charge",
+        {
+          userId,
+          cycleId: activeCycle.id,
+          currentStatus: currentCycle?.status,
+        }
+      )
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message:
+          "This payment has already been completed. Please check your transactions page.",
+      })
+    }
+
+    // If cycle is PROCESSING, allow retry by cancelling existing PROCESSING transaction
+    // This allows users to continue/retry their payment if they came back
+    if (activeCycle.status === CommissionPaymentStatus.PROCESSING) {
+      const existingProcessingTx = activeCycle.commissionPayments.find(
+        (tx) => tx.status === CommissionPaymentStatus.PROCESSING
+      )
+
+      if (existingProcessingTx) {
+        // CRITICAL: Double-check transaction is still PROCESSING before cancelling
+        // This prevents cancelling a transaction that just completed
+        const currentTx = await db.commissionPaymentTransactions.findUnique({
+          where: { id: existingProcessingTx.id },
+          select: { status: true, transactionId: true },
+        })
+
+        if (
+          !currentTx ||
+          currentTx.status === CommissionPaymentStatus.COMPLETED
+        ) {
+          console.warn(
+            "[PayFast] Transaction already completed - preventing double charge",
+            {
+              userId,
+              cycleId: activeCycle.id,
+              txId: existingProcessingTx.id,
+              transactionId: currentTx?.transactionId,
+            }
+          )
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message:
+              "This payment has already been completed. Please check your transactions page.",
+          })
+        }
+
+        // Only cancel if still PROCESSING
+        if (currentTx.status === CommissionPaymentStatus.PROCESSING) {
+          const now = new Date()
+          const txAge = now.getTime() - existingProcessingTx.createdAt.getTime()
+          const thirtyMinutes = 30 * 60 * 1000 // 30 minutes in milliseconds
+
+          // Cancel the existing PROCESSING transaction to allow retry
+          // This enables users to continue their payment if they came back
+          console.log(
+            "[PayFast] Cancelling existing PROCESSING transaction to allow payment retry",
+            {
+              userId,
+              cycleId: activeCycle.id,
+              oldTxId: existingProcessingTx.id,
+              ageMinutes: Math.floor(txAge / (60 * 1000)),
+            }
+          )
+
+          // Use updateMany with WHERE to ensure it's still PROCESSING (atomic)
+          const cancelled = await db.commissionPaymentTransactions.updateMany({
+            where: {
+              id: existingProcessingTx.id,
+              status: CommissionPaymentStatus.PROCESSING, // Only cancel if still PROCESSING
+            },
+            data: {
+              status: CommissionPaymentStatus.FAILED,
+              failureReason:
+                txAge > thirtyMinutes
+                  ? "Payment attempt abandoned - retry initiated"
+                  : "Payment retry initiated by user",
+            },
+          })
+
+          if (cancelled.count === 0) {
+            // Transaction was already completed or changed status
+            console.warn(
+              "[PayFast] Transaction status changed - cannot cancel",
+              {
+                userId,
+                cycleId: activeCycle.id,
+                txId: existingProcessingTx.id,
+              }
+            )
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message:
+                "Payment status has changed. Please refresh the page and check your transactions.",
+            })
+          }
+
+          // Reset cycle to ACTIVE to allow new payment attempt
+          await db.commissionPaymentCycle.update({
+            where: { id: activeCycle.id },
+            data: {
+              status: CommissionPaymentStatus.ACTIVE,
+            },
+          })
+        }
+      } else {
+        // Cycle is PROCESSING but no PROCESSING transaction found - reset to ACTIVE
+        console.warn(
+          "[PayFast] Cycle is PROCESSING but no PROCESSING transaction found, resetting to ACTIVE",
+          {
+            userId,
+            cycleId: activeCycle.id,
+          }
+        )
+        await db.commissionPaymentCycle.update({
+          where: { id: activeCycle.id },
+          data: {
+            status: CommissionPaymentStatus.ACTIVE,
+          },
+        })
+      }
+    }
+
+    // Calculate amounts (same logic as getCommissionData)
+    const LATE_FEE_PER_DAY = 20
+    const now = new Date()
+    const dueDate = activeCycle.dueDate
+    const daysDiff = Math.floor(
+      (dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
+    )
+    const daysOverdue = daysDiff < 0 ? Math.abs(daysDiff) : 0
+    const lateFee = daysOverdue * LATE_FEE_PER_DAY
+    const baseAmount = Number(activeCycle.payableAmount)
+    const totalAmount = baseAmount + lateFee
 
     if (totalAmount <= 0) {
       console.warn("[PayFast] Active cycle has non-positive totalAmount", {
         userId,
-        activeCycle,
+        cycleId: activeCycle.id,
+        baseAmount,
+        lateFee,
+        totalAmount,
       })
       throw new TRPCError({
         code: "BAD_REQUEST",
@@ -328,28 +538,62 @@ class SellerService {
 
     const basketId = activeCycle.id
 
-    // Create a commission payment transaction in PROCESSING state for this cycle
-    const commissionTx = await db.commissionPaymentTransactions.create({
-      data: {
-        sellerId: userId,
-        cycleId: activeCycle.id,
-        baseAmount,
-        lateFee,
-        totalAmount,
-        daysOverdue: activeCycle.daysOverdue,
-        status: CommissionPaymentStatus.PROCESSING,
-        paymentMethod: PaymentMethod.QR_CODE,
-      },
-    })
+    // Update cycle status to PROCESSING and create payment transaction atomically
+    // This prevents multiple payment attempts and ensures data consistency
 
-    console.log("[PayFast] Created commission payment transaction", {
-      userId,
-      cycleId: activeCycle.id,
-      commissionTxId: commissionTx.id,
-      baseAmount,
-      lateFee,
-      totalAmount,
-    })
+    try {
+      await db.$transaction(async (tx) => {
+        // Update cycle status to PROCESSING when payment is initiated
+        await tx.commissionPaymentCycle.update({
+          where: { id: activeCycle.id },
+          data: {
+            status: CommissionPaymentStatus.PROCESSING,
+          },
+        })
+
+        // Create a commission payment transaction in PROCESSING state for this cycle
+        const createdTx = await tx.commissionPaymentTransactions.create({
+          data: {
+            sellerId: userId,
+            cycleId: activeCycle.id,
+            baseAmount,
+            lateFee,
+            totalAmount,
+            daysOverdue,
+            status: CommissionPaymentStatus.PROCESSING,
+            paymentMethod: PaymentMethod.PAYFAST,
+          },
+        })
+
+        console.log("[PayFast] Created commission payment transaction", {
+          userId,
+          cycleId: activeCycle.id,
+          commissionTxId: createdTx.id,
+          baseAmount,
+          lateFee,
+          totalAmount,
+        })
+
+        return createdTx
+      })
+    } catch (error) {
+      console.error(
+        "[PayFast] Failed to create commission payment transaction",
+        {
+          userId,
+          cycleId: activeCycle.id,
+          error: error instanceof Error ? error.message : String(error),
+          stack: error instanceof Error ? error.stack : undefined,
+        }
+      )
+
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message:
+          "Failed to create payment transaction. Please try again or contact support.",
+        cause: error,
+      })
+    }
 
     const token = await this.getPayfastAccessToken({
       merchantId,
@@ -367,6 +611,7 @@ class SellerService {
     const orderDate = new Date().toISOString().replace("T", " ").slice(0, 19)
 
     const fields: Record<string, string> = {
+      // Core required fields (match PayFast sample)
       CURRENCY_CODE: "PKR",
       MERCHANT_ID: merchantId,
       MERCHANT_NAME: "VitoFarms",
@@ -386,6 +631,18 @@ class SellerService {
       TRAN_TYPE: "ECOMM_PURCHASE",
       STORE_ID: "",
       RECURRING_TXN: "",
+
+      // Optional/cart & user-agent fields to fully match PayFast sample PHP form
+      MERCHANT_USERAGENT:
+        "Mozilla/5.0 (Windows NT 6.1; Win64; x64; rv:47.0) Gecko/20100101 Firefox/47.0",
+      "ITEMS[0][SKU]": "SAMPLE-SKU-01",
+      "ITEMS[0][NAME]": "An Awesome Dress",
+      "ITEMS[0][PRICE]": "150",
+      "ITEMS[0][QTY]": "2",
+      "ITEMS[1][SKU]": "SAMPLE-SKU-02",
+      "ITEMS[1][NAME]": "Ice Cream",
+      "ITEMS[1][PRICE]": "45",
+      "ITEMS[1][QTY]": "5",
     }
 
     console.log("[PayFast] Returning PostTransaction payload to frontend", {
@@ -898,7 +1155,7 @@ class SellerService {
       daysOverdue: number
       lateFee: number
       totalAmount: number
-      status: "ACTIVE" | "OVERDUE"
+      status: "ACTIVE" | "OVERDUE" | "PROCESSING"
       ordersCount: number
       sellerFee: number
       buyerFee: number

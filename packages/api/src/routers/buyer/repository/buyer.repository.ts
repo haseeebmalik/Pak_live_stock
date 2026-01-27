@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unused-vars -- Stub methods: parameters must match interface contract but are unused until implementation */
-/*eslint-disable max-lines, @typescript-eslint/no-unnecessary-condition */
+/*eslint-disable max-lines, @typescript-eslint/no-unnecessary-condition, max-depth */
 import {
   type $Enums,
   ActivitySubjectType,
@@ -905,6 +905,7 @@ class BuyerRepository {
     const orderIds = buyerOrders.map((order) => order.id)
 
     // Get all offers for buyer's orders to check offer validity
+    // Include createdAt to match activities to specific offers
     const allOffersForBuyerOrders = await db.offer.findMany({
       where: {
         orderId: { in: orderIds },
@@ -915,6 +916,7 @@ class BuyerRepository {
         status: true,
         expiresAt: true,
         farmId: true,
+        createdAt: true,
         order: {
           select: {
             id: true,
@@ -937,8 +939,21 @@ class BuyerRepository {
       }>
     >()
 
+    // Create a map to match activities to specific offers
+    // Key: `${orderId}_${farmId}_${performedById}`, Value: array of offers sorted by createdAt
+    const activityOfferMap = new Map<
+      string,
+      Array<{
+        offerId: string
+        status: OfferStatus
+        expiresAt: Date
+        farmId: string
+        createdAt: Date
+      }>
+    >()
+
     for (const offer of allOffersForBuyerOrders) {
-      // Exclude expired, rejected, or withdrawn offers
+      // Exclude expired, rejected, or withdrawn offers from orderOfferMap (valid offers only)
       // IMPORTANT: OFFER_ACCEPTED offers should always be included regardless of expiresAt
       // because once accepted, they are valid even if the original expiration date passed
       const isOfferExpired =
@@ -947,10 +962,6 @@ class BuyerRepository {
         offer.status === OfferStatus.OFFER_EXPIRED ||
         offer.status === OfferStatus.OFFER_REJECTED ||
         offer.status === OfferStatus.OFFER_WITHDRAWN
-
-      if (isOfferExpired || isOfferInvalid) {
-        continue
-      }
 
       // Exclude if order is expired or cancelled
       const order = offer.order
@@ -961,19 +972,38 @@ class BuyerRepository {
           order.expiresAt !== null &&
           order.expiresAt <= now)
 
-      if (isOrderExpired) {
-        continue
+      // Add to orderOfferMap only if offer is valid and order is not expired
+      if (!isOfferExpired && !isOfferInvalid && !isOrderExpired) {
+        if (!orderOfferMap.has(offer.orderId)) {
+          orderOfferMap.set(offer.orderId, [])
+        }
+        orderOfferMap.get(offer.orderId)!.push({
+          offerId: offer.id,
+          status: offer.status,
+          expiresAt: offer.expiresAt,
+          farmId: offer.farmId,
+        })
       }
 
-      if (!orderOfferMap.has(offer.orderId)) {
-        orderOfferMap.set(offer.orderId, [])
+      // Add ALL offers (including withdrawn) to activityOfferMap for matching
+      // We need to get the sellerId (performedById) from the farm
+      // For now, we'll match by orderId + farmId + createdAt
+      const mapKey = `${offer.orderId}_${offer.farmId}`
+      if (!activityOfferMap.has(mapKey)) {
+        activityOfferMap.set(mapKey, [])
       }
-      orderOfferMap.get(offer.orderId)!.push({
+      activityOfferMap.get(mapKey)!.push({
         offerId: offer.id,
         status: offer.status,
         expiresAt: offer.expiresAt,
         farmId: offer.farmId,
+        createdAt: offer.createdAt,
       })
+    }
+
+    // Sort offers in activityOfferMap by createdAt for easier matching
+    for (const offers of activityOfferMap.values()) {
+      offers.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
     }
 
     const validOrderIds = Array.from(orderOfferMap.keys())
@@ -1088,24 +1118,71 @@ class BuyerRepository {
           continue // Exclude if buyer performed the action (buyer's own offer submission)
         }
 
-        // Verify the offer is still valid
-        const offersForOrder = orderOfferMap.get(orderId) || []
-        const offerStillValid = offersForOrder.some(
-          (b) =>
-            b.status !== OfferStatus.OFFER_EXPIRED &&
-            b.status !== OfferStatus.OFFER_REJECTED &&
-            b.status !== OfferStatus.OFFER_WITHDRAWN
-        )
+        // Verify the specific offer that this activity refers to is still valid
+        const submittedOfferMetadata = activity.metadata as {
+          farmId?: string
+          offerId?: string
+        } | null
 
-        if (!offerStillValid) {
+        if (!submittedOfferMetadata?.farmId) {
+          // If no farmId in metadata, skip this activity
           continue
         }
 
+        // Match this activity to the specific offer it was created for
+        // Activities are created in the same transaction as offers, so we match by:
+        // - orderId + farmId + closest createdAt time
+        const mapKey = `${orderId}_${submittedOfferMetadata.farmId}`
+        const offersForFarm = activityOfferMap.get(mapKey) || []
+
+        // Find the offer that was created closest to this activity's creation time
+        // IMPORTANT: Activities and offers are created in the SAME database transaction using Promise.all
+        // This means they have nearly identical timestamps (within milliseconds)
+        // We use a 2-second window to account for any tiny database timing differences
+        const activityCreatedAt = activity.createdAt
+        let matchingOffer: (typeof offersForFarm)[0] | undefined
+        let closestTimeDiff = Infinity
+
+        for (const offer of offersForFarm) {
+          const timeDiff = Math.abs(
+            offer.createdAt.getTime() - activityCreatedAt.getTime()
+          )
+          // Match offers created within 2 seconds of the activity
+          // Since they're in the same transaction, they should be within milliseconds, but 2 seconds is a safe buffer
+          if (timeDiff <= 2 * 1000 && timeDiff < closestTimeDiff) {
+            closestTimeDiff = timeDiff
+            matchingOffer = offer
+          }
+        }
+
+        // If we found a matching offer, check if it's withdrawn
+        if (matchingOffer) {
+          if (
+            matchingOffer.status === OfferStatus.OFFER_WITHDRAWN ||
+            matchingOffer.status === OfferStatus.OFFER_EXPIRED ||
+            matchingOffer.status === OfferStatus.OFFER_REJECTED
+          ) {
+            // This specific offer is invalid, exclude the activity
+            continue
+          }
+        } else {
+          // If we can't find a matching offer, check if there's any valid offer from this farm
+          // This handles edge cases where timing doesn't match exactly
+          const offersForOrder = orderOfferMap.get(orderId) || []
+          const hasValidOfferFromFarm = offersForOrder.some(
+            (offer) => offer.farmId === submittedOfferMetadata.farmId
+          )
+
+          if (!hasValidOfferFromFarm) {
+            // No valid offer from this farm, exclude the activity
+            continue
+          }
+        }
+
         // CRITICAL FILTERING RULE: Exclude if counter offer was rejected
-        const metadata = activity.metadata as { offerId?: string } | null
         if (
-          metadata?.offerId &&
-          rejectedCounterOfferOfferIds.has(metadata.offerId)
+          submittedOfferMetadata?.offerId &&
+          rejectedCounterOfferOfferIds.has(submittedOfferMetadata.offerId)
         ) {
           continue
         }
@@ -1120,7 +1197,7 @@ class BuyerRepository {
         // Only show OFFER_ACCEPTED if:
         // 1. Seller accepted buyer's counter (performedById is seller, not buyer)
         // 2. Buyer doesn't need to see when they accept seller's offer (that's their own action)
-        const metadata = activity.metadata as {
+        const acceptedOfferMetadata = activity.metadata as {
           farmId?: string
           isCounterOffer?: boolean
           offerId?: string
@@ -1128,7 +1205,7 @@ class BuyerRepository {
 
         // Only show if seller accepted buyer's counter offer
         // If isCounterOffer is true and performedById is seller, it means seller accepted buyer's counter
-        if (metadata?.isCounterOffer !== true) {
+        if (acceptedOfferMetadata?.isCounterOffer !== true) {
           continue // Only show counter offer acceptances, not regular offer acceptances
         }
 
@@ -1144,23 +1221,61 @@ class BuyerRepository {
           continue // Exclude if performedById is the buyer
         }
 
-        // CRITICAL FILTERING RULE: Verify the offer is still valid
-        const offersForOrder = orderOfferMap.get(orderId) || []
-        const offerStillValid = offersForOrder.some(
-          (b) =>
-            b.status !== OfferStatus.OFFER_EXPIRED &&
-            b.status !== OfferStatus.OFFER_REJECTED &&
-            b.status !== OfferStatus.OFFER_WITHDRAWN
-        )
+        // CRITICAL FILTERING RULE: Verify the specific offer that this activity refers to is still valid
+        // For OFFER_ACCEPTED, we have offerId in metadata, so we can directly check it
+        if (acceptedOfferMetadata?.offerId) {
+          // Find the specific offer by ID from all offers
+          const specificOffer = allOffersForBuyerOrders.find(
+            (offer) => offer.id === acceptedOfferMetadata.offerId
+          )
 
-        if (!offerStillValid) {
-          continue
+          if (specificOffer) {
+            // Check if this specific offer is withdrawn or invalid
+            if (
+              specificOffer.status === OfferStatus.OFFER_WITHDRAWN ||
+              specificOffer.status === OfferStatus.OFFER_EXPIRED ||
+              specificOffer.status === OfferStatus.OFFER_REJECTED
+            ) {
+              // This specific offer is invalid, exclude the activity
+              continue
+            }
+          }
+        } else if (acceptedOfferMetadata?.farmId) {
+          // Fallback: if no offerId, match by farmId and creation time
+          const mapKey = `${orderId}_${acceptedOfferMetadata.farmId}`
+          const offersForFarm = activityOfferMap.get(mapKey) || []
+
+          const activityCreatedAt = activity.createdAt
+          let matchingOffer: (typeof offersForFarm)[0] | undefined
+          let closestTimeDiff = Infinity
+
+          for (const offer of offersForFarm) {
+            const timeDiff = Math.abs(
+              offer.createdAt.getTime() - activityCreatedAt.getTime()
+            )
+            // Match offers created within 2 seconds of the activity
+            // Since they're in the same transaction, they should be within milliseconds, but 2 seconds is a safe buffer
+            if (timeDiff <= 2 * 1000 && timeDiff < closestTimeDiff) {
+              closestTimeDiff = timeDiff
+              matchingOffer = offer
+            }
+          }
+
+          if (matchingOffer) {
+            if (
+              matchingOffer.status === OfferStatus.OFFER_WITHDRAWN ||
+              matchingOffer.status === OfferStatus.OFFER_EXPIRED ||
+              matchingOffer.status === OfferStatus.OFFER_REJECTED
+            ) {
+              continue
+            }
+          }
         }
 
         // CRITICAL FILTERING RULE: Exclude if counter offer was rejected
         if (
-          metadata.offerId &&
-          rejectedCounterOfferOfferIds.has(metadata.offerId)
+          acceptedOfferMetadata?.offerId &&
+          rejectedCounterOfferOfferIds.has(acceptedOfferMetadata.offerId)
         ) {
           continue
         }

@@ -176,7 +176,7 @@ export function SimpleReportDialog({
                 <SelectTrigger className="w-full bg-white" id="category">
                   <SelectValue placeholder="Select a category" />
                 </SelectTrigger>
-                <SelectContent className="max-h-64">
+                <SelectContent className="z-[100] max-h-64">
                   {BUYER_REPORT_CATEGORIES.map((cat) => (
                     <SelectItem key={cat} value={cat}>
                       {CATEGORY_LABELS[cat]}
