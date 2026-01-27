@@ -90,7 +90,7 @@ export function Footer() {
               <a
                 aria-label="Send us an email"
                 className="text-slate-400 transition-colors hover:text-red-500"
-                href="mailto:hi.vitofarms@gmail.com"
+                href="mailto:hi@vitofarms.com"
               >
                 <EmailIcon className="size-4 md:size-5" />
               </a>

@@ -112,8 +112,7 @@ const defaultAnnouncements: Announcement[] = [
   // Announcements for all users
   {
     id: "all-1",
-    message:
-      "📞 Need help? Contact us: +923156736069 or hi.vitofarms@gmail.com",
+    message: "📞 Need help? Contact us: +923156736069 or hi@vitofarms.com",
     type: "warning" as const,
     // No roles specified = shown to all
   },

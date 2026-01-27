@@ -273,9 +273,9 @@ export function SupportChatbot() {
                   <span className="font-medium">For customer queries</span>{" "}
                   <a
                     className="text-orange-600 hover:underline"
-                    href="mailto:hi.vitofarms@gmail.com"
+                    href="mailto:hi@vitofarms.com"
                   >
-                    hi.vitofarms@gmail.com
+                    hi@vitofarms.com
                   </a>
                 </p>
               </div>
