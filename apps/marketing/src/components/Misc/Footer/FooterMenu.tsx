@@ -50,6 +50,7 @@ export function FooterMenu() {
       <FooterNav
         title="Support"
         links={[
+          { href: "/pricing", title: "Pricing" },
           { href: "/faq", title: "FAQ" },
 
           {

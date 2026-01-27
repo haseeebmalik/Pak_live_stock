@@ -8,6 +8,7 @@ import { Typography } from "@package/ui/typography"
 import { featureFlags } from "@package/utils"
 import {
   BookText,
+  DollarSign,
   Handshake,
   LogIn,
   Newspaper,
@@ -113,6 +114,11 @@ export function MobileLinks({ onLinkClick, docsPageTree }: LinksProps) {
               onClick={onLinkClick}
             />
           )}
+          <MobileLink
+            icon={<DollarSign className="size-5" />}
+            links={[{ href: `/${locale}/pricing`, text: "Pricing" }]}
+            onClick={onLinkClick}
+          />
           <MobileLink
             icon={<Handshake className="size-5" />}
             links={[{ href: `/${locale}/partnership`, text: "Partnership" }]}

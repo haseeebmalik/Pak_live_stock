@@ -89,6 +89,22 @@ export function DesktopLinks({ className, onLinkClick }: LinksProps) {
         </Link>
       )}
 
+      {/* Pricing Link */}
+      <Link
+        href={`/${locale}/pricing`}
+        className={cn(
+          "text-muted-foreground hover:text-foreground text-sm font-medium transition-colors",
+          {
+            "text-foreground font-bold": pathname.startsWith(
+              `/${locale}/pricing`
+            ),
+          }
+        )}
+        onClick={onLinkClick}
+      >
+        Pricing
+      </Link>
+
       {/* Partnership Link */}
       <Link
         href={`/${locale}/partnership`}
