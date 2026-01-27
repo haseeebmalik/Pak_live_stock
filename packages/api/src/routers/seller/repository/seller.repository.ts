@@ -173,7 +173,7 @@ export class SellerRepository {
    * This is called after an order is marked as delivered
    * Made public so it can be called from transport repository
    *
-   * Logic: Awards free orders when buyer reaches milestones (15, 30, 45, etc. completed orders)
+   * Logic: Awards free orders when buyer reaches milestones (10, 20, 30, etc. completed orders)
    * Uses modulo check to ensure we only award once per milestone
    */
   public async checkAndAwardFreeOrdersAfterCompletedOrders(
@@ -192,8 +192,8 @@ export class SellerRepository {
 
       // Check if buyer has reached a milestone (every X completed orders)
       // Only award if the count is exactly divisible by the threshold
-      // This ensures we only award once per milestone (15, 30, 45, etc.)
-      // Example: At 15 orders, we award. At 16, we don't. At 30, we award again.
+      // This ensures we only award once per milestone (10, 20, 30, etc.)
+      // Example: At 10 orders, we award. At 11, we don't. At 20, we award again.
       if (
         completedOrdersCount > 0 &&
         completedOrdersCount % FREE_ORDERS_AFTER_EVERY_X_COMPLETED === 0

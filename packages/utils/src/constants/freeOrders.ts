@@ -13,13 +13,13 @@
  * Number of free orders given to buyers when they complete onboarding
  * This value can be updated to change the number of free orders for new signups
  */
-export const FREE_ORDERS_ON_SIGNUP = 10
+export const FREE_ORDERS_ON_SIGNUP = 2
 
 /**
  * After every X completed orders, buyers receive free orders as a reward
- * Currently set to 15 completed orders
+ * Currently set to 10 completed orders
  */
-export const FREE_ORDERS_AFTER_EVERY_X_COMPLETED = 15
+export const FREE_ORDERS_AFTER_EVERY_X_COMPLETED = 10
 
 /**
  * Number of free orders given as a reward after reaching the threshold
