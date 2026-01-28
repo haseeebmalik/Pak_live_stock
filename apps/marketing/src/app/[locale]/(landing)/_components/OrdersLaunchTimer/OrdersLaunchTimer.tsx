@@ -170,7 +170,7 @@ export function OrdersLaunchTimer({
               <span className="font-bold decoration-2 ">
                 {formattedLaunchDate}
               </span>{" "}
-              — Don't miss out on the best Poultry Marketplace out there!
+              — Don't miss out on the best Poultry Platform out there!
             </p>
           </div>
 

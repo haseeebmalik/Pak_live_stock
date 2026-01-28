@@ -13,7 +13,7 @@ import { Typography } from "@package/ui/typography"
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
-  title: "VitoFarms | FAQ  | Poultry Marketplace",
+  title: "VitoFarms | FAQ  | Poultry Platform",
   description:
     "Answers to common questions about buying and selling bulk live chicken on VitoFarms, including orders, offers, delivery, and payments.",
 }
@@ -35,7 +35,7 @@ export default function FAQPage() {
               variant="body"
             >
               Your comprehensive guide to orders, offers, delivery,
-              cancellations, and more on VitoFarms marketplace.
+              cancellations, and more on the VitoFarms platform.
             </Typography>
           </div>
 
@@ -46,7 +46,7 @@ export default function FAQPage() {
               value="order-flow"
             >
               <AccordionTrigger className="px-6 py-5 text-left font-semibold text-slate-900 hover:text-slate-700 hover:no-underline">
-                How does an order work on the marketplace?
+                How does an order work on the platform?
               </AccordionTrigger>
               <AccordionContent className="px-6 pb-6">
                 <Typography
@@ -466,7 +466,7 @@ export default function FAQPage() {
                   We maintain ban records with reasons and timestamps. Admins
                   can ban or unban users, and status changes are auditable.
                   Report and cancellation workflows also help surface policy
-                  violations and protect marketplace integrity.
+                  violations and protect platform integrity.
                 </Typography>
               </AccordionContent>
             </AccordionItem>

@@ -17,9 +17,9 @@ import { MarketplaceHero } from "./_components/MarketplaceHero/MarketplaceHero"
 import { MarketplaceOrdersFeed } from "./_components/MarketplaceOrdersFeed/MarketplaceOrdersFeed"
 
 export const metadata: Metadata = {
-  title: "VitoFarms | Poultry Marketplace ",
+  title: "VitoFarms | Poultry Platform ",
   description:
-    "Pakistan’s No.1 B2B Poultry marketplace to place bulk orders for live chicken and receive competitive offers from verified Frams.",
+    "Pakistan’s No.1 B2B Poultry platform to place bulk orders for live chicken and receive competitive offers from verified farms.",
 }
 
 export default function LandingPage() {

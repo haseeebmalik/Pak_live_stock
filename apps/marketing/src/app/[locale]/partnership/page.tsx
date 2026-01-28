@@ -13,7 +13,7 @@ import type { Metadata } from "next"
 import { CallToAction } from "./_components/CallToAction"
 
 export const metadata: Metadata = {
-  title: "Partnership | Earn with vitofarms Poultry Marketplace",
+  title: "Partnership | Earn with VitoFarms Poultry Platform",
   description:
     "Join our affiliate/partner program. Share your link and earn money on every completed order.",
 }
@@ -43,7 +43,7 @@ function HeroSection() {
         </h1>
         <p className="mx-auto mb-8 max-w-2xl text-lg text-white/90 sm:text-xl">
           Earn money by referring poultry farmers and poultry transporters to
-          VitoFarms Poultry Marketplace. Share your unique link with them and
+          the VitoFarms Poultry Platform. Share your unique link with them and
           get paid on every completed order.
         </p>
       </div>
@@ -260,7 +260,7 @@ function HowItWorks({ locale }: { locale: string }) {
               Fast-Growing Platform
             </h3>
             <p className="text-sm text-slate-600">
-              Join a rapidly expanding B2B poultry marketplace
+              Join a rapidly expanding B2B poultry platform
             </p>
           </div>
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-6 text-center">

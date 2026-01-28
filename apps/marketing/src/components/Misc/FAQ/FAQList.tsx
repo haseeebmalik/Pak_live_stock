@@ -17,7 +17,7 @@ export function FAQList() {
     >
       <AccordionItem value="order-flow">
         <AccordionTrigger>
-          How does an order work on the marketplace?
+          How does an order work on the platform?
         </AccordionTrigger>
         <AccordionContent>
           <Typography className="text-slate-700" variant="body">
@@ -143,8 +143,8 @@ export function FAQList() {
             Use Order Reports to flag issues like quality, delivery, quantity,
             pricing disputes, or behavioral concerns. Reports record the
             reporter, the party being reported, category, status workflow (OPEN
-            to RESOLVED/CLOSED), optional assignment to support agents, and a
-            full status history.
+            to RESOLVED/CLOSED), optional assignment to VitoFarms support
+            agents, and a full status history.
           </Typography>
         </AccordionContent>
       </AccordionItem>
@@ -186,7 +186,7 @@ export function FAQList() {
             We maintain ban records with reasons and timestamps. Admins can ban
             or unban users, and status changes are auditable. Report and
             cancellation workflows also help surface policy violations and
-            protect marketplace integrity.
+            protect platform integrity.
           </Typography>
         </AccordionContent>
       </AccordionItem>
