@@ -3,6 +3,9 @@ import dynamic from "next/dynamic"
 
 import { DashboardHeader } from "./DashboardHeader"
 import { DashboardSideNav } from "./DashboardSideNav"
+import { SupportFooter } from "@/components/Misc/SupportFooter"
+import { BuyerOrderNowButton } from "@/components/Misc/BuyerOrderNowButton"
+import { SellerStartSellingButton } from "@/components/Misc/SellerStartSellingButton"
 import {
   FREE_ORDERS_ON_SIGNUP,
   FREE_ORDERS_AFTER_EVERY_X_COMPLETED,
@@ -123,7 +126,7 @@ export function DashboardLayout({
   hideSideMenu,
 }: DashboardLayoutProps) {
   return (
-    <div className="flex flex-col overflow-x-hidden min-h-dynamic-screen">
+    <div className="flex min-h-dynamic-screen flex-col overflow-x-hidden">
       <AnnouncementBanner
         announcements={defaultAnnouncements}
         duration={9000}
@@ -140,9 +143,12 @@ export function DashboardLayout({
         }}
       />
       <DashboardHeader />
+      {/* Floating CTAs for buyer and seller dashboards */}
+      <BuyerOrderNowButton />
+      <SellerStartSellingButton />
 
       {/* <div className="container flex flex-1 flex-col gap-12 px-4 pb-8 lg:flex-row"> */}
-      <div className=" flex flex-1 flex-col  lg:flex-row ">
+      <div className="flex flex-1 flex-col lg:flex-row">
         {!hideSideMenu && (
           <aside className="sticky top-[89px] hidden h-[calc(100dvh-150px)] w-[200px] flex-col self-start lg:flex">
             <DashboardSideNav />
@@ -158,6 +164,9 @@ export function DashboardLayout({
           {children}
         </main>
       </div>
+
+      {/* Shared support footer (mirrors marketing Support section) */}
+      <SupportFooter />
     </div>
   )
 }

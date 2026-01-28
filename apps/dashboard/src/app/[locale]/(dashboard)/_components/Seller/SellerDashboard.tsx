@@ -3,7 +3,6 @@
 
 import { useEffect, useMemo, useState } from "react"
 
-import { Button } from "@package/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@package/ui/tabs"
 import { formatCurrencyCompact } from "@package/utils"
 import { keepPreviousData } from "@tanstack/react-query"
@@ -13,7 +12,6 @@ import type { SellerMetrics } from "@/lib/types/seller"
 
 import { useLocale } from "@/hooks/useLocale"
 import { api } from "@/lib/trpc/react"
-import { getMarketingUrl } from "@/lib/marketing-url"
 import { useToast } from "@package/ui/toast"
 
 import { SellerAnalyticsCard } from "./components/SellerAnalyticsCard"
@@ -112,22 +110,8 @@ export function SellerDashboard(): JSX.Element {
     }
   }, [analyticsQuery.data])
 
-  // Never block the page with a skeleton: always render content and pass loading flags down
-  const marketingUrl = getMarketingUrl()
-
   return (
     <>
-      {/* Floating Start Selling Button */}
-      <Button
-        className="fixed bottom-6 right-6 z-50 rounded-full bg-gradient-to-r from-orange-500 to-orange-600 px-6 py-3 text-white shadow-lg transition-all duration-300 hover:from-orange-600 hover:to-orange-700 hover:shadow-xl"
-        onClick={() =>
-          window.open(marketingUrl, "_blank", "noopener,noreferrer")
-        }
-        title="Start Selling"
-      >
-        Start Selling
-      </Button>
-
       <div className="space-y-6">
         {/* Analytics Card */}
         <SellerAnalyticsCard

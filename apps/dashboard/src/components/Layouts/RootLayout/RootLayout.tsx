@@ -1,4 +1,4 @@
-// eslint-disable-next-line import/named
+/* eslint-disable import/named, import/order */
 import { cache } from "react"
 
 import { CrispChat } from "@package/crisp"
@@ -10,6 +10,7 @@ import Script from "next/script"
 import "@/app/globals.css"
 import { Providers } from "@/app/providers"
 import { api } from "@/lib/trpc/server"
+import { SupportChatbot } from "@/components/SupportChatbot/SupportChatbot"
 
 import { UserInitializer } from "./UserInitializer"
 
@@ -56,6 +57,7 @@ export async function RootLayout({ children }: { children: React.ReactNode }) {
         <Providers>
           <UserInitializer initialUser={initialUser} />
           {children}
+          <SupportChatbot />
         </Providers>
         <Analytics />
       </body>
