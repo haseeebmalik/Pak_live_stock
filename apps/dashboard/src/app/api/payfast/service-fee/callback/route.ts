@@ -4,27 +4,53 @@ import crypto from "crypto"
 
 import { CommissionPaymentStatus, PaymentStatus, db } from "@package/db"
 
-export async function GET(request: Request): Promise<Response> {
+// Helper function to extract PayFast parameters from request
+async function extractPayFastParams(
+  request: Request
+): Promise<Record<string, string>> {
   const url = new URL(request.url)
-
-  const errCode = url.searchParams.get("err_code") ?? ""
-  const errMsg = url.searchParams.get("err_msg") ?? ""
-  const transactionId = url.searchParams.get("transaction_id") ?? ""
-  const basketId = url.searchParams.get("basket_id") ?? ""
-  const orderDate = url.searchParams.get("order_date") ?? ""
-  const validationHash = url.searchParams.get("validation_hash") ?? ""
-  const locale = url.searchParams.get("locale") ?? "en"
-  const transactionAmount = url.searchParams.get("transaction_amount") ?? ""
-  const merchantAmount = url.searchParams.get("merchant_amount") ?? ""
-
-  // Capture all PayFast callback parameters as JSON for debugging
   const payfastResponse: Record<string, string> = {}
-  url.searchParams.forEach((value, key) => {
-    payfastResponse[key] = value
-  })
+
+  // Handle both GET (query params) and POST (form data) methods
+  if (request.method === "POST") {
+    try {
+      const formData = await request.formData()
+      formData.forEach((value, key) => {
+        payfastResponse[key] = value.toString()
+      })
+    } catch (error) {
+      console.error("[PayFast Callback] Error parsing POST form data:", error)
+      // Fallback to query params if form data parsing fails
+      url.searchParams.forEach((value, key) => {
+        payfastResponse[key] = value
+      })
+    }
+  } else {
+    // GET method - use query parameters
+    url.searchParams.forEach((value, key) => {
+      payfastResponse[key] = value
+    })
+  }
+
+  return payfastResponse
+}
+
+// Helper function to process PayFast payment (returns status, no redirect)
+// This is used by POST (IPN) handler
+async function processPayFastPayment(
+  payfastResponse: Record<string, string>
+): Promise<{ success: boolean; status: string }> {
+  const errCode = payfastResponse.err_code ?? ""
+  const errMsg = payfastResponse.err_msg ?? ""
+  const transactionId = payfastResponse.transaction_id ?? ""
+  const basketId = payfastResponse.basket_id ?? ""
+  const orderDate = payfastResponse.order_date ?? ""
+  const validationHash = payfastResponse.validation_hash ?? ""
+  const transactionAmount = payfastResponse.transaction_amount ?? ""
+  const merchantAmount = payfastResponse.merchant_amount ?? ""
 
   // Log raw callback data (no secrets) - log all parameters for debugging
-  console.log("[PayFast Callback] Incoming request", {
+  console.log("[PayFast Callback] Processing payment", {
     errCode,
     errMsg,
     transactionId,
@@ -33,7 +59,6 @@ export async function GET(request: Request): Promise<Response> {
     validationHashPresent: !!validationHash,
     transactionAmount,
     merchantAmount,
-    locale,
     // Log all callback parameters to see what PayFast is sending
     allParams: Object.keys(payfastResponse).filter(
       (key) =>
@@ -44,19 +69,13 @@ export async function GET(request: Request): Promise<Response> {
 
   const merchantId = process.env.PAYFAST_MERCHANT_ID
   const securedKey = process.env.PAYFAST_SECURED_KEY
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL
 
-  // Construct redirect URL properly (handle trailing slashes)
-  const redirectBase = appUrl?.trim().replace(/\/+$/, "") ?? ""
-  const redirectUrl = `${redirectBase}/${locale}/service-fee/transactions`
-
-  if (!merchantId || !securedKey || !appUrl) {
+  if (!merchantId || !securedKey) {
     console.error("[PayFast Callback] Missing PAYFAST env configuration", {
       hasMerchantId: !!merchantId,
       hasSecuredKey: !!securedKey,
-      appUrl,
     })
-    return NextResponse.redirect(`${redirectUrl}?status=config_error`, 302)
+    return { success: false, status: "config_error" }
   }
 
   // Validate hash: basketId|secured_key|merchant_id|err_code
@@ -110,7 +129,7 @@ export async function GET(request: Request): Promise<Response> {
       transactionId,
     })
 
-    return NextResponse.redirect(`${redirectUrl}?status=hash_error`, 302)
+    return { success: false, status: "hash_error" }
   }
 
   // Treat codes 000 / 00 as success
@@ -121,7 +140,7 @@ export async function GET(request: Request): Promise<Response> {
       errCode,
       transactionId,
     })
-    return NextResponse.redirect(`${redirectUrl}?status=missing_cycle`, 302)
+    return { success: false, status: "missing_cycle" }
   }
 
   if (!isSuccess) {
@@ -145,7 +164,7 @@ export async function GET(request: Request): Promise<Response> {
       transactionId,
     })
 
-    return NextResponse.redirect(`${redirectUrl}?status=failed`, 302)
+    return { success: false, status: "failed" }
   }
 
   // SECURITY CHECK 1: Check if transaction_id was already processed (prevent replay attacks)
@@ -167,8 +186,8 @@ export async function GET(request: Request): Promise<Response> {
           existingTransactionId: existingTransaction.id,
         }
       )
-      // Transaction already processed - redirect to success (idempotent)
-      return NextResponse.redirect(`${redirectUrl}?status=success`, 302)
+      // Transaction already processed - return success (idempotent)
+      return { success: true, status: "success" }
     }
   }
 
@@ -190,7 +209,7 @@ export async function GET(request: Request): Promise<Response> {
 
   if (!cycle) {
     console.warn("[PayFast Callback] Cycle not found", { basketId })
-    return NextResponse.redirect(`${redirectUrl}?status=invalid_cycle`, 302)
+    return { success: false, status: "invalid_cycle" }
   }
 
   // CRITICAL: Check if cycle is already COMPLETED (prevent double charging)
@@ -202,8 +221,8 @@ export async function GET(request: Request): Promise<Response> {
         transactionId,
       }
     )
-    // Payment already completed - redirect to success (idempotent)
-    return NextResponse.redirect(`${redirectUrl}?status=success`, 302)
+    // Payment already completed - return success (idempotent)
+    return { success: true, status: "success" }
   }
 
   // SECURITY CHECK 3: Verify cycle is in a valid state (ACTIVE or PROCESSING)
@@ -215,10 +234,7 @@ export async function GET(request: Request): Promise<Response> {
       basketId,
       cycleStatus: cycle.status,
     })
-    return NextResponse.redirect(
-      `${redirectUrl}?status=invalid_cycle_state`,
-      302
-    )
+    return { success: false, status: "invalid_cycle_state" }
   }
 
   // SECURITY CHECK 4: Verify there's a PROCESSING transaction for this cycle
@@ -231,10 +247,7 @@ export async function GET(request: Request): Promise<Response> {
         cycleStatus: cycle.status,
       }
     )
-    return NextResponse.redirect(
-      `${redirectUrl}?status=no_processing_transaction`,
-      302
-    )
+    return { success: false, status: "no_processing_transaction" }
   }
 
   // SECURITY CHECK 5: Validate transaction amount matches our records
@@ -269,7 +282,7 @@ export async function GET(request: Request): Promise<Response> {
         },
       })
 
-      return NextResponse.redirect(`${redirectUrl}?status=amount_mismatch`, 302)
+      return { success: false, status: "amount_mismatch" }
     }
   }
 
@@ -289,10 +302,7 @@ export async function GET(request: Request): Promise<Response> {
       paymentTxId: paymentTx.id,
       basketId,
     })
-    return NextResponse.redirect(
-      `${redirectUrl}?status=transaction_not_found`,
-      302
-    )
+    return { success: false, status: "transaction_not_found" }
   }
 
   if (currentPaymentTx.status !== CommissionPaymentStatus.PROCESSING) {
@@ -304,19 +314,15 @@ export async function GET(request: Request): Promise<Response> {
         basketId,
       }
     )
-    // If already completed, redirect to success (idempotent)
+    // If already completed, return success (idempotent)
     if (currentPaymentTx.status === CommissionPaymentStatus.COMPLETED) {
-      return NextResponse.redirect(`${redirectUrl}?status=success`, 302)
+      return { success: true, status: "success" }
     }
     // Otherwise, it's failed or in another state
-    return NextResponse.redirect(
-      `${redirectUrl}?status=invalid_transaction_state`,
-      302
-    )
+    return { success: false, status: "invalid_transaction_state" }
   }
 
   // All security checks passed - process the payment
-  let shouldRedirectToSuccess = false
   let alreadyCompleted = false
 
   await db.$transaction(async (tx) => {
@@ -343,7 +349,7 @@ export async function GET(request: Request): Promise<Response> {
           basketId,
         }
       )
-      shouldRedirectToSuccess = true
+      alreadyCompleted = true
       return
     }
 
@@ -379,7 +385,6 @@ export async function GET(request: Request): Promise<Response> {
       })
 
       alreadyCompleted = true
-      shouldRedirectToSuccess = true
       return
     }
 
@@ -421,10 +426,95 @@ export async function GET(request: Request): Promise<Response> {
     }
   })
 
-  // Redirect based on outcome
-  if (shouldRedirectToSuccess || alreadyCompleted) {
-    return NextResponse.redirect(`${redirectUrl}?status=success`, 302)
-  }
+  // Return success status
+  return { success: true, status: "success" }
+}
 
-  return NextResponse.redirect(`${redirectUrl}?status=success`, 302)
+// POST method handler (official PayFast IPN webhook)
+// This endpoint receives POST requests from PayFast after payment processing
+// It processes the payment and returns HTTP 200 to acknowledge receipt
+// If payment is already processed, it returns 200 immediately (idempotent)
+export async function POST(request: Request): Promise<Response> {
+  try {
+    const payfastResponse = await extractPayFastParams(request)
+    const result = await processPayFastPayment(payfastResponse)
+
+    // PayFast requires HTTP 200 response to acknowledge IPN receipt
+    // This ensures PayFast knows we received and processed the notification
+    // PayFast will retry if they don't receive 200
+    //
+    // Note: If payment was already processed (duplicate IPN), processPayFastPayment
+    // returns early with { success: true, status: "success" } and we still return 200
+    // This is idempotent - safe to receive the same IPN multiple times
+    // Check logs for "already COMPLETED" or "Duplicate transaction_id" messages
+    console.log("[PayFast Callback] IPN processed", {
+      success: result.success,
+      status: result.status,
+      basketId: payfastResponse.basket_id,
+      transactionId: payfastResponse.transaction_id,
+    })
+
+    return new NextResponse("OK", { status: 200 })
+  } catch (error) {
+    console.error("[PayFast Callback] Error processing IPN", {
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    })
+
+    // Still return 200 to prevent PayFast from retrying on system errors
+    // Log the error for investigation
+    return new NextResponse("OK", { status: 200 })
+  }
+}
+
+// GET method handler (for SUCCESS_URL/FAILURE_URL redirects from PayFast)
+// PayFast redirects user here with query parameters after payment
+// This processes payment as a backup (IPN POST is primary) and redirects to frontend
+export async function GET(request: Request): Promise<Response> {
+  try {
+    const url = new URL(request.url)
+    const redirectType = url.searchParams.get("redirect") // "success" or "failure" from SUCCESS_URL/FAILURE_URL
+
+    const payfastResponse = await extractPayFastParams(request)
+
+    // Process payment (this is idempotent - safe to call multiple times)
+    // If IPN already processed it, this will detect duplicate and return success
+    const result = await processPayFastPayment(payfastResponse)
+
+    // Redirect to frontend with appropriate status
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL
+    const locale =
+      payfastResponse.locale ?? url.searchParams.get("locale") ?? "en"
+    const redirectBase = appUrl?.trim().replace(/\/+$/, "") ?? ""
+    const redirectUrl = `${redirectBase}/${locale}/service-fee/transactions`
+
+    // Use redirect type from URL if available, otherwise use result status
+    const status =
+      redirectType === "success"
+        ? "success"
+        : redirectType === "failure"
+          ? "failed"
+          : result.status
+
+    console.log("[PayFast Callback] GET redirect processed", {
+      redirectType,
+      resultStatus: result.status,
+      finalStatus: status,
+      basketId: payfastResponse.basket_id,
+    })
+
+    return NextResponse.redirect(`${redirectUrl}?status=${status}`, 302)
+  } catch (error) {
+    console.error("[PayFast Callback] Error processing GET request", {
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    })
+
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL
+    const locale = new URL(request.url).searchParams.get("locale") ?? "en"
+    const redirectBase = appUrl?.trim().replace(/\/+$/, "") ?? ""
+    const redirectUrl = `${redirectBase}/${locale}/service-fee/transactions`
+
+    return NextResponse.redirect(`${redirectUrl}?status=error`, 302)
+  }
 }

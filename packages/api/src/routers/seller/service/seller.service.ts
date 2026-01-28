@@ -603,10 +603,18 @@ class SellerService {
       currencyCode: "PKR",
     })
 
-    const callbackBaseUrl = `${appUrl}/api/payfast/service-fee/callback`
-    const callbackUrl = `${callbackBaseUrl}?locale=${encodeURIComponent(
-      locale
-    )}`
+    // Separate URLs as per PayFast documentation:
+    // - CHECKOUT_URL: POST IPN webhook (backend callback for payment processing) - PRIMARY source
+    // - SUCCESS_URL: GET redirect after successful payment - processes payment as backup, then redirects to frontend
+    // - FAILURE_URL: GET redirect after failed payment - processes payment as backup, then redirects to frontend
+    //
+    // Flow: PayFast redirects user to SUCCESS_URL/FAILURE_URL (GET with query params)
+    //       PayFast also sends POST to CHECKOUT_URL (IPN webhook) asynchronously
+    //       Both process payment, but IPN is the reliable source (retries if fails)
+    const checkoutUrl = `${appUrl}/api/payfast/service-fee/callback`
+    // Point SUCCESS_URL/FAILURE_URL to callback API which processes payment then redirects to frontend
+    const successUrl = `${appUrl}/api/payfast/service-fee/callback?redirect=success&locale=${encodeURIComponent(locale)}`
+    const failureUrl = `${appUrl}/api/payfast/service-fee/callback?redirect=failure&locale=${encodeURIComponent(locale)}`
 
     const orderDate = new Date().toISOString().replace("T", " ").slice(0, 19)
 
@@ -619,9 +627,9 @@ class SellerService {
       BASKET_ID: basketId,
       TXNAMT: totalAmount.toFixed(0),
       ORDER_DATE: orderDate,
-      SUCCESS_URL: callbackUrl,
-      FAILURE_URL: callbackUrl,
-      CHECKOUT_URL: callbackUrl,
+      SUCCESS_URL: successUrl,
+      FAILURE_URL: failureUrl,
+      CHECKOUT_URL: checkoutUrl,
       CUSTOMER_EMAIL_ADDRESS: "",
       CUSTOMER_MOBILE_NO: "",
       SIGNATURE: "SOME-RANDOM-STRING",
