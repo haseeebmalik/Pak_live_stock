@@ -2,18 +2,24 @@
 "use client"
 
 import { Button } from "@package/ui/button"
+import { usePathname } from "next/navigation"
 
 import { useAuthorization } from "@/hooks/useAuthorization"
 import { getMarketingUrl } from "@/lib/marketing-url"
 
 export function SellerStartSellingButton() {
+  const pathname = usePathname()
   const { role } = useAuthorization()
   const marketingUrl = getMarketingUrl()
 
-  // Only show for seller/admin roles in the dashboard
-  const isSellerUser = role === "SELLER" || role === "ADMIN"
+  // Only show for seller role on dashboard routes (main dashboard or seller routes)
+  const isSellerUser = role === "SELLER"
+  const isMainDashboard =
+    pathname === "/en" || pathname === "/" || pathname?.endsWith("/dashboard")
+  const isSellerRoute = pathname?.includes("/seller/")
+  const shouldShow = isSellerUser && (isMainDashboard || isSellerRoute)
 
-  if (!isSellerUser) {
+  if (!shouldShow) {
     return null
   }
 

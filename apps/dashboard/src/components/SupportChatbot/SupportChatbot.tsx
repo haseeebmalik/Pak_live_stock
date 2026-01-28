@@ -549,7 +549,7 @@ export function SupportChatbot() {
     <>
       <button
         aria-label={isOpen ? "Close support chat" : "Open support chat"}
-        className="group fixed bottom-20 right-4 z-50 flex items-center justify-center rounded-full bg-transparent p-0 text-orange-600 transition-transform duration-300 hover:-translate-y-0.5 sm:bottom-24 sm:right-6"
+        className="group fixed bottom-20 right-4 z-50 flex items-center justify-center rounded-full bg-transparent p-0 text-orange-600 transition-transform duration-300 hover:-translate-y-0.5 sm:bottom-24 sm:right-6 md:right-8 lg:right-10 xl:right-12 2xl:right-16"
         onClick={toggleChatbot}
       >
         {/* Soft glow on hover */}
@@ -571,7 +571,7 @@ export function SupportChatbot() {
 
         {/* Desktop label that gently fades in on hover */}
         {!isOpen && (
-          <span className="pointer-events-none ml-2 hidden translate-y-1 rounded-full bg-slate-900/90 px-3 py-1 text-xs font-medium text-white opacity-0 shadow-md transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 sm:inline">
+          <span className="pointer-events-none absolute right-full mr-2 hidden translate-y-1 rounded-full bg-slate-900/90 px-3 py-1 text-xs font-medium text-white opacity-0 shadow-md transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 sm:inline">
             Need help?
           </span>
         )}
