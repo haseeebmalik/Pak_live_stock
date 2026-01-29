@@ -29,6 +29,7 @@ import {
   Send,
   X,
 } from "lucide-react"
+import { usePathname } from "next/navigation"
 import { useForm } from "react-hook-form"
 
 import type { TurnstileStatus } from "@/hooks/useTurnstile"
@@ -50,7 +51,23 @@ const quickResponses = [
   { id: "partnership", label: "Partnership", icon: MessageCircle },
 ]
 
+// Paths where Buy Now / Start Selling buttons are hidden — use lower position for the support icon
+function useSupportIconLowerPosition(): boolean {
+  const pathname = usePathname()
+  if (!pathname) return false
+  const isAuthPage =
+    pathname.includes("/signin") ||
+    pathname.includes("/signup") ||
+    pathname.includes("/reset-password") ||
+    pathname.includes("/verify-email") ||
+    pathname.includes("/onboarding") ||
+    pathname.includes("/ref/")
+  const isCreateOrderPage = pathname.includes("/client/orders/new")
+  return isAuthPage || isCreateOrderPage
+}
+
 export function SupportChatbot() {
+  const useLowerPosition = useSupportIconLowerPosition()
   const [isOpen, setIsOpen] = useState(false)
   const [isSubmitted, setIsSubmitted] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
@@ -607,7 +624,7 @@ export function SupportChatbot() {
     <>
       <button
         aria-label={isOpen ? "Close support chat" : "Open support chat"}
-        className="group fixed bottom-20 right-4 z-50 flex items-center justify-center rounded-full bg-transparent p-0 text-orange-600 transition-transform duration-300 hover:-translate-y-0.5 sm:bottom-24 sm:right-6 md:right-8 lg:right-10 xl:right-12 2xl:right-16"
+        className={`group fixed right-4 z-50 flex items-center justify-center rounded-full bg-transparent p-0 text-orange-600 transition-transform duration-300 hover:-translate-y-0.5 md:right-8 lg:right-10 xl:right-12 2xl:right-16 ${useLowerPosition ? "bottom-6 sm:right-6 sm:bottom-6" : "bottom-20 sm:bottom-24 sm:right-6"}`}
         onClick={toggleChatbot}
       >
         {/* Soft glow on hover */}
