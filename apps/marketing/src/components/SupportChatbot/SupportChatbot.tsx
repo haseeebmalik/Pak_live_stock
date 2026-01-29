@@ -1,4 +1,4 @@
-/* eslint-disable max-lines*/
+/* eslint-disable max-lines, @typescript-eslint/no-unnecessary-condition, react/jsx-max-depth*/
 "use client"
 
 import { useEffect, useRef, useState } from "react"
@@ -9,11 +9,18 @@ import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Input } from "@package/ui/input"
 import { Textarea } from "@package/ui/textarea"
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@package/ui/tooltip"
+import {
   type SupportTicketInput,
   supportTicketSchema,
 } from "@package/validations"
 import {
   CheckCircle,
+  Copy,
   HelpCircle,
   Mail,
   MessageCircle,
@@ -53,6 +60,7 @@ export function SupportChatbot() {
     defaultCountryCode.phoneCode
   )
   const [phoneError, setPhoneError] = useState<string>("")
+  const [copiedField, setCopiedField] = useState<"phone" | "email" | null>(null)
 
   // Turnstile integration
   const turnstileEnabled = isTurnstileEnabled()
@@ -266,17 +274,67 @@ export function SupportChatbot() {
               </p>
 
               <div className="space-y-2 text-sm text-gray-700">
-                <p>
-                  <span className="font-medium">Phone:</span> 03156736069
+                <p className="flex flex-wrap items-center gap-2">
+                  <span>
+                    <span className="font-medium">Phone:</span> 03156736069
+                  </span>
+                  <TooltipProvider>
+                    <Tooltip open={copiedField === "phone"}>
+                      <TooltipTrigger
+                        className="inline-flex items-center justify-center rounded-full border border-gray-200 bg-white p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-900"
+                        onClick={() => {
+                          if (
+                            typeof navigator !== "undefined" &&
+                            navigator.clipboard
+                          ) {
+                            void navigator.clipboard.writeText("03156736069")
+                          }
+                          setCopiedField("phone")
+                          setTimeout(() => setCopiedField(null), 1500)
+                        }}
+                      >
+                        <Copy className="size-3" />
+                      </TooltipTrigger>
+                      <TooltipContent side="top">
+                        <span>Copied</span>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
                 </p>
-                <p>
-                  <span className="font-medium">For customer queries</span>{" "}
-                  <a
-                    className="text-orange-600 hover:underline"
-                    href="mailto:hi@vitofarms.com"
-                  >
-                    hi@vitofarms.com
-                  </a>
+                <p className="flex flex-wrap items-center gap-2">
+                  <span>
+                    <span className="font-medium">For customer queries</span>{" "}
+                    <a
+                      className="text-orange-600 hover:underline"
+                      href="mailto:hi@vitofarms.com"
+                    >
+                      hi@vitofarms.com
+                    </a>
+                  </span>
+                  <TooltipProvider>
+                    <Tooltip open={copiedField === "email"}>
+                      <TooltipTrigger
+                        className="inline-flex items-center justify-center rounded-full border border-gray-200 bg-white p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-900"
+                        onClick={() => {
+                          if (
+                            typeof navigator !== "undefined" &&
+                            navigator.clipboard
+                          ) {
+                            void navigator.clipboard.writeText(
+                              "hi@vitofarms.com"
+                            )
+                          }
+                          setCopiedField("email")
+                          setTimeout(() => setCopiedField(null), 1500)
+                        }}
+                      >
+                        <Copy className="size-3" />
+                      </TooltipTrigger>
+                      <TooltipContent side="top">
+                        <span>Copied</span>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
                 </p>
               </div>
 
