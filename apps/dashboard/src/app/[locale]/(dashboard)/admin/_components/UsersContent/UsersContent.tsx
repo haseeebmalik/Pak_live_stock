@@ -1,4 +1,4 @@
-/*eslint-disable  @typescript-eslint/no-unnecessary-condition*/
+/*eslint-disable  import/order, sort-imports, @typescript-eslint/no-unnecessary-condition*/
 "use client"
 
 import { Autocomplete } from "@package/ui/autocomplete"
@@ -8,6 +8,7 @@ import Link from "next/link"
 
 import type { PaginatedUsers } from "../../_types"
 
+import { useLocale } from "@/hooks/useLocale"
 import { useSearchUsers } from "../../_hooks/useSearchUsers"
 import { UsersTable } from "../UsersTable/UsersTable"
 
@@ -16,6 +17,7 @@ type UsersContentProps = {
 }
 
 export function UsersContent({ initialPaginatedUsersData }: UsersContentProps) {
+  const { locale } = useLocale()
   const {
     selectedOption,
     setSelectedOption,
@@ -95,7 +97,9 @@ export function UsersContent({ initialPaginatedUsersData }: UsersContentProps) {
           }}
         />
         <Button asChild>
-          <Link href={`/admin/users/${selectedOption.value}`}>View user</Link>
+          <Link href={`/${locale}/admin/users/${selectedOption.value}`}>
+            View user
+          </Link>
         </Button>
       </section>
       <UsersTable initialPaginatedUsersData={initialPaginatedUsersData} />

@@ -1,0 +1,150 @@
+{
+  "header": {
+    "back": "Back",
+    "title": "Place New Order",
+    "subtitle": "One-time delivery order",
+    "description": "Fill in the details below to place your order. Sellers will send offers that you can review and negotiate."
+  },
+  "alert": {
+    "ordersClosedTitle": "Your first smart order goes live on 20 January 2026",
+    "ordersClosedDescription": "Soon you'll be able to drop a single bulk order and receive competitive offers from nearby farms in one place. Mark {{date}} on your calendar — that's when this page will turn into your order powerhouse."
+  },
+  "buttons": {
+    "verifying": "Verifying...",
+    "placingOrder": "Placing Order...",
+    "redirecting": "Redirecting...",
+    "placeOrder": "Place Order"
+  },
+  "form": {
+    "orderDetails": "Order Details",
+    "cashOnDeliveryOnly": "Cash on delivery only",
+    "subtype": "Subtype",
+    "selectSubtype": "Select subtype",
+    "deliveryAddressTitle": "Delivery Address Details",
+    "deliveryAddressDescription": "Select your province, district, and tehsil for better delivery coordination.",
+    "preferredDateTitle": "Preferred Delivery Or Pick Up Date",
+    "preferredDateDescription": "Choose your preferred date and time slot for delivery or pick up.",
+    "ownVehicle": "Own Vehicle?",
+    "ownVehicleAriaLabel": "Own vehicle information",
+    "ownVehicleHelp": "Select \"Yes\" if you have your own vehicle to pick up the order. Select \"No\" if you need the seller to arrange transport for you.",
+    "yes": "Yes",
+    "no": "No",
+    "notSelected": "Not selected"
+  },
+  "productSelection": {
+    "productType": "Product Type",
+    "eggCategory": "Egg Category",
+    "tableEggs": "Table Eggs",
+    "hatchingEggs": "Hatching Eggs",
+    "size": "Size",
+    "selectSize": "Select size",
+    "productTypes": {
+      "CHICKEN": "Chicken",
+      "EGG": "Egg"
+    },
+    "subtypes": {
+      "BROILER": "Broiler",
+      "DESI": "Desi",
+      "LAYER": "Layer"
+    }
+  },
+  "quantitySelection": {
+    "quantity": "Quantity ({{unit}})",
+    "minBadge": "Min: {{min}} {{unit}}",
+    "belowMinimum": "Cannot accept below minimum quantity"
+  },
+  "weightRangeSelection": {
+    "label": "Weight Range (per chick)",
+    "placeholder": "Select weight range per chicken",
+    "options": {
+      "1-2kg": "1-2 kg per chick",
+      "2-3kg": "2-3 kg per chick",
+      "3-4kg": "3-4 kg per chick"
+    }
+  },
+  "locationSelector": {
+    "province": "Province *",
+    "selectProvince": "Select Province",
+    "district": "District *",
+    "districtPlaceholder": "Enter district name (e.g., Lahore, Karachi, Islamabad)",
+    "districtHelp": "Please enter the correct district name for accurate delivery location",
+    "tehsil": "Tehsil *",
+    "tehsilPlaceholder": "Enter tehsil name (e.g., Model Town, Gulberg, F-8)",
+    "tehsilHelp": "Please enter the correct tehsil/area name for accurate delivery location"
+  },
+  "deliveryDateAndTime": {
+    "date": "Date *",
+    "pickADate": "Pick a date",
+    "startTime": "Start Time *",
+    "endTime": "End Time *",
+    "startPlaceholder": "Start",
+    "endPlaceholder": "End",
+    "timeSlotMinHours": "Time slot must be at least 2 hours.",
+    "timeSlotHint": "Choose start and end times (e.g., 8:00 AM – 10:00 AM)."
+  },
+  "googleMapsLocation": {
+    "title": "Google Maps Location",
+    "description": "Provide your exact delivery location using Google Maps for precise delivery coordination.",
+    "label": "Google Maps Location",
+    "placeholder": "Paste Google Maps URL here...",
+    "invalidUrl": "❌ Invalid URL. Only Google Maps URLs are accepted.",
+    "generateFromAddress": "Generate from Address"
+  },
+  "orderSummary": {
+    "title": "Order Summary",
+    "productDetails": "Product Details",
+    "product": "Product:",
+    "quantity": "Quantity:",
+    "deliveryDetails": "Delivery Details",
+    "pickUpDate": "Pick up Date:",
+    "deliveryDate": "Delivery Date:",
+    "address": "Address:",
+    "location": "Location:",
+    "viewLocation": "View Location",
+    "transport": "Transport",
+    "ownVehicle": "Own vehicle",
+    "needTransport": "Need transport",
+    "contactInformation": "Contact Information",
+    "phoneNumber": "Phone Number:",
+    "updatePhone": "Update phone number",
+    "addPhoneNumber": "Add Phone Number",
+    "phoneRequired": "Phone number is required for order processing",
+    "phoneNoteTitle": "💡 Note:",
+    "phoneNote": "WhatsApp number is preferred for easy communication.",
+    "phoneHelpPakistan": "Enter your 10-digit Pakistani number (e.g., 03001234567)"
+  },
+  "freeOrdersBadge": {
+    "label": "Free Orders",
+    "left": "left"
+  },
+  "addressHelpCard": {
+    "title": "Need help? Try these options:",
+    "locationTracking": "Location Tracking: GPS location works best on mobile devices. For the most accurate results, consider using your mobile phone.",
+    "option1Title": "Option 1: Use Current Location (Easiest)",
+    "option1Description": "Click the \"Get Current Location\" button above. This will automatically get your location and fill the address field.",
+    "option2Title": "Option 2: Generate from Address",
+    "option2Description": "If you've filled in the province, district, and tehsil fields above, click \"Generate from Address\" to automatically create a Google Maps URL.",
+    "option3Title": "Option 3: Use Google Maps Manually",
+    "openMaps": "Open Maps",
+    "openMapsAriaLabel": "Open Google Maps in a new tab",
+    "gpsNotAvailable": "GPS not available: This option is disabled because GPS is not available on your device.",
+    "step1": "1. Click \"Open Maps\" button above",
+    "step2": "2. Search for your delivery location",
+    "step3": "3. Copy the URL from your browser address bar",
+    "step4": "4. Paste it in the field above"
+  },
+  "getCurrentLocation": {
+    "button": "Get Current Location",
+    "loading": "Getting your location...",
+    "errorGpsUnavailable": "GPS is not available in your system. Your browser does not support location services.",
+    "errorPermissionDenied": "Location permission was denied. Please allow location access in your browser settings and try again.",
+    "errorNotSupported": "GPS is not available in your system. Location services are not supported.",
+    "errorGpsUnavailableDevice": "GPS is not available in your system. Please ensure GPS is enabled on your device.",
+    "errorUnexpected": "An unexpected error occurred while getting your location. Please try again."
+  },
+  "locationConfirmedBanner": {
+    "title": "✅ Perfect! Location Confirmed",
+    "coordinates": "Precise coordinates: {{lat}}, {{lng}}",
+    "verifyLocation": "Verify Location"
+  }
+}

@@ -1,6 +1,8 @@
+/*eslint-disable import/order*/
 "use client"
 
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@package/ui/button"
 import {
@@ -28,6 +30,7 @@ export function CountryCodeSelector({
   onValueChange,
   disabled = false,
 }: CountryCodeSelectorProps) {
+  const { t } = useTranslation("profile")
   const [open, setOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
 
@@ -58,7 +61,7 @@ export function CountryCodeSelector({
               <span className="font-medium">{selectedCountry.phoneCode}</span>
             </div>
           ) : (
-            "Select country"
+            t("countryCodeSelector.selectCountry")
           )}
           <ChevronDown className="ml-2 size-4 shrink-0 opacity-50" />
         </Button>
@@ -66,12 +69,14 @@ export function CountryCodeSelector({
       <PopoverContent align="start" className="w-[280px] p-0 sm:w-[320px]">
         <Command>
           <CommandInput
-            placeholder="Search countries..."
+            placeholder={t("countryCodeSelector.searchPlaceholder")}
             value={searchQuery}
             onValueChange={setSearchQuery}
           />
           <CommandList>
-            <CommandEmpty>No country found.</CommandEmpty>
+            <CommandEmpty>
+              {t("countryCodeSelector.noCountryFound")}
+            </CommandEmpty>
             <CommandGroup>
               {filteredCountries.map((country) => (
                 <CommandItem
@@ -100,7 +105,7 @@ export function CountryCodeSelector({
                   </div>
                   {country.disabled && (
                     <span className="text-xs text-muted-foreground">
-                      Disabled
+                      {t("countryCodeSelector.disabled")}
                     </span>
                   )}
                   {!country.disabled && value === country.phoneCode && (

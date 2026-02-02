@@ -1,4 +1,4 @@
-/* eslint-disable no-nested-ternary */
+/* eslint-disable no-nested-ternary, import/order, sort-imports */
 "use client"
 
 import { useEffect, useState } from "react"
@@ -20,6 +20,7 @@ import type { DateRange } from "@package/utils"
 import { useAuthorization } from "@/hooks/useAuthorization"
 import { useLocale } from "@/hooks/useLocale"
 import { api } from "@/lib/trpc/react"
+import { useTranslation } from "react-i18next"
 
 function formatCurrency(amount: number): string {
   return `Rs ${amount.toLocaleString("en-PK", {
@@ -37,6 +38,7 @@ function formatDate(dateString: string): string {
 }
 
 export default function TransactionsPage(): JSX.Element {
+  const { t } = useTranslation("dashboard")
   const router = useRouter()
   const { locale } = useLocale()
   const { role } = useAuthorization()
@@ -153,7 +155,7 @@ export default function TransactionsPage(): JSX.Element {
           onClick={() => router.push(`/${locale}/`)}
         >
           <ArrowLeft className="size-4" />
-          <span>Back</span>
+          <span>{t("referralTransactions.back")}</span>
         </button>
       </div>
 
@@ -162,10 +164,10 @@ export default function TransactionsPage(): JSX.Element {
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
               <CardTitle className="text-2xl font-semibold text-gray-900">
-                Referral Transactions
+                {t("referralTransactions.title")}
               </CardTitle>
               <CardDescription className="text-sm text-gray-600">
-                View all your referral payments
+                {t("referralTransactions.description")}
               </CardDescription>
             </div>
             <div className="flex items-center gap-3">
@@ -175,7 +177,7 @@ export default function TransactionsPage(): JSX.Element {
                   className="text-sm text-gray-600 underline hover:text-gray-900"
                   onClick={handleClearFilter}
                 >
-                  Clear Filter
+                  {t("referralTransactions.clearFilter")}
                 </button>
               )}
             </div>
@@ -191,8 +193,8 @@ export default function TransactionsPage(): JSX.Element {
             <div className="py-12 text-center text-gray-500">
               <p>
                 {dateRange
-                  ? "No transactions found for the selected date range"
-                  : "No transactions yet"}
+                  ? t("referralTransactions.noTransactionsDateRange")
+                  : t("referralTransactions.noTransactionsYet")}
               </p>
             </div>
           ) : (
@@ -212,7 +214,9 @@ export default function TransactionsPage(): JSX.Element {
                           <p className="text-lg font-bold text-emerald-600">
                             +{formatCurrency(transaction.amount)}
                           </p>
-                          <p className="text-xs text-gray-500">Deposit</p>
+                          <p className="text-xs text-gray-500">
+                            {t("referralTransactions.deposit")}
+                          </p>
                         </div>
                       </div>
                       <p className="text-sm text-gray-600">
@@ -233,10 +237,10 @@ export default function TransactionsPage(): JSX.Element {
                     {isLoadingMore ? (
                       <>
                         <Loader2 className="mr-2 size-4 animate-spin" />
-                        Loading...
+                        {t("referralTransactions.loading")}
                       </>
                     ) : (
-                      "Load More"
+                      t("referralTransactions.loadMore")
                     )}
                   </Button>
                 </div>

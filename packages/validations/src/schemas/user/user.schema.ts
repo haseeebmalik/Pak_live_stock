@@ -1,5 +1,14 @@
 import { z } from "zod"
 
+// Translation keys for onboarding validation (resolved in dashboard with common namespace)
+const OnboardingV = {
+  nameRequired: "onboarding.validation.nameRequired",
+  nameMin: "onboarding.validation.nameMin",
+  nameMax: "onboarding.validation.nameMax",
+  nameAlpha: "onboarding.validation.nameAlpha",
+  roleRequired: "onboarding.validation.roleRequired",
+} as const
+
 export const nameSchema = z.object({
   name: z
     .string({ required_error: "Please enter your name" })
@@ -48,6 +57,15 @@ export const profileSchema = z.object({
 
 export type Profile = z.infer<typeof profileSchema>
 
+/** Locale for push notifications and emails (en | ur). */
+export const preferredLocaleSchema = z.object({
+  preferredLocale: z.enum(["en", "ur"], {
+    required_error: "Please select a language",
+  }),
+})
+
+export type PreferredLocale = z.infer<typeof preferredLocaleSchema>
+
 export const planAndIntervalSchema = z.object({
   plan: z.enum(["BASIC", "PRO", "PREMIUM"], {
     required_error: "Please select a plan",
@@ -71,14 +89,36 @@ export const onboardingSchema = z
     // THIS IS COMMENTED: lookupKey remains optional for future Stripe plan selection.
     lookupKey: z.string().optional(),
     role: roleSchema,
+    /** Locale for push notifications and emails. Set once at onboarding, then updated from lang switcher. */
+    preferredLocale: z.enum(["en", "ur"]).optional(),
   })
   .merge(nameSchema)
 
 export type OnboardingData = z.infer<typeof onboardingSchema>
 
-// Convenience schema for single-step onboarding UI
+// Name + role schema with translation keys for onboarding UI (messages resolved in app)
+const onboardingNameSchema = z.object({
+  name: z
+    .string({ required_error: OnboardingV.nameRequired })
+    .min(1, OnboardingV.nameMin)
+    .max(30, OnboardingV.nameMax)
+    .refine((name) => /^[A-Za-z\s]+$/.test(name), {
+      message: OnboardingV.nameAlpha,
+    }),
+})
+const onboardingRoleSchema = z.enum(["CLIENT", "SELLER", "ADMIN"], {
+  required_error: OnboardingV.roleRequired,
+  invalid_type_error: OnboardingV.roleRequired,
+})
+
+// Convenience schema for single-step onboarding UI (English messages, used e.g. in API)
 export const onboardingSingleStepSchema = nameSchema.merge(
   z.object({ role: roleSchema })
+)
+
+// Same shape, but with translation keys for onboarding form (app resolves via t())
+export const onboardingSingleStepSchemaWithKeys = onboardingNameSchema.merge(
+  z.object({ role: onboardingRoleSchema })
 )
 
 // Referral Payment Details Schema

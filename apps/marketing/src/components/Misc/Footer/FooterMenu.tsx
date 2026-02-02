@@ -1,11 +1,13 @@
 "use client"
 
 import { usePathname } from "next/navigation"
+import { useTranslation } from "react-i18next"
 
 import { FooterFeatures } from "./FooterFeatures"
 import { FooterNav } from "./FooterNav"
 
 export function FooterMenu() {
+  const { t } = useTranslation("common")
   const getAppBaseUrl = () => {
     const url = new URL(process.env.NEXT_PUBLIC_APP_URL!)
     if (process.env.NEXT_PUBLIC_APP_ENV === "production") {
@@ -32,42 +34,45 @@ export function FooterMenu() {
     <div className="grid grid-cols-1 gap-8 md:grid-cols-3 lg:col-span-4 lg:gap-12">
       <FooterFeatures />
       <FooterNav
-        title="For Business"
+        title={t("footer.business.title")}
         links={[
           {
             href: "/become-buyer",
-            title: "Become a Buyer",
+            title: t("footer.business.becomeBuyer"),
             onClick: defaultRedirectToSignup,
           },
           {
             href: "/become-seller",
-            title: "Become a Seller",
+            title: t("footer.business.becomeSeller"),
             onClick: defaultRedirectToSignup,
           },
-          { href: "/partnership", title: "Partnership" },
+          { href: `/${locale}/partnership`, title: t("navbar.partnership") },
         ]}
       />
       <FooterNav
-        title="Support"
+        title={t("footer.support.title")}
         links={[
-          { href: "/pricing", title: "Pricing" },
-          { href: "/faq", title: "FAQ" },
-
+          { href: `/${locale}/faq`, title: t("faq") },
           {
             href: "/contact",
-            title: "Contact Us",
+            title: t("footer.support.contactUs"),
             onClick: openSupportChat,
           },
-
-          { href: "/legal/terms-of-service", title: "Terms of Service" },
-          { href: "/legal/privacy-policy", title: "Privacy Policy" },
           {
-            href: "/legal/return-refund-policy",
-            title: "Return/Refund Policy",
+            href: `/${locale}/legal/terms-of-service`,
+            title: t("footer.support.termsOfService"),
           },
           {
-            href: "/legal/shipping-service-policy",
-            title: "Shipping/Service Policy",
+            href: `/${locale}/legal/privacy-policy`,
+            title: t("footer.support.privacyPolicy"),
+          },
+          {
+            href: `/${locale}/legal/return-refund-policy`,
+            title: t("footer.support.returnRefundPolicy"),
+          },
+          {
+            href: `/${locale}/legal/shipping-service-policy`,
+            title: t("footer.support.shippingServicePolicy"),
           },
         ]}
       />

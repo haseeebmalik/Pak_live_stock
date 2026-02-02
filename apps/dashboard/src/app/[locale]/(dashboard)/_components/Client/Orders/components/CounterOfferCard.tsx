@@ -1,6 +1,8 @@
 /*eslint-disable import/order */
 "use client"
 
+import { useTranslation } from "react-i18next"
+
 import { Card, CardHeader, CardTitle } from "@package/ui/card"
 import { BUYER_SERVICE_FEE } from "@package/utils"
 
@@ -35,6 +37,7 @@ export function CounterOfferCard({
   orderContext,
   lastCounter,
 }: CounterOfferCardProps) {
+  const { t } = useTranslation("negotiation")
   const { userQuery } = useAuth()
   const freeOrdersRemaining = userQuery.data?.freeOrdersRemaining ?? 0
   const hasFreeOrders = freeOrdersRemaining > 0
@@ -52,7 +55,9 @@ export function CounterOfferCard({
   const bg = isSaving
     ? "bg-green-50 border-green-200"
     : "bg-red-50 border-red-200"
-  const label = isSaving ? "Savings on order" : "Increase on order"
+  const label = isSaving
+    ? t("counterOfferCard.savingsOnOrder")
+    : t("counterOfferCard.increaseOnOrder")
 
   return (
     <Card>
@@ -65,14 +70,14 @@ export function CounterOfferCard({
           >
             <path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 11h-2V7h2v6zm0 4h-2v-2h2v2z" />
           </svg>
-          Counter Offer Sent
+          {t("counterOfferCard.title")}
         </CardTitle>
       </CardHeader>
       <div className="px-6 pb-6">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="rounded-xl border border-blue-200 bg-gradient-to-br from-blue-50 to-white p-4 shadow-sm">
             <div className="text-xs font-semibold uppercase tracking-wide text-blue-700">
-              Seller&apos;s Offer
+              {t("counterOfferCard.sellersOffer")}
             </div>
             <div className="mt-1 text-2xl font-extrabold text-blue-800">
               PKR {offer.pricePerUnit}{" "}
@@ -83,7 +88,7 @@ export function CounterOfferCard({
             <div className="mt-2 rounded-lg border border-blue-200 bg-blue-100 p-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-blue-800">
-                  Total Order Value
+                  {t("counterOfferCard.totalOrderValue")}
                 </span>
                 <span className="text-sm font-bold text-blue-900">
                   PKR {offer.totalAmount.toLocaleString()}
@@ -91,15 +96,15 @@ export function CounterOfferCard({
               </div>
             </div>
             <div className="mt-1 text-xs text-blue-700">
-              Transport:{" "}
+              {t("counterOfferCard.transport")}{" "}
               {offer.offersTransport
-                ? "Seller provides transport"
-                : "Buyer provides transport"}
+                ? t("counterOfferCard.sellerProvidesTransport")
+                : t("counterOfferCard.buyerProvidesTransport")}
             </div>
           </div>
           <div className="rounded-xl border border-yellow-200 bg-gradient-to-br from-yellow-50 to-white p-4 shadow-sm">
             <div className="text-xs font-semibold uppercase tracking-wide text-yellow-700">
-              Your Counter Offer
+              {t("counterOfferCard.yourCounterOffer")}
             </div>
             <div className="mt-1 text-2xl font-extrabold text-yellow-800">
               PKR {counterPrice}{" "}
@@ -110,7 +115,7 @@ export function CounterOfferCard({
             <div className="mt-2 rounded-lg border border-yellow-200 bg-yellow-100 p-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-yellow-800">
-                  Total Order Value
+                  {t("counterOfferCard.totalOrderValue")}
                 </span>
                 <span className="text-sm font-bold text-yellow-900">
                   PKR {(counterPrice * orderContext.quantity).toLocaleString()}
@@ -118,10 +123,10 @@ export function CounterOfferCard({
               </div>
             </div>
             <div className="mt-1 text-xs text-yellow-700">
-              Transport:{" "}
+              {t("counterOfferCard.transport")}{" "}
               {counterTransport
-                ? "Seller provides transport"
-                : "Buyer provides transport"}
+                ? t("counterOfferCard.sellerProvidesTransport")
+                : t("counterOfferCard.buyerProvidesTransport")}
             </div>
             <div className={`mt-3 rounded-lg border ${bg} p-2 text-xs`}>
               <div className="flex items-center justify-between">
@@ -136,13 +141,17 @@ export function CounterOfferCard({
         <div className="mt-4 rounded-lg border border-green-200 bg-green-50 p-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between text-sm">
-              <span className="font-medium text-green-700">Order Amount:</span>
+              <span className="font-medium text-green-700">
+                {t("counterOfferCard.orderAmount")}
+              </span>
               <span className="font-semibold text-green-800">
                 PKR {(counterPrice * orderContext.quantity).toLocaleString()}
               </span>
             </div>
             <div className="flex items-center justify-between text-sm">
-              <span className="font-medium text-green-700">Service Fee:</span>
+              <span className="font-medium text-green-700">
+                {t("counterOfferCard.serviceFee")}
+              </span>
               {hasFreeOrders ? (
                 <div className="flex items-center gap-2">
                   <span className="font-semibold line-through text-muted-foreground">
@@ -158,7 +167,7 @@ export function CounterOfferCard({
             </div>
             <div className="flex items-center justify-between border-t border-green-300 pt-3">
               <span className="text-base font-semibold text-green-900">
-                Subtotal:
+                {t("counterOfferCard.subtotal")}
               </span>
               <span className="text-xl font-bold text-green-900">
                 PKR{" "}
@@ -171,7 +180,7 @@ export function CounterOfferCard({
           </div>
         </div>
         <div className="mt-4 rounded-lg bg-gray-50 p-3 text-xs text-gray-600">
-          Waiting for seller response. You can still browse other offers above.
+          {t("counterOfferCard.waitingForSeller")}
         </div>
       </div>
     </Card>

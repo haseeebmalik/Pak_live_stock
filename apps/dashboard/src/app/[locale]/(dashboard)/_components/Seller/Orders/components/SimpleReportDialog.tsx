@@ -19,6 +19,7 @@ import {
 } from "@package/ui/select"
 import { Textarea } from "@package/ui/textarea"
 import { AlertTriangle } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import type { TurnstileStatus } from "@/hooks/useTurnstile"
 import type { $Enums } from "@package/db"
@@ -28,8 +29,6 @@ import { formatDateConsistent } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 import {
   getSellerReportColor,
   getSellerReportIcon,
-  SELLER_REPORT_REASON_DESCRIPTIONS,
-  SELLER_REPORT_REASON_LABELS,
   SELLER_REPORT_REASONS,
 } from "@/lib/sellerStatusAndDateUtils/sellerReportUtils"
 import { api } from "@/lib/trpc/react"
@@ -59,6 +58,7 @@ export function SimpleReportDialog({
   reports,
   onReportsChange,
 }: SimpleReportDialogProps) {
+  const { t } = useTranslation("orderDetail")
   const [reason, setReason] = useState("")
   const [description, setDescription] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -150,28 +150,33 @@ export function SimpleReportDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <AlertTriangle className="size-5 text-red-600" />
-            Report Buyer Issue
+            {t("seller.reportBuyer.title")}
           </DialogTitle>
           <DialogDescription>
-            Report any issues you&apos;re experiencing with this buyer to help
-            us maintain platform quality.
+            {t("seller.reportBuyer.description")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           {/* Reason Selection */}
           <div className="space-y-2">
-            <Label htmlFor="reason">Issue Type</Label>
+            <Label htmlFor="reason">{t("seller.reportBuyer.issueType")}</Label>
             <Select value={reason} onValueChange={setReason}>
               <SelectTrigger>
-                <SelectValue placeholder="Select the type of issue" />
+                <SelectValue
+                  placeholder={t("seller.reportBuyer.selectIssue")}
+                />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="z-[71]">
                 {SELLER_REPORT_REASONS.map((reasonValue) => (
                   <SelectItem key={reasonValue} value={reasonValue}>
                     <div className="flex items-center gap-2">
                       <span>{getSellerReportIcon(reasonValue)}</span>
-                      <span>{SELLER_REPORT_REASON_LABELS[reasonValue]}</span>
+                      <span>
+                        {t(
+                          `seller.reportBuyer.categories.${reasonValue}` as "seller.reportBuyer.categories.PAYMENT_DELAY"
+                        )}
+                      </span>
                     </div>
                   </SelectItem>
                 ))}
@@ -181,15 +186,19 @@ export function SimpleReportDialog({
 
           {/* Description */}
           <div className="space-y-2">
-            <Label htmlFor="description">Description</Label>
+            <Label htmlFor="description">
+              {t("seller.reportBuyer.descriptionLabel")}
+            </Label>
             {reason && (
               <div className="mb-2 text-sm text-muted-foreground">
-                {SELLER_REPORT_REASON_DESCRIPTIONS[reason]}
+                {t(
+                  `seller.reportBuyer.descriptions.${reason}` as "seller.reportBuyer.descriptions.PAYMENT_DELAY"
+                )}
               </div>
             )}
             <Textarea
               id="description"
-              placeholder="Please provide specific details about the issue..."
+              placeholder={t("seller.reportBuyer.placeholder")}
               rows={4}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -199,7 +208,7 @@ export function SimpleReportDialog({
           {/* Previous Reports */}
           {reports.length > 0 && (
             <div className="space-y-2">
-              <Label>Previous Reports</Label>
+              <Label>{t("seller.reportBuyer.previousReports")}</Label>
               <div className="space-y-2">
                 {reports.map((report) => (
                   <div
@@ -210,8 +219,9 @@ export function SimpleReportDialog({
                       <div className="flex items-center gap-2">
                         <span>{getSellerReportIcon(report.reason)}</span>
                         <span className="font-medium">
-                          {SELLER_REPORT_REASON_LABELS[report.reason] ||
-                            report.reason}
+                          {t(
+                            `seller.reportBuyer.categories.${report.reason}` as "seller.reportBuyer.categories.PAYMENT_DELAY"
+                          ) || report.reason}
                         </span>
                       </div>
                       <span className="text-muted-foreground">
@@ -227,7 +237,7 @@ export function SimpleReportDialog({
                       </span>
                     </div>
                     <div className="mt-1 text-muted-foreground">
-                      Status: {report.status}
+                      {t("seller.reportBuyer.status")} {report.status}
                     </div>
                   </div>
                 ))}
@@ -240,9 +250,9 @@ export function SimpleReportDialog({
               <TurnstileWidget
                 execute={executeTurnstile}
                 onStatusChange={setTurnstileStatus}
-                onToken={(t) => {
+                onToken={(token) => {
                   setIsVerifying(false)
-                  void submitReport(t)
+                  void submitReport(token)
                 }}
               />
             </div>
@@ -251,7 +261,7 @@ export function SimpleReportDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={handleClose}>
-            Cancel
+            {t("seller.reportBuyer.cancel")}
           </Button>
           <Button
             className="bg-orange-600 text-white hover:bg-orange-700"
@@ -260,7 +270,7 @@ export function SimpleReportDialog({
             }
             onClick={handleSubmit}
           >
-            Report Buyer
+            {t("seller.reportBuyer.submitButton")}
           </Button>
         </DialogFooter>
       </DialogContent>

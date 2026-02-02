@@ -1,4 +1,4 @@
-/* eslint-disable max-lines, sort-imports, no-nested-ternary  */
+/* eslint-disable max-lines, sort-imports, no-nested-ternary, import/order  */
 import { CommissionPaymentStatus, db } from "@package/db"
 import { BUYER_SERVICE_FEE, getUnitFor } from "@package/utils"
 import { TRPCError } from "@trpc/server"
@@ -35,6 +35,13 @@ import type {
   WithdrawOfferResponse,
 } from "./seller.service.types"
 
+import {
+  getPreferredLocale,
+  getPushMessage,
+  getPushViewDetailLabel,
+} from "../../../locales/push"
+import type { PushLocale } from "../../../locales/push"
+
 import { sellerRepository } from "../repository/seller.repository"
 
 class SellerService {
@@ -51,6 +58,7 @@ class SellerService {
       icon?: string
       tag?: string // Unique tag to prevent replacing notifications
       priority?: "high" | "normal" | "low" // Notification priority
+      locale?: PushLocale // For translating action button
     }
   ): Promise<void> {
     try {
@@ -91,7 +99,7 @@ class SellerService {
           ? [
               {
                 action: "view-detail",
-                title: "View Detail",
+                title: getPushViewDetailLabel(payload.locale ?? "en"),
               },
             ]
           : [],
@@ -383,9 +391,17 @@ class SellerService {
           minimumFractionDigits: 0,
         }).format(totalAmountWithFee)
 
+        const buyerLocale = await getPreferredLocale(order.buyerId)
+        const offerMsg = getPushMessage(buyerLocale, "sellerSentOffer", {
+          sellerName,
+          formattedPricePerUnit,
+          unit,
+          formattedTotalAmount,
+          orderId: args.orderId,
+        })
         this.sendPushNotificationToUser(order.buyerId, {
-          title: `🚨 ${sellerName} Sent You an Offer!`,
-          body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${args.orderId}`,
+          ...offerMsg,
+          locale: buyerLocale,
           url: `/client/orders/${args.orderId}/negotiate`,
           tag: `offer-${args.orderId}`, // Unique tag per order to prevent replacing
           priority: "high", // High priority for new offers
@@ -901,9 +917,23 @@ class SellerService {
           minimumFractionDigits: 0,
         }).format(totalAmountWithFee)
 
+        const buyerLocale = await getPreferredLocale(
+          offerResponse.offer.order.buyerId
+        )
+        const acceptedMsg = getPushMessage(
+          buyerLocale,
+          "sellerAcceptedCounterOffer",
+          {
+            sellerName,
+            formattedPricePerUnit,
+            unit,
+            formattedTotalAmount,
+            orderId: offerResponse.offer.order.id,
+          }
+        )
         this.sendPushNotificationToUser(offerResponse.offer.order.buyerId, {
-          title: `✅ ${sellerName} Accepted Your Counter Offer!`,
-          body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${offerResponse.offer.order.id}`,
+          ...acceptedMsg,
+          locale: buyerLocale,
           url: `/client/orders/${offerResponse.offer.order.id}`,
           tag: `counter-accepted-${offerResponse.offer.order.id}`, // Unique tag
           priority: "high", // High priority - order accepted
@@ -1153,15 +1183,20 @@ class SellerService {
             }).format(totalAmountWithFee)
           : "N/A"
 
-        const notificationTitle = orderData.hasOwnVehicle
-          ? `✅ Order Received from ${sellerName}!`
-          : `📦 ${sellerName} Delivered Your Order!`
-
-        const notificationBody = `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${orderId}. Thank you for trusting VitoFarms!`
-
+        const buyerLocale = await getPreferredLocale(orderData.buyerId)
+        const deliveredKey = orderData.hasOwnVehicle
+          ? "orderReceivedFromSeller"
+          : "sellerDeliveredOrder"
+        const deliveredMsg = getPushMessage(buyerLocale, deliveredKey, {
+          sellerName,
+          formattedPricePerUnit,
+          unit,
+          formattedTotalAmount,
+          orderId,
+        })
         this.sendPushNotificationToUser(orderData.buyerId, {
-          title: notificationTitle,
-          body: notificationBody,
+          ...deliveredMsg,
+          locale: buyerLocale,
           url: `/client/orders/${orderId}`,
           tag: `delivered-${orderId}`, // Unique tag
           priority: "normal", // Normal priority for delivery
@@ -1410,9 +1445,21 @@ class SellerService {
             }).format(totalAmountWithFee)
           : "N/A"
 
+        const buyerLocale = await getPreferredLocale(order.buyerId)
+        const dispatchMsg = getPushMessage(
+          buyerLocale,
+          "sellerDispatchedOrder",
+          {
+            sellerName,
+            formattedPricePerUnit,
+            unit,
+            formattedTotalAmount,
+            orderId,
+          }
+        )
         this.sendPushNotificationToUser(order.buyerId, {
-          title: `🚚 ${sellerName} Dispatched Your Order!`,
-          body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${orderId}`,
+          ...dispatchMsg,
+          locale: buyerLocale,
           url: `/client/orders/${orderId}`,
           tag: `dispatch-${orderId}`, // Unique tag
           priority: "normal", // Normal priority for dispatch
@@ -1517,10 +1564,24 @@ class SellerService {
             }).format(totalAmountWithFee)
           : "N/A"
 
+        const buyerLocale = await getPreferredLocale(order.buyerId)
+        const dispatchMsg = getPushMessage(
+          buyerLocale,
+          "sellerDispatchedOrder",
+          {
+            sellerName,
+            formattedPricePerUnit,
+            unit,
+            formattedTotalAmount,
+            orderId,
+          }
+        )
         this.sendPushNotificationToUser(order.buyerId, {
-          title: `🚚 ${sellerName} Dispatched Your Order!`,
-          body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${orderId}`,
+          ...dispatchMsg,
+          locale: buyerLocale,
           url: `/client/orders/${orderId}`,
+          tag: `dispatch-${orderId}`,
+          priority: "normal",
         }).catch(() => {
           // Already handled in the function, but catch here to be safe
         })

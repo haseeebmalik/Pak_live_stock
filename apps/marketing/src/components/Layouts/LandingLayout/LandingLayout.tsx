@@ -1,46 +1,23 @@
 /*eslint-disable  import/order */
 import dynamic from "next/dynamic"
-import { FREE_ORDERS_ON_SIGNUP } from "@package/utils"
-import { Footer, Navbar } from "@/components/Misc"
 import { docs } from "@/lib/fuma"
-import type { Announcement } from "@/components/AnnouncementBanner"
+import { MarketingAnnouncementBanner } from "@/components/Layouts/LandingLayout/MarketingAnnouncementBanner"
 
-// Dynamically import AnnouncementBanner with SSR disabled to prevent hydration errors
-const AnnouncementBanner = dynamic(
-  () =>
-    import("@/components/AnnouncementBanner").then((mod) => ({
-      default: mod.AnnouncementBanner,
-    })),
-  {
-    ssr: false,
-    loading: () => null,
-  }
+// Navbar uses client-side i18n language detection; disable SSR to avoid hydration text mismatches.
+const Navbar = dynamic(
+  () => import("@/components/Misc/Navbar/Navbar").then((mod) => mod.Navbar),
+  { ssr: false, loading: () => null }
+)
+
+// Footer uses client-side i18n language detection; disable SSR to avoid hydration text mismatches.
+const Footer = dynamic(
+  () => import("@/components/Misc/Footer/Footer").then((mod) => mod.Footer),
+  { ssr: false, loading: () => null }
 )
 
 type LandingLayoutProps = {
   children: React.ReactNode
 }
-
-// Example announcements - can be moved to a config file or fetched from API
-// These are generic announcements for all visitors (no role filtering)
-const defaultAnnouncements: Announcement[] = [
-  {
-    id: "poultry-transporters-signup",
-    message: `🎁 Poultry transporters, sign up now as a buyer and get ${FREE_ORDERS_ON_SIGNUP} free orders. Start with no service fee!`,
-    type: "success",
-  },
-  {
-    id: "poultry-farmers-offers",
-    message:
-      "👨‍🌾 Poultry Farmers, let's start sending offers to the orders listed below.",
-    type: "info",
-  },
-  {
-    id: "contact-us",
-    message: "📞 Need help? Contact us: +923156736069 or hi@vitofarms.com",
-    type: "info",
-  },
-]
 
 export function LandingLayout({ children }: LandingLayoutProps) {
   const docsPageTree = docs.pageTree.children.filter(
@@ -49,10 +26,7 @@ export function LandingLayout({ children }: LandingLayoutProps) {
 
   return (
     <section>
-      <AnnouncementBanner
-        announcements={defaultAnnouncements}
-        duration={9000}
-      />
+      <MarketingAnnouncementBanner />
       {/* Spacer to push navbar below fixed banner */}
       <div
         id="announcement-banner-spacer"

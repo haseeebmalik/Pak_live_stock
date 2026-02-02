@@ -3,7 +3,12 @@
 import { useState } from "react"
 
 import { Button } from "@package/ui/button"
-import { Sheet, SheetContent, SheetTrigger } from "@package/ui/sheet"
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from "@package/ui/sheet"
 import { Menu } from "lucide-react"
 
 import { DashboardLinks } from "./DashboardLinks"
@@ -33,6 +38,7 @@ export function DashboardMobileSidebar() {
           height: "calc(100vh - var(--announcement-banner-height, 0px))",
         }}
       >
+        <SheetTitle className="sr-only">Navigation menu</SheetTitle>
         <DashboardLinks onLinkClick={handleCloseSidebar} />
       </SheetContent>
     </Sheet>

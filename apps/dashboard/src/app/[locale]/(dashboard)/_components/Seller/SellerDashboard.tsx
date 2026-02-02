@@ -2,7 +2,9 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import { useTranslation } from "react-i18next"
 
+import { Button } from "@package/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@package/ui/tabs"
 import { formatCurrencyCompact } from "@package/utils"
 import { keepPreviousData } from "@tanstack/react-query"
@@ -11,6 +13,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import type { SellerMetrics } from "@/lib/types/seller"
 
 import { useLocale } from "@/hooks/useLocale"
+import { getMarketingUrl } from "@/lib/marketing-url"
 import { api } from "@/lib/trpc/react"
 import { useToast } from "@package/ui/toast"
 
@@ -25,10 +28,12 @@ export function SellerDashboard(): JSX.Element {
   const searchParams = useSearchParams()
   const pathname = usePathname()
   const { locale } = useLocale()
+  const { t } = useTranslation("dashboard")
   const utils = api.useUtils()
   const { toast } = useToast()
   const initialTab = (searchParams.get("tab") ?? "orders") as "orders" | "farms"
   const [activeTab, setActiveTab] = useState<typeof initialTab>(initialTab)
+  const marketingUrl = getMarketingUrl()
 
   // Invalidate all seller-related queries on mount to trigger silent background refetch
   useEffect(() => {
@@ -112,6 +117,17 @@ export function SellerDashboard(): JSX.Element {
 
   return (
     <>
+      {/* Floating Start Selling Button */}
+      <Button
+        className="fixed bottom-6 right-6 z-50 rounded-full bg-gradient-to-r from-orange-500 to-orange-600 px-6 py-3 text-white shadow-lg transition-all duration-300 hover:from-orange-600 hover:to-orange-700 hover:shadow-xl"
+        onClick={() =>
+          window.open(marketingUrl, "_blank", "noopener,noreferrer")
+        }
+        title={t("seller.startSelling")}
+      >
+        {t("seller.startSelling")}
+      </Button>
+
       <div className="space-y-6">
         {/* Analytics Card */}
         <SellerAnalyticsCard
@@ -157,8 +173,8 @@ export function SellerDashboard(): JSX.Element {
           onPayNow={() => {
             // Payment functionality removed - SafePay integration removed
             toast({
-              title: "Payment Unavailable",
-              description: "Payment functionality is currently unavailable.",
+              title: t("seller.paymentUnavailable"),
+              description: t("seller.paymentUnavailableDesc"),
               variant: "destructive",
             })
           }}
@@ -182,8 +198,8 @@ export function SellerDashboard(): JSX.Element {
           }}
         >
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="orders">My Orders</TabsTrigger>
-            <TabsTrigger value="farms">My Farms</TabsTrigger>
+            <TabsTrigger value="orders">{t("seller.myOrders")}</TabsTrigger>
+            <TabsTrigger value="farms">{t("seller.myFarms")}</TabsTrigger>
           </TabsList>
 
           <TabsContent className="space-y-6" value="orders">

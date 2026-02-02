@@ -1,42 +1,47 @@
+"use client"
+
 import { Typography } from "@package/ui/typography"
 import { CreditCard, Eye, Package, Settings, Shield } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 type Feature = {
   icon: React.ComponentType<{ className?: string }>
-  title: string
+  titleKey: string
 }
 
-const features: Feature[] = [
-  {
-    icon: Package,
-    title: "Track order any time",
-  },
-  {
-    icon: Shield,
-    title: "Fast and more secure",
-  },
-  {
-    icon: Settings,
-    title: "Easy farm management",
-  },
-  {
-    icon: Eye,
-    title: "Transparency",
-  },
-  {
-    icon: CreditCard,
-    title: "On Time payments",
-  },
-]
-
 export function FooterFeatures() {
+  const { t } = useTranslation("common")
+
+  const features: Feature[] = [
+    {
+      icon: Package,
+      titleKey: "footer.features.trackOrder",
+    },
+    {
+      icon: Shield,
+      titleKey: "footer.features.secure",
+    },
+    {
+      icon: Settings,
+      titleKey: "footer.features.farmManagement",
+    },
+    {
+      icon: Eye,
+      titleKey: "footer.features.transparency",
+    },
+    {
+      icon: CreditCard,
+      titleKey: "footer.features.onTimePayments",
+    },
+  ]
+
   return (
     <div className="space-y-4">
       <Typography
         className="text-base font-semibold text-white md:text-lg"
         variant="h3"
       >
-        Features
+        {t("footer.features.title")}
       </Typography>
       <div className="space-y-2 md:space-y-3">
         {features.map((feature, index) => (
@@ -45,7 +50,7 @@ export function FooterFeatures() {
             className="flex items-center space-x-3 text-xs leading-relaxed text-slate-300 md:text-sm"
           >
             <feature.icon className="size-4 shrink-0 text-orange-500" />
-            <span>{feature.title}</span>
+            <span>{t(feature.titleKey)}</span>
           </div>
         ))}
       </div>

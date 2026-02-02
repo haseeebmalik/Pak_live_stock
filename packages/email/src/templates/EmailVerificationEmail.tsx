@@ -10,47 +10,43 @@ import {
   Text,
 } from "@react-email/components"
 
+import { getEmailTranslations } from "../locales"
+
 interface EmailVerificationEmailProps {
   verificationLink: string
   userName: string
+  locale?: string | null
 }
 
 export function EmailVerificationEmail({
   verificationLink,
   userName,
+  locale,
 }: EmailVerificationEmailProps) {
+  const t = getEmailTranslations(locale).verification
   return (
     <Html>
       <Head />
-      <Preview>Verify your email address</Preview>
+      <Preview>{t.preview}</Preview>
       <Body style={main}>
         <Container style={container}>
-          <Heading style={heading}>Verify your email address</Heading>
+          <Heading style={heading}>{t.heading}</Heading>
           <Section>
-            <Text style={paragraph}>Hi {userName},</Text>
             <Text style={paragraph}>
-              Welcome! Please verify your email address to complete your account
-              setup and start using our services.
+              {t.hi} {userName},
             </Text>
+            <Text style={paragraph}>{t.intro}</Text>
             <Button href={verificationLink} style={button}>
-              Verify Email Address
+              {t.button}
             </Button>
-            <Text style={paragraph}>
-              This verification link will expire in 24 hours for your security.
-            </Text>
-            <Text style={paragraph}>
-              If you did not create an account with us, please ignore this
-              email.
-            </Text>
-            <Text style={paragraph}>
-              If the button above doesn&apos;t work, copy and paste this URL
-              into your browser:
-            </Text>
+            <Text style={paragraph}>{t.expiry}</Text>
+            <Text style={paragraph}>{t.ignore}</Text>
+            <Text style={paragraph}>{t.copyLink}</Text>
             <Text style={code}>{verificationLink}</Text>
             <Text style={paragraph}>
-              Thanks,
+              {t.thanks}
               <br />
-              The Team at VitoFarms
+              {t.team}
             </Text>
           </Section>
         </Container>

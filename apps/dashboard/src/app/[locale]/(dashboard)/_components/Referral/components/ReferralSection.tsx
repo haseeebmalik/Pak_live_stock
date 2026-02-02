@@ -1,9 +1,10 @@
-/* eslint-disable no-constant-condition */
+/* eslint-disable no-constant-condition, import/order, sort-imports, react/jsx-sort-props */
 /* eslint-disable no-nested-ternary */
 /* eslint-disable @typescript-eslint/no-unnecessary-condition */
 "use client"
 
 import { type ReactNode, useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import {
   Card,
@@ -28,6 +29,7 @@ export function ReferralSection({
 }: ReferralSectionProps): JSX.Element {
   const { toast } = useToast()
   const { locale } = useLocale()
+  const { t } = useTranslation("dashboard")
   const [copied, setCopied] = useState(false)
 
   const getBaseUrl = () => {
@@ -53,14 +55,14 @@ export function ReferralSection({
       await navigator.clipboard.writeText(referralLink)
       setCopied(true)
       toast({
-        title: "Referral link copied",
-        description: "Share it anywhere to start earning",
+        title: t("referral.referralLinkCopied"),
+        description: t("referral.shareToStartEarning"),
       })
       setTimeout(() => setCopied(false), 2000)
     } catch (err) {
       toast({
-        title: "Failed to copy",
-        description: "Please try again",
+        title: t("referral.failedToCopy"),
+        description: t("referral.tryAgain"),
         variant: "destructive",
       })
     }
@@ -72,8 +74,8 @@ export function ReferralSection({
     if (navigator.share) {
       try {
         await navigator.share({
-          title: "Join Vitofarms Poultry Marketplace",
-          text: "Grow your poultry business with Vitofarms — sign up with my invite.",
+          title: t("referral.joinVitofarms"),
+          text: t("referral.shareText"),
           url: referralLink,
         })
       } catch (err) {
@@ -90,11 +92,14 @@ export function ReferralSection({
         <div className="flex items-start justify-between gap-4">
           <div>
             <CardTitle className="text-lg font-semibold text-gray-900">
-              Referral Link
+              {t("referral.referralLink")}
             </CardTitle>
             <CardDescription className="text-sm text-gray-600">
-              Share below link with poultry farmers and poultry transporters to{" "}
-              <span className="font-semibold text-orange-600">Earn Money</span>.
+              {t("referral.shareToEarnPrefix")}
+              <span className="font-semibold text-orange-600">
+                {t("referral.earnMoney")}
+              </span>
+              {t("referral.shareToEarnSuffix")}
             </CardDescription>
           </div>
           <div className="hidden rounded-full border border-orange-100 bg-orange-50/50 p-3 text-orange-600 md:flex">
@@ -111,11 +116,10 @@ export function ReferralSection({
         ) : !refKey ? (
           <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-8 text-center">
             <p className="text-base font-semibold text-gray-900">
-              Referral link not ready yet
+              {t("referral.referralLinkNotReady")}
             </p>
             <p className="text-sm text-gray-600">
-              Generate your unique link by completing onboarding or contact
-              support for help.
+              {t("referral.generateLinkByOnboarding")}
             </p>
           </div>
         ) : (
@@ -124,13 +128,16 @@ export function ReferralSection({
               <div className="flex flex-wrap items-center justify-between gap-3 text-sm font-semibold text-gray-900">
                 <div className="flex items-center gap-2">
                   <Link2 className="size-4 text-orange-500" />
-                  Your referral URL
+                  {t("referral.yourReferralUrl")}
                 </div>
                 <ActionTray
                   subtle
                   copied={copied}
+                  copiedLabel={t("referral.copied")}
+                  copyLabel={t("referral.copyReferralLink")}
                   onCopy={handleCopy}
                   onShare={handleShare}
+                  shareLabel={t("referral.shareReferralLink")}
                 />
               </div>
               <div className="mt-3 flex flex-col gap-2 rounded-xl bg-gray-900/90 p-3 text-white shadow-inner">
@@ -141,15 +148,15 @@ export function ReferralSection({
             <div className="flex flex-wrap gap-3">
               <TipPill
                 icon={<Info className="size-4 shrink-0 text-orange-500" />}
-                text="Earn Rs 100 when your referred poultry farmer completed an order."
+                text={t("referral.earn100Farmer")}
               />
               <TipPill
                 icon={<Info className="size-4 shrink-0 text-orange-500" />}
-                text="Earn Rs 200 when your referred poultry transporter completed an order."
+                text={t("referral.earn200Transporter")}
               />
               <TipPill
                 icon={<Info className="size-4 shrink-0 text-orange-500" />}
-                text="Refer both sides of the same order to unlock Rs 300."
+                text={t("referral.referBoth300")}
               />
             </div>
           </div>
@@ -170,13 +177,19 @@ function TipPill({ icon, text }: { icon: ReactNode; text: string }) {
 
 function ActionTray({
   copied,
+  copiedLabel,
+  copyLabel,
   onCopy,
   onShare,
+  shareLabel,
   subtle = false,
 }: {
   copied: boolean
+  copiedLabel: string
+  copyLabel: string
   onCopy: () => void
   onShare: () => void
+  shareLabel: string
   subtle?: boolean
 }) {
   return (
@@ -190,12 +203,12 @@ function ActionTray({
       <IconBubble
         active={copied}
         icon={Copy}
-        label={copied ? "Copied" : "Copy referral link"}
+        label={copied ? copiedLabel : copyLabel}
         onClick={() => void onCopy()}
       />
       <IconBubble
         icon={Share2}
-        label="Share referral link"
+        label={shareLabel}
         onClick={() => void onShare()}
       />
     </div>

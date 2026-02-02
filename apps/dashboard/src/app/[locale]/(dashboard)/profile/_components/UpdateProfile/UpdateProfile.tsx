@@ -1,7 +1,8 @@
-/* eslint-disable react/jsx-max-depth */
+/* eslint-disable react/jsx-max-depth, import/order */
 "use client"
 
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@package/ui/button"
 import {
@@ -33,6 +34,7 @@ import { useUpdateProfile } from "../../_hooks/useUpdateProfile"
 import { CountryCodeSelector } from "../CountryCodeSelector/CountryCodeSelector"
 
 export function UpdateProfile() {
+  const { t } = useTranslation("profile")
   const { user, userQuery } = useAuth()
   const { form, onUpdateProfile, updateProfileMutation } = useUpdateProfile()
   const [phoneError, setPhoneError] = useState<string>("")
@@ -47,7 +49,7 @@ export function UpdateProfile() {
     // Validate the phone number
     const validation = validatePhoneNumber(watchedCountryCode, value)
     if (!validation.isValid) {
-      setPhoneError(validation.errorMessage || "Invalid phone number")
+      setPhoneError(validation.errorMessage || t("updateProfile.invalidPhone"))
     }
 
     form.setValue("phone", value)
@@ -68,10 +70,10 @@ export function UpdateProfile() {
     <Card className="mx-auto w-full max-w-2xl">
       <CardHeader className="pb-4">
         <CardTitle className="text-2xl font-semibold">
-          Profile Information
+          {t("updateProfile.title")}
         </CardTitle>
         <CardDescription className="text-base">
-          Update your name and phone number.
+          {t("updateProfile.description")}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -82,12 +84,16 @@ export function UpdateProfile() {
               name="name"
               render={({ field }) => (
                 <FormItem className="space-y-2">
-                  <FormLabel className="text-sm font-medium">Name</FormLabel>
+                  <FormLabel className="text-sm font-medium">
+                    {t("updateProfile.nameLabel")}
+                  </FormLabel>
                   <FormControl>
                     <Input
                       className="h-11"
                       disabled={userQuery.isPending}
-                      placeholder={user?.name || "Enter your name"}
+                      placeholder={
+                        user?.name || t("updateProfile.namePlaceholder")
+                      }
                       {...field}
                     />
                   </FormControl>
@@ -97,7 +103,7 @@ export function UpdateProfile() {
             />
             <div className="space-y-2">
               <FormLabel className="text-sm font-medium">
-                Phone Number
+                {t("updateProfile.phoneLabel")}
               </FormLabel>
               <div className="space-y-2">
                 <div className="flex flex-col gap-2 sm:flex-row">
@@ -138,7 +144,7 @@ export function UpdateProfile() {
                         )}
                         {getPhoneHelpText(watchedCountryCode) && (
                           <p className="text-xs text-muted-foreground">
-                            {getPhoneHelpText(watchedCountryCode)}
+                            {t("updateProfile.phoneHelpPakistan")}
                           </p>
                         )}
                         <FormMessage />
@@ -147,8 +153,8 @@ export function UpdateProfile() {
                   />
                 </div>
                 <div className="rounded-md border border-blue-200 bg-blue-50 p-3 text-xs text-blue-700">
-                  <p className="font-medium">💡 Note:</p>
-                  <p>WhatsApp number is preferred for easy communication.</p>
+                  <p className="font-medium">{t("updateProfile.noteTitle")}</p>
+                  <p>{t("updateProfile.note")}</p>
                 </div>
               </div>
             </div>
@@ -163,7 +169,7 @@ export function UpdateProfile() {
           size="lg"
           onClick={form.handleSubmit(onUpdateProfile)}
         >
-          Save Changes
+          {t("updateProfile.saveChanges")}
         </Button>
       </CardFooter>
     </Card>

@@ -1,6 +1,8 @@
+/* eslint-disable import/order, sort-imports */
 "use client"
 
 import { useRef, useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@package/ui/button"
 import {
@@ -134,6 +136,7 @@ export function DeliveryAddressInput({
   onCoordinatesChange,
   onCoordinatesReset,
 }: DeliveryAddressInputProps) {
+  const { t } = useTranslation("orderCreate")
   const addressInputRef = useRef<HTMLInputElement | null>(null)
   const [isLoading] = useState(false)
 
@@ -167,11 +170,11 @@ export function DeliveryAddressInput({
         name="deliveryLocation"
         render={({ field }) => (
           <FormItem data-field="deliveryLocation">
-            <FormLabel>Google Maps Location</FormLabel>
+            <FormLabel>{t("googleMapsLocation.label")}</FormLabel>
             <div className="relative">
               <FormControl>
                 <Input
-                  placeholder="Paste Google Maps URL here..."
+                  placeholder={t("googleMapsLocation.placeholder")}
                   className={`h-12 pr-12 text-base ${
                     field.value && !isValidGoogleMapsUrl(field.value)
                       ? "border-red-300 focus:border-red-500 focus:ring-red-500"
@@ -210,7 +213,7 @@ export function DeliveryAddressInput({
             </div>
             {field.value && !isValidGoogleMapsUrl(field.value) && (
               <p className="text-xs font-medium text-red-600">
-                ❌ Invalid URL. Only Google Maps URLs are accepted.
+                {t("googleMapsLocation.invalidUrl")}
               </p>
             )}
             <FormMessage />
@@ -272,7 +275,9 @@ export function DeliveryAddressInput({
               strokeLinejoin="round"
             />
           </svg>
-          <span className="text-sm font-medium">Generate from Address</span>
+          <span className="text-sm font-medium">
+            {t("googleMapsLocation.generateFromAddress")}
+          </span>
         </Button>
       </div>
 

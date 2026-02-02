@@ -7,8 +7,11 @@ type AddressRestriction = {
 
 export function AddressRestrictionAlert({
   restriction,
+  title,
 }: {
   restriction: AddressRestriction
+  /** Optional translated title (e.g. from editFarm) */
+  title?: string
 }): JSX.Element | null {
   if (!restriction.isRestricted) return null
   return (
@@ -29,7 +32,7 @@ export function AddressRestrictionAlert({
         </div>
         <div>
           <h4 className="text-sm font-semibold text-red-800">
-            Address Change Restricted
+            {title ?? "Address Change Restricted"}
           </h4>
           <p className="mt-1 text-sm text-red-700">{restriction.message}</p>
         </div>

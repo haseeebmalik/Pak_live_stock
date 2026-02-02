@@ -2,6 +2,7 @@
 "use client"
 
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@package/ui/button"
 import { useToast } from "@package/ui/toast"
@@ -52,6 +53,7 @@ export function PayReferralEarningsDialog() {
   const [transactionId, setTransactionId] = useState("")
   const utils = api.useUtils()
   const { toast } = useToast()
+  const { t } = useTranslation("common")
 
   const [shouldFetchPending, setShouldFetchPending] = useState(false)
 
@@ -76,7 +78,7 @@ export function PayReferralEarningsDialog() {
       await utils.admin.referralEarnings.list.invalidate()
       await utils.admin.referralPayments.list.invalidate()
       toast({
-        title: "Payment processed",
+        title: t("toast.paymentProcessed"),
       })
       setOpen(false)
       resetForm()
@@ -84,8 +86,8 @@ export function PayReferralEarningsDialog() {
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Error",
-        description: error.message || "Failed to process payment",
+        title: t("toast.errorTitle"),
+        description: error.message || t("toast.failedToProcessPayment"),
       })
     },
   })
@@ -104,8 +106,8 @@ export function PayReferralEarningsDialog() {
     if (!referrerId.trim()) {
       toast({
         variant: "destructive",
-        title: "Error",
-        description: "Please enter a referrer ID",
+        title: t("toast.errorTitle"),
+        description: t("toast.enterReferrerId"),
       })
       return
     }
@@ -131,8 +133,8 @@ export function PayReferralEarningsDialog() {
     if (!referrerId.trim()) {
       toast({
         variant: "destructive",
-        title: "Error",
-        description: "Please enter a referrer ID",
+        title: t("toast.errorTitle"),
+        description: t("toast.enterReferrerId"),
       })
       return
     }
@@ -140,8 +142,8 @@ export function PayReferralEarningsDialog() {
     if (!paymentMethod) {
       toast({
         variant: "destructive",
-        title: "Error",
-        description: "Please select a payment method",
+        title: t("toast.errorTitle"),
+        description: t("toast.selectPaymentMethod"),
       })
       return
     }
@@ -149,9 +151,8 @@ export function PayReferralEarningsDialog() {
     if (!pendingEarningsData || pendingEarningsData.count === 0) {
       toast({
         variant: "destructive",
-        title: "Error",
-        description:
-          "No pending earnings found. Please fetch pending earnings first.",
+        title: t("toast.errorTitle"),
+        description: t("toast.noPendingEarnings"),
       })
       return
     }
@@ -164,16 +165,16 @@ export function PayReferralEarningsDialog() {
       if (!accountNumber.trim()) {
         toast({
           variant: "destructive",
-          title: "Error",
-          description: "Please enter an account number",
+          title: t("toast.errorTitle"),
+          description: t("toast.enterAccountNumber"),
         })
         return
       }
       if (!accountName.trim()) {
         toast({
           variant: "destructive",
-          title: "Error",
-          description: "Please enter an account name",
+          title: t("toast.errorTitle"),
+          description: t("toast.enterAccountName"),
         })
         return
       }
@@ -183,8 +184,8 @@ export function PayReferralEarningsDialog() {
       if (!qrCodeUrl.trim()) {
         toast({
           variant: "destructive",
-          title: "Error",
-          description: "Please enter a QR code URL",
+          title: t("toast.errorTitle"),
+          description: t("toast.enterQrCodeUrl"),
         })
         return
       }
@@ -194,8 +195,8 @@ export function PayReferralEarningsDialog() {
     if (!transactionId.trim()) {
       toast({
         variant: "destructive",
-        title: "Error",
-        description: "Please enter a transaction ID",
+        title: t("toast.errorTitle"),
+        description: t("toast.enterTransactionId"),
       })
       return
     }

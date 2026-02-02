@@ -1,0 +1,88 @@
+{
+  "title": "Frequently Asked Questions",
+  "subtitle": "Your comprehensive guide to orders, offers, delivery, cancellations, and more on VitoFarms marketplace.",
+  "orderFlow": {
+    "question": "How does an order work on the marketplace?",
+    "answer": "Buyers create an order specifying product type (chicken), quantity, delivery address, date and time slot. Orders start in PENDING status and can receive seller offers. Once a offers is accepted, the order moves to CONFIRMED, then DISPATCHED, ARRIVED, and finally DELIVERED. If not confirmed before its expiry window, it can become EXPIRED. Cancellations are tracked separately with reasons and audit history."
+  },
+  "offers": {
+    "question": "How do offers and counter-offers work?",
+    "answer": "Sellers submit an Offer to an order with price per unit and total amount. Buyers can respond with actions like ACCEPT, REJECT, or COUNTER via Offer Responses, optionally suggesting a counter price, delivery date, or transport offer. Each offer has an expiry; if an offer isn't accepted in time it becomes EXPIRED."
+  },
+  "offersLimit": {
+    "question": "How many offers are allowed per order?",
+    "answer": "5. If you send an offer, that offer is consumed and not re-allotted even if you withdraw it later. Please be calculated with your offers."
+  },
+  "farmTypes": {
+    "question": "What farm types and capacity modes are supported?",
+    "answer": "We currently support CHICKEN only. Capacity is ONE_TIME (but updateable) for finite stock. Once an order is confirmed, the capacity is updated automatically."
+  },
+  "transport": {
+    "question": "How do transport arrangements work?",
+    "flexibleTitle": "Flexible Transport Options:",
+    "flexibleText": "Both buyers and sellers can offer transport services. Transport arrangements are negotiated during the negociation process and must be agreed upon before order confirmation.",
+    "expenseTitle": "Transport Expense Policy:",
+    "expenseText": "The party providing transport services bears all transport-related expenses including fuel, vehicle maintenance, and driver fees. Transport costs are separate from product pricing and platform service fees.",
+    "trackingTitle": "Tracking & Delivery:",
+    "trackingText": "When transport is assigned, orders include driver details and may require live location sharing for tracking. Sellers are responsible for marking orders as \"delivered\" and ensuring payment collection at delivery point."
+  },
+  "payments": {
+    "question": "How do order payments work?",
+    "codTitle": "Cash on Delivery (COD):",
+    "codText": "All order payments are processed through Cash on Delivery. Buyers pay sellers directly upon receiving the order at the delivery location.",
+    "verificationTitle": "Payment Verification:",
+    "verificationText": "Buyers must thoroughly inspect the delivered products before making payment. Verify quantity, quality, and specifications match your order. Once payment is made, the transaction is considered final.",
+    "importantTitle": "Important:",
+    "importantText": "Never make advance payments. The platform is not responsible for product quality or delivery disputes after payment is completed."
+  },
+  "serviceFees": {
+    "question": "What are the platform service fees?",
+    "structureTitle": "Service Fee Structure:",
+    "structureText": "The platform charges PKR 199 seller service fee and PKR 299 buyer service fee per completed order. Seller need to get buyer service fee from buyer within the order price and pay it to the platform, both fees are collected from the seller after order completion.",
+    "paymentTitle": "Payment Terms:",
+    "paymentText": "Seller need to pay service fees with in due date after each order completion.",
+    "trackingTitle": "Fee Tracking:",
+    "trackingText": "Service fees are automatically calculated and tracked in your seller account dashboard. You can monitor your fees and payment due dates at any time."
+  },
+  "referral": {
+    "question": "How does the referral payment system work?",
+    "structureTitle": "Referral Payment Structure:",
+    "structureText": "Earn money from bringing new users to the platform:",
+    "buyerReferral": "Buyer Referral:",
+    "buyerReferralText": "PKR 200 per completed order for each referred buyer",
+    "sellerReferral": "Seller Referral:",
+    "sellerReferralText": "PKR 100 per completed order for each referred seller",
+    "dualReferral": "Dual Referral:",
+    "dualReferralText": "PKR 300 per completed order when you refer both buyer and seller",
+    "processTitle": "Payment Process:",
+    "processText": "Referral commissions are paid by the platform after order completion and confirmation. Payments are processed according to the platform payment schedule using unique referral tracking codes."
+  },
+  "cancellations": {
+    "question": "What happens if an order is cancelled?",
+    "answer": "Only pending orders can be cancelled. Once an order status is confirmed it cannot be cancelled. Cancellations store who cancelled, when, and why, preserving a clear audit trail for support.",
+    "importantTitle": "Important:",
+    "importantText": "Even though confirmed orders cannot be cancelled, if you have a valid reason to not accept the order or find an issue with the product (such as misinformation, affected/damaged products, or products not matching the description), you can report the order and choose not to accept it. However, the non-acceptance reason must be valid and legitimate."
+  },
+  "reports": {
+    "question": "How do I report an issue or dispute?",
+    "answer": "Use Order Reports to flag issues like quality, delivery, quantity, pricing disputes, or behavioral concerns. Reports record the reporter, the party being reported. Once the report is done our team will review it and take appropriate action."
+  },
+  "reviews": {
+    "question": "How are reviews managed?",
+    "answer": "Buyers can review sellers after delivery. Reviews are linked to the order and both users, and prevent duplicates per order. Seller performance is tracked with metrics like average rating and completed orders to help buyers make informed decisions."
+  },
+  "safety": {
+    "question": "What safety measures exist against bad actors?",
+    "answer": "We maintain ban records with reasons and timestamps. Admins can ban or unban users, and status changes are auditable. Report and cancellation workflows also help surface policy violations and protect marketplace integrity."
+  },
+  "scamPrevention": {
+    "question": "How can I avoid scams and what are the best practices for safe transactions?",
+    "paymentTitle": "Payment Guidelines:",
+    "paymentText": "Only release payment after delivery if the seller provides the vehicle - confirm the vehicle number matches before payment. If you own the vehicle, make payment once the items are loaded. Never make advance payments.",
+    "verificationTitle": "Order Verification:",
+    "verificationText": "Once an order is confirmed and the items match the product description, you are liable to complete the purchase. If items don't match the description, you can report the order to avoid charges.",
+    "sellerTitle": "Seller Verification:",
+    "sellerText": "Always check the seller's ratings in the negotiation screen before accepting any offer. Higher-rated sellers with good track records are generally more reliable."
+  }
+}
+

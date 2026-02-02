@@ -1,6 +1,7 @@
 /* eslint-disable  import/order, @typescript-eslint/no-unnecessary-condition*/
 "use client"
 
+import { useTranslation } from "react-i18next"
 import { Badge } from "@package/ui/badge"
 import { Loader2, User } from "lucide-react"
 
@@ -20,6 +21,7 @@ export function SellerHeader({
   sellerReviewCount: number
   loading?: boolean
 }): JSX.Element {
+  const { t } = useTranslation("dashboard")
   return (
     <div className="relative overflow-hidden bg-orange-600 p-6">
       {loading ? (
@@ -42,7 +44,7 @@ export function SellerHeader({
                 className="border-white/20 bg-white px-2 py-0.5 text-xs font-semibold text-orange-600 hover:bg-orange-50"
                 variant="outline"
               >
-                Seller
+                {t("sellerAnalytics.seller")}
               </Badge>
               {/* Rating below badge, above date */}
               <SellerRatingDisplay
@@ -52,7 +54,9 @@ export function SellerHeader({
                 variant="white"
               />
               <p className="text-xs font-medium text-orange-100">
-                Since {formatDateConsistent(createdAt)}
+                {t("sellerAnalytics.since", {
+                  date: formatDateConsistent(createdAt),
+                })}
               </p>
             </div>
           </div>
@@ -69,7 +73,9 @@ export function SellerHeader({
                   {sellerName}
                 </h2>
                 <p className="text-xs font-medium text-orange-100 sm:text-sm">
-                  Since {formatDateConsistent(createdAt)}
+                  {t("sellerAnalytics.since", {
+                    date: formatDateConsistent(createdAt),
+                  })}
                 </p>
               </div>
             </div>
@@ -87,7 +93,7 @@ export function SellerHeader({
                 className="border-white/20 bg-white px-3 py-1.5 text-xs font-semibold text-orange-600 hover:bg-orange-50 sm:text-sm"
                 variant="outline"
               >
-                Seller
+                {t("sellerAnalytics.seller")}
               </Badge>
             </div>
           </div>

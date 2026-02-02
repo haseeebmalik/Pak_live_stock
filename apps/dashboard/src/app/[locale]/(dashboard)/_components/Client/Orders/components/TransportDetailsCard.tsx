@@ -1,5 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Phone, Truck, User } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import type { $Enums } from "@package/db"
 
@@ -59,7 +60,7 @@ export function TransportDetailsCard({
   // sellerCountryCode = "+92",
   // orderStatus,
 }: TransportDetailsCardProps) {
-  // const isOrderDelivered = orderStatus === "ORDER_DELIVERED"
+  const { t } = useTranslation("orderDetail")
 
   return (
     <Card className="border-l-4 border-l-purple-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
@@ -68,10 +69,10 @@ export function TransportDetailsCard({
           <div className="rounded-full bg-purple-100 p-2">
             <Truck className="size-6 text-purple-600" />
           </div>
-          Transport Details
+          {t("transport.title")}
         </CardTitle>
         <p className="ml-11 text-sm text-purple-700/80">
-          Assigned driver and vehicle information
+          {t("transport.description")}
         </p>
       </CardHeader>
       <CardContent className="p-6">
@@ -79,7 +80,7 @@ export function TransportDetailsCard({
           {driverName && (
             <DetailItem
               containerClassName="p-4 bg-purple-50/50 rounded-lg border border-purple-100"
-              label="Driver"
+              label={t("transport.driver")}
               value={
                 <div className="flex items-center gap-3">
                   <div className="rounded-full bg-purple-100 p-2">
@@ -95,7 +96,7 @@ export function TransportDetailsCard({
           {driverPhone && (
             <DetailItem
               containerClassName="p-4 bg-indigo-50/50 rounded-lg border border-indigo-100"
-              label="Phone"
+              label={t("transport.phone")}
               value={
                 <div className="flex items-center gap-3">
                   <div className="rounded-full bg-indigo-100 p-2">
@@ -111,7 +112,7 @@ export function TransportDetailsCard({
           {vehicleNumber && (
             <DetailItem
               containerClassName="p-4 bg-violet-50/50 rounded-lg border border-violet-100"
-              label="Vehicle Number"
+              label={t("transport.vehicleNumber")}
               value={
                 <div className="flex items-center gap-3">
                   <div className="rounded-full bg-violet-100 p-2">

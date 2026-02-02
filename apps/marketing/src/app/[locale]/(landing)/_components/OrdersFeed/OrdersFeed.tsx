@@ -1,8 +1,9 @@
-/* eslint-disable max-lines, @typescript-eslint/no-unnecessary-condition, import/order*/
+/* eslint-disable max-lines, react/jsx-sort-props, @typescript-eslint/no-unnecessary-condition, import/order*/
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { PROVINCES_WITH_ALL_OPTIONS } from "@package/utils"
+import { useTranslation } from "react-i18next"
 
 import {
   Select,
@@ -249,6 +250,7 @@ export function OrdersFeed({
   onViewDetails,
   manualLoadMore = false,
 }: OrdersFeedProps) {
+  const { t } = useTranslation("common")
   // Pakistan provinces (match dashboard create-order keys)
   // Use shared constant for consistency
   const PROVINCES = PROVINCES_WITH_ALL_OPTIONS
@@ -320,7 +322,7 @@ export function OrdersFeed({
     return () => clearTimeout(t)
   }, [idQuery])
 
-  const [province, setProvince] = useState("")
+  const [province, setProvince] = useState("ALL")
   const [district, setDistrict] = useState("")
   const [debouncedDistrict, setDebouncedDistrict] = useState("")
 
@@ -586,14 +588,14 @@ export function OrdersFeed({
   })
 
   return (
-    <section className="space-y-4">
+    <section id="orders-list-section" className="space-y-4">
       <div className="flex items-end justify-between">
         <div>
           <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">
-            Latest buyer orders
+            {t("marketing.orders.heading")}
           </h2>
           <p className="text-muted-foreground">
-            Poultry farmers can send offers to win below deals.
+            {t("marketing.orders.subheading")}
           </p>
         </div>
       </div>
@@ -603,7 +605,7 @@ export function OrdersFeed({
         <div className="rounded-lg border border-orange-200 bg-orange-50/50 px-4 py-3 text-sm text-orange-900 shadow-sm">
           <div className="flex items-center justify-center gap-2">
             <span className="font-semibold">
-              Orders opening on {formattedLaunchDate}
+              {t("marketing.orders.openingOn", { date: formattedLaunchDate })}
             </span>
           </div>
         </div>
@@ -727,16 +729,15 @@ export function OrdersFeed({
           }
         >
           <SelectTrigger className="h-10">
-            <SelectValue placeholder="Subtype" />
+            <SelectValue placeholder={t("marketing.orders.filters.subtype")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="ALL">All subtypes</SelectItem>
+            <SelectItem value="ALL">
+              {t("marketing.orders.filters.allSubtypes")}
+            </SelectItem>
             {getSubtypesFor("CHICKEN" as FarmProductType).map((s) => (
               <SelectItem key={s} value={s}>
-                {s
-                  .replace("_", " ")
-                  .toLowerCase()
-                  .replace(/\b\w/g, (m) => m.toUpperCase())}
+                {t(`marketing.orders.subtypes.${s.toLowerCase()}`)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -752,17 +753,22 @@ export function OrdersFeed({
           }
         >
           <SelectTrigger className="h-10">
-            <SelectValue placeholder="Weight range" />
+            <SelectValue
+              placeholder={t("marketing.orders.filters.weightRange")}
+            />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="ALL">All weights</SelectItem>
+            <SelectItem value="ALL">
+              {t("marketing.orders.filters.allWeights")}
+            </SelectItem>
             {Object.keys(CHICKEN_WEIGHT_RANGE_LABELS).map((key) => (
               <SelectItem key={key} value={key}>
-                {
-                  CHICKEN_WEIGHT_RANGE_LABELS[
-                    key as keyof typeof CHICKEN_WEIGHT_RANGE_LABELS
-                  ]
-                }
+                {t(`marketing.orders.weightRangeLabels.${key}`, {
+                  defaultValue:
+                    CHICKEN_WEIGHT_RANGE_LABELS[
+                      key as keyof typeof CHICKEN_WEIGHT_RANGE_LABELS
+                    ],
+                })}
               </SelectItem>
             ))}
           </SelectContent>
@@ -772,7 +778,7 @@ export function OrdersFeed({
         <input
           className="h-10 rounded-md border border-gray-200 bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-orange-200 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:opacity-50 sm:col-span-2"
           disabled={!ordersOpen}
-          placeholder="Order Id"
+          placeholder={t("marketing.orders.filters.orderId")}
           value={idQuery}
           onChange={(e) => setIdQuery(e.target.value)}
         />
@@ -784,12 +790,14 @@ export function OrdersFeed({
           onValueChange={setProvince}
         >
           <SelectTrigger className="h-10">
-            <SelectValue placeholder="Province" />
+            <SelectValue placeholder={t("marketing.orders.filters.province")} />
           </SelectTrigger>
           <SelectContent>
             {PROVINCES.map((p) => (
               <SelectItem key={p.value} value={p.value}>
-                {p.label}
+                {p.value === "ALL"
+                  ? t("marketing.orders.provinces.all")
+                  : t(`marketing.orders.provinces.${p.value}`)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -799,7 +807,7 @@ export function OrdersFeed({
         <input
           className="h-10 rounded-md border border-gray-200 bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-orange-200 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:opacity-50"
           disabled={!ordersOpen}
-          placeholder="District"
+          placeholder={t("marketing.orders.filters.district")}
           value={district}
           onChange={(e) => setDistrict(e.target.value)}
         />
@@ -816,7 +824,7 @@ export function OrdersFeed({
 
       {!isLoading && filtered.length === 0 && !error && (
         <div className="py-8 text-center text-gray-500">
-          No orders found matching your criteria.
+          {t("marketing.orders.empty")}
         </div>
       )}
 
@@ -851,9 +859,12 @@ export function OrdersFeed({
             )}
             {!hasNextPage && filtered.length > 0 && (
               <div className="py-4 text-center text-gray-500">
-                You&apos;ve reached the end of the list.{" "}
+                {t("marketing.orders.endOfList")}{" "}
                 {totalCount > 0 &&
-                  `Showing ${orders.length} of ${totalCount} orders.`}
+                  t("marketing.orders.showingCount", {
+                    shown: orders.length,
+                    total: totalCount,
+                  })}
               </div>
             )}
             {manualLoadMore && hasNextPage && !isLoadingMore && (
@@ -862,7 +873,7 @@ export function OrdersFeed({
                   className="rounded-md bg-orange-500 px-6 py-2 text-white transition-colors hover:bg-orange-600"
                   onClick={handleLoadMore}
                 >
-                  Load more
+                  {t("marketing.orders.loadMore")}
                 </button>
               </div>
             )}

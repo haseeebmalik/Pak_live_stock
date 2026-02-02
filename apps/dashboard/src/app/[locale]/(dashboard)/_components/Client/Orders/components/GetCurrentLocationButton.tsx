@@ -1,6 +1,8 @@
+/* eslint-disable import/order, sort-imports */
 "use client"
 
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Alert, AlertDescription } from "@package/ui/alert"
 import { Button } from "@package/ui/button"
@@ -26,6 +28,7 @@ export function GetCurrentLocationButton({
   onLocationSuccess,
   disabled = false,
 }: GetCurrentLocationButtonProps) {
+  const { t } = useTranslation("orderCreate")
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isRequesting, setIsRequesting] = useState(false)
@@ -40,9 +43,7 @@ export function GetCurrentLocationButton({
       const capabilities = getDeviceCapabilities()
 
       if (!capabilities.hasGeolocation) {
-        setError(
-          "GPS is not available in your system. Your browser does not support location services."
-        )
+        setError(t("getCurrentLocation.errorGpsUnavailable"))
         setIsLoading(false)
         setIsRequesting(false)
         return
@@ -62,25 +63,17 @@ export function GetCurrentLocationButton({
       } else if (result.error) {
         // Handle different error types
         if (result.error.type === "permission-denied") {
-          setError(
-            "Location permission was denied. Please allow location access in your browser settings and try again."
-          )
+          setError(t("getCurrentLocation.errorPermissionDenied"))
         } else if (result.error.type === "not-supported") {
-          setError(
-            "GPS is not available in your system. Location services are not supported."
-          )
+          setError(t("getCurrentLocation.errorNotSupported"))
         } else if (result.error.type === "gps-unavailable") {
-          setError(
-            "GPS is not available in your system. Please ensure GPS is enabled on your device."
-          )
+          setError(t("getCurrentLocation.errorGpsUnavailableDevice"))
         } else {
           setError(result.error.message)
         }
       }
     } catch (err) {
-      setError(
-        "An unexpected error occurred while getting your location. Please try again."
-      )
+      setError(t("getCurrentLocation.errorUnexpected"))
     } finally {
       setIsLoading(false)
       setIsRequesting(false)
@@ -96,9 +89,9 @@ export function GetCurrentLocationButton({
 
   const getButtonText = () => {
     if (isLoading || isRequesting) {
-      return "Getting your location..."
+      return t("getCurrentLocation.loading")
     }
-    return "Get Current Location"
+    return t("getCurrentLocation.button")
   }
 
   return (

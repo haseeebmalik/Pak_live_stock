@@ -2,6 +2,7 @@
 "use client"
 
 import { Bell } from "lucide-react"
+import { useTranslation } from "react-i18next"
 import { Button } from "@package/ui/button"
 import { Card } from "@package/ui/card"
 import { usePushNotifications } from "@/hooks/usePushNotifications"
@@ -13,25 +14,26 @@ import { useAuthorization } from "@/hooks/useAuthorization"
  * with role-specific messaging
  */
 export function PushNotificationBanner() {
+  const { t } = useTranslation("common")
   const { isSupported, permission, isSubscribed, isLoading, error, subscribe } =
     usePushNotifications()
 
   const { role } = useAuthorization()
 
-  // Get role-specific notification description
+  // Get role-specific notification description (translated)
   const getNotificationDescription = () => {
     const isBuyer = role === "CLIENT"
     const isSeller = role === "SELLER" || role === "ADMIN"
 
     if (isBuyer) {
-      return "Never miss any notification from sellers."
+      return t("banners.pushNotification.descriptionBuyer")
     }
 
     if (isSeller) {
-      return "Never miss any notification from buyers."
+      return t("banners.pushNotification.descriptionSeller")
     }
 
-    return "Stay updated with instant notifications about your orders and offers."
+    return t("banners.pushNotification.descriptionAll")
   }
 
   const notificationDescription = getNotificationDescription()
@@ -82,7 +84,7 @@ export function PushNotificationBanner() {
 
           <div className="flex-1 space-y-3">
             <h3 className="text-lg font-semibold text-foreground">
-              Get instant notifications
+              {t("banners.pushNotification.title")}
             </h3>
 
             <p className="text-sm text-muted-foreground">
@@ -97,11 +99,11 @@ export function PushNotificationBanner() {
                 size="sm"
               >
                 {isLoading ? (
-                  <>Loading...</>
+                  <>{t("banners.pushNotification.loading")}</>
                 ) : (
                   <>
                     <Bell className="mr-2 size-4" />
-                    Enable Notifications
+                    {t("banners.pushNotification.enableButton")}
                   </>
                 )}
               </Button>

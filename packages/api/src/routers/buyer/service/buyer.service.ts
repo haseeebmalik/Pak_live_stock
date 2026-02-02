@@ -28,6 +28,13 @@ import { BUYER_SERVICE_FEE, getUnitFor } from "@package/utils"
 // import { TRPCError } from "@trpc/server"
 import { setVapidDetails, sendNotification } from "web-push"
 
+import {
+  getPreferredLocale,
+  getPushMessage,
+  getPushViewDetailLabel,
+} from "../../../locales/push"
+import type { PushLocale } from "../../../locales/push"
+
 import { buyerRepository } from "../repository/buyer.repository"
 
 class BuyerService {
@@ -44,6 +51,7 @@ class BuyerService {
       icon?: string
       tag?: string // Unique tag to prevent replacing notifications
       priority?: "high" | "normal" | "low" // Notification priority
+      locale?: PushLocale // For translating action button
     }
   ): Promise<void> {
     try {
@@ -84,7 +92,7 @@ class BuyerService {
           ? [
               {
                 action: "view-detail",
-                title: "View Detail",
+                title: getPushViewDetailLabel(payload.locale ?? "en"),
               },
             ]
           : [],
@@ -502,9 +510,17 @@ class BuyerService {
       })
       const buyerName = buyer?.name || "A buyer"
 
+      const sellerLocale = await getPreferredLocale(offer.farm.ownerId)
+      const counterMsg = getPushMessage(sellerLocale, "buyerSentCounterOffer", {
+        buyerName,
+        formattedPricePerUnit,
+        unit,
+        formattedTotalAmount,
+        orderId: offer.order.id,
+      })
       this.sendPushNotificationToUser(offer.farm.ownerId, {
-        title: `💬 ${buyerName} Sent You a Counter Offer!`,
-        body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${offer.order.id}`,
+        ...counterMsg,
+        locale: sellerLocale,
         url: `/seller/orders/${offer.order.id}/negotiate`,
         tag: `counter-offer-${offer.order.id}-${offer.id}`, // Unique tag
         priority: "high", // High priority - counter offer
@@ -591,9 +607,17 @@ class BuyerService {
       })
       const buyerName = buyer?.name || "The buyer"
 
+      const sellerLocale = await getPreferredLocale(offer.farm.ownerId)
+      const acceptedMsg = getPushMessage(sellerLocale, "buyerAcceptedOffer", {
+        buyerName,
+        formattedPricePerUnit,
+        unit,
+        formattedTotalAmount,
+        orderId: offer.order.id,
+      })
       this.sendPushNotificationToUser(offer.farm.ownerId, {
-        title: `✅${buyerName} Accepted Your Offer!`,
-        body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${offer.order.id}`,
+        ...acceptedMsg,
+        locale: sellerLocale,
         url: `/seller/orders/${offer.order.id}`,
         tag: `offer-accepted-${offer.order.id}`, // Unique tag
         priority: "high", // High priority - order accepted
@@ -711,9 +735,17 @@ class BuyerService {
             }).format(totalAmountWithFee)
           : "N/A"
 
+        const sellerLocale = await getPreferredLocale(order.farm.ownerId)
+        const onWayMsg = getPushMessage(sellerLocale, "buyerOnTheWay", {
+          buyerName,
+          formattedPricePerUnit,
+          unit,
+          formattedTotalAmount,
+          orderId,
+        })
         this.sendPushNotificationToUser(order.farm.ownerId, {
-          title: `🚗 ${buyerName} is On The Way!`,
-          body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${orderId}`,
+          ...onWayMsg,
+          locale: sellerLocale,
           url: `/seller/orders/${orderId}`,
           tag: `buyer-on-way-${orderId}`, // Unique tag
           priority: "normal", // Normal priority for status update
@@ -803,9 +835,17 @@ class BuyerService {
             }).format(totalAmountWithFee)
           : "N/A"
 
+        const sellerLocale = await getPreferredLocale(order.farm.ownerId)
+        const arrivedMsg = getPushMessage(sellerLocale, "buyerArrivedAtFarm", {
+          buyerName,
+          formattedPricePerUnit,
+          unit,
+          formattedTotalAmount,
+          orderId,
+        })
         this.sendPushNotificationToUser(order.farm.ownerId, {
-          title: `📍 ${buyerName} Arrived at Your Farm!`,
-          body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${orderId}`,
+          ...arrivedMsg,
+          locale: sellerLocale,
           url: `/seller/orders/${orderId}`,
           tag: `buyer-arrived-${orderId}`, // Unique tag
           priority: "normal", // Normal priority for status update

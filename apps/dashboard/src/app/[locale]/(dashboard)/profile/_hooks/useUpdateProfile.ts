@@ -1,6 +1,8 @@
+/*eslint-disable import/order, sort-imports*/
 "use client"
 
 import { useCallback, useEffect } from "react"
+import { useTranslation } from "react-i18next"
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useToast } from "@package/ui/toast"
@@ -21,6 +23,7 @@ import {
 import { api } from "@/lib/trpc/react"
 
 export function useUpdateProfile() {
+  const { t } = useTranslation("profile")
   const { user } = useAuth()
   const { toast } = useToast()
   const utils = api.useUtils()
@@ -62,7 +65,7 @@ export function useUpdateProfile() {
       // Don't reset the form - keep the current values
       await utils.user.getMe.invalidate()
       toast({
-        title: "Profile updated",
+        title: t("toast.updateProfileSuccess"),
       })
 
       // Check if user came from order create page
@@ -79,6 +82,13 @@ export function useUpdateProfile() {
           router.push(`/${locale}/client/orders/new`)
         }
       }
+    },
+    onError: (error) => {
+      toast({
+        variant: "destructive",
+        title: t("toast.updateProfileErrorTitle"),
+        description: error.message || t("toast.updateProfileErrorDescription"),
+      })
     },
   })
 

@@ -1,6 +1,8 @@
+/*eslint-disable import/order, react/jsx-sort-props*/
 "use client"
 
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@package/ui/button"
 import { Input } from "@package/ui/input"
@@ -49,17 +51,17 @@ export function EmailSignupForm({
 
   const enabled = isTurnstileEnabled()
 
+  const { t } = useTranslation("auth")
+
   const handleSubmit = async (token?: string) => {
     // Basic validation
     if (password !== confirmPassword) {
-      setError("Passwords do not match.")
+      setError(t("validation.passwordsDoNotMatch"))
       return
     }
     const passwordRegex = /^(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*])(?=.{8,})/
     if (!passwordRegex.test(password)) {
-      setError(
-        "Password needs 8+ characters, one uppercase, one number, and one special character."
-      )
+      setError(t("validation.passwordRequirements"))
       return
     }
 
@@ -73,7 +75,7 @@ export function EmailSignupForm({
         turnstileToken: token,
       })
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "An unexpected error occurred.")
+      setError(e instanceof Error ? e.message : t("errors.unexpectedError"))
     } finally {
       setIsLoading(false)
     }
@@ -100,9 +102,9 @@ export function EmailSignupForm({
     isLoading || isVerifying || isWidgetLoading || isWidgetInError
 
   const getButtonText = () => {
-    if (isVerifying) return "Verifying..."
-    if (isLoading) return "Creating account..."
-    return "Create account"
+    if (isVerifying) return t("buttons.verifying")
+    if (isLoading) return t("buttons.creatingAccount")
+    return t("buttons.createAccount")
   }
 
   return (
@@ -111,12 +113,12 @@ export function EmailSignupForm({
       onSubmit={handleFormSubmit}
     >
       <div className="grid gap-2">
-        <Label htmlFor="name">Full Name</Label>
+        <Label htmlFor="name">{t("labels.fullName")}</Label>
         <Input
           required
           disabled={isLoading || isVerifying}
           id="name"
-          placeholder="John Doe"
+          placeholder={t("placeholders.fullName")}
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -124,12 +126,12 @@ export function EmailSignupForm({
       </div>
 
       <div className="grid gap-2">
-        <Label htmlFor="email">Email</Label>
+        <Label htmlFor="email">{t("labels.email")}</Label>
         <Input
           required
           disabled={isLoading || isVerifying}
           id="email"
-          placeholder="m@example.com"
+          placeholder={t("placeholders.email")}
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -137,7 +139,7 @@ export function EmailSignupForm({
       </div>
 
       <div className="grid gap-2">
-        <Label htmlFor="password">Password</Label>
+        <Label htmlFor="password">{t("labels.password")}</Label>
         <div className="relative">
           <Input
             required
@@ -145,7 +147,7 @@ export function EmailSignupForm({
             disabled={isLoading || isVerifying}
             id="password"
             minLength={8}
-            placeholder="Create a password"
+            placeholder={t("placeholders.createPassword")}
             type={showPassword ? "text" : "password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -166,19 +168,19 @@ export function EmailSignupForm({
           </Button>
         </div>
         <p className="text-xs text-muted-foreground">
-          Use 8+ characters with a mix of letters, numbers & symbols
+          {t("hints.passwordRequirements")}
         </p>
       </div>
 
       <div className="grid gap-2">
-        <Label htmlFor="confirmPassword">Confirm Password</Label>
+        <Label htmlFor="confirmPassword">{t("labels.confirmPassword")}</Label>
         <div className="relative">
           <Input
             required
             className="pr-10"
             disabled={isLoading || isVerifying}
             id="confirmPassword"
-            placeholder="Confirm your password"
+            placeholder={t("placeholders.confirmPassword")}
             type={showConfirmPassword ? "text" : "password"}
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}

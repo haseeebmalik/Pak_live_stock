@@ -3,6 +3,7 @@ import { z } from "zod"
 export const forgotPasswordSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
   "cf-turnstile-response": z.string().min(10).max(10_000).optional(),
+  locale: z.string().min(2).max(5).optional(), // e.g. "en", "ur" for email language
 })
 
 export const resetPasswordSchema = z.object({

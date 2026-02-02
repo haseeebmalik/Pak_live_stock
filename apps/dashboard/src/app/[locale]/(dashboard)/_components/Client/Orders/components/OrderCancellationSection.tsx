@@ -1,6 +1,8 @@
+/* eslint-disable import/order, sort-imports, react/jsx-sort-props, react/jsx-sort-props */
 "use client"
 
 import { useId, useRef, useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Alert } from "@package/ui/alert"
 import { Button } from "@package/ui/button"
@@ -39,8 +41,10 @@ type Props = {
 
 // Subcomponent for cancellation unavailable alert
 function CancellationUnavailableAlert({
+  unavailableTitle,
   disabledHelp,
 }: {
+  unavailableTitle: string
   disabledHelp: string
 }) {
   return (
@@ -48,7 +52,7 @@ function CancellationUnavailableAlert({
       <div className="flex items-start gap-2">
         <AlertTriangle className="mt-0.5 size-4" />
         <div>
-          <p className="font-medium">Cancellation unavailable</p>
+          <p className="font-medium">{unavailableTitle}</p>
           <p className="text-sm text-muted-foreground">{disabledHelp}</p>
         </div>
       </div>
@@ -60,9 +64,11 @@ function CancellationUnavailableAlert({
 function CancellationReasonOptions({
   reasonKey,
   setReasonKey,
+  labels,
 }: {
   reasonKey: string
   setReasonKey: (value: string) => void
+  labels: { changedMind: string; wrongDetails: string; other: string }
 }) {
   return (
     <RadioGroup
@@ -73,19 +79,19 @@ function CancellationReasonOptions({
       <div className="flex items-center gap-2">
         <RadioGroupItem id="CHANGED_MIND" value="CHANGED_MIND" />
         <Label className="text-sm sm:text-base" htmlFor="CHANGED_MIND">
-          Changed my mind
+          {labels.changedMind}
         </Label>
       </div>
       <div className="flex items-center gap-2">
         <RadioGroupItem id="WRONG_DETAILS" value="WRONG_DETAILS" />
         <Label className="text-sm sm:text-base" htmlFor="WRONG_DETAILS">
-          Incorrect order details
+          {labels.wrongDetails}
         </Label>
       </div>
       <div className="flex items-center gap-2">
         <RadioGroupItem id="OTHER" value="OTHER" />
         <Label className="text-sm sm:text-base" htmlFor="OTHER">
-          Other
+          {labels.other}
         </Label>
       </div>
     </RadioGroup>
@@ -97,19 +103,23 @@ function AdditionalContextField({
   additionalContextId,
   reasonText,
   setReasonText,
+  label,
+  placeholder,
 }: {
   additionalContextId: string
   reasonText: string
   setReasonText: (value: string) => void
+  label: string
+  placeholder: string
 }) {
   return (
     <div className="space-y-2">
       <Label className="text-sm" htmlFor={additionalContextId}>
-        Additional context (optional)
+        {label}
       </Label>
       <Textarea
         id={additionalContextId}
-        placeholder="Add any details to help us understand."
+        placeholder={placeholder}
         rows={4}
         value={reasonText}
         onChange={(e) => setReasonText(e.target.value)}
@@ -120,7 +130,6 @@ function AdditionalContextField({
 
 // Subcomponent for dialog content
 function CancellationDialogContent({
-  orderId,
   reasonKey,
   setReasonKey,
   additionalContextId,
@@ -132,6 +141,7 @@ function CancellationDialogContent({
   enabled,
   executeTurnstile,
   setTurnstileStatus,
+  labels,
   onToken,
   onConfirm,
   onClose,
@@ -149,41 +159,62 @@ function CancellationDialogContent({
   executeTurnstile: React.MutableRefObject<(() => void) | undefined>
   turnstileStatus: TurnstileStatus
   setTurnstileStatus: (status: TurnstileStatus) => void
+  labels: {
+    dialogTitle: string
+    reasonLabel: string
+    reasonChangedMind: string
+    reasonWrongDetails: string
+    reasonOther: string
+    additionalContextLabel: string
+    additionalContextPlaceholder: string
+    reopenOrderHint: string
+    keepOrder: string
+    confirmCancel: string
+    verifying: string
+    cancelling: string
+  }
   onToken: (token: string) => Promise<void>
   onConfirm: () => void
   onClose: () => void
 }) {
-  let confirmButtonLabel = "Confirm Cancel"
+  let confirmButtonLabel = labels.confirmCancel
   if (isVerifying) {
-    confirmButtonLabel = "Verifying..."
+    confirmButtonLabel = labels.verifying
   } else if (isPending || isSubmitting) {
-    confirmButtonLabel = "Cancelling..."
+    confirmButtonLabel = labels.cancelling
   }
 
   return (
     <DialogContent className="mx-auto w-full max-w-[min(40rem,calc(100%-2rem))] bg-white">
       <DialogHeader>
         <DialogTitle className="text-lg sm:text-xl">
-          Cancel order {orderId}?
+          {labels.dialogTitle}
         </DialogTitle>
       </DialogHeader>
       <div className="space-y-4">
         <div className="space-y-2">
-          <Label className="text-sm">Reason</Label>
+          <Label className="text-sm">{labels.reasonLabel}</Label>
           <CancellationReasonOptions
+            labels={{
+              changedMind: labels.reasonChangedMind,
+              wrongDetails: labels.reasonWrongDetails,
+              other: labels.reasonOther,
+            }}
             reasonKey={reasonKey}
             setReasonKey={setReasonKey}
           />
         </div>
         <AdditionalContextField
           additionalContextId={additionalContextId}
+          label={labels.additionalContextLabel}
+          placeholder={labels.additionalContextPlaceholder}
           reasonText={reasonText}
           setReasonText={setReasonText}
         />
         <Separator />
         <Alert>
           <div className="text-sm text-muted-foreground">
-            You can reopen a new order anytime from the New Order page.
+            {labels.reopenOrderHint}
           </div>
         </Alert>
         {enabled && (
@@ -203,7 +234,7 @@ function CancellationDialogContent({
           variant="outline"
           onClick={onClose}
         >
-          Keep Order
+          {labels.keepOrder}
         </Button>
         <Button
           className="order-1 w-full bg-orange-600 text-white hover:bg-orange-700 sm:order-2 sm:w-auto"
@@ -224,6 +255,7 @@ export function OrderCancellationSection({
   expiresAt,
   onCancel,
 }: Props) {
+  const { t } = useTranslation("orderDetail")
   const isCancellable = isOrderCancellable(status, expiresAt)
   const [open, setOpen] = useState(false)
   const [reasonKey, setReasonKey] = useState<string>("CHANGED_MIND")
@@ -250,7 +282,7 @@ export function OrderCancellationSection({
   })
 
   const disabledHelp = !isCancellable
-    ? "Only pending orders can be cancelled."
+    ? t("cancellationSection.onlyPendingCanCancel")
     : undefined
 
   const submitCancel = async (token?: string) => {
@@ -289,12 +321,15 @@ export function OrderCancellationSection({
         <CardHeader className="border-b bg-gradient-to-r from-red-50 to-rose-50 px-4 py-3 sm:px-6 sm:py-4">
           <CardTitle className="flex items-center gap-2 text-base text-red-900 sm:text-lg">
             <ShieldAlert className="size-4 text-red-600 sm:size-5" />
-            Cancellation
+            {t("cancellationSection.title")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 p-4 sm:p-6">
           {!isCancellable && disabledHelp && (
-            <CancellationUnavailableAlert disabledHelp={disabledHelp} />
+            <CancellationUnavailableAlert
+              disabledHelp={disabledHelp}
+              unavailableTitle={t("cancellationSection.unavailableTitle")}
+            />
           )}
 
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -305,7 +340,7 @@ export function OrderCancellationSection({
                   disabled={!isCancellable || !isAuthenticated}
                   variant="destructive"
                 >
-                  Cancel Order
+                  {t("cancellationSection.cancelOrderButton")}
                 </Button>
               </DialogTrigger>
               <CancellationDialogContent
@@ -315,6 +350,28 @@ export function OrderCancellationSection({
                 isPending={cancelMutation.isPending}
                 isSubmitting={isSubmitting}
                 isVerifying={isVerifying}
+                labels={{
+                  additionalContextLabel: t(
+                    "cancellationSection.additionalContextLabel"
+                  ),
+                  additionalContextPlaceholder: t(
+                    "cancellationSection.additionalContextPlaceholder"
+                  ),
+                  cancelling: t("cancellationSection.cancelling"),
+                  confirmCancel: t("cancellationSection.confirmCancel"),
+                  dialogTitle: t("cancellationSection.dialogTitle", {
+                    orderId,
+                  }),
+                  keepOrder: t("cancellationSection.keepOrder"),
+                  reasonChangedMind: t("cancellationSection.reasonChangedMind"),
+                  reasonLabel: t("cancellationSection.reasonLabel"),
+                  reasonOther: t("cancellationSection.reasonOther"),
+                  reasonWrongDetails: t(
+                    "cancellationSection.reasonWrongDetails"
+                  ),
+                  reopenOrderHint: t("cancellationSection.reopenOrderHint"),
+                  verifying: t("cancellationSection.verifying"),
+                }}
                 orderId={orderId}
                 reasonKey={reasonKey}
                 reasonText={reasonText}
@@ -324,11 +381,11 @@ export function OrderCancellationSection({
                 turnstileStatus={turnstileStatus}
                 onClose={() => setOpen(false)}
                 onConfirm={handleConfirm}
-                onToken={async (t) => {
+                onToken={async (token) => {
                   try {
                     setIsVerifying(false)
                     setIsSubmitting(true)
-                    await submitCancel(t)
+                    await submitCancel(token)
                     setOpen(false)
                   } finally {
                     setIsSubmitting(false)

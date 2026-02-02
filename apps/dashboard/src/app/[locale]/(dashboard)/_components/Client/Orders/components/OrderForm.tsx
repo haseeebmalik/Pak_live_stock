@@ -2,6 +2,7 @@
 "use client"
 
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { FORM_TO_DB_PROVINCE_MAP } from "@package/utils"
 import { Badge } from "@package/ui/badge"
@@ -133,6 +134,7 @@ export function OrderForm({
   formData,
   getButtonText,
 }: OrderFormProps) {
+  const { t } = useTranslation("orderCreate")
   const unit = getUnitFor(watchedProductType as $Enums.FarmType)
   const [isTransportInfoOpen, setIsTransportInfoOpen] = useState(false)
 
@@ -140,12 +142,12 @@ export function OrderForm({
     <Card className="w-full">
       <CardHeader>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <CardTitle>Order Details</CardTitle>
+          <CardTitle>{t("form.orderDetails")}</CardTitle>
           <Badge
             className="w-fit border-green-200 bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700"
             variant="secondary"
           >
-            Cash on delivery only
+            {t("form.cashOnDeliveryOnly")}
           </Badge>
         </div>
       </CardHeader>
@@ -173,7 +175,7 @@ export function OrderForm({
               name="productSubType"
               render={({ field }) => (
                 <FormItem data-field="productSubType">
-                  <FormLabel>Subtype</FormLabel>
+                  <FormLabel>{t("form.subtype")}</FormLabel>
                   <FormControl>
                     <Select
                       value={field.value}
@@ -183,14 +185,16 @@ export function OrderForm({
                       }}
                     >
                       <SelectTrigger>
-                        <SelectValue placeholder="Select subtype" />
+                        <SelectValue placeholder={t("form.selectSubtype")} />
                       </SelectTrigger>
                       <SelectContent>
                         {getSubtypesFor(
                           watchedProductType as $Enums.FarmType
                         ).map((subtypeOption: string) => (
                           <SelectItem key={subtypeOption} value={subtypeOption}>
-                            {subtypeOption}
+                            {t(`productSelection.subtypes.${subtypeOption}`, {
+                              defaultValue: subtypeOption,
+                            })}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -239,11 +243,10 @@ export function OrderForm({
           <div className="rounded-lg border bg-card p-6 shadow-sm transition-shadow hover:shadow-md">
             <div className="mb-6 space-y-1">
               <h3 className="text-lg font-semibold text-foreground">
-                Delivery Address Details
+                {t("form.deliveryAddressTitle")}
               </h3>
               <p className="text-sm text-muted-foreground">
-                Select your province, district, and tehsil for better delivery
-                coordination.
+                {t("form.deliveryAddressDescription")}
               </p>
             </div>
             <LocationSelector
@@ -261,11 +264,10 @@ export function OrderForm({
           <div className="rounded-lg border bg-card p-6 shadow-sm transition-shadow hover:shadow-md">
             <div className="mb-6 space-y-1">
               <h3 className="text-lg font-semibold text-foreground">
-                Preferred Delivery Or Pick Up Date
+                {t("form.preferredDateTitle")}
               </h3>
               <p className="text-sm text-muted-foreground">
-                Choose your preferred date and time slot for delivery or pick
-                up.
+                {t("form.preferredDateDescription")}
               </p>
             </div>
             <DeliveryDateAndTime
@@ -297,7 +299,7 @@ export function OrderForm({
           render={({ field }) => (
             <FormItem data-field="hasOwnVehicle">
               <FormLabel className="flex items-center gap-2">
-                Own Vehicle?
+                {t("form.ownVehicle")}
                 <Popover
                   open={isTransportInfoOpen}
                   onOpenChange={setIsTransportInfoOpen}
@@ -309,7 +311,7 @@ export function OrderForm({
                       onMouseEnter={() => setIsTransportInfoOpen(true)}
                       onMouseLeave={() => setIsTransportInfoOpen(false)}
                       className="inline-flex items-center justify-center rounded-full p-0.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                      aria-label="Own vehicle information"
+                      aria-label={t("form.ownVehicleAriaLabel")}
                     >
                       <Info className="size-4" />
                     </button>
@@ -320,11 +322,7 @@ export function OrderForm({
                     sideOffset={5}
                     align="start"
                   >
-                    <p className="text-sm">
-                      Select "Yes" if you have your own vehicle to pick up the
-                      order. Select "No" if you need the seller to arrange
-                      transport for you.
-                    </p>
+                    <p className="text-sm">{t("form.ownVehicleHelp")}</p>
                   </PopoverContent>
                 </Popover>
               </FormLabel>
@@ -336,11 +334,11 @@ export function OrderForm({
                 >
                   <div className="flex items-center gap-2">
                     <RadioGroupItem id="own-yes" value="yes" />
-                    <Label htmlFor="own-yes">Yes</Label>
+                    <Label htmlFor="own-yes">{t("form.yes")}</Label>
                   </div>
                   <div className="flex items-center gap-2">
                     <RadioGroupItem id="own-no" value="no" />
-                    <Label htmlFor="own-no">No</Label>
+                    <Label htmlFor="own-no">{t("form.no")}</Label>
                   </div>
                 </RadioGroup>
               </FormControl>
@@ -359,7 +357,7 @@ export function OrderForm({
           phoneNumberError={phoneNumberError}
           quantityLabel={`${watchedQuantity} ${unit}`}
           deliveryDateLabel={(() => {
-            if (!watchedDeliveryDate) return "Not selected"
+            if (!watchedDeliveryDate) return t("form.notSelected")
             const dateStr = formatDate(watchedDeliveryDate)
             const start = watchedDeliveryTimeStart
             const end = watchedDeliveryTimeEnd
@@ -393,6 +391,8 @@ export function OrderForm({
             control._formValues.productSubType,
             control._formValues.eggSize as EggSize
           )}
+          productType={watchedProductType}
+          productSubType={control._formValues.productSubType}
           weightRangeLabel={
             watchedProductType === "CHICKEN" &&
             control._formValues.weightRangeInKgPerUnit

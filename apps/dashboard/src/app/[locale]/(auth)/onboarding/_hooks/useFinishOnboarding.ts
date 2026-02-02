@@ -1,6 +1,10 @@
+/* eslint-disable import/order, sort-imports */
 "use client"
 
 import { useSession } from "next-auth/react"
+import { useTranslation } from "react-i18next"
+
+import { useToast } from "@package/ui/toast"
 
 import { useLocale } from "@/hooks/useLocale"
 import { getAndClearOrderAction } from "@/lib/marketing-auth"
@@ -9,6 +13,8 @@ import { api } from "@/lib/trpc/react"
 export function useFinishOnboarding() {
   const { update } = useSession()
   const { locale } = useLocale()
+  const { t } = useTranslation("common")
+  const { toast } = useToast()
 
   return api.user.updateUserOnboarding.useMutation({
     onSuccess: async () => {
@@ -45,7 +51,11 @@ export function useFinishOnboarding() {
       }
     },
     onError: () => {
-      // error handling is managed by the mutation consumer/UI
+      toast({
+        variant: "destructive",
+        title: t("onboarding.toast.errorTitle"),
+        description: t("onboarding.toast.errorDescription"),
+      })
     },
   })
 }

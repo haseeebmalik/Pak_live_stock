@@ -1,4 +1,4 @@
-/* eslint-disable no-nested-ternary, react/jsx-max-depth, react/no-unescaped-entities, max-lines*/
+/* eslint-disable no-nested-ternary, import/order, react/jsx-sort-props, react/jsx-max-depth, react/no-unescaped-entities, max-lines*/
 /* eslint-disable @typescript-eslint/no-unnecessary-condition */
 "use client"
 
@@ -41,6 +41,7 @@ import {
 
 import { getOrCreateDeviceFingerprint } from "@/lib/deviceFingerprint"
 import { api } from "@/lib/trpc/react"
+import { useTranslation } from "react-i18next"
 
 const STORAGE_KEY = "transport_verification_code"
 
@@ -82,6 +83,7 @@ export default function TransportVerifyPage({
 }) {
   const { code: urlCode } = params
   const { toast } = useToast()
+  const { t } = useTranslation("transportVerify")
   const [orderData, setOrderData] = useState<OrderVerificationData | null>(null)
   const [deviceFingerprint, setDeviceFingerprint] = useState<string | null>(
     null
@@ -136,7 +138,7 @@ export default function TransportVerifyPage({
       }
       setIsLoading(false)
       toast({
-        title: "Code verified",
+        title: t("toast.codeVerified"),
       })
     },
     onError: (error) => {
@@ -146,10 +148,8 @@ export default function TransportVerifyPage({
         localStorage.removeItem(STORAGE_KEY)
       }
       toast({
-        title: "Verification failed",
-        description:
-          error.message ||
-          "Invalid or expired code, or code verified on different device",
+        title: t("toast.verificationFailed"),
+        description: error.message || t("toast.verificationFailedDescription"),
         variant: "destructive",
       })
     },
@@ -183,8 +183,8 @@ export default function TransportVerifyPage({
         })
       } catch (error) {
         toast({
-          title: "Device Error",
-          description: "Unable to identify device. Please refresh the page.",
+          title: t("toast.deviceError"),
+          description: t("toast.deviceErrorDescription"),
           variant: "destructive",
         })
         setIsLoading(false)
@@ -211,15 +211,14 @@ export default function TransportVerifyPage({
           })
         }
         toast({
-          title: "Arrived",
+          title: t("toast.arrived"),
         })
       },
       onError: (error) => {
         setMarkArrivedSuccess(false) // Reset on error so user can retry
         toast({
-          title: "Failed to mark as arrived",
-          description:
-            error.message || "Unable to mark as arrived. Please try again.",
+          title: t("toast.markArrivedFailed"),
+          description: error.message || t("toast.markArrivedFailedDescription"),
           variant: "destructive",
         })
       },
@@ -242,9 +241,9 @@ export default function TransportVerifyPage({
       },
       onError: (error) => {
         toast({
-          title: "Failed to mark as delivered",
+          title: t("toast.markDeliveredFailed"),
           description:
-            error.message || "Unable to mark as delivered. Please try again.",
+            error.message || t("toast.markDeliveredFailedDescription"),
           variant: "destructive",
         })
       },
@@ -254,8 +253,8 @@ export default function TransportVerifyPage({
   const handleMarkArrived = () => {
     if (!deviceFingerprint || !urlCode) {
       toast({
-        title: "Error",
-        description: "Device information is missing. Please refresh the page.",
+        title: t("toast.error"),
+        description: t("toast.deviceMissing"),
         variant: "destructive",
       })
       return
@@ -302,7 +301,7 @@ export default function TransportVerifyPage({
               <div className="rounded-full bg-blue-100 p-2">
                 <Truck className="size-6 text-blue-600" />
               </div>
-              Verifying Code...
+              {t("loading.title")}
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6">
@@ -310,7 +309,7 @@ export default function TransportVerifyPage({
               <div className="size-8 animate-spin rounded-full border-4 border-blue-200 border-t-blue-600" />
             </div>
             <p className="text-center text-sm text-muted-foreground">
-              Please wait while we verify your code...
+              {t("loading.message")}
             </p>
           </CardContent>
         </Card>
@@ -371,14 +370,14 @@ export default function TransportVerifyPage({
       await navigator.clipboard.writeText(formattedPhone)
       setPhoneCopied(true)
       toast({
-        title: "Phone number copied",
-        description: "Seller phone number has been copied to clipboard.",
+        title: t("toast.phoneCopied"),
+        description: t("toast.phoneCopiedDescription"),
       })
       setTimeout(() => setPhoneCopied(false), 2000)
     } catch (err) {
       toast({
-        title: "Failed to copy",
-        description: "Unable to copy phone number to clipboard.",
+        title: t("toast.copyFailed"),
+        description: t("toast.copyFailedDescription"),
         variant: "destructive",
       })
     }
@@ -406,7 +405,7 @@ export default function TransportVerifyPage({
               <div className="rounded-full bg-green-100 p-2">
                 <Truck className="size-6 text-green-600" />
               </div>
-              Transport Instructions
+              {t("instructions.title")}
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6">
@@ -414,22 +413,19 @@ export default function TransportVerifyPage({
               {hasOwnVehicle ? (
                 <>
                   <p className="text-lg font-semibold text-green-800">
-                    🚛 Start your journey to the Farm
+                    {t("instructions.toFarmTitle")}
                   </p>
                   <p className="text-sm text-green-700">
-                    You are responsible for picking up the livestock from the
-                    seller's farm. Follow the farm location details below and
-                    contact the seller when you arrive.
+                    {t("instructions.toFarmMessage")}
                   </p>
                 </>
               ) : (
                 <>
                   <p className="text-lg font-semibold text-green-800">
-                    🏠 Start your journey to the Buyer
+                    {t("instructions.toBuyerTitle")}
                   </p>
                   <p className="text-sm text-green-700">
-                    You are responsible for delivering the livestock to the
-                    buyer's location. Follow the delivery address details below.
+                    {t("instructions.toBuyerMessage")}
                   </p>
                 </>
               )}
@@ -440,7 +436,7 @@ export default function TransportVerifyPage({
         {/* Order ID */}
         <div className="space-y-2">
           <Label className="text-sm font-semibold text-muted-foreground">
-            Order ID
+            {t("orderId")}
           </Label>
           <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 font-mono text-lg font-bold">
             {orderData.orderId}
@@ -459,12 +455,12 @@ export default function TransportVerifyPage({
                     </div>
                     <div className="flex-1">
                       <h4 className="mb-1 text-sm font-semibold text-green-900">
-                        Order Arrived
+                        {t("orderArrived.title")}
                       </h4>
                       <p className="mb-3 text-sm text-green-700">
                         {hasOwnVehicle
-                          ? "You have successfully arrived at the farm. The seller will mark the order as delivered once the handover is complete."
-                          : "You have successfully arrived at the buyer location. Once the handover is complete, mark the order as delivered."}
+                          ? t("orderArrived.ownVehicleMessage")
+                          : t("orderArrived.sellerTransportMessage")}
                       </p>
                     </div>
                   </div>
@@ -478,8 +474,7 @@ export default function TransportVerifyPage({
                 <CardContent className="p-6">
                   <div className="space-y-4">
                     <p className="text-sm text-muted-foreground">
-                      Once you have completed the handover with the buyer, mark
-                      the order as delivered.
+                      {t("markDelivered.hint")}
                     </p>
                     <AlertDialog
                       open={showDeliveredConfirmation}
@@ -494,34 +489,31 @@ export default function TransportVerifyPage({
                         >
                           <CheckCircle className="mr-2 size-4" />
                           {markOrderDelivered.isPending
-                            ? "Marking as delivered..."
-                            : "Mark as Delivered"}
+                            ? t("markDelivered.buttonPending")
+                            : t("markDelivered.button")}
                         </Button>
                       </AlertDialogTrigger>
                       <AlertDialogContent className="w-[calc(100%-2rem)] max-w-md rounded-xl border-0 shadow-xl">
                         <AlertDialogHeader>
                           <AlertDialogTitle className="flex items-center gap-2">
                             <CheckCircle className="size-5 text-orange-600" />
-                            Confirm Order Delivered
+                            {t("markDelivered.confirmTitle")}
                           </AlertDialogTitle>
                           <AlertDialogDescription>
-                            Are you sure you have completed the handover with
-                            the buyer? This action will mark the order as
-                            delivered and cannot be undone.
+                            {t("markDelivered.confirmDescription")}
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                           <AlertDialogCancel className="rounded-lg">
-                            Cancel
+                            {t("markDelivered.cancel")}
                           </AlertDialogCancel>
                           <AlertDialogAction
                             className="rounded-lg bg-orange-600 hover:bg-orange-700"
                             onClick={() => {
                               if (!deviceFingerprint || !urlCode) {
                                 toast({
-                                  title: "Error",
-                                  description:
-                                    "Device information is missing. Please refresh the page.",
+                                  title: t("toast.error"),
+                                  description: t("toast.deviceMissing"),
                                   variant: "destructive",
                                 })
                                 return
@@ -533,7 +525,7 @@ export default function TransportVerifyPage({
                               setShowDeliveredConfirmation(false)
                             }}
                           >
-                            Yes, Mark as Delivered
+                            {t("markDelivered.confirm")}
                           </AlertDialogAction>
                         </AlertDialogFooter>
                       </AlertDialogContent>
@@ -551,8 +543,7 @@ export default function TransportVerifyPage({
                 <CardContent className="p-6">
                   <div className="space-y-4">
                     <p className="text-sm text-muted-foreground">
-                      Once arrived at buyer location, press this button and call
-                      buyer to inform.
+                      {t("markArrived.hint")}
                     </p>
                     <AlertDialog
                       open={showArrivedConfirmation}
@@ -569,33 +560,31 @@ export default function TransportVerifyPage({
                         >
                           <Truck className="mr-2 size-4" />
                           {markSellerDriverArrived.isPending
-                            ? "Marking as arrived..."
+                            ? t("markArrived.buttonPending")
                             : isDriverArrived
-                              ? "Arrived at Buyer Location ✓"
-                              : "Arrived at Buyer Location"}
+                              ? t("markArrived.buttonDone")
+                              : t("markArrived.button")}
                         </Button>
                       </AlertDialogTrigger>
                       <AlertDialogContent className="w-[calc(100%-2rem)] max-w-md rounded-xl border-0 shadow-xl">
                         <AlertDialogHeader>
                           <AlertDialogTitle className="flex items-center gap-2">
                             <Truck className="size-5 text-orange-600" />
-                            Confirm Arrival at Buyer Location
+                            {t("markArrived.confirmTitle")}
                           </AlertDialogTitle>
                           <AlertDialogDescription>
-                            Are you sure you have reached the buyer's delivery
-                            location? This action will notify the buyer that you
-                            have arrived and cannot be undone.
+                            {t("markArrived.confirmDescription")}
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                           <AlertDialogCancel className="rounded-lg">
-                            Cancel
+                            {t("markArrived.cancel")}
                           </AlertDialogCancel>
                           <AlertDialogAction
                             className="rounded-lg bg-orange-600 hover:bg-orange-700"
                             onClick={handleMarkArrived}
                           >
-                            Yes, I've Arrived
+                            {t("markArrived.confirm")}
                           </AlertDialogAction>
                         </AlertDialogFooter>
                       </AlertDialogContent>
@@ -615,7 +604,7 @@ export default function TransportVerifyPage({
                 <div className="rounded-full bg-blue-100 p-2">
                   <Building2 className="size-6 text-blue-600" />
                 </div>
-                Farm Information
+                {t("farmInfo.title")}
               </CardTitle>
             </CardHeader>
             <CardContent className="p-6">
@@ -625,7 +614,7 @@ export default function TransportVerifyPage({
                   <div className="flex items-center gap-2">
                     <Building2 className="size-4 text-blue-600" />
                     <Label className="text-xs font-semibold text-blue-700">
-                      Farm Name
+                      {t("farmInfo.farmName")}
                     </Label>
                   </div>
                   <p className="font-semibold text-blue-900">{farmInfo.name}</p>
@@ -636,7 +625,7 @@ export default function TransportVerifyPage({
                   <div className="flex items-center gap-2">
                     <User className="size-4 text-cyan-600" />
                     <Label className="text-xs font-semibold text-cyan-700">
-                      Owner
+                      {t("farmInfo.owner")}
                     </Label>
                   </div>
                   <p className="font-semibold text-cyan-900">
@@ -649,7 +638,7 @@ export default function TransportVerifyPage({
                   <div className="flex items-center gap-2">
                     <Phone className="size-4 text-green-600" />
                     <Label className="text-xs font-semibold text-green-700">
-                      Phone
+                      {t("farmInfo.phone")}
                     </Label>
                   </div>
                   <div className="flex items-center gap-2">
@@ -662,7 +651,11 @@ export default function TransportVerifyPage({
                     <Button
                       className="size-6 p-0 hover:bg-green-100"
                       size="sm"
-                      title={phoneCopied ? "Copied!" : "Copy phone number"}
+                      title={
+                        phoneCopied
+                          ? t("copyPhone.copied")
+                          : t("copyPhone.copyTitle")
+                      }
                       variant="ghost"
                       onClick={() =>
                         handleCopyPhone(
@@ -683,7 +676,7 @@ export default function TransportVerifyPage({
                   <div className="flex items-center gap-2">
                     <MapPin className="size-4 text-indigo-600" />
                     <Label className="text-xs font-semibold text-indigo-700">
-                      Location
+                      {t("farmInfo.location")}
                     </Label>
                   </div>
                   <p className="font-semibold text-indigo-900">
@@ -704,7 +697,7 @@ export default function TransportVerifyPage({
                     onClick={() => handleOpenMaps(farmInfo.location)}
                   >
                     <MapPin className="mr-2 size-4" />
-                    📍 Open Farm Location in Maps
+                    {t("farmInfo.openInMaps")}
                   </Button>
                 )}
 
@@ -719,39 +712,24 @@ export default function TransportVerifyPage({
                   }
                 >
                   <MessageCircle className="mr-2 size-4" />
-                  Open WhatsApp Chat with Seller
+                  {t("farmInfo.whatsappSeller")}
                 </Button>
 
                 {/* Instructions */}
                 <div className="mt-4 space-y-2 rounded-lg border border-green-200 bg-green-50/50 p-4">
                   <p className="text-xs font-semibold text-green-900">
-                    How to share your live location:
+                    {t("farmInfo.shareLocationTitle")}
                   </p>
                   <ol className="list-inside list-decimal space-y-1.5 text-xs text-green-800">
-                    <li>
-                      Click the button above to open WhatsApp chat with the
-                      seller
-                    </li>
-                    <li>
-                      Tap the <strong>attachment icon</strong> (📎) in the chat
-                    </li>
-                    <li>
-                      Select <strong>"Location"</strong> from the menu
-                    </li>
-                    <li>
-                      Choose <strong>"Share Live Location"</strong>
-                    </li>
-                    <li>
-                      Select the duration (recommended: 8 hours based on the
-                      distance.)
-                    </li>
-                    <li>
-                      Tap <strong>"Send"</strong> to share your live location
-                    </li>
+                    <li>{t("farmInfo.shareLocationStep1")}</li>
+                    <li>{t("farmInfo.shareLocationStep2")}</li>
+                    <li>{t("farmInfo.shareLocationStep3")}</li>
+                    <li>{t("farmInfo.shareLocationStep4")}</li>
+                    <li>{t("farmInfo.shareLocationStep5")}</li>
+                    <li>{t("farmInfo.shareLocationStep6")}</li>
                   </ol>
                   <p className="mt-2 text-xs text-green-700">
-                    This allows the seller to track your delivery progress in
-                    real-time.
+                    {t("farmInfo.shareLocationNote")}
                   </p>
                 </div>
               </div>
@@ -767,7 +745,7 @@ export default function TransportVerifyPage({
                 <div className="rounded-full bg-blue-100 p-2">
                   <MapPin className="size-6 text-blue-600" />
                 </div>
-                Delivery Location
+                {t("deliveryLocation.title")}
               </CardTitle>
             </CardHeader>
             <CardContent className="p-6">
@@ -777,7 +755,7 @@ export default function TransportVerifyPage({
                   <div className="flex items-center gap-2">
                     <Phone className="size-4 text-green-600" />
                     <Label className="text-xs font-semibold text-green-700">
-                      Buyer Phone
+                      {t("deliveryLocation.buyerPhone")}
                     </Label>
                   </div>
                   <div className="flex items-center gap-2">
@@ -790,7 +768,11 @@ export default function TransportVerifyPage({
                     <Button
                       className="size-6 p-0 hover:bg-green-100"
                       size="sm"
-                      title={phoneCopied ? "Copied!" : "Copy phone number"}
+                      title={
+                        phoneCopied
+                          ? t("copyPhone.copied")
+                          : t("copyPhone.copyTitle")
+                      }
                       variant="ghost"
                       onClick={() =>
                         handleCopyPhone(
@@ -811,7 +793,7 @@ export default function TransportVerifyPage({
                   <div className="flex items-center gap-2">
                     <MapPin className="size-4 text-indigo-600" />
                     <Label className="text-xs font-semibold text-indigo-700">
-                      Location
+                      {t("deliveryLocation.location")}
                     </Label>
                   </div>
                   <p className="font-semibold text-indigo-900">
@@ -832,7 +814,7 @@ export default function TransportVerifyPage({
                     onClick={() => handleOpenMaps(orderData.deliveryLocation!)}
                   >
                     <MapPin className="mr-2 size-4" />
-                    📍 Open Delivery Location in Maps
+                    {t("deliveryLocation.openInMaps")}
                   </Button>
                 )}
 
@@ -847,39 +829,24 @@ export default function TransportVerifyPage({
                   }
                 >
                   <MessageCircle className="mr-2 size-4" />
-                  Open WhatsApp Chat with Buyer
+                  {t("deliveryLocation.whatsappBuyer")}
                 </Button>
 
                 {/* Instructions */}
                 <div className="mt-4 space-y-2 rounded-lg border border-green-200 bg-green-50/50 p-4">
                   <p className="text-xs font-semibold text-green-900">
-                    How to share your live location:
+                    {t("deliveryLocation.shareLocationTitle")}
                   </p>
                   <ol className="list-inside list-decimal space-y-1.5 text-xs text-green-800">
-                    <li>
-                      Click the button above to open WhatsApp chat with the
-                      buyer
-                    </li>
-                    <li>
-                      Tap the <strong>attachment icon</strong> (📎) in the chat
-                    </li>
-                    <li>
-                      Select <strong>"Location"</strong> from the menu
-                    </li>
-                    <li>
-                      Choose <strong>"Share Live Location"</strong>
-                    </li>
-                    <li>
-                      Select the duration (recommended: 8 hours based on the
-                      distance.)
-                    </li>
-                    <li>
-                      Tap <strong>"Send"</strong> to share your live location
-                    </li>
+                    <li>{t("deliveryLocation.shareLocationStep1")}</li>
+                    <li>{t("deliveryLocation.shareLocationStep2")}</li>
+                    <li>{t("deliveryLocation.shareLocationStep3")}</li>
+                    <li>{t("deliveryLocation.shareLocationStep4")}</li>
+                    <li>{t("deliveryLocation.shareLocationStep5")}</li>
+                    <li>{t("deliveryLocation.shareLocationStep6")}</li>
                   </ol>
                   <p className="mt-2 text-xs text-green-700">
-                    This allows the buyer to track your delivery progress in
-                    real-time.
+                    {t("deliveryLocation.shareLocationNote")}
                   </p>
                 </div>
               </div>
@@ -894,7 +861,7 @@ export default function TransportVerifyPage({
               <div className="rounded-full bg-purple-100 p-2">
                 <Package className="size-6 text-purple-600" />
               </div>
-              Product & Order Information
+              {t("productOrder.title")}
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6">
@@ -904,7 +871,7 @@ export default function TransportVerifyPage({
                 <div className="flex items-center gap-2">
                   <Droplets className="size-4 text-purple-600" />
                   <Label className="text-xs font-semibold text-purple-700">
-                    Product Type
+                    {t("productOrder.productType")}
                   </Label>
                 </div>
                 <div className="flex items-center gap-2">
@@ -920,7 +887,7 @@ export default function TransportVerifyPage({
                   <div className="flex items-center gap-2">
                     <Hash className="size-4 text-indigo-600" />
                     <Label className="text-xs font-semibold text-indigo-700">
-                      Sub Type
+                      {t("productOrder.subType")}
                     </Label>
                   </div>
                   <div className="flex items-center gap-2">
@@ -937,11 +904,12 @@ export default function TransportVerifyPage({
                   <div className="flex items-center gap-2">
                     <Weight className="size-4 text-orange-600" />
                     <Label className="text-xs font-semibold text-orange-700">
-                      Weight Range
+                      {t("productOrder.weightRange")}
                     </Label>
                   </div>
                   <p className="font-semibold text-orange-900">
-                    {orderData.weightRangeInKgPerUnit}/chick
+                    {orderData.weightRangeInKgPerUnit}
+                    {t("productOrder.perChick")}
                   </p>
                 </div>
               )}
@@ -951,7 +919,7 @@ export default function TransportVerifyPage({
                 <div className="flex items-center gap-2">
                   <Package className="size-4 text-blue-600" />
                   <Label className="text-xs font-semibold text-blue-700">
-                    Quantity
+                    {t("productOrder.quantity")}
                   </Label>
                 </div>
                 <p className="font-semibold text-blue-900">
@@ -965,7 +933,7 @@ export default function TransportVerifyPage({
                   <div className="flex items-center gap-2">
                     <DollarSign className="size-4 text-green-600" />
                     <Label className="text-xs font-semibold text-green-700">
-                      Price Per Unit
+                      {t("productOrder.pricePerUnit")}
                     </Label>
                   </div>
                   <p className="font-semibold text-green-900">
@@ -980,7 +948,7 @@ export default function TransportVerifyPage({
                   <div className="flex items-center gap-2">
                     <DollarSign className="size-4 text-emerald-600" />
                     <Label className="text-xs font-semibold text-emerald-700">
-                      Total Amount
+                      {t("productOrder.totalAmount")}
                     </Label>
                   </div>
                   <p className="font-semibold text-emerald-900">
@@ -1014,7 +982,7 @@ export default function TransportVerifyPage({
                 <div className="flex items-center gap-2">
                   <Clock className="size-4 text-cyan-600" />
                   <Label className="text-xs font-semibold text-cyan-700">
-                    Delivery Time
+                    {t("productOrder.deliveryTime")}
                   </Label>
                 </div>
                 <p className="font-semibold text-cyan-900">
@@ -1053,10 +1021,10 @@ export default function TransportVerifyPage({
   if (orderDelivered) {
     const celebrationText =
       hasOwnVehicle === true
-        ? "Congratulations you picked up the order have a safe return home."
+        ? t("celebration.pickedUp")
         : hasOwnVehicle === false
-          ? "Congratulations you delivered the order have a safe return home."
-          : "Congratulations! Order is delivered successfully."
+          ? t("celebration.delivered")
+          : t("celebration.generic")
 
     return (
       <div className="fixed inset-0 flex items-center justify-center overflow-hidden bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50">
@@ -1075,7 +1043,7 @@ export default function TransportVerifyPage({
                 {/* Success Title */}
                 <div className="space-y-1">
                   <h1 className="px-2 text-xl font-bold text-white drop-shadow-lg sm:text-2xl md:text-3xl">
-                    🎉 Order Delivered!
+                    {t("celebration.title")}
                   </h1>
                 </div>
               </div>
@@ -1094,7 +1062,7 @@ export default function TransportVerifyPage({
                     <div className="h-px flex-1 bg-gradient-to-r from-transparent via-green-300 to-transparent" />
                   </div>
                   <p className="px-2 text-sm text-gray-600 sm:text-base">
-                    Thanks for trusting us
+                    {t("celebration.thanks")}
                   </p>
                 </div>
               </div>
@@ -1114,17 +1082,16 @@ export default function TransportVerifyPage({
             <div className="rounded-full bg-red-100 p-2">
               <Truck className="size-6 text-red-600" />
             </div>
-            Verification Failed
+            {t("verificationFailed.title")}
           </CardTitle>
         </CardHeader>
         <CardContent className="p-6">
           <div className="space-y-4">
             <p className="text-sm text-red-800">
-              The verification code is invalid, expired, or has already been
-              verified on a different device.
+              {t("verificationFailed.message")}
             </p>
             <p className="text-xs text-muted-foreground">
-              Please contact the seller or buyer for a new verification code.
+              {t("verificationFailed.contactHint")}
             </p>
           </div>
         </CardContent>

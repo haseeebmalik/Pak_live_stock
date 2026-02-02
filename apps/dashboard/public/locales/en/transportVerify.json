@@ -1,0 +1,116 @@
+{
+  "loading": {
+    "title": "Verifying Code...",
+    "message": "Please wait while we verify your code..."
+  },
+  "toast": {
+    "codeVerified": "Code verified",
+    "verificationFailed": "Verification failed",
+    "verificationFailedDescription": "Invalid or expired code, or code verified on different device",
+    "deviceError": "Device Error",
+    "deviceErrorDescription": "Unable to identify device. Please refresh the page.",
+    "arrived": "Arrived",
+    "markArrivedFailed": "Failed to mark as arrived",
+    "markArrivedFailedDescription": "Unable to mark as arrived. Please try again.",
+    "markDeliveredFailed": "Failed to mark as delivered",
+    "markDeliveredFailedDescription": "Unable to mark as delivered. Please try again.",
+    "error": "Error",
+    "deviceMissing": "Device information is missing. Please refresh the page.",
+    "phoneCopied": "Phone number copied",
+    "phoneCopiedDescription": "Seller phone number has been copied to clipboard.",
+    "copyFailed": "Failed to copy",
+    "copyFailedDescription": "Unable to copy phone number to clipboard."
+  },
+  "instructions": {
+    "title": "Transport Instructions",
+    "toFarmTitle": "🚛 Start your journey to the Farm",
+    "toFarmMessage": "You are responsible for picking up the livestock from the seller's farm. Follow the farm location details below and contact the seller when you arrive.",
+    "toBuyerTitle": "🏠 Start your journey to the Buyer",
+    "toBuyerMessage": "You are responsible for delivering the livestock to the buyer's location. Follow the delivery address details below."
+  },
+  "orderId": "Order ID",
+  "orderArrived": {
+    "title": "Order Arrived",
+    "ownVehicleMessage": "You have successfully arrived at the farm. The seller will mark the order as delivered once the handover is complete.",
+    "sellerTransportMessage": "You have successfully arrived at the buyer location. Once the handover is complete, mark the order as delivered."
+  },
+  "markDelivered": {
+    "hint": "Once you have completed the handover with the buyer, mark the order as delivered.",
+    "button": "Mark as Delivered",
+    "buttonPending": "Marking as delivered...",
+    "confirmTitle": "Confirm Order Delivered",
+    "confirmDescription": "Are you sure you have completed the handover with the buyer? This action will mark the order as delivered and cannot be undone.",
+    "cancel": "Cancel",
+    "confirm": "Yes, Mark as Delivered"
+  },
+  "markArrived": {
+    "hint": "Once arrived at buyer location, press this button and call buyer to inform.",
+    "button": "Arrived at Buyer Location",
+    "buttonDone": "Arrived at Buyer Location ✓",
+    "buttonPending": "Marking as arrived...",
+    "confirmTitle": "Confirm Arrival at Buyer Location",
+    "confirmDescription": "Are you sure you have reached the buyer's delivery location? This action will notify the buyer that you have arrived and cannot be undone.",
+    "cancel": "Cancel",
+    "confirm": "Yes, I've Arrived"
+  },
+  "farmInfo": {
+    "title": "Farm Information",
+    "farmName": "Farm Name",
+    "owner": "Owner",
+    "phone": "Phone",
+    "location": "Location",
+    "openInMaps": "📍 Open Farm Location in Maps",
+    "whatsappSeller": "Open WhatsApp Chat with Seller",
+    "shareLocationTitle": "How to share your live location:",
+    "shareLocationStep1": "Click the button above to open WhatsApp chat with the seller",
+    "shareLocationStep2": "Tap the attachment icon (📎) in the chat",
+    "shareLocationStep3": "Select \"Location\" from the menu",
+    "shareLocationStep4": "Choose \"Share Live Location\"",
+    "shareLocationStep5": "Select the duration (recommended: 8 hours based on the distance.)",
+    "shareLocationStep6": "Tap \"Send\" to share your live location",
+    "shareLocationNote": "This allows the seller to track your delivery progress in real-time."
+  },
+  "deliveryLocation": {
+    "title": "Delivery Location",
+    "buyerPhone": "Buyer Phone",
+    "location": "Location",
+    "openInMaps": "📍 Open Delivery Location in Maps",
+    "whatsappBuyer": "Open WhatsApp Chat with Buyer",
+    "shareLocationTitle": "How to share your live location:",
+    "shareLocationStep1": "Click the button above to open WhatsApp chat with the buyer",
+    "shareLocationStep2": "Tap the attachment icon (📎) in the chat",
+    "shareLocationStep3": "Select \"Location\" from the menu",
+    "shareLocationStep4": "Choose \"Share Live Location\"",
+    "shareLocationStep5": "Select the duration (recommended: 8 hours based on the distance.)",
+    "shareLocationStep6": "Tap \"Send\" to share your live location",
+    "shareLocationNote": "This allows the buyer to track your delivery progress in real-time."
+  },
+  "productOrder": {
+    "title": "Product & Order Information",
+    "productType": "Product Type",
+    "subType": "Sub Type",
+    "weightRange": "Weight Range",
+    "perChick": "/chick",
+    "quantity": "Quantity",
+    "pricePerUnit": "Price Per Unit",
+    "totalAmount": "Total Amount",
+    "deliveryDate": "Delivery Date",
+    "deliveryTime": "Delivery Time"
+  },
+  "copyPhone": {
+    "copied": "Copied!",
+    "copyTitle": "Copy phone number"
+  },
+  "celebration": {
+    "title": "🎉 Order Delivered!",
+    "pickedUp": "Congratulations you picked up the order have a safe return home.",
+    "delivered": "Congratulations you delivered the order have a safe return home.",
+    "generic": "Congratulations! Order is delivered successfully.",
+    "thanks": "Thanks for trusting us"
+  },
+  "verificationFailed": {
+    "title": "Verification Failed",
+    "message": "The verification code is invalid, expired, or has already been verified on a different device.",
+    "contactHint": "Please contact the seller or buyer for a new verification code."
+  }
+}

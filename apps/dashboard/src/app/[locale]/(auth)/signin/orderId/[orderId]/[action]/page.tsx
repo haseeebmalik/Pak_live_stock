@@ -1,6 +1,8 @@
+/* eslint-disable import/order, sort-imports, @typescript-eslint/no-unnecessary-condition */
 "use client"
 
 import { useEffect } from "react"
+import { useTranslation } from "react-i18next"
 
 import { useParams, useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
@@ -20,6 +22,7 @@ export default function OrderSigninRedirectPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
   const { locale } = useLocale()
+  const { t } = useTranslation("auth")
   const orderId = params.orderId as string
   const action = params.action as "offer" | "details" | undefined
 
@@ -128,9 +131,9 @@ export default function OrderSigninRedirectPage() {
 
   // Show loading state while checking authentication
   if (status === "loading") {
-    return <CenterScreen label="Loading..." />
+    return <CenterScreen label={t("redirect.loading")} />
   }
 
   // This page should redirect quickly, so minimal UI
-  return <CenterScreen label="Redirecting..." />
+  return <CenterScreen label={t("redirect.redirecting")} />
 }

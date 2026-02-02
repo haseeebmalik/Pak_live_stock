@@ -2,6 +2,7 @@
 "use client"
 
 import { useEffect } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@package/ui/button"
 import {
@@ -49,6 +50,7 @@ export function ReferralPaymentDetailsDialog({
   onOpenChange,
   onSuccess,
 }: ReferralPaymentDetailsDialogProps) {
+  const { t } = useTranslation("common")
   const { userQuery } = useAuth()
   const { toast } = useToast()
   const utils = api.useUtils()
@@ -93,7 +95,7 @@ export function ReferralPaymentDetailsDialog({
     api.user.updateReferralPaymentDetails.useMutation({
       onSuccess: () => {
         toast({
-          title: "Payment details updated",
+          title: t("toast.paymentDetailsUpdated"),
         })
         void utils.user.getMe.invalidate()
         onOpenChange(false)
@@ -101,8 +103,8 @@ export function ReferralPaymentDetailsDialog({
       },
       onError: (error) => {
         toast({
-          title: "Error",
-          description: error.message || "Failed to update payment details",
+          title: t("toast.errorTitle"),
+          description: error.message || t("toast.failedToUpdatePaymentDetails"),
           variant: "destructive",
         })
       },

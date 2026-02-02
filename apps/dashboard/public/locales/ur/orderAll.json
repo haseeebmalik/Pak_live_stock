@@ -1,0 +1,59 @@
+{
+  "header": {
+    "back": "واپس",
+    "title": "تمام آرڈرز",
+    "subtitle": "اپنے تمام آرڈرز کا انتظام اور ٹریک کریں",
+    "subtitleContractNote": "صرف آزاد آرڈرز۔ معاہدے سے بنے شیڈولڈ آرڈرز میرے معاہدے کے تحت درج ہیں۔"
+  },
+  "filters": {
+    "title": "فلٹرز",
+    "active": "فعال",
+    "clearAll": "سب صاف کریں",
+    "orderId": "آرڈر آئی ڈی",
+    "orderIdHint": "براہ راست تلاش کے لیے درست آرڈر آئی ڈی درج کریں",
+    "orderIdPlaceholder": "آرڈر آئی ڈی درج کریں...",
+    "productType": "پروڈکٹ کی قسم",
+    "allProductTypes": "تمام پروڈکٹ اقسام",
+    "orderStatus": "آرڈر کی حیثیت",
+    "filterByStatus": "حیثیت کے لحاظ سے فلٹر کریں",
+    "dateRange": "تاریخ کی حد",
+    "selectDateRange": "تاریخ کی حد منتخب کریں",
+    "allTime": "ہر وقت",
+    "today": "آج",
+    "last7Days": "گزشتہ 7 دن",
+    "last30Days": "گزشتہ 30 دن",
+    "last3Months": "گزشتہ 3 مہینے",
+    "customRange": "اپنی حد",
+    "startDate": "شروع کی تاریخ",
+    "endDate": "اختتام کی تاریخ"
+  },
+  "status": {
+    "all": "آل سٹیٹس",
+    "ORDER_PENDING": "پینڈنگ",
+    "ORDER_CONFIRMED": "کنفرمڈ",
+    "ORDER_DISPATCHED": "ڈسپیچڈ",
+    "BUYER_ON_WAY": "بائیر آن وے",
+    "ORDER_ARRIVED": "آریوڈ",
+    "BUYER_ARRIVED": "بائیر آریوڈ",
+    "ORDER_DELIVERED": "ڈیلیورڈ",
+    "ORDER_CANCELLED": "کینسلڈ",
+    "ORDER_EXPIRED": "ایکسپائرڈ",
+    "ORDER_SCHEDULED": "شیڈولڈ",
+    "allOrders": "آل آرڈرز",
+    "reached": "ریچڈ"
+  },
+  "pagination": {
+    "showingOf": "{{total}} آرڈرز میں سے {{count}} دکھائے جا رہے ہیں",
+    "showingRangeOf": "{{total}} آرڈرز میں سے {{from}}-{{to}} دکھائے جا رہے ہیں",
+    "pageOf": "صفحہ {{current}} از {{total}}",
+    "previous": "پچھلا",
+    "next": "اگلا"
+  },
+  "list": {
+    "title": "تمام آرڈرز"
+  },
+  "empty": {
+    "loading": "آرڈرز لوڈ ہو رہے ہیں...",
+    "noOrders": "آپ کے فلٹرز سے کوئی آرڈر نہیں ملا۔"
+  }
+}

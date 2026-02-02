@@ -1,4 +1,4 @@
-/* eslint-disable no-nested-ternary, react/jsx-max-depth, react/no-unescaped-entities, max-lines*/
+/* eslint-disable no-nested-ternary, import/order,  react/jsx-max-depth, react/no-unescaped-entities, max-lines*/
 "use client"
 
 import type React from "react"
@@ -20,6 +20,7 @@ import { Play, Truck, User, X } from "lucide-react"
 
 import { useAuth } from "@/hooks/useAuth"
 import { api } from "@/lib/trpc/react"
+import { useTranslation } from "react-i18next"
 
 type StartRideModalProps = {
   open: boolean
@@ -37,6 +38,7 @@ export function StartRideModal({
   onSuccess,
 }: StartRideModalProps) {
   const { toast } = useToast()
+  const { t } = useTranslation("orderDetail")
   const { user } = useAuth()
   const [driverType, setDriverType] = useState<DriverType>("buyer")
   const [, setDriverName] = useState("")
@@ -76,7 +78,7 @@ export function StartRideModal({
     api.buyer.createTransportAssignmentAndStartRide.useMutation({
       onSuccess: () => {
         toast({
-          title: "Ride started",
+          title: t("startRideModal.toastRideStarted"),
         })
         void utils.buyer.getOrderDetail.invalidate({ orderId })
         onSuccess()
@@ -90,10 +92,9 @@ export function StartRideModal({
       },
       onError: (error) => {
         toast({
-          title: "Error",
+          title: t("startRideModal.toastError"),
           description:
-            error.message ||
-            "Failed to create transport assignment and start ride",
+            error.message || t("startRideModal.toastFailedStartRide"),
           variant: "destructive",
         })
         isBuyerDriverFlowRef.current = false
@@ -128,17 +129,16 @@ export function StartRideModal({
     // For buyer as driver: create transport assignment first, then start ride
     if (!vehicleNumber.trim()) {
       toast({
-        title: "Validation Error",
-        description: "Please enter your vehicle number",
+        title: t("startRideModal.validationError"),
+        description: t("startRideModal.enterVehicleNumber"),
         variant: "destructive",
       })
       return
     }
     if (!user?.name || !user.phone) {
       toast({
-        title: "Validation Error",
-        description:
-          "Please complete your profile (name and phone) before starting a ride",
+        title: t("startRideModal.validationError"),
+        description: t("startRideModal.completeProfileBeforeRide"),
         variant: "destructive",
       })
       return

@@ -1,6 +1,8 @@
+/*eslint-disable import/order, react/jsx-sort-props,  @typescript-eslint/no-unnecessary-condition*/
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@package/ui/button"
 import {
@@ -29,6 +31,7 @@ export function EmailVerificationForm({ token }: EmailVerificationFormProps) {
   const [resendSuccess, setResendSuccess] = useState(false)
   const router = useRouter()
   const { locale } = useLocale()
+  const { t } = useTranslation("auth")
 
   const handleVerification = useCallback(
     async (verificationToken: string) => {
@@ -53,19 +56,19 @@ export function EmailVerificationForm({ token }: EmailVerificationFormProps) {
             router.push(`/${locale}/signin`)
           }, 3000)
         } else {
-          setError(data.message || "Failed to verify email")
+          setError(data.message || t("errors.failedToVerifyEmail"))
           // If token expired, store the email for resend functionality
           if (data.expired && data.email) {
             setEmail(data.email)
           }
         }
       } catch (err) {
-        setError("An error occurred during verification")
+        setError(t("errors.verificationError"))
       } finally {
         setLoading(false)
       }
     },
-    [router, locale]
+    [router, locale, t]
   )
 
   useEffect(() => {
@@ -73,7 +76,7 @@ export function EmailVerificationForm({ token }: EmailVerificationFormProps) {
 
     async function verifyEmail() {
       if (!token) {
-        setError("No verification token provided")
+        setError(t("validation.noVerificationToken"))
         return
       }
 
@@ -81,7 +84,7 @@ export function EmailVerificationForm({ token }: EmailVerificationFormProps) {
         await handleVerification(token)
       } catch (error) {
         if (!controller.signal.aborted) {
-          setError("Failed to verify email")
+          setError(t("errors.failedToVerifyEmail"))
         }
       }
     }
@@ -90,7 +93,7 @@ export function EmailVerificationForm({ token }: EmailVerificationFormProps) {
       if (!controller.signal.aborted) {
         // eslint-disable-next-line no-console
         console.error("Email verification failed:", error)
-        setError("Failed to verify email")
+        setError(t("errors.failedToVerifyEmail"))
       }
     })
 
@@ -103,7 +106,7 @@ export function EmailVerificationForm({ token }: EmailVerificationFormProps) {
         <div className="flex flex-col items-center space-y-4">
           <Loader2 className="size-8 animate-spin text-primary" />
           <p className="text-center text-muted-foreground">
-            Verifying your email address...
+            {t("verifyEmail.verifying")}
           </p>
         </div>
       )
@@ -114,16 +117,18 @@ export function EmailVerificationForm({ token }: EmailVerificationFormProps) {
         <div className="flex flex-col items-center space-y-4">
           <CheckCircle className="size-8 text-green-500" />
           <p className="text-center font-medium text-green-700">
-            Email verified successfully!
+            {t("verifyEmail.verifiedTitle")}
           </p>
           <p className="text-center text-sm text-muted-foreground">
-            You will be redirected to the sign in page in a few seconds.
+            {t("verifyEmail.verifiedRedirect")}
           </p>
           <Button
             asChild
             className="w-full bg-orange-600 text-white hover:bg-orange-700"
           >
-            <Link href={`/${locale}/signin`}>Continue to Sign In</Link>
+            <Link href={`/${locale}/signin`}>
+              {t("buttons.continueToSignIn")}
+            </Link>
           </Button>
         </div>
       )
@@ -143,7 +148,7 @@ export function EmailVerificationForm({ token }: EmailVerificationFormProps) {
             headers: {
               "Content-Type": "application/json",
             },
-            body: JSON.stringify({ email }),
+            body: JSON.stringify({ email, locale: locale ?? undefined }),
           })
 
           const data = await response.json()
@@ -152,10 +157,10 @@ export function EmailVerificationForm({ token }: EmailVerificationFormProps) {
             setResendSuccess(true)
             setTimeout(() => setResendSuccess(false), 3000)
           } else {
-            setError(data.message || "Failed to resend verification email")
+            setError(data.message || t("errors.failedToResendVerification"))
           }
         } catch (err) {
-          setError("An error occurred while resending the email")
+          setError(t("errors.resendError"))
         } finally {
           setResendLoading(false)
         }
@@ -165,7 +170,7 @@ export function EmailVerificationForm({ token }: EmailVerificationFormProps) {
         <div className="flex flex-col items-center space-y-4">
           <XCircle className="size-8 text-red-500" />
           <p className="text-center font-medium text-red-700">
-            Verification Failed
+            {t("verifyEmail.failedTitle")}
           </p>
           <p className="text-center text-sm text-muted-foreground">{error}</p>
           {email && (
@@ -176,21 +181,27 @@ export function EmailVerificationForm({ token }: EmailVerificationFormProps) {
                 isLoading={resendLoading}
                 onClick={handleResend}
               >
-                {resendSuccess ? "Email sent!" : "Resend verification email"}
+                {resendSuccess
+                  ? t("buttons.emailSent")
+                  : t("buttons.resendVerificationEmail")}
               </Button>
               {resendSuccess && (
                 <p className="text-center text-sm text-green-600">
-                  Verification email has been resent successfully.
+                  {t("success.verificationEmailResent")}
                 </p>
               )}
             </div>
           )}
           <div className="flex w-full flex-col space-y-2">
             <Button asChild className="w-full" variant="outline">
-              <Link href={`/${locale}/signup`}>Create New Account</Link>
+              <Link href={`/${locale}/signup`}>
+                {t("verifyEmail.createNewAccount")}
+              </Link>
             </Button>
             <Button asChild className="w-full" variant="outline">
-              <Link href={`/${locale}/signin`}>Back to Sign In</Link>
+              <Link href={`/${locale}/signin`}>
+                {t("verifyEmail.backToSignIn")}
+              </Link>
             </Button>
           </div>
         </div>
@@ -203,11 +214,13 @@ export function EmailVerificationForm({ token }: EmailVerificationFormProps) {
   return (
     <Card className="mx-auto w-full max-w-sm">
       <CardHeader>
-        <CardTitle className="text-2xl">Email Verification</CardTitle>
+        <CardTitle className="text-2xl">
+          {t("headings.emailVerification")}
+        </CardTitle>
         <CardDescription>
           {!token
-            ? "Invalid verification link"
-            : "Verifying your email address"}
+            ? t("headings.emailVerificationInvalidLink")
+            : t("headings.emailVerificationVerifying")}
         </CardDescription>
       </CardHeader>
       <CardContent>{getContent()}</CardContent>

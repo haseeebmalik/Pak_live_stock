@@ -2,6 +2,7 @@ import {
   nameSchema,
   onboardingSchema,
   phoneSchema,
+  preferredLocaleSchema,
   profileSchema,
   referralPaymentDetailsSchema,
 } from "@package/validations"
@@ -41,6 +42,14 @@ export const userRouter = createTRPCRouter({
     .input(referralPaymentDetailsSchema)
     .mutation(({ ctx, input }) => {
       return userService.updateReferralPaymentDetails({
+        input,
+        session: ctx.session.user,
+      })
+    }),
+  setPreferredLocale: protectedProcedure
+    .input(preferredLocaleSchema)
+    .mutation(({ ctx, input }) => {
+      return userService.setPreferredLocale({
         input,
         session: ctx.session.user,
       })

@@ -1,6 +1,8 @@
-/* eslint-disable no-nested-ternary, @typescript-eslint/no-unnecessary-condition */
+/* eslint-disable no-nested-ternary, import/order, @typescript-eslint/no-unnecessary-condition */
+
 "use client"
 
+import { useTranslation } from "react-i18next"
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import {
@@ -94,6 +96,7 @@ export function CommissionCard({
   transactionsHref = "/dashboard/referrals/transactions",
   onPayNow,
 }: CommissionCardProps): JSX.Element {
+  const { t } = useTranslation("dashboard")
   const totalPending = data?.totalPending ?? 0
   const activeCycle = data?.activeCycle
 
@@ -118,15 +121,15 @@ export function CommissionCard({
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
             <CardTitle className="text-lg font-semibold text-gray-900">
-              Service Fee
+              {t("commission.serviceFee")}
             </CardTitle>
             <CardDescription className="text-sm text-gray-600">
-              Service fee must be paid by the due date shown
+              {t("commission.serviceFeeDescription")}
             </CardDescription>
           </div>
           <Button asChild size="sm" variant="secondary">
             <Link href={transactionsHref}>
-              View Transactions
+              {t("commission.viewTransactions")}
               <ArrowRight className="ml-1.5 size-4" />
             </Link>
           </Button>
@@ -153,12 +156,12 @@ export function CommissionCard({
             <div className="mb-2 flex flex-col gap-2">
               <div className="flex items-center justify-center lg:justify-between">
                 <p className="text-sm font-semibold uppercase tracking-wider text-white/90">
-                  Total Service Fee
+                  {t("commission.totalServiceFee")}
                 </p>
               </div>
               {isRequiredPayment && (
                 <Badge className="mx-auto w-fit border-white/30 bg-white/20 text-white backdrop-blur-sm lg:mx-0">
-                  Payment Required
+                  {t("commission.paymentRequired")}
                 </Badge>
               )}
             </div>
@@ -178,8 +181,11 @@ export function CommissionCard({
                 <div className="space-y-1.5 text-sm">
                   <div className="flex items-center justify-between text-white/90">
                     <span>
-                      Seller Fee ({activeCycle.ordersCount}{" "}
-                      {activeCycle.ordersCount === 1 ? "order" : "orders"}):
+                      {t("commission.sellerFee")} ({activeCycle.ordersCount}{" "}
+                      {activeCycle.ordersCount === 1
+                        ? t("commission.order")
+                        : t("commission.orders")}
+                      ):
                     </span>
                     <span className="font-semibold">
                       {formatCurrency(feeBreakdown.sellerFee)}
@@ -187,8 +193,11 @@ export function CommissionCard({
                   </div>
                   <div className="flex items-center justify-between text-white/90">
                     <span>
-                      Buyer Fee ({activeCycle.ordersCount}{" "}
-                      {activeCycle.ordersCount === 1 ? "order" : "orders"}):
+                      {t("commission.buyerFee")} ({activeCycle.ordersCount}{" "}
+                      {activeCycle.ordersCount === 1
+                        ? t("commission.order")
+                        : t("commission.orders")}
+                      ):
                     </span>
                     <span className="font-semibold">
                       {formatCurrency(feeBreakdown.buyerFee)}
@@ -196,7 +205,7 @@ export function CommissionCard({
                   </div>
                   {feeBreakdown.lateFee > 0 && (
                     <div className="flex items-center justify-between border-t border-white/20 pt-1.5 text-red-100">
-                      <span>Late Fee:</span>
+                      <span>{t("commission.lateFee")}</span>
                       <span className="font-semibold">
                         {formatCurrency(feeBreakdown.lateFee)}
                       </span>
@@ -212,49 +221,46 @@ export function CommissionCard({
                   <Clock className="size-4" />
                   <span className="text-sm font-medium">
                     {activeCycle.daysRemaining > 0
-                      ? `${activeCycle.daysRemaining} ${
-                          activeCycle.daysRemaining === 1 ? "day" : "days"
-                        } remaining`
-                      : `${Math.abs(activeCycle.daysRemaining)} ${
-                          Math.abs(activeCycle.daysRemaining) === 1
-                            ? "day"
-                            : "days"
-                        } overdue`}
+                      ? t("commission.daysRemaining", {
+                          count: activeCycle.daysRemaining,
+                        })
+                      : t("commission.daysOverdue", {
+                          count: Math.abs(activeCycle.daysRemaining),
+                        })}
                   </span>
                 </div>
                 {activeCycle.lateFee > 0 && (
                   <div className="flex items-center justify-center gap-2 text-red-100 lg:justify-start">
                     <AlertCircle className="size-4" />
                     <span className="text-sm font-semibold">
-                      Late fee: {formatCurrency(activeCycle.lateFee)}
+                      {t("commission.lateFee")}{" "}
+                      {formatCurrency(activeCycle.lateFee)}
                     </span>
                   </div>
                 )}
                 <p className="mt-2 text-center text-xs text-white/80 lg:text-left">
-                  Due: {formatDate(activeCycle.dueDate)} •{" "}
+                  {t("commission.due")} {formatDate(activeCycle.dueDate)} •{" "}
                   {activeCycle.ordersCount === 1
-                    ? "1 order"
-                    : `${activeCycle.ordersCount} orders`}
+                    ? `1 ${t("commission.order")}`
+                    : `${activeCycle.ordersCount} ${t("commission.orders")}`}
                 </p>
                 <p className="mt-1 text-center text-xs text-white/70 lg:text-left">
-                  Cycle ID: {formatId(activeCycle.id)}
+                  {t("commission.cycleId")} {formatId(activeCycle.id)}
                 </p>
               </div>
             ) : totalPending > 0 ? (
               <div className="flex items-center justify-center gap-2 text-white/90 lg:justify-start">
                 <CheckCircle2 className="size-4" />
                 <span className="text-sm">
-                  You have {formatCurrency(totalPending)} in unpaid service
-                  fees. Your next delivered order will start a payment cycle
-                  with a due date that must be paid by to avoid late fees.
+                  {t("commission.unpaidServiceFees", {
+                    amount: formatCurrency(totalPending),
+                  })}
                 </span>
               </div>
             ) : (
               <div className="flex items-center justify-center gap-2 text-white/90 lg:justify-start">
                 <CheckCircle2 className="size-4" />
-                <span className="text-sm">
-                  All clear! No service fees pending.
-                </span>
+                <span className="text-sm">{t("commission.allClear")}</span>
               </div>
             )}
           </div>
@@ -276,12 +282,12 @@ export function CommissionCard({
               {isLoading ? (
                 <>
                   <Loader2 className="mr-2 size-5 animate-spin" />
-                  Processing...
+                  {t("commission.processing")}
                 </>
               ) : (
                 <>
                   <CreditCard className="mr-2 size-5" />
-                  Pay Now
+                  {t("commission.payNow")}
                 </>
               )}
             </Button>
@@ -296,10 +302,10 @@ export function CommissionCard({
             </div>
             <div className="flex-1">
               <p className="text-sm leading-relaxed text-gray-700">
-                <strong className="text-orange-700">Service Fee Policy:</strong>{" "}
-                Every service fee cycle started after order delivery must be
-                paid by the due date shown. After the due date, a late fee of Rs
-                20 per day is applied until payment is completed.
+                <strong className="text-orange-700">
+                  {t("commission.serviceFeePolicy")}
+                </strong>{" "}
+                {t("commission.serviceFeePolicyDesc")}
               </p>
             </div>
           </div>

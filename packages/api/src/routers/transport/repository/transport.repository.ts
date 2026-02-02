@@ -1,4 +1,4 @@
-/* eslint-disable max-lines, sort-imports, no-nested-ternary, @typescript-eslint/no-unnecessary-condition  */
+/* eslint-disable max-lines, sort-imports, import/order, no-nested-ternary, @typescript-eslint/no-unnecessary-condition  */
 /* eslint-disable max-params */
 import {
   ActivitySubjectType,
@@ -17,6 +17,13 @@ import {
 } from "@package/utils"
 import { setVapidDetails, sendNotification } from "web-push"
 
+import {
+  getPreferredLocales,
+  getPushMessage,
+  getPushViewDetailLabel,
+} from "../../../locales/push"
+import type { PushLocale } from "../../../locales/push"
+
 import { sellerRepository } from "../../seller/repository/seller.repository"
 
 class TransportRepository {
@@ -33,6 +40,7 @@ class TransportRepository {
       icon?: string
       tag?: string // Unique tag to prevent replacing notifications
       priority?: "high" | "normal" | "low" // Notification priority
+      locale?: PushLocale // For translating action button
     }
   ): Promise<void> {
     try {
@@ -73,7 +81,7 @@ class TransportRepository {
           ? [
               {
                 action: "view-detail",
-                title: "View Detail",
+                title: getPushViewDetailLabel(payload.locale ?? "en"),
               },
             ]
           : [],
@@ -645,11 +653,31 @@ class TransportRepository {
           }).format(Number(order.totalAmount!.toString()))
         : "N/A"
 
-      // Notify buyer
-      if (order.buyerId) {
+      // Notify buyer and seller (batch locale lookup)
+      const recipientIds = [order.buyerId, sellerId].filter(
+        (id): id is string => !!id
+      )
+      const locales = await getPreferredLocales(recipientIds)
+      const buyerLocale = order.buyerId
+        ? (locales.get(order.buyerId) ?? "en")
+        : null
+      const sellerLocale = locales.get(sellerId) ?? "en"
+
+      if (order.buyerId && buyerLocale) {
+        const buyerMsg = getPushMessage(
+          buyerLocale,
+          "driverArrivedAtFarmToBuyer",
+          {
+            sellerName,
+            formattedPricePerUnit,
+            unit,
+            formattedTotalAmount,
+            orderId: order.id,
+          }
+        )
         this.sendPushNotificationToUser(order.buyerId, {
-          title: `📍 Your Driver Arrived at ${sellerName}'s Farm!`,
-          body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${order.id}`,
+          ...buyerMsg,
+          locale: buyerLocale,
           url: `/client/orders/${order.id}`,
           tag: `buyer-arrived-${order.id}`, // Unique tag
           priority: "normal", // Normal priority for status update
@@ -658,10 +686,20 @@ class TransportRepository {
         })
       }
 
-      // Notify seller
+      const sellerMsg = getPushMessage(
+        sellerLocale,
+        "driverArrivedAtFarmToSeller",
+        {
+          buyerName,
+          formattedPricePerUnit,
+          unit,
+          formattedTotalAmount,
+          orderId: order.id,
+        }
+      )
       this.sendPushNotificationToUser(sellerId, {
-        title: `📍 ${buyerName}'s Driver Arrived at Your Farm!`,
-        body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${order.id}`,
+        ...sellerMsg,
+        locale: sellerLocale,
         url: `/seller/orders/${order.id}`,
         tag: `buyer-arrived-${order.id}`, // Unique tag
         priority: "normal", // Normal priority for status update
@@ -840,11 +878,27 @@ class TransportRepository {
           }).format(totalAmountWithFee)
         : "N/A"
 
-      // Notify buyer
-      if (order.buyerId) {
+      // Notify buyer and seller (batch locale lookup)
+      const recipientIds = [order.buyerId, sellerId].filter(
+        (id): id is string => !!id
+      )
+      const locales = await getPreferredLocales(recipientIds)
+      const buyerLocale = order.buyerId
+        ? (locales.get(order.buyerId) ?? "en")
+        : null
+      const sellerLocale = locales.get(sellerId) ?? "en"
+
+      if (order.buyerId && buyerLocale) {
+        const buyerMsg = getPushMessage(buyerLocale, "orderArrivedToBuyer", {
+          sellerName,
+          formattedPricePerUnit,
+          unit,
+          formattedTotalAmount,
+          orderId: order.id,
+        })
         this.sendPushNotificationToUser(order.buyerId, {
-          title: `📍 Your Order from ${sellerName} Has Arrived!`,
-          body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${order.id}`,
+          ...buyerMsg,
+          locale: buyerLocale,
           url: `/client/orders/${order.id}`,
           tag: `order-arrived-${order.id}`, // Unique tag
           priority: "normal", // Normal priority for status update
@@ -853,10 +907,16 @@ class TransportRepository {
         })
       }
 
-      // Notify seller
+      const sellerMsg = getPushMessage(sellerLocale, "orderArrivedToSeller", {
+        driverName,
+        formattedPricePerUnit,
+        unit,
+        formattedTotalAmount,
+        orderId: order.id,
+      })
       this.sendPushNotificationToUser(sellerId, {
-        title: `📍 ${driverName} Arrived at Buyer Location!`,
-        body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${order.id}`,
+        ...sellerMsg,
+        locale: sellerLocale,
         url: `/seller/orders/${order.id}`,
         tag: `order-arrived-${order.id}`, // Unique tag
         priority: "normal", // Normal priority for status update
@@ -1071,9 +1131,21 @@ class TransportRepository {
       : "N/A"
 
     // Notify buyer
+    // Notify buyer and seller (batch locale lookup)
+    const locales = await getPreferredLocales([order.buyerId, sellerId])
+    const buyerLocale = locales.get(order.buyerId) ?? "en"
+    const sellerLocale = locales.get(sellerId) ?? "en"
+
+    const buyerMsg = getPushMessage(buyerLocale, "orderDeliveredToBuyer", {
+      sellerName,
+      formattedPricePerUnit,
+      unit,
+      formattedTotalAmount,
+      orderId: order.id,
+    })
     this.sendPushNotificationToUser(order.buyerId, {
-      title: `✅ Your Order from ${sellerName} is Delivered!`,
-      body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${order.id}`,
+      ...buyerMsg,
+      locale: buyerLocale,
       url: `/client/orders/${order.id}`,
       tag: `delivered-${order.id}`, // Unique tag
       priority: "normal", // Normal priority for delivery
@@ -1082,9 +1154,16 @@ class TransportRepository {
     })
 
     // Notify seller
+    const sellerMsg = getPushMessage(sellerLocale, "orderDeliveredToSeller", {
+      driverName,
+      formattedPricePerUnit,
+      unit,
+      formattedTotalAmount,
+      orderId: order.id,
+    })
     this.sendPushNotificationToUser(sellerId, {
-      title: `✅ ${driverName} Delivered Your Order!`,
-      body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${order.id}`,
+      ...sellerMsg,
+      locale: sellerLocale,
       url: `/seller/orders/${order.id}`,
       tag: `delivered-${order.id}`, // Unique tag
       priority: "normal", // Normal priority for delivery

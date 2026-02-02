@@ -1,6 +1,8 @@
 /*eslint-disable import/order */
 "use client"
 
+import { useTranslation } from "react-i18next"
+
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader } from "@package/ui/card"
@@ -34,7 +36,8 @@ function OfferHeader({
   sellerRating,
   sellerReviewCount,
   hasCounterOffer,
-}: OfferHeaderProps) {
+  counteredLabel,
+}: OfferHeaderProps & { counteredLabel: string }) {
   return (
     <div className="mb-3">
       <div className="mb-2 flex flex-col items-center">
@@ -42,7 +45,7 @@ function OfferHeader({
           <h4 className="text-lg font-bold text-gray-900">{farmName}</h4>
           {hasCounterOffer && (
             <Badge className="shrink-0 whitespace-nowrap bg-yellow-500 text-xs text-white hover:bg-yellow-600">
-              Countered
+              {counteredLabel}
             </Badge>
           )}
         </div>
@@ -114,6 +117,7 @@ export function OfferDetails({
   hideActions,
   onOfferAction,
 }: OfferDetailsProps) {
+  const { t } = useTranslation("negotiation")
   const { userQuery } = useAuth()
   const freeOrdersRemaining = userQuery.data?.freeOrdersRemaining ?? 0
   const hasFreeOrders = freeOrdersRemaining > 0
@@ -122,8 +126,8 @@ export function OfferDetails({
   // Get transport display
   const getTransportDisplay = (offersTransport: boolean) => {
     return offersTransport
-      ? "Seller Provides Transport"
-      : "Buyer Arranges Transport"
+      ? t("offerDetails.sellerProvidesTransport")
+      : t("offerDetails.buyerArrangesTransport")
   }
 
   const capitalizeFirst = (value?: string | null): string => {
@@ -136,6 +140,7 @@ export function OfferDetails({
     <Card>
       <CardHeader>
         <OfferHeader
+          counteredLabel={t("offerDetails.countered")}
           farmName={offer.farmName}
           hasCounterOffer={offer.hasCounterOffer}
           sellerName={offer.sellerName}
@@ -149,7 +154,7 @@ export function OfferDetails({
         <div className="rounded-lg bg-gray-50 p-4">
           <div className="text-center">
             <Label className="text-xs uppercase tracking-wide text-muted-foreground">
-              Seller&apos;s Offer
+              {t("offerDetails.sellersOffer")}
             </Label>
             {typeof offer.pricePerUnit === "number" &&
             Number.isFinite(offer.pricePerUnit) ? (
@@ -163,7 +168,7 @@ export function OfferDetails({
               </div>
             ) : (
               <div className="mt-1 text-xs text-muted-foreground">
-                Not specified
+                {t("offerDetails.notSpecified")}
               </div>
             )}
           </div>
@@ -176,7 +181,7 @@ export function OfferDetails({
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-medium text-green-700">
-                    Order Amount:
+                    {t("offerDetails.orderAmount")}
                   </span>
                   <span className="text-base font-semibold text-green-800">
                     PKR {offer.totalAmount.toLocaleString()}
@@ -184,7 +189,7 @@ export function OfferDetails({
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-medium text-green-700">
-                    Service Fee:
+                    {t("offerDetails.serviceFee")}
                   </span>
                   {hasFreeOrders ? (
                     <div className="flex items-center gap-2">
@@ -203,7 +208,7 @@ export function OfferDetails({
                 </div>
                 <div className="flex items-center justify-between border-t border-green-300 pt-3">
                   <span className="text-base font-semibold text-green-900">
-                    Subtotal:
+                    {t("offerDetails.subtotal")}
                   </span>
                   <span className="text-xl font-bold text-green-900">
                     PKR {(offer.totalAmount + serviceFee).toLocaleString()}
@@ -216,7 +221,9 @@ export function OfferDetails({
         {/* Other Offer Details */}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div>
-            <Label className="text-sm text-muted-foreground">Transport</Label>
+            <Label className="text-sm text-muted-foreground">
+              {t("offerDetails.transport")}
+            </Label>
             <p className="font-medium">
               {getTransportDisplay(offer.offersTransport)}
             </p>
@@ -224,7 +231,7 @@ export function OfferDetails({
           {(offer.farmTehsil || offer.farmDistrict || offer.farmProvince) && (
             <div>
               <Label className="text-sm text-muted-foreground">
-                Farm Location
+                {t("offerDetails.farmLocation")}
               </Label>
               <p className="truncate font-medium">
                 {[
@@ -248,7 +255,7 @@ export function OfferDetails({
                   window.open(offer.farmLocation as string, "_blank")
                 }
               >
-                View on Map
+                {t("offerDetails.viewOnMap")}
               </Button>
             </div>
           )}
@@ -266,7 +273,9 @@ export function OfferDetails({
               onClick={() => onOfferAction("ACCEPT")}
             >
               <CheckCircle className="mr-2 size-4" />
-              {isAccepting ? "Accepting..." : "Accept Offer"}
+              {isAccepting
+                ? t("offerDetails.accepting")
+                : t("offerDetails.acceptOffer")}
             </Button>
             <Button
               className="flex-1"
@@ -275,7 +284,9 @@ export function OfferDetails({
               onClick={() => onOfferAction("REJECT")}
             >
               <XCircle className="mr-2 size-4" />
-              {isRejecting ? "Rejecting..." : "Reject Offer"}
+              {isRejecting
+                ? t("offerDetails.rejecting")
+                : t("offerDetails.rejectOffer")}
             </Button>
           </div>
         )}

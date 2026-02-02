@@ -1,6 +1,7 @@
-/* eslint-disable @typescript-eslint/no-unnecessary-condition */
+/* eslint-disable @typescript-eslint/no-unnecessary-condition, import/order */
 "use client"
 
+import { useTranslation } from "react-i18next"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Spinner } from "@package/ui/spinner"
@@ -14,6 +15,7 @@ import { OrderListItem } from "./OrderListItem"
 export function RecentOrders() {
   const router = useRouter()
   const { locale } = useLocale()
+  const { t } = useTranslation("dashboard")
 
   // Fetch recent orders from API with refetch on focus
   const { data: recentOrdersData, isLoading } =
@@ -81,7 +83,7 @@ export function RecentOrders() {
     content = (
       <div className="flex items-center justify-center py-8">
         <div className="text-sm text-muted-foreground">
-          No recent orders found
+          {t("recentOrders.noRecentOrders")}
         </div>
       </div>
     )
@@ -91,7 +93,7 @@ export function RecentOrders() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center justify-between">
-          <span>Recent Orders</span>
+          <span>{t("recentOrders.title")}</span>
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -103,7 +105,7 @@ export function RecentOrders() {
               variant="outline"
               onClick={handleViewAllOrders}
             >
-              View All Orders
+              {t("recentOrders.viewAllOrders")}
             </Button>
           </div>
         ) : null}

@@ -1,0 +1,50 @@
+{
+  "title": "Profile",
+  "description": "Profile page for the authenticated user.",
+  "headerDescription": "Manage your account settings and personal information.",
+  "updateProfile": {
+    "title": "Profile Information",
+    "description": "Update your name and phone number.",
+    "nameLabel": "Name",
+    "namePlaceholder": "Enter your name",
+    "phoneLabel": "Phone Number",
+    "phoneHelpPakistan": "Enter your 10-digit Pakistani number (e.g., 03001234567)",
+    "noteTitle": "💡 Note:",
+    "note": "WhatsApp number is preferred for easy communication.",
+    "saveChanges": "Save Changes",
+    "invalidPhone": "Invalid phone number"
+  },
+  "changeName": {
+    "title": "Your Name",
+    "description": "This is your display name.",
+    "nameLabel": "Name",
+    "namePlaceholder": "Name",
+    "saveChanges": "Save Changes"
+  },
+  "deleteAccount": {
+    "title": "Delete Account",
+    "description": "Permanently delete your account, and all associated data. This action cannot be undone - please proceed with caution.",
+    "button": "Delete Account",
+    "dialogTitle": "Delete Account",
+    "dialogDescription": "Permanently delete your account, and all the related data. This action can't be undone, and you won't be able to recover any data. Please proceed with caution.",
+    "confirmLabel": "To confirm, please enter your account's email.",
+    "confirmButton": "Confirm delete account"
+  },
+  "countryCodeSelector": {
+    "selectCountry": "Select country",
+    "searchPlaceholder": "Search countries...",
+    "noCountryFound": "No country found.",
+    "disabled": "Disabled"
+  },
+  "toast": {
+    "updateProfileSuccess": "Profile updated",
+    "updateProfileErrorTitle": "Error",
+    "updateProfileErrorDescription": "Failed to update profile",
+    "changeNameSuccess": "Name changed",
+    "changeNameErrorTitle": "Error",
+    "changeNameErrorDescription": "Failed to update name",
+    "deleteAccountSuccess": "Account deleted",
+    "deleteAccountErrorTitle": "Error",
+    "deleteAccountErrorDescription": "Failed to delete account"
+  }
+}

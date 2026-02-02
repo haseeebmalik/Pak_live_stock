@@ -1,14 +1,41 @@
+/* eslint-disable import/order, sort-imports, @typescript-eslint/no-unnecessary-condition */
 import { Container } from "@package/ui/container"
-
 import type { Metadata } from "next"
+import dynamic from "next/dynamic"
 
 import { PostSigninRedirect } from "@/components/PostSigninRedirect/PostSigninRedirect"
+import { getValidLocale } from "@/lib/locale"
 
-import { Auth } from "../_components/Auth/Auth"
+import { AuthPageSkeleton } from "../_components/AuthPageSkeleton"
 
-export const metadata: Metadata = {
-  title: "Sign in",
-  description: "Sign in page.",
+import authEn from "../../../../../public/locales/en/auth.json"
+import authUr from "../../../../../public/locales/ur/auth.json"
+
+// Auth uses client-side i18n; disable SSR to avoid hydration text mismatches (same approach as dashboard, profile).
+const Auth = dynamic(
+  () =>
+    import("../_components/Auth/Auth").then((mod) => ({ default: mod.Auth })),
+  {
+    ssr: false,
+    loading: () => <AuthPageSkeleton />,
+  }
+)
+
+const authByLocale = {
+  en: authEn as { pages: { signIn: { title: string; description: string } } },
+  ur: authUr as { pages: { signIn: { title: string; description: string } } },
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale?: string }>
+}): Promise<Metadata> {
+  const { locale } = await params
+  const validLocale = getValidLocale(locale ?? "en")
+  const { title, description } =
+    authByLocale[validLocale]?.pages.signIn ?? authByLocale.en.pages.signIn
+  return { title, description }
 }
 
 export default function SignInPage() {

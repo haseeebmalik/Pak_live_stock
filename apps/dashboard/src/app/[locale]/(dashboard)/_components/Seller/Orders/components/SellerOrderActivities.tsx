@@ -1,7 +1,10 @@
+/* eslint-disable import/order, sort-imports, react/jsx-sort-props */
 "use client"
 
 import type React from "react"
 import { useEffect, useState } from "react"
+import { useTranslation } from "react-i18next"
+import type { TFunction } from "i18next"
 
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
@@ -12,13 +15,9 @@ import { CheckCircle2, Package, RefreshCw } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 import { useLocale } from "@/hooks/useLocale"
-import {
-  formatDateTimeConsistent,
-  formatRelativeTimeSeller,
-} from "@/lib/sellerStatusAndDateUtils/dateUtils"
+import { formatDateTimeConsistent } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 import {
   getSellerOfferBadgeClass,
-  getSellerOfferStatusText,
   SellerOfferStatus,
 } from "@/lib/sellerStatusAndDateUtils/offerUtils"
 import {
@@ -51,87 +50,78 @@ type SellerOrderActivityItem = {
   orderProductType?: string | null
 }
 
-// Helper function to get activity badge color and text
-// Uses global utils for all activity types to maintain consistency across the seller UI
+// Helper function to get activity badge color and translation key
+// Uses same orderActivities keys as buyer so Urdu locale shows Urdu spelling (not full translation)
 function getActivityBadgeInfo(activityType: string): {
   badgeClass: string
-  label: string
+  labelKey: string
   iconBg: string
 } {
   const type = String(activityType).toUpperCase()
 
-  // Use global utils for OFFER_ACCEPTED (order offer status, not contract)
   if (type.includes("OFFER_ACCEPTED")) {
     const badgeClass = getSellerOfferBadgeClass(
       SellerOfferStatus.OFFER_ACCEPTED
     )
-    const label = getSellerOfferStatusText(SellerOfferStatus.OFFER_ACCEPTED)
     return {
-      badgeClass: `${badgeClass} text-xs`, // "bg-green-100 text-green-800" from global utils
-      label: label, // "Confirmed" from global utils (for order context)
+      badgeClass: `${badgeClass} text-xs`,
+      labelKey: "orderActivities.offerAccepted",
       iconBg: "bg-green-500",
     }
   }
 
-  // Use global utils for OFFER_COUNTERED (order offer status, not contract)
   if (type.includes("OFFER_COUNTERED")) {
     const badgeClass = getSellerOfferBadgeClass(
       SellerOfferStatus.OFFER_COUNTERED
     )
-    const label = getSellerOfferStatusText(SellerOfferStatus.OFFER_COUNTERED)
     return {
-      badgeClass: `${badgeClass} text-xs`, // "bg-green-100 text-green-800 ring-2 ring-green-300 font-semibold" from global utils
-      label: label, // "🔥 Buyer's Counter Offer" from global utils
+      badgeClass: `${badgeClass} text-xs`,
+      labelKey: "orderActivities.offerCountered",
       iconBg: "bg-emerald-500",
     }
   }
 
-  // Use global utils for ORDER_ARRIVED to match recent orders UI badge colors
   if (type.includes("ORDER_ARRIVED")) {
     const badgeClass = getSellerOrderBadgeClass(SellerOrderStatus.ORDER_ARRIVED)
     return {
-      badgeClass: `${badgeClass} text-xs`, // Same colors as recent orders: "bg-purple-100 text-purple-800"
-      label: "Order Reached", // Descriptive label for activities
+      badgeClass: `${badgeClass} text-xs`,
+      labelKey: "orderActivities.orderReached",
       iconBg: "bg-purple-500",
     }
   }
 
-  // Buyer transport specific activity: BUYER_ON_WAY
   if (type.includes("BUYER_ON_WAY")) {
     const badgeClass = getSellerOrderBadgeClass(SellerOrderStatus.BUYER_ON_WAY)
     return {
       badgeClass: `${badgeClass} text-xs`,
-      label: "Buyer On Way",
+      labelKey: "orderActivities.buyerOnWay",
       iconBg: "bg-indigo-500",
     }
   }
 
-  // Buyer transport specific activity: BUYER_ARRIVED
   if (type.includes("BUYER_ARRIVED")) {
     const badgeClass = getSellerOrderBadgeClass(SellerOrderStatus.BUYER_ARRIVED)
     return {
       badgeClass: `${badgeClass} text-xs`,
-      label: "Buyer Arrived",
+      labelKey: "orderActivities.buyerArrived",
       iconBg: "bg-purple-500",
     }
   }
 
-  // Use global utils for ORDER_DELIVERED to match recent orders UI badge colors
   if (type.includes("ORDER_DELIVERED")) {
     const badgeClass = getSellerOrderBadgeClass(
       SellerOrderStatus.ORDER_DELIVERED
     )
     return {
-      badgeClass: `${badgeClass} text-xs`, // Same colors as recent orders: "bg-green-100 text-green-800"
-      label: "Order Delivered", // Descriptive label for activities
+      badgeClass: `${badgeClass} text-xs`,
+      labelKey: "orderActivities.orderDelivered",
       iconBg: "bg-green-500",
     }
   }
 
-  // Default fallback
   return {
     badgeClass: "bg-gray-100 text-xs text-gray-800",
-    label: "Activity",
+    labelKey: "orderActivities.activity",
     iconBg: "bg-gray-500",
   }
 }
@@ -140,6 +130,39 @@ function getActivityBadgeInfo(activityType: string): {
 function getActivityIconBg(activityType: string): string {
   const info = getActivityBadgeInfo(activityType)
   return info.iconBg
+}
+
+/** Returns localized relative time (e.g. "2 days ago" / "2 دن پہلے") - same as buyer */
+function getTranslatedRelativeTime(
+  dateInput: string | undefined,
+  t: TFunction
+): string {
+  if (!dateInput) return "N/A"
+  try {
+    const date = new Date(dateInput)
+    if (isNaN(date.getTime())) return "Invalid Date"
+    const now = new Date()
+    const diffMs = now.getTime() - date.getTime()
+    if (diffMs <= 0) return t("orderActivities.relativeTime.justNow")
+    const seconds = Math.floor(diffMs / 1000)
+    const minutes = Math.floor(seconds / 60)
+    const hours = Math.floor(minutes / 60)
+    const days = Math.floor(hours / 24)
+    const months = Math.floor(days / 30)
+    const years = Math.floor(days / 365)
+    if (seconds < 60) return t("orderActivities.relativeTime.justNow")
+    if (minutes < 60)
+      return t("orderActivities.relativeTime.minuteAgo", { count: minutes })
+    if (hours < 24)
+      return t("orderActivities.relativeTime.hourAgo", { count: hours })
+    if (days < 30)
+      return t("orderActivities.relativeTime.dayAgo", { count: days })
+    if (years >= 1)
+      return t("orderActivities.relativeTime.yearAgo", { count: years })
+    return t("orderActivities.relativeTime.monthAgo", { count: months })
+  } catch {
+    return "Invalid Date"
+  }
 }
 
 // Helper function to transform seller-facing descriptions to use "you" instead of "seller" where appropriate
@@ -182,9 +205,41 @@ function transformSellerDescription(description: string): string {
     )
 }
 
+/** Map transformed or raw API description to translation key; returns key or null */
+function getDescriptionTranslationKey(transformed: string): string | null {
+  const s = transformed.trim()
+  if (!s) return null
+  // Seller-facing (you/driver) descriptions
+  if (/^You have delivered the order\.?$/i.test(s))
+    return "orderActivities.descriptionYouDeliveredOrder"
+  if (/^You have arrived at buyer location\.?$/i.test(s))
+    return "orderActivities.descriptionYouArrivedAtBuyerLocation"
+  if (/^You \(\S+\) have arrived at buyer location\.?$/i.test(s))
+    return "orderActivities.descriptionYouArrivedAtBuyerLocation"
+  if (/^You have started dispatch of the order\.?$/i.test(s))
+    return "orderActivities.descriptionYouStartedDispatch"
+  if (/^Your driver has arrived at buyer location\.?$/i.test(s))
+    return "orderActivities.descriptionYourDriverArrived"
+  if (/^Your driver \(\S+\) has arrived at buyer location\.?$/i.test(s))
+    return "orderActivities.descriptionYourDriverArrived"
+  if (/^Your driver has delivered the order\.?$/i.test(s))
+    return "orderActivities.descriptionYourDriverDelivered"
+  if (/^Your driver \(\S+\) has delivered the order\.?$/i.test(s))
+    return "orderActivities.descriptionYourDriverDelivered"
+  // Buyer-facing descriptions (seller also sees these in activities)
+  if (/^Buyer reached at the farm\.?$/i.test(s))
+    return "orderActivities.descriptionBuyerReachedAtFarm"
+  if (/^Buyer started the ride to pick up the order\.?$/i.test(s))
+    return "orderActivities.descriptionBuyerStartedRide"
+  if (/^Offer Accepted\.?$/i.test(s))
+    return "orderActivities.descriptionOfferAccepted"
+  return null
+}
+
 export function SellerOrderActivities() {
   const router = useRouter()
   const { locale } = useLocale()
+  const { t } = useTranslation("dashboard")
   const utils = api.useUtils()
   const [currentPage, setCurrentPage] = useState(1)
   const [allActivities, setAllActivities] = useState<SellerOrderActivityItem[]>(
@@ -311,7 +366,7 @@ export function SellerOrderActivities() {
     activitiesContent = (
       <div className="flex items-center justify-center py-8">
         <div className="text-sm text-muted-foreground">
-          No recent activities found
+          {t("orderActivities.noActivities")}
         </div>
       </div>
     )
@@ -354,11 +409,17 @@ export function SellerOrderActivities() {
                       <p className="text-sm font-medium">{activity.orderId}</p>
                       <div className="mt-1 flex flex-wrap gap-2">
                         <Badge className={badgeInfo.badgeClass}>
-                          {badgeInfo.label}
+                          {t(badgeInfo.labelKey)}
                         </Badge>
                       </div>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {transformSellerDescription(activity.description)}
+                        {(() => {
+                          const transformed = transformSellerDescription(
+                            activity.description
+                          )
+                          const key = getDescriptionTranslationKey(transformed)
+                          return key ? t(key) : transformed
+                        })()}
                       </p>
                       <span className="mt-0.5 block text-xs text-muted-foreground">
                         {formatDateTimeConsistent(activity.createdAt)}
@@ -366,7 +427,7 @@ export function SellerOrderActivities() {
                     </div>
                     <div className="text-right text-xs text-muted-foreground">
                       <span className="block">
-                        {formatRelativeTimeSeller(activity.createdAt)}
+                        {getTranslatedRelativeTime(activity.createdAt, t)}
                       </span>
                     </div>
                   </div>
@@ -386,7 +447,7 @@ export function SellerOrderActivities() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center justify-between">
-          <span>Order Activities</span>
+          <span>{t("orderActivities.title")}</span>
           <Button
             className="size-8 p-0"
             disabled={isLoading || isFetching}
@@ -400,12 +461,7 @@ export function SellerOrderActivities() {
           </Button>
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          {/* These activities include only independent orders and exclude
-          contract-generated orders to avoid duplicates. To view scheduled
-          orders for a contract, go to My Contracts. */}
-          All activities related to your orders and offers statuses are shown
-          here. Try hit above reload icon if you don&apos;t see the latest
-          activities.
+          {t("orderActivities.description")}
         </p>
       </CardHeader>
       <CardContent>
@@ -421,10 +477,10 @@ export function SellerOrderActivities() {
               {isFetching ? (
                 <div className="flex items-center gap-2">
                   <Spinner className="size-4" />
-                  <span>Loading...</span>
+                  <span>{t("loading")}</span>
                 </div>
               ) : (
-                "Load more"
+                t("orderActivities.loadMore")
               )}
             </Button>
           </div>

@@ -1,7 +1,8 @@
-/* eslint-disable no-nested-ternary, react/jsx-max-depth, sort-imports, react/jsx-sort-props */
+/* eslint-disable no-nested-ternary, import/order, react/jsx-max-depth, sort-imports, react/jsx-sort-props */
 "use client"
 
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@package/ui/button"
 import {
@@ -58,6 +59,7 @@ export function ReferralEarnings({
   // onWithdraw,
 }: ReferralEarningsProps): JSX.Element {
   const router = useRouter()
+  const { t } = useTranslation("dashboard")
   const { userQuery } = useAuth()
   const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false)
 
@@ -92,11 +94,10 @@ export function ReferralEarnings({
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
             <CardTitle className="text-lg font-semibold text-gray-900">
-              Referral Earnings
+              {t("referral.referralEarnings")}
             </CardTitle>
             <CardDescription className="text-sm text-gray-600">
-              Your lifetime referral earnings and available amount. Payments are
-              processed twice monthly.
+              {t("referral.referralEarningsDesc")}
             </CardDescription>
           </div>
           <Button
@@ -104,7 +105,7 @@ export function ReferralEarnings({
             variant="secondary"
             onClick={handleViewTransactions}
           >
-            View Transactions
+            {t("referral.viewTransactions")}
             <ArrowRight className="ml-1.5 size-4" />
           </Button>
         </div>
@@ -123,12 +124,11 @@ export function ReferralEarnings({
                     </div>
                   </div>
                   <h3 className="text-sm font-semibold text-orange-900">
-                    Payment Details Required
+                    {t("referral.paymentDetailsRequired")}
                   </h3>
                 </div>
                 <p className="text-sm text-orange-800">
-                  To receive your referral payments, please add your payment
-                  account details.
+                  {t("referral.toReceivePaymentsAddDetails")}
                 </p>
                 <div className="pt-2">
                   <Button
@@ -136,7 +136,7 @@ export function ReferralEarnings({
                     onClick={() => setIsPaymentDialogOpen(true)}
                     size="sm"
                   >
-                    Add Payment Details
+                    {t("referral.addPaymentDetails")}
                   </Button>
                 </div>
               </div>
@@ -150,7 +150,7 @@ export function ReferralEarnings({
             <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50/50 px-4 py-3">
               <div className="flex items-center gap-3">
                 <p className="text-xs font-medium text-gray-500">
-                  Payment Account:
+                  {t("referral.paymentAccount")}
                 </p>
                 <p className="font-mono text-sm font-medium text-gray-900">
                   {(userQuery.data as { referralPaymentAccNo?: string | null })
@@ -161,10 +161,10 @@ export function ReferralEarnings({
                 size="sm"
                 variant="ghost"
                 onClick={() => setIsPaymentDialogOpen(true)}
-                title="Edit payment details"
+                title={t("referral.editPaymentDetails")}
               >
                 <Pencil className="mr-1.5 size-3.5" />
-                <span className="text-xs">Edit</span>
+                <span className="text-xs">{t("referral.edit")}</span>
               </Button>
             </div>
           </div>
@@ -174,7 +174,7 @@ export function ReferralEarnings({
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="rounded-3xl border border-transparent bg-gradient-to-br from-emerald-500 via-emerald-600 to-emerald-700 p-6 text-white shadow-lg">
               <p className="text-center text-sm font-medium uppercase tracking-wide text-emerald-100 lg:text-left">
-                Lifetime Referral Earnings
+                {t("referral.lifetimeReferralEarnings")}
               </p>
               <p className="mt-3 text-center text-4xl font-bold lg:text-left">
                 {isLoading ? (
@@ -186,8 +186,7 @@ export function ReferralEarnings({
                 )}
               </p>
               <p className="mt-2 text-center text-sm text-emerald-100 lg:text-left">
-                Total referral earnings you earn from all delivered orders you
-                helped close.
+                {t("referral.totalEarningsFromDelivered")}
               </p>
             </div>
 
@@ -195,7 +194,7 @@ export function ReferralEarnings({
               <div className="flex items-start justify-center lg:justify-between">
                 <div className="text-center lg:text-left">
                   <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Available for Payment
+                    {t("referral.availableForPayment")}
                   </p>
                   <p className="mt-2 text-3xl font-bold text-gray-900">
                     {isLoading ? (
@@ -214,16 +213,20 @@ export function ReferralEarnings({
               <div className="mt-2 flex items-center justify-center gap-1.5 rounded-lg bg-blue-50 px-3 py-2 lg:justify-start">
                 <Info className="size-3.5 flex-shrink-0 text-blue-600" />
                 <p className="text-center text-xs font-medium text-blue-700 lg:text-left">
-                  VitoFarms sends you payments twice a month.
+                  {t("referral.paymentsTwiceMonthly")}
                 </p>
               </div>
               <p className="mt-2 text-center text-xs text-gray-600 lg:text-left">
-                Minimum amount for processing: {formatCurrency(1000)}
+                {t("referral.minimumProcessing", {
+                  amount: formatCurrency(1000),
+                })}
               </p>
               {currentCycle > 0 && currentCycle < 1000 && (
                 <p className="mt-3 text-center text-xs text-gray-500">
-                  You need {formatCurrency(1000 - currentCycle)} more to reach
-                  the minimum processing amount of {formatCurrency(1000)}.
+                  {t("referral.youNeedMore", {
+                    amount: formatCurrency(1000 - currentCycle),
+                    minimum: formatCurrency(1000),
+                  })}
                 </p>
               )}
             </div>

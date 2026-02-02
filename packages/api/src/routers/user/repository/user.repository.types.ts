@@ -30,3 +30,8 @@ export type UpdateReferralPaymentDetailsByIdData = {
   referralPaymentAccName: string
   referralPaymentBankName: string
 }
+
+export type UpdatePreferredLocaleByIdData = {
+  userId: string
+  preferredLocale: "en" | "ur"
+}

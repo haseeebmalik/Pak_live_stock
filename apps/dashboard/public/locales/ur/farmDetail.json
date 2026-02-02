@@ -1,0 +1,67 @@
+{
+  "error": {
+    "failedToLoadTitle": "فارم کی تفصیلات لوڈ نہیں ہو سکیں",
+    "farmNotFound": "فارم نہیں ملی"
+  },
+  "header": {
+    "back": "واپس",
+    "editFarm": "فارم میں ترمیم کریں"
+  },
+  "farmType": {
+    "CHICKEN": "چکن فارم",
+    "EGG": "انڈے کا فارم",
+    "MILK": "ڈیری فارم"
+  },
+  "toast": {
+    "farmDeleted": "فارم حذف ہو گئی",
+    "deleteFailedTitle": "فارم حذف نہیں ہو سکی",
+    "deleteFailedDescription": "آپ کی فارم حذف کرتے وقت ایک خرابی پیش آئی۔ براہِ کرم دوبارہ کوشش کریں۔"
+  },
+  "cta": {
+    "growSales": "اپنی فروخت بڑھائیں",
+    "startSelling": "فروخت شروع کریں",
+    "startSellingDescription": "آپ کی فارم تیار ہے۔ اگلا قدم مارکیٹ پلیس پر جائیں، لامحدود آرڈرز دریافت کریں اور فروخت شروع کریں۔"
+  },
+  "performance": {
+    "title": "کارکردگی کے اشارے",
+    "filteredRevenue": "فلٹر شدہ آمدنی",
+    "totalRevenue": "کل آمدنی",
+    "completedOrders": "مکمل آرڈرز"
+  },
+  "overview": {
+    "title": "فارم کا جائزہ",
+    "farmType": "فارم کی قسم",
+    "location": "مقام",
+    "viewOnGoogleMaps": "گوگل میپس پر دیکھیں",
+    "created": "بنایا گیا",
+    "lastUpdated": "آخری اپڈیٹ",
+    "lastOrder": "آخری آرڈر",
+    "noOrdersYet": "ابھی تک آرڈر نہیں"
+  },
+  "capacity": {
+    "availableSellingCapacity": "دستیاب فروخت گنجائش",
+    "productionCapacity": "پروڈکشن گنجائش",
+    "capacityDataDate": "گنجائش ڈیٹا ({{date}})",
+    "noCapacityForDate": "اس تاریخ کے لیے گنجائش کا ڈیٹا دستیاب نہیں",
+    "availableSellingCapacityDate": "دستیاب فروخت گنجائش ({{date}})",
+    "dailyCapacity": "روزانہ گنجائش",
+    "dailyCapacityDate": "روزانہ گنجائش ({{date}})",
+    "updateCapacity": "گنجائش اپڈیٹ کریں",
+    "pickDate": "تاریخ منتخب کریں",
+    "date": "تاریخ",
+    "remaining": "باقی",
+    "noRecordsBeforeDate": "اس تاریخ سے پہلے گنجائش کے ریکارڈ موجود نہیں۔ زیادہ حالیہ تاریخ منتخب کر کے دیکھیں۔"
+  },
+  "dangerZone": {
+    "title": "خطرے کا زون",
+    "deleteFarm": "فارم حذف کریں",
+    "deleteWarning": "فارم ایک بار حذف ہونے کے بعد واپس نہیں آ سکتی۔ براہِ کرم یقینی بنائیں۔",
+    "deleteConfirmTitle": "فارم حذف کریں",
+    "deleteConfirmDescription": "کیا آپ واقعی اس فارم کو حذف کرنا چاہتے ہیں؟ اس عمل کو واپس نہیں لیا جا سکتا اور فارم کا تمام ڈیٹا مستقل طور پر ہٹ جائے گا، بشمول:",
+    "deleteConfirmItem1": "فارم کی معلومات اور مقام کی تفصیلات",
+    "deleteConfirmItem2": "پروڈکشن گنجائش کا ڈیٹا",
+    "deleteConfirmItem3": "تمام منسلک ریکارڈ",
+    "cancel": "منسوخ کریں",
+    "deleting": "حذف ہو رہا ہے..."
+  }
+}

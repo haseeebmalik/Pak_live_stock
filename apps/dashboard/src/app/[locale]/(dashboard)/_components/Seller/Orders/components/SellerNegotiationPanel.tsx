@@ -1,7 +1,8 @@
-/* eslint-disable @typescript-eslint/no-unnecessary-condition */
+/* eslint-disable import/order, sort-imports, @typescript-eslint/no-unnecessary-condition */
 "use client"
 
 import { useEffect, useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { $Enums } from "@package/db"
 import { Button } from "@package/ui/button"
@@ -130,6 +131,7 @@ function useSellerNegotiationContext(): {
 }
 
 export function SellerNegotiationPanel() {
+  const { t } = useTranslation("negotiation")
   const { toast } = useToast()
   const { order, offer, isLoading } = useSellerNegotiationContext()
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -148,17 +150,16 @@ export function SellerNegotiationPanel() {
         })
       }
       toast({
-        title: "Offer submitted",
+        title: t("seller.toast.offerSubmitted"),
       })
     },
     onError: (error) => {
       // console.error("Failed to place offer:", error)
       toast({
         variant: "destructive",
-        title: "Failed to Place Offer",
+        title: t("seller.toast.failedToPlaceOffer"),
         description:
-          error.message ||
-          "An error occurred while placing your offer. Please try again.",
+          error.message || t("seller.toast.failedToPlaceOfferMessage"),
       })
     },
   })
@@ -171,14 +172,15 @@ export function SellerNegotiationPanel() {
         })
       }
       toast({
-        title: "Offer withdrawn",
+        title: t("seller.toast.offerWithdrawn"),
       })
     },
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to withdraw Offer",
-        description: error.message || "Please try again.",
+        title: t("seller.toast.failedToWithdrawOffer"),
+        description:
+          error.message || t("seller.toast.failedToWithdrawOfferMessage"),
       })
     },
   })
@@ -193,7 +195,7 @@ export function SellerNegotiationPanel() {
         })
       }
       toast({
-        title: "Counter offer accepted",
+        title: t("seller.toast.counterOfferAccepted"),
       })
       // Redirect to order details page
       if (order) {
@@ -203,8 +205,9 @@ export function SellerNegotiationPanel() {
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to accept counter offer",
-        description: error.message || "An error occurred. Please try again.",
+        title: t("seller.toast.failedToAcceptCounterOffer"),
+        description:
+          error.message || t("seller.toast.failedToAcceptCounterOfferMessage"),
       })
     },
   })
@@ -218,14 +221,15 @@ export function SellerNegotiationPanel() {
         })
       }
       toast({
-        title: "Counter offer rejected",
+        title: t("seller.toast.counterOfferRejected"),
       })
     },
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to reject counter offer",
-        description: error.message || "An error occurred. Please try again.",
+        title: t("seller.toast.failedToRejectCounterOffer"),
+        description:
+          error.message || t("seller.toast.failedToRejectCounterOfferMessage"),
       })
     },
   })
@@ -250,12 +254,11 @@ export function SellerNegotiationPanel() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Order Not Found</CardTitle>
+          <CardTitle>{t("seller.panel.orderNotFound")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            The order you&apos;re looking for could not be found. It may have
-            been moved to next stages.
+            {t("seller.panel.orderNotFoundMessage")}
           </p>
           <Button
             className="bg-orange-600 hover:bg-orange-700"
@@ -263,7 +266,7 @@ export function SellerNegotiationPanel() {
               window.location.href = orderDetailPath
             }}
           >
-            View Detail Page
+            {t("seller.panel.viewDetailPage")}
           </Button>
         </CardContent>
       </Card>
@@ -303,8 +306,8 @@ export function SellerNegotiationPanel() {
     if (!offer || !offer.offerResponseId) {
       toast({
         variant: "destructive",
-        title: "Error",
-        description: "Counter offer information is missing.",
+        title: t("seller.toast.error"),
+        description: t("seller.toast.counterOfferMissing"),
       })
       return
     }
@@ -385,13 +388,13 @@ export function SellerNegotiationPanel() {
               <div className="flex-1">
                 <h3 className="text-lg font-semibold text-green-900">
                   {isSellerOfferAccepted
-                    ? "This order is being accepted"
-                    : "Order Confirmed"}
+                    ? t("seller.panel.orderConfirmedMyOffer")
+                    : t("seller.panel.orderConfirmedOther")}
                 </h3>
                 <p className="mt-1 text-sm text-green-800">
                   {isSellerOfferAccepted
-                    ? "Your offer has been accepted and the order is now confirmed. You can view the order details to track its progress and manage delivery."
-                    : "This order has been confirmed with another seller's offer."}
+                    ? t("seller.panel.orderConfirmedMyOfferMessage")
+                    : t("seller.panel.orderConfirmedOtherMessage")}
                 </p>
                 {isSellerOfferAccepted && (
                   <div className="mt-4">
@@ -404,7 +407,7 @@ export function SellerNegotiationPanel() {
                         window.location.href = orderDetailPath
                       }}
                     >
-                      View Detail
+                      {t("seller.panel.viewDetail")}
                     </Button>
                   </div>
                 )}

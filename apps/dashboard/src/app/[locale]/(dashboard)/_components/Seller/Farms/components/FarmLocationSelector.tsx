@@ -2,6 +2,7 @@
 "use client"
 
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
 import { PROVINCES_FORM_OPTIONS } from "@package/utils"
 
 import {
@@ -32,6 +33,8 @@ type FarmLocationSelectorProps = {
   onDistrictChange: (value: string) => void
   onTehsilChange: (value: string) => void
   disabled?: boolean
+  /** When provided (e.g. "editFarm", "createFarm"), labels and placeholders use this namespace */
+  translationNs?: "editFarm" | "createFarm"
 }
 
 // Use shared province constants
@@ -44,8 +47,34 @@ export function FarmLocationSelector({
   onDistrictChange,
   onTehsilChange,
   disabled,
+  translationNs,
 }: FarmLocationSelectorProps) {
   const [, setSelectedProvince] = useState(province)
+  const { t } = useTranslation([translationNs ?? "editFarm", "common"])
+  const loc = translationNs
+    ? {
+        province: t("location.province"),
+        district: t("location.district"),
+        tehsil: t("location.tehsil"),
+        selectProvince: t("location.selectProvince"),
+        districtPlaceholder: t("location.districtPlaceholder"),
+        tehsilPlaceholder: t("location.tehsilPlaceholder"),
+        districtHint: t("location.districtHint"),
+        tehsilHint: t("location.tehsilHint"),
+      }
+    : {
+        province: "Province *",
+        district: "District *",
+        tehsil: "Tehsil *",
+        selectProvince: "Select Province",
+        districtPlaceholder:
+          "Enter district name (e.g., Lahore, Karachi, Islamabad)",
+        tehsilPlaceholder: "Enter tehsil name (e.g., Model Town, Gulberg, F-8)",
+        districtHint:
+          "Please enter the correct district name so buyer can find you easily",
+        tehsilHint:
+          "Please enter the correct tehsil/area name so buyer can find you easily",
+      }
 
   const handleProvinceChange = (value: string) => {
     setSelectedProvince(value)
@@ -59,7 +88,7 @@ export function FarmLocationSelector({
         name="province"
         render={({ field }) => (
           <FormItem data-field="province">
-            <FormLabel>Province *</FormLabel>
+            <FormLabel>{loc.province}</FormLabel>
             <Select
               disabled={disabled}
               value={field.value}
@@ -70,7 +99,7 @@ export function FarmLocationSelector({
             >
               <FormControl>
                 <SelectTrigger className="h-12">
-                  <SelectValue placeholder="Select Province" />
+                  <SelectValue placeholder={loc.selectProvince} />
                 </SelectTrigger>
               </FormControl>
               <SelectContent>
@@ -79,7 +108,9 @@ export function FarmLocationSelector({
                     key={provinceOption.value}
                     value={provinceOption.value}
                   >
-                    {provinceOption.label}
+                    {t("common:provinces." + provinceOption.value, {
+                      defaultValue: provinceOption.label,
+                    })}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -94,12 +125,12 @@ export function FarmLocationSelector({
         name="district"
         render={({ field }) => (
           <FormItem data-field="district">
-            <FormLabel>District *</FormLabel>
+            <FormLabel>{loc.district}</FormLabel>
             <FormControl>
               <Input
                 className="h-12"
                 disabled={disabled}
-                placeholder="Enter district name (e.g., Lahore, Karachi, Islamabad)"
+                placeholder={loc.districtPlaceholder}
                 {...field}
                 onChange={(e) => {
                   field.onChange(e.target.value)
@@ -108,8 +139,7 @@ export function FarmLocationSelector({
               />
             </FormControl>
             <p className="mt-1 text-sm font-medium text-blue-600">
-              Please enter the correct district name so buyer can find you
-              easily
+              {loc.districtHint}
             </p>
             <FormMessage />
           </FormItem>
@@ -121,12 +151,12 @@ export function FarmLocationSelector({
         name="tehsil"
         render={({ field }) => (
           <FormItem data-field="tehsil">
-            <FormLabel>Tehsil *</FormLabel>
+            <FormLabel>{loc.tehsil}</FormLabel>
             <FormControl>
               <Input
                 className="h-12"
                 disabled={disabled}
-                placeholder="Enter tehsil name (e.g., Model Town, Gulberg, F-8)"
+                placeholder={loc.tehsilPlaceholder}
                 {...field}
                 onChange={(e) => {
                   field.onChange(e.target.value)
@@ -135,8 +165,7 @@ export function FarmLocationSelector({
               />
             </FormControl>
             <p className="mt-1 text-sm font-medium text-blue-600">
-              Please enter the correct tehsil/area name so buyer can find you
-              easily
+              {loc.tehsilHint}
             </p>
             <FormMessage />
           </FormItem>

@@ -1,6 +1,8 @@
+/* eslint-disable import/order, sort-imports */
 "use client"
 
 import { useEffect, useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Alert, AlertDescription } from "@package/ui/alert"
 import { Button } from "@package/ui/button"
@@ -11,9 +13,58 @@ import {
   testGPSFunctionality,
 } from "@/lib/geolocationUtils"
 
-export function FarmAddressHelpCard() {
+const defaultHelp = {
+  title: "Need help? Try these options:",
+  locationTrackingTitle: "Location Tracking:",
+  locationTrackingDescription:
+    "GPS location works best on mobile devices. For the most accurate results, consider using your mobile phone.",
+  option1Title: "Option 1: Use Current Location (Easiest)",
+  option1Description:
+    'Click the "Get Current Location" button above. This will automatically get your location and fill the address field.',
+  option2Title: "Option 2: Generate from Address",
+  option2Description:
+    'If you\'ve filled in the province, district, and tehsil fields above, click "Generate from Address" to automatically create a Google Maps URL.',
+  option3Title: "Option 3: Use Google Maps Manually",
+  openMaps: "Open Maps",
+  openMapsAriaLabel: "Open Google Maps in a new tab",
+  gpsNotAvailableTitle: "GPS not available:",
+  gpsNotAvailableDescription:
+    "This option is disabled because GPS is not available on your device.",
+  step1: '1. Click "Open Maps" button above',
+  step2: "2. Search for your farm location",
+  step3: "3. Copy the URL from your browser address bar",
+  step4: "4. Paste it in the field above",
+}
+
+export function FarmAddressHelpCard({
+  translationNs,
+}: {
+  /** When "editFarm" or "createFarm", use that namespace for all help text */
+  translationNs?: "editFarm" | "createFarm"
+} = {}) {
   const [gpsAvailable, setGpsAvailable] = useState<boolean | null>(null)
   const [isExpanded, setIsExpanded] = useState(false)
+  const { t } = useTranslation(translationNs ?? "editFarm")
+  const help = translationNs
+    ? {
+        title: t("needHelp.title"),
+        locationTrackingTitle: t("needHelp.locationTrackingTitle"),
+        locationTrackingDescription: t("needHelp.locationTrackingDescription"),
+        option1Title: t("needHelp.option1Title"),
+        option1Description: t("needHelp.option1Description"),
+        option2Title: t("needHelp.option2Title"),
+        option2Description: t("needHelp.option2Description"),
+        option3Title: t("needHelp.option3Title"),
+        openMaps: t("needHelp.openMaps"),
+        openMapsAriaLabel: t("needHelp.openMapsAriaLabel"),
+        gpsNotAvailableTitle: t("needHelp.gpsNotAvailableTitle"),
+        gpsNotAvailableDescription: t("needHelp.gpsNotAvailableDescription"),
+        step1: t("needHelp.step1"),
+        step2: t("needHelp.step2"),
+        step3: t("needHelp.step3"),
+        step4: t("needHelp.step4"),
+      }
+    : defaultHelp
 
   useEffect(() => {
     const capabilities = getDeviceCapabilities()
@@ -56,9 +107,7 @@ export function FarmAddressHelpCard() {
           </svg>
         </div>
         <div className="flex-1">
-          <h4 className="text-sm font-semibold text-blue-900">
-            Need help? Try these options:
-          </h4>
+          <h4 className="text-sm font-semibold text-blue-900">{help.title}</h4>
         </div>
         <div className="text-blue-600">
           {isExpanded ? (
@@ -77,9 +126,8 @@ export function FarmAddressHelpCard() {
             <Alert className="border-blue-200 bg-blue-50 text-sm">
               <Navigation className="size-4 text-blue-600" />
               <AlertDescription className="text-xs text-blue-700">
-                <strong>Location Tracking:</strong> GPS location works best on
-                mobile devices. For the most accurate results, consider using
-                your mobile phone.
+                <strong>{help.locationTrackingTitle}</strong>{" "}
+                {help.locationTrackingDescription}
               </AlertDescription>
             </Alert>
           </div>
@@ -87,32 +135,25 @@ export function FarmAddressHelpCard() {
           <div className="space-y-3">
             <div className="rounded-md bg-white p-3">
               <h5 className="mb-2 text-xs font-semibold text-blue-900">
-                Option 1: Use Current Location (Easiest)
+                {help.option1Title}
               </h5>
-              <p className="text-xs text-blue-800">
-                Click the &quot;Get Current Location&quot; button above. This
-                will automatically get your location and fill the address field.
-              </p>
+              <p className="text-xs text-blue-800">{help.option1Description}</p>
             </div>
 
             <div className="rounded-md bg-white p-3">
               <h5 className="mb-2 text-xs font-semibold text-blue-900">
-                Option 2: Generate from Address
+                {help.option2Title}
               </h5>
-              <p className="text-xs text-blue-800">
-                If you&apos;ve filled in the province, district, and tehsil
-                fields above, click &quot;Generate from Address&quot; to
-                automatically create a Google Maps URL.
-              </p>
+              <p className="text-xs text-blue-800">{help.option2Description}</p>
             </div>
 
             <div className="rounded-md bg-white p-3">
               <div className="mb-2 flex items-center justify-between">
                 <h5 className="text-xs font-semibold text-blue-900">
-                  Option 3: Use Google Maps Manually
+                  {help.option3Title}
                 </h5>
                 <Button
-                  aria-label="Open Google Maps in a new tab"
+                  aria-label={help.openMapsAriaLabel}
                   className="bg-blue-600 hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-gray-400"
                   disabled={gpsAvailable === false}
                   size="sm"
@@ -122,7 +163,7 @@ export function FarmAddressHelpCard() {
                     window.open("https://www.google.com/maps", "_blank")
                   }
                 >
-                  Open Maps
+                  {help.openMaps}
                 </Button>
               </div>
               {gpsAvailable === false ? (
@@ -130,17 +171,17 @@ export function FarmAddressHelpCard() {
                   <Alert className="border-amber-200 bg-amber-50 text-sm">
                     <Navigation className="size-4 text-amber-600" />
                     <AlertDescription className="text-xs text-amber-700">
-                      <strong>GPS not available:</strong> This option is
-                      disabled because GPS is not available on your device.
+                      <strong>{help.gpsNotAvailableTitle}</strong>{" "}
+                      {help.gpsNotAvailableDescription}
                     </AlertDescription>
                   </Alert>
                 </div>
               ) : (
                 <ol className="ml-2 space-y-1 text-xs text-blue-800">
-                  <li>1. Click &quot;Open Maps&quot; button above</li>
-                  <li>2. Search for your farm location</li>
-                  <li>3. Copy the URL from your browser address bar</li>
-                  <li>4. Paste it in the field above</li>
+                  <li>{help.step1}</li>
+                  <li>{help.step2}</li>
+                  <li>{help.step3}</li>
+                  <li>{help.step4}</li>
                 </ol>
               )}
             </div>

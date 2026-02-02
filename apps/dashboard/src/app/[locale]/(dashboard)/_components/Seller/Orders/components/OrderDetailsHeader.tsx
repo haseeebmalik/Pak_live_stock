@@ -2,7 +2,9 @@ import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { AlertTriangle, ArrowLeft, Star } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { useTranslation } from "react-i18next"
 
+import { useLocale } from "@/hooks/useLocale"
 import {
   getSellerOrderBadgeClass,
   type SellerOrderStatus,
@@ -33,8 +35,8 @@ export function OrderDetailsHeader({
   hasCounterOffer,
 }: OrderDetailsHeaderProps) {
   const router = useRouter()
-
-  // Using centralized status utilities
+  const { locale } = useLocale()
+  const { t } = useTranslation("orderDetail")
 
   return (
     <>
@@ -42,7 +44,7 @@ export function OrderDetailsHeader({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <Button variant="outline" onClick={() => router.back()}>
           <ArrowLeft className="mr-2 size-4" />
-          Back
+          {t("header.back")}
         </Button>
 
         <div className="min-w-0 flex-1">
@@ -60,7 +62,9 @@ export function OrderDetailsHeader({
             </Badge>
           </div>
           <p className="text-sm text-muted-foreground sm:text-base">
-            Order placed on {formatDateConsistent(createdAt)}
+            {t("header.orderPlacedOn", {
+              date: formatDateConsistent(createdAt),
+            })}
           </p>
         </div>
       </div>
@@ -70,27 +74,31 @@ export function OrderDetailsHeader({
         {showViewOffer && (
           <Button
             className="relative border-green-600 bg-green-600 text-white hover:border-green-700 hover:bg-green-700"
-            onClick={() => router.push(`/seller/orders/${orderId}/negotiate`)}
+            onClick={() =>
+              router.push(`/${locale}/seller/orders/${orderId}/negotiate`)
+            }
           >
             {hasCounterOffer && (
               <span className="absolute -right-1 -top-1 inline-flex size-3 items-center justify-center rounded-full bg-red-600">
-                <span className="sr-only">Counter offer received</span>
+                <span className="sr-only">
+                  {t("seller.counterOfferReceived")}
+                </span>
               </span>
             )}
-            View offer
+            {t("seller.viewOffer")}
           </Button>
         )}
 
         {status === "ORDER_DELIVERED" && canReview && (
           <Button onClick={onShowReviewModal}>
             <Star className="mr-2 size-4" />
-            Give Review
+            {t("header.giveReview")}
           </Button>
         )}
 
         <Button variant="outline" onClick={onOpenSimpleReport}>
           <AlertTriangle className="mr-2 size-4" />
-          Report Issue
+          {t("header.reportIssue")}
         </Button>
       </div>
     </>

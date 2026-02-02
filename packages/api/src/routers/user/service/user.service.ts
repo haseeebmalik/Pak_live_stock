@@ -4,6 +4,7 @@ import { TRPCError } from "@trpc/server"
 import type {
   ChangeNameArgs,
   ChangePhoneArgs,
+  SetPreferredLocaleArgs,
   UpdateProfileArgs,
   UpdateReferralPaymentDetailsArgs,
   UpdateUserOnboardingArgs,
@@ -108,6 +109,13 @@ class UserService {
       referralPaymentAccNo: args.input.referralPaymentAccNo,
       referralPaymentAccName: args.input.referralPaymentAccName,
       referralPaymentBankName: args.input.referralPaymentBankName,
+    })
+  }
+
+  public async setPreferredLocale(args: SetPreferredLocaleArgs) {
+    await userRepository.updatePreferredLocaleById({
+      userId: args.session.id,
+      preferredLocale: args.input.preferredLocale,
     })
   }
 

@@ -26,6 +26,10 @@ interface SellerRatingDisplayProps {
    * Show "No reviews yet" when there are no reviews
    */
   showNoReviews?: boolean
+  /**
+   * Optional translated label for "No reviews yet" (e.g. from orderDetail.sellerInfo.noReviewsYet)
+   */
+  noReviewsYetLabel?: string
 }
 
 export function SellerRatingDisplay({
@@ -35,6 +39,7 @@ export function SellerRatingDisplay({
   variant = "yellow",
   showReviewCount = true,
   showNoReviews = true,
+  noReviewsYetLabel,
 }: SellerRatingDisplayProps): JSX.Element | null {
   // If no reviews and showNoReviews is false, return null
   if (reviewCount === 0 && !showNoReviews) {
@@ -100,7 +105,7 @@ export function SellerRatingDisplay({
         <span
           className={`${config.textSize} font-semibold ${colors.noReviewsText}`}
         >
-          No reviews yet
+          {noReviewsYetLabel ?? "No reviews yet"}
         </span>
       </div>
     )

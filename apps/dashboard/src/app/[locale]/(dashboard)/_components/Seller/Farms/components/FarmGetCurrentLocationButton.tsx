@@ -20,11 +20,17 @@ interface FarmGetCurrentLocationButtonProps {
     mapsUrl: string
   ) => void
   disabled?: boolean
+  /** Optional translated label for the button */
+  getCurrentLocationLabel?: string
+  /** Optional translated label when loading */
+  gettingLocationLabel?: string
 }
 
 export function FarmGetCurrentLocationButton({
   onLocationSuccess,
   disabled = false,
+  getCurrentLocationLabel = "Get Current Location",
+  gettingLocationLabel = "Getting your location...",
 }: FarmGetCurrentLocationButtonProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -96,9 +102,9 @@ export function FarmGetCurrentLocationButton({
 
   const getButtonText = () => {
     if (isLoading || isRequesting) {
-      return "Getting your location..."
+      return gettingLocationLabel
     }
-    return "Get Current Location"
+    return getCurrentLocationLabel
   }
 
   return (

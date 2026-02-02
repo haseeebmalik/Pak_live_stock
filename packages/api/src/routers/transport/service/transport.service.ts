@@ -1,7 +1,14 @@
-/* eslint-disable sort-imports, no-nested-ternary, @typescript-eslint/no-unnecessary-condition  */
+/* eslint-disable sort-imports, import/order, no-nested-ternary, @typescript-eslint/no-unnecessary-condition  */
 import { db, OfferStatus } from "@package/db"
 import { BUYER_SERVICE_FEE, getUnitFor } from "@package/utils"
 import { setVapidDetails, sendNotification } from "web-push"
+
+import {
+  getPreferredLocales,
+  getPushMessage,
+  getPushViewDetailLabel,
+} from "../../../locales/push"
+import type { PushLocale } from "../../../locales/push"
 
 import { transportRepository } from "../repository/transport.repository"
 
@@ -19,6 +26,7 @@ class TransportService {
       icon?: string
       tag?: string // Unique tag to prevent replacing notifications
       priority?: "high" | "normal" | "low" // Notification priority
+      locale?: PushLocale // For translating action button
     }
   ): Promise<void> {
     try {
@@ -59,7 +67,7 @@ class TransportService {
           ? [
               {
                 action: "view-detail",
-                title: "View Detail",
+                title: getPushViewDetailLabel(payload.locale ?? "en"),
               },
             ]
           : [],
@@ -234,10 +242,25 @@ class TransportService {
               }).format(totalAmountWithFee)
             : "N/A"
 
-          // Notify buyer
+          // Notify buyer and seller (batch locale lookup)
+          const locales = await getPreferredLocales([order.buyerId, sellerId])
+          const buyerLocale = locales.get(order.buyerId) ?? "en"
+          const sellerLocale = locales.get(sellerId) ?? "en"
+
+          const dispatchBuyerMsg = getPushMessage(
+            buyerLocale,
+            "dispatchToBuyer",
+            {
+              sellerName,
+              formattedPricePerUnit,
+              unit,
+              formattedTotalAmount,
+              orderId: result.orderId,
+            }
+          )
           this.sendPushNotificationToUser(order.buyerId, {
-            title: `🚚 ${sellerName} Dispatched Your Order!`,
-            body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${result.orderId}`,
+            ...dispatchBuyerMsg,
+            locale: buyerLocale,
             url: `/client/orders/${result.orderId}`,
             tag: `dispatch-${result.orderId}`, // Unique tag
             priority: "normal", // Normal priority for dispatch
@@ -245,10 +268,19 @@ class TransportService {
             // Already handled in the function, but catch here to be safe
           })
 
-          // Notify seller
+          const dispatchSellerMsg = getPushMessage(
+            sellerLocale,
+            "dispatchToSeller",
+            {
+              formattedPricePerUnit,
+              unit,
+              formattedTotalAmount,
+              orderId: result.orderId,
+            }
+          )
           this.sendPushNotificationToUser(sellerId, {
-            title: `🚚 Your Order Has Been Dispatched!`,
-            body: `Price: ${formattedPricePerUnit}/${unit}, Total: ${formattedTotalAmount}. Order ID: ${result.orderId}`,
+            ...dispatchSellerMsg,
+            locale: sellerLocale,
             url: `/seller/orders/${result.orderId}`,
             tag: `dispatch-${result.orderId}`, // Unique tag
             priority: "normal", // Normal priority for dispatch

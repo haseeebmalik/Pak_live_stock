@@ -1,4 +1,7 @@
+/* eslint-disable import/order, sort-imports, react/jsx-sort-props */
 "use client"
+
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@package/ui/button"
 import { ArrowLeft } from "lucide-react"
@@ -10,6 +13,8 @@ type OrderHeaderProps = {
 }
 
 export function OrderHeader({ onBack }: OrderHeaderProps) {
+  const { t } = useTranslation("orderCreate")
+
   return (
     <div className="relative overflow-hidden rounded-2xl bg-orange-600 p-4 text-white shadow-2xl sm:p-6 lg:p-8">
       <div
@@ -26,8 +31,8 @@ export function OrderHeader({ onBack }: OrderHeaderProps) {
           onClick={onBack}
         >
           <ArrowLeft className="mr-2 size-4" />
-          <span className="hidden sm:inline">Back</span>
-          <span className="sm:hidden">Back</span>
+          <span className="hidden sm:inline">{t("header.back")}</span>
+          <span className="sm:hidden">{t("header.back")}</span>
         </Button>
         <div className="flex sm:shrink-0">
           <FreeOrdersBadge />
@@ -54,18 +59,17 @@ export function OrderHeader({ onBack }: OrderHeaderProps) {
             </div>
             <div>
               <h1 className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
-                Place New Order
+                {t("header.title")}
               </h1>
               <p className="text-lg font-medium text-orange-100 sm:text-xl">
-                One-time delivery order
+                {t("header.subtitle")}
               </p>
             </div>
           </div>
         </div>
 
         <p className="max-w-2xl text-base text-orange-100/90 sm:text-lg">
-          Fill in the details below to place your order. Sellers will send
-          offers that you can review and negotiate.
+          {t("header.description")}
         </p>
       </div>
     </div>

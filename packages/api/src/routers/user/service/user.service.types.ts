@@ -1,5 +1,11 @@
 import type { UserSession } from "@package/auth/types"
-import type { Name, OnboardingData, Phone, Profile } from "@package/validations"
+import type {
+  Name,
+  OnboardingData,
+  Phone,
+  PreferredLocale,
+  Profile,
+} from "@package/validations"
 
 export type UpdateUserOnboardingArgs = {
   input: OnboardingData
@@ -27,5 +33,10 @@ export type UpdateReferralPaymentDetailsArgs = {
     referralPaymentAccName: string
     referralPaymentBankName: string
   }
+  session: UserSession
+}
+
+export type SetPreferredLocaleArgs = {
+  input: PreferredLocale
   session: UserSession
 }

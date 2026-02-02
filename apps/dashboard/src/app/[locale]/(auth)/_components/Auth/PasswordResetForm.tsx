@@ -1,6 +1,8 @@
+/*eslint-disable import/order */
 "use client"
 
 import { useRef, useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@package/ui/button"
 import {
@@ -18,6 +20,7 @@ import Link from "next/link"
 
 import type { TurnstileStatus } from "@/hooks/useTurnstile"
 
+import { useLocale } from "@/hooks/useLocale"
 import { TurnstileWidget } from "@/components/Security/Turnstile/TurnstileWidget"
 import { isTurnstileEnabled } from "@/lib/turnstile.client"
 
@@ -32,6 +35,8 @@ export function PasswordResetRequest({ onSubmit }: PasswordResetRequestProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [turnstileStatus, setTurnstileStatus] =
     useState<TurnstileStatus>("idle")
+  const { t } = useTranslation("auth")
+  const { locale } = useLocale()
 
   const executeTurnstile = useRef<() => void>()
   const enabled = isTurnstileEnabled()
@@ -43,7 +48,7 @@ export function PasswordResetRequest({ onSubmit }: PasswordResetRequestProps) {
       await onSubmit(email, token)
       setSuccess(true)
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "An unexpected error occurred.")
+      setError(e instanceof Error ? e.message : t("errors.unexpectedError"))
     } finally {
       setIsLoading(false)
     }
@@ -66,18 +71,19 @@ export function PasswordResetRequest({ onSubmit }: PasswordResetRequestProps) {
     isLoading || isVerifying || isWidgetLoading || isWidgetInError
 
   const getButtonText = () => {
-    if (isVerifying) return "Verifying..."
-    if (isLoading) return "Sending..."
-    return "Send reset link"
+    if (isVerifying) return t("buttons.verifying")
+    if (isLoading) return t("buttons.sending")
+    return t("buttons.sendResetLink")
   }
 
   return (
     <Card className="w-full overflow-hidden">
       <CardHeader>
-        <CardTitle className="text-2xl">Reset password</CardTitle>
+        <CardTitle className="text-2xl">
+          {t("headings.resetPassword")}
+        </CardTitle>
         <CardDescription>
-          Enter your email address and we&apos;ll send you a link to reset your
-          password
+          {t("headings.resetPasswordDescription")}
         </CardDescription>
       </CardHeader>
       <CardContent className="overflow-hidden px-4 sm:px-6">
@@ -100,7 +106,7 @@ export function PasswordResetRequest({ onSubmit }: PasswordResetRequestProps) {
                 </div>
                 <div className="ml-3">
                   <p className="text-sm font-medium text-green-800">
-                    Reset link sent! Check your email inbox.
+                    {t("success.resetLinkSent")}
                   </p>
                 </div>
               </div>
@@ -109,7 +115,9 @@ export function PasswordResetRequest({ onSubmit }: PasswordResetRequestProps) {
               asChild
               className="w-full bg-orange-600 text-white hover:bg-orange-700"
             >
-              <Link href="/signin">Return to sign in</Link>
+              <Link href={`/${locale}/signin`}>
+                {t("buttons.returnToSignIn")}
+              </Link>
             </Button>
           </div>
         ) : (
@@ -118,12 +126,12 @@ export function PasswordResetRequest({ onSubmit }: PasswordResetRequestProps) {
             onSubmit={handleFormSubmit}
           >
             <div className="grid gap-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t("labels.email")}</Label>
               <Input
                 required
                 disabled={isLoading || isVerifying}
                 id="email"
-                placeholder="m@example.com"
+                placeholder={t("placeholders.email")}
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -157,10 +165,10 @@ export function PasswordResetRequest({ onSubmit }: PasswordResetRequestProps) {
       <CardFooter className="flex justify-center border-t p-4">
         <Link
           className="flex items-center text-sm text-muted-foreground hover:text-primary"
-          href="/signin"
+          href={`/${locale}/signin`}
         >
           <ArrowLeft className="mr-2 size-4" />
-          Back to sign in
+          {t("buttons.backToSignIn")}
         </Link>
       </CardFooter>
     </Card>
@@ -193,17 +201,18 @@ export function PasswordResetVerify({
   const executeTurnstile = useRef<() => void>()
   const enabled = isTurnstileEnabled()
 
+  const { t } = useTranslation("auth")
+  const { locale } = useLocale()
+
   const handleSubmit = async (turnstileToken?: string) => {
     // Basic validation
     if (password !== confirmPassword) {
-      setError("Passwords do not match.")
+      setError(t("validation.passwordsDoNotMatch"))
       return
     }
     const passwordRegex = /^(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*])(?=.{8,})/
     if (!passwordRegex.test(password)) {
-      setError(
-        "Password needs 8+ characters, one uppercase, one number, and one special character."
-      )
+      setError(t("validation.passwordRequirements"))
       return
     }
 
@@ -213,7 +222,7 @@ export function PasswordResetVerify({
       await onSubmit(password, token, turnstileToken)
       setSuccess(true)
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "An unexpected error occurred.")
+      setError(e instanceof Error ? e.message : t("errors.unexpectedError"))
     } finally {
       setIsLoading(false)
     }
@@ -236,17 +245,19 @@ export function PasswordResetVerify({
     isLoading || isVerifying || isWidgetLoading || isWidgetInError
 
   const getButtonText = () => {
-    if (isVerifying) return "Verifying..."
-    if (isLoading) return "Resetting..."
-    return "Reset password"
+    if (isVerifying) return t("buttons.verifying")
+    if (isLoading) return t("buttons.resetting")
+    return t("buttons.resetPassword")
   }
 
   return (
     <Card className="w-full overflow-hidden">
       <CardHeader>
-        <CardTitle className="text-2xl">Reset your password</CardTitle>
+        <CardTitle className="text-2xl">
+          {t("headings.resetYourPassword")}
+        </CardTitle>
         <CardDescription>
-          Create a new password for your account
+          {t("headings.resetYourPasswordDescription")}
         </CardDescription>
       </CardHeader>
       <CardContent className="overflow-hidden px-4 sm:px-6">
@@ -269,7 +280,7 @@ export function PasswordResetVerify({
                 </div>
                 <div className="ml-3">
                   <p className="text-sm font-medium text-green-800">
-                    Password reset successfully!
+                    {t("success.passwordResetSuccess")}
                   </p>
                 </div>
               </div>
@@ -278,7 +289,9 @@ export function PasswordResetVerify({
               asChild
               className="w-full bg-orange-600 text-white hover:bg-orange-700"
             >
-              <Link href="/signin">Sign in with new password</Link>
+              <Link href={`/${locale}/signin`}>
+                {t("buttons.signInWithNewPassword")}
+              </Link>
             </Button>
           </div>
         ) : (
@@ -287,7 +300,7 @@ export function PasswordResetVerify({
             onSubmit={handleFormSubmit}
           >
             <div className="grid gap-2">
-              <Label htmlFor="password">New Password</Label>
+              <Label htmlFor="password">{t("labels.newPassword")}</Label>
               <div className="relative">
                 <Input
                   required
@@ -295,7 +308,7 @@ export function PasswordResetVerify({
                   disabled={isLoading || isVerifying}
                   id="password"
                   minLength={8}
-                  placeholder="Create a new password"
+                  placeholder={t("placeholders.createNewPassword")}
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -316,19 +329,21 @@ export function PasswordResetVerify({
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                Use 8+ characters with a mix of letters, numbers & symbols
+                {t("hints.passwordRequirements")}
               </p>
             </div>
 
             <div className="grid gap-2">
-              <Label htmlFor="confirmPassword">Confirm Password</Label>
+              <Label htmlFor="confirmPassword">
+                {t("labels.confirmPassword")}
+              </Label>
               <div className="relative">
                 <Input
                   required
                   className="pr-10"
                   disabled={isLoading || isVerifying}
                   id="confirmPassword"
-                  placeholder="Confirm your new password"
+                  placeholder={t("placeholders.confirmNewPassword")}
                   type={showConfirmPassword ? "text" : "password"}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}

@@ -17,6 +17,7 @@ import {
   Truck,
   User,
 } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import type { SellerNegotiationContext } from "@/lib/sellerStatusAndDateUtils/negotiationUtils"
 
@@ -38,13 +39,29 @@ type ProductBadgesProps = {
 }
 
 function ProductBadges({ order }: ProductBadgesProps) {
+  const { t } = useTranslation("orderDetail")
+  const productTypeLabel = t(
+    `productDetails.productTypes.${order.productType}`,
+    {
+      defaultValue: order.productType,
+    }
+  )
+  const subtypeKey = order.subtype
+    ? String(order.subtype).toUpperCase().replace(/\s+/g, "_")
+    : ""
+  const subtypeLabel = subtypeKey
+    ? t(`productDetails.subtypes.${subtypeKey}`, {
+        defaultValue: order.subtype,
+      })
+    : order.subtype
+
   return (
     <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
       {/* Product Type Badge */}
       <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-400 bg-gradient-to-r from-blue-500 to-blue-600 px-4 py-1.5 shadow-md">
         <Package className="size-3.5 text-white" />
         <span className="text-sm font-bold uppercase tracking-wide text-white">
-          {order.productType}
+          {productTypeLabel}
         </span>
       </div>
 
@@ -52,7 +69,7 @@ function ProductBadges({ order }: ProductBadgesProps) {
       {order.subtype && (
         <div className="inline-flex items-center gap-1.5 rounded-full border border-purple-400 bg-gradient-to-r from-purple-500 to-purple-600 px-4 py-1.5 shadow-md">
           <span className="text-sm font-bold uppercase tracking-wide text-white">
-            {order.subtype}
+            {subtypeLabel}
           </span>
         </div>
       )}
@@ -156,6 +173,7 @@ export function OrderDetailsCard({
   className,
   showTransportHint = false,
 }: OrderDetailsCardProps) {
+  const { t: tNeg } = useTranslation("negotiation")
   const deliveryInfo = formatDeliveryDate(order.deliveryDate)
 
   // Normalize quantity display to proper units
@@ -172,7 +190,7 @@ export function OrderDetailsCard({
         // timezone: order.deliveryTimeSlot.timezone || "PKT",
       })
     }
-    return "Flexible"
+    return tNeg("seller.orderDetails.flexible")
   }
 
   return (
@@ -182,7 +200,7 @@ export function OrderDetailsCard({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Package className="size-5" />
-          Order Details
+          {tNeg("seller.orderDetails.title")}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6 p-6">
@@ -201,7 +219,9 @@ export function OrderDetailsCard({
               <div className="rounded-lg bg-white p-2 shadow-sm">
                 <User className="size-4 text-slate-600" />
               </div>
-              <span className="font-medium text-slate-700">Buyer</span>
+              <span className="font-medium text-slate-700">
+                {tNeg("seller.orderDetails.buyer")}
+              </span>
             </div>
             <span className="font-semibold text-slate-800">
               {order.buyerName}
@@ -215,7 +235,9 @@ export function OrderDetailsCard({
                 <CalendarDays className="size-4 text-blue-600" />
               </div>
               <span className="font-medium text-blue-700">
-                {order.hasOwnVehicle ? "Pick up Date" : "Delivery Date"}
+                {order.hasOwnVehicle
+                  ? tNeg("seller.orderDetails.pickUpDate")
+                  : tNeg("seller.orderDetails.deliveryDate")}
               </span>
             </div>
             <div className="text-right">
@@ -234,7 +256,9 @@ export function OrderDetailsCard({
               <div className="rounded-lg bg-white p-2 shadow-sm">
                 <Clock className="size-4 text-green-600" />
               </div>
-              <span className="font-medium text-green-700">Time Slot</span>
+              <span className="font-medium text-green-700">
+                {tNeg("seller.orderDetails.timeSlot")}
+              </span>
             </div>
             <Badge
               className="border-green-200 bg-white/80 font-medium text-green-700 shadow-sm"
@@ -250,7 +274,9 @@ export function OrderDetailsCard({
               <div className="rounded-lg bg-white p-2 shadow-sm">
                 <MapPin className="size-4 text-purple-600" />
               </div>
-              <span className="font-medium text-purple-700">Location</span>
+              <span className="font-medium text-purple-700">
+                {tNeg("seller.orderDetails.location")}
+              </span>
             </div>
             <div className="min-w-0 flex-1 text-right">
               {/* Address breakdown (Tehsil, District, Province) */}
@@ -275,7 +301,7 @@ export function OrderDetailsCard({
                   rel="noopener noreferrer"
                   target="_blank"
                 >
-                  View Location
+                  {tNeg("seller.orderDetails.viewLocation")}
                 </a>
               )}
             </div>
@@ -298,14 +324,16 @@ export function OrderDetailsCard({
               <span
                 className={`font-medium ${order.hasOwnVehicle ? "text-gray-700" : "text-amber-700"}`}
               >
-                Transport
+                {tNeg("seller.orderDetails.transport")}
               </span>
             </div>
             <div className="flex items-center gap-2">
               <span
                 className={`font-semibold ${order.hasOwnVehicle ? "text-gray-800" : "text-amber-800"}`}
               >
-                {order.hasOwnVehicle ? "Buyer arranges" : "Needed"}
+                {order.hasOwnVehicle
+                  ? tNeg("seller.orderDetails.buyerArranges")
+                  : tNeg("seller.orderDetails.needed")}
               </span>
               {!order.hasOwnVehicle && (
                 <div className="size-2 animate-pulse rounded-full bg-red-400" />
@@ -323,11 +351,10 @@ export function OrderDetailsCard({
               </div>
               <div>
                 <p className="mb-1 text-sm font-medium text-blue-800">
-                  Transport Opportunity
+                  {tNeg("seller.orderDetails.transportOpportunity")}
                 </p>
                 <p className="text-sm text-blue-700">
-                  This buyer needs transport service. Offering transport can
-                  significantly improve your chances of winning this order.
+                  {tNeg("seller.orderDetails.transportOpportunityMessage")}
                 </p>
               </div>
             </div>

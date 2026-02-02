@@ -1,10 +1,11 @@
-/* eslint-disable react/jsx-max-depth */
+/* eslint-disable react/jsx-max-depth, import/order */
 /* eslint-disable @typescript-eslint/no-unnecessary-condition */
 /* eslint-disable react/jsx-sort-props */
 
 "use client"
 
 import { useEffect } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Alert, AlertDescription, AlertTitle } from "@package/ui/alert"
 import { Form } from "@package/ui/form"
@@ -65,12 +66,14 @@ export function OrderPlacement() {
     }
   }, [])
 
+  const { t } = useTranslation("orderCreate")
+
   // Button text logic - same as ContractCreateForm
   const getButtonText = () => {
-    if (isVerifying) return "Verifying..."
-    if (createOrderMutation.isPending) return "Placing Order..."
-    if (isRedirecting) return "Redirecting..."
-    return "Place Order"
+    if (isVerifying) return t("buttons.verifying")
+    if (createOrderMutation.isPending) return t("buttons.placingOrder")
+    if (isRedirecting) return t("buttons.redirecting")
+    return t("buttons.placeOrder")
   }
 
   const ordersOpen = areOrdersOpen()
@@ -83,14 +86,12 @@ export function OrderPlacement() {
         {!ordersOpen ? (
           <Alert className="max-w-2xl border-amber-200 bg-amber-50">
             <AlertTitle className="font-semibold text-amber-900">
-              Your first smart order goes live on 20 January 2026
+              {t("alert.ordersClosedTitle")}
             </AlertTitle>
             <AlertDescription className="mt-1 text-sm text-amber-800">
-              Soon you&apos;ll be able to drop a single bulk order and receive
-              competitive offers from nearby farms in one place. Mark{" "}
-              <span className="font-semibold">20 January 2026</span> on your
-              calendar — that&apos;s when this page will turn into your order
-              powerhouse.
+              {t("alert.ordersClosedDescription", {
+                date: "20 January 2026",
+              })}
             </AlertDescription>
           </Alert>
         ) : (

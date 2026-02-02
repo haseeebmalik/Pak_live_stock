@@ -2,7 +2,13 @@ import { createHash, randomUUID } from "crypto"
 
 import { verifyTurnstileToken } from "@package/auth"
 import { db } from "@package/db"
-import { PasswordResetEmail, sendEmail } from "@package/email"
+import {
+  getEmailTranslations,
+  logDevEmailState,
+  PasswordResetEmail,
+  sendEmail,
+  shouldSendEmail,
+} from "@package/email"
 import { forgotPasswordSchema } from "@package/validations"
 import { NextResponse } from "next/server"
 
@@ -15,10 +21,11 @@ export async function POST(req: Request) {
     }
 
     // Safely extract data with proper type handling
-    const { email, "cf-turnstile-response": turnstileToken } = parsed.data as {
-      email: string
-      "cf-turnstile-response"?: string | null
-    }
+    const {
+      email,
+      "cf-turnstile-response": turnstileToken,
+      locale: bodyLocale,
+    } = parsed.data
 
     // Verify Turnstile token early
     const verify = await verifyTurnstileToken({
@@ -88,26 +95,27 @@ export async function POST(req: Request) {
     const baseUrl = process.env.NEXTAUTH_URL || "http://localhost:3000"
     const resetUrl = `${baseUrl}/reset-password/${resetToken}`
 
-    // Send reset email
-    // For OAuth users without password, this is a "set password" flow
+    // Send reset email (in dev, send only if SEND_EMAIL_IN_DEV=true; otherwise log link)
+    const willSend = shouldSendEmail()
+    logDevEmailState("password reset")
     const isSettingPassword = !user.password
     try {
-      // In development, we skip sending emails and just log for debugging
-      if (process.env.NEXT_PUBLIC_APP_ENV !== "production") {
+      if (!willSend) {
         // eslint-disable-next-line no-console
         console.log(
           `[DEV][Auth] Password ${isSettingPassword ? "set" : "reset"} for ${email} → ${resetUrl}`
         )
       } else {
+        const locale = bodyLocale ?? undefined
+        const t = getEmailTranslations(locale).passwordReset
         await sendEmail({
           email: [email],
-          subject: isSettingPassword
-            ? "Set your password"
-            : "Reset your password",
+          subject: isSettingPassword ? t.setSubject : t.resetSubject,
           react: PasswordResetEmail({
             resetLink: resetUrl,
             userName: user.name || email,
             isSettingPassword,
+            locale,
           }),
         })
       }

@@ -1,3 +1,4 @@
+/*eslint-disable import/order, sort-imports*/
 import { db, ReferralType } from "@package/db"
 import { FREE_ORDERS_ON_SIGNUP } from "@package/utils"
 
@@ -5,6 +6,7 @@ import type {
   ChangeNameByIdData,
   ChangePhoneByIdData,
   UpdateProfileByIdData,
+  UpdatePreferredLocaleByIdData,
   UpdateReferralPaymentDetailsByIdData,
   UpdateUserOnboardingByIdData,
 } from "./user.repository.types"
@@ -78,6 +80,8 @@ class UserRepository {
         role: selectedRole,
         // Give free orders to buyers on signup
         freeOrdersRemaining: isBuyer ? FREE_ORDERS_ON_SIGNUP : 0,
+        // Set preferred locale for push notifications (from URL at onboarding)
+        preferredLocale: data.onboardingData.preferredLocale ?? "en",
       },
     })
 
@@ -116,6 +120,13 @@ class UserRepository {
         referralPaymentBankName: data.referralPaymentBankName,
         referralPaymentUpdatedAt: new Date(),
       },
+    })
+  }
+
+  public async updatePreferredLocaleById(data: UpdatePreferredLocaleByIdData) {
+    await db.user.update({
+      where: { id: data.userId },
+      data: { preferredLocale: data.preferredLocale },
     })
   }
 }

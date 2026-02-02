@@ -1,3 +1,6 @@
+/*eslint-disable import/order, sort-imports*/
+import { useTranslation } from "react-i18next"
+
 import { Button } from "@package/ui/button"
 import { ArrowLeft } from "lucide-react"
 import { useRouter } from "next/navigation"
@@ -8,6 +11,7 @@ type NegotiateHeaderProps = {
 
 export function NegotiateHeader({ orderId }: NegotiateHeaderProps) {
   const router = useRouter()
+  const { t } = useTranslation("negotiation")
 
   return (
     <div className="relative overflow-hidden rounded-2xl bg-orange-600 p-4 text-white shadow-2xl sm:p-6 lg:p-8">
@@ -27,8 +31,8 @@ export function NegotiateHeader({ orderId }: NegotiateHeaderProps) {
           onClick={() => router.back()}
         >
           <ArrowLeft className="mr-2 size-4" />
-          <span className="hidden sm:inline">Back</span>
-          <span className="sm:hidden">Back</span>
+          <span className="hidden sm:inline">{t("header.back")}</span>
+          <span className="sm:hidden">{t("header.back")}</span>
         </Button>
       </div>
 
@@ -53,18 +57,17 @@ export function NegotiateHeader({ orderId }: NegotiateHeaderProps) {
             </div>
             <div>
               <h1 className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
-                Negotiate
+                {t("header.title")}
               </h1>
               <p className="text-lg font-medium text-orange-100 sm:text-xl">
-                Order {orderId}
+                {t("header.orderLabel", { orderId })}
               </p>
             </div>
           </div>
         </div>
 
         <p className="max-w-2xl text-base text-orange-100/90 sm:text-lg">
-          Review offers and negotiate terms with sellers to get the best deal
-          for your order
+          {t("header.subtitle")}
         </p>
       </div>
     </div>

@@ -1,7 +1,8 @@
-/* eslint-disable react/jsx-max-depth */
+/* eslint-disable react/jsx-max-depth, import/order */
 "use client"
 
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Alert, AlertDescription } from "@package/ui/alert"
 import { Button } from "@package/ui/button"
@@ -42,6 +43,7 @@ export function ReferralWithdrawal({
   isLoading = false,
   onSubmit,
 }: ReferralWithdrawalProps): JSX.Element {
+  const { t } = useTranslation("common")
   const { toast } = useToast()
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | "">("")
   const [accountNumber, setAccountNumber] = useState<string>("")
@@ -53,8 +55,8 @@ export function ReferralWithdrawal({
 
     if (!paymentMethod) {
       toast({
-        title: "Payment method required",
-        description: "Please select a payment method",
+        title: t("toast.paymentMethodRequired"),
+        description: t("toast.selectPaymentMethod"),
         variant: "destructive",
       })
       return
@@ -62,8 +64,8 @@ export function ReferralWithdrawal({
 
     if (availableAmount <= 0) {
       toast({
-        title: "No funds available",
-        description: "You don't have any earnings available to withdraw",
+        title: t("toast.noFundsAvailable"),
+        description: t("toast.noFundsDescription"),
         variant: "destructive",
       })
       return
@@ -72,16 +74,16 @@ export function ReferralWithdrawal({
     if (paymentMethod !== "QR_CODE") {
       if (!accountNumber.trim()) {
         toast({
-          title: "Account number required",
-          description: "Please enter your account number",
+          title: t("toast.accountNumberRequired"),
+          description: t("toast.enterYourAccountNumber"),
           variant: "destructive",
         })
         return
       }
       if (!accountName.trim()) {
         toast({
-          title: "Account name required",
-          description: "Please enter the account holder name",
+          title: t("toast.accountNameRequired"),
+          description: t("toast.enterAccountHolderName"),
           variant: "destructive",
         })
         return
@@ -96,8 +98,10 @@ export function ReferralWithdrawal({
         accountName: accountName.trim() || undefined,
       })
       toast({
-        title: "Withdrawal requested",
-        description: `Your bulk withdrawal request for ${availableAmount.toLocaleString("en-PK")} PKR has been submitted. It will be processed within the next withdrawal window.`,
+        title: t("toast.withdrawalRequested"),
+        description: t("toast.withdrawalRequestedDescription", {
+          amount: availableAmount.toLocaleString("en-PK"),
+        }),
       })
       // Reset form
       setAccountNumber("")
@@ -105,8 +109,8 @@ export function ReferralWithdrawal({
       setPaymentMethod("")
     } catch (error) {
       toast({
-        title: "Request failed",
-        description: "Failed to submit withdrawal request. Please try again.",
+        title: t("toast.requestFailed"),
+        description: t("toast.failedToSubmitWithdrawal"),
         variant: "destructive",
       })
     } finally {

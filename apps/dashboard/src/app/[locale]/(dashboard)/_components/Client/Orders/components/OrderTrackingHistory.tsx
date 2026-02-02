@@ -3,6 +3,7 @@ import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { MessageCircle } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import type { $Enums } from "@package/db"
 
@@ -12,7 +13,6 @@ import {
   formatSmartDate,
   formatTime,
   getOrderBadgeClass,
-  getOrderStatusDescription,
   getOrderStatusIcon,
   getOrderStatusText,
 } from "@/lib/buyerStatusAndDateUtils"
@@ -62,26 +62,26 @@ export function OrderTrackingHistory({
 
   // Using centralized time formatting from statusUtils
 
-  // Get status styling and icon using centralized utilities
+  // Get status styling and icon using centralized utilities; descriptions come from i18n
   const getStatusInfo = (status: OrderStatus) => {
+    const descriptionKey = `tracking.statusDescriptions.${status}` as const
     return {
       color: getOrderBadgeClass(status),
       icon: getOrderStatusIcon(status),
-      description: getOrderStatusDescription(status),
+      description: t(descriptionKey),
     }
   }
 
+  const { t } = useTranslation("orderDetail")
   const currentStatusInfo = getStatusInfo(currentStatus)
 
   return (
     <Card className="border-l-4 border-l-indigo-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
       <CardHeader className="border-b bg-gradient-to-r from-indigo-50 to-blue-50">
         <CardTitle className="flex items-center text-indigo-900">
-          Order Tracking History
+          {t("tracking.title")}
         </CardTitle>
-        <p className="text-sm text-indigo-700">
-          Order progress through key stages
-        </p>
+        <p className="text-sm text-indigo-700">{t("tracking.description")}</p>
       </CardHeader>
       <CardContent>
         <div className="space-y-6">
@@ -89,7 +89,8 @@ export function OrderTrackingHistory({
           <div className="rounded-lg bg-gray-50 p-4">
             <div className="flex flex-col items-center gap-2">
               <Badge className={`${currentStatusInfo.color} shrink-0`}>
-                {getOrderStatusText(currentStatus)}
+                {t(`tracking.statuses.${currentStatus}` as const) ||
+                  getOrderStatusText(currentStatus)}
               </Badge>
               <p className="text-center text-sm text-muted-foreground">
                 {currentStatusInfo.description}
@@ -121,12 +122,11 @@ export function OrderTrackingHistory({
                             onClick={() => window.open(waUrl, "_blank")}
                           >
                             <MessageCircle className="mr-2 size-4" />
-                            Ask Driver to Share Live Location
+                            {t("tracking.askDriverShareLocation")}
                           </Button>
                         </div>
                         <p className="mt-2 text-center text-xs text-indigo-700">
-                          Click to open WhatsApp and ask the driver to share
-                          their live location
+                          {t("tracking.askDriverShareLocationHint")}
                         </p>
                       </>
                     )
@@ -322,8 +322,9 @@ export function OrderTrackingHistory({
                         }
                         return (
                           <h4 className={`font-semibold ${titleColor}`}>
-                            {stage.label}
-                            {isCancelled && " (Cancelled)"}
+                            {t(`tracking.statuses.${stage.key}` as const) ||
+                              stage.label}
+                            {isCancelled && t("tracking.cancelledSuffix")}
                           </h4>
                         )
                       })()}
@@ -340,7 +341,7 @@ export function OrderTrackingHistory({
                         </div>
                       ) : (
                         <Badge className={getOrderBadgeClass("ORDER_PENDING")}>
-                          Pending
+                          {t("tracking.pending")}
                         </Badge>
                       )}
                     </div>
@@ -350,16 +351,16 @@ export function OrderTrackingHistory({
                   {(stage.key === "ORDER_CREATED" ||
                     stage.key === "ORDER_PENDING") && (
                     <p className="text-sm">
-                      Order has been created and is awaiting next steps.
+                      {t("tracking.createdDescription")}
                     </p>
                   )}
                   {stage.key === "ORDER_SCHEDULED" && (
                     <div className="text-sm">
-                      Scheduled for delivery
+                      {t("tracking.scheduledForDelivery")}
                       {stage.time ? (
                         <>
                           {" "}
-                          on{" "}
+                          {t("tracking.scheduledOn")}{" "}
                           <span className="font-medium">
                             {formatSmartDate(stage.time as string)}
                           </span>
@@ -372,13 +373,13 @@ export function OrderTrackingHistory({
                   )}
                   {stage.key === "ORDER_CONFIRMED" && (
                     <p className="text-sm">
-                      Order confirmed. Preparing for dispatch.
+                      {t("tracking.confirmedDescription")}
                     </p>
                   )}
                   {stage.key === "ORDER_DISPATCHED" && (
                     <>
                       <p className="text-sm">
-                        Order is on the way to the drop-off location.
+                        {t("tracking.dispatchedDescription")}
                       </p>
                       {/* Show driver info if order is currently dispatched */}
                       {currentStatus === "ORDER_DISPATCHED" &&
@@ -387,13 +388,13 @@ export function OrderTrackingHistory({
                           tracking.vehicleNumber) && (
                           <p className="mt-1 text-xs text-muted-foreground">
                             {tracking.driverName
-                              ? `Driver: ${tracking.driverName}`
+                              ? `${t("tracking.driverLabel")}: ${tracking.driverName}`
                               : ""}
                             {tracking.driverPhone
-                              ? `${tracking.driverName ? " • " : ""}WhatsApp: ${tracking.driverPhone}`
+                              ? `${tracking.driverName ? " • " : ""}${t("tracking.whatsAppLabel")}: ${tracking.driverPhone}`
                               : ""}
                             {tracking.vehicleNumber
-                              ? `${tracking.driverName || tracking.driverPhone ? " • " : ""}Vehicle: ${tracking.vehicleNumber}`
+                              ? `${tracking.driverName || tracking.driverPhone ? " • " : ""}${t("tracking.vehicleLabel")}: ${tracking.vehicleNumber}`
                               : ""}
                           </p>
                         )}
@@ -401,22 +402,23 @@ export function OrderTrackingHistory({
                   )}
                   {stage.key === "BUYER_ON_WAY" && (
                     <p className="text-sm">
-                      Vehicle is on the way to pick up the order from the
-                      seller.
+                      {t("tracking.buyerOnWayDescription")}
                     </p>
                   )}
                   {stage.key === "BUYER_ARRIVED" && (
                     <p className="text-sm">
-                      Vehicle reached at the pickup location.
+                      {t("tracking.buyerArrivedDescription")}
                     </p>
                   )}
                   {stage.key === "ORDER_ARRIVED" && (
                     <p className="text-sm">
-                      Order has arrived at the destination.
+                      {t("tracking.arrivedDescription")}
                     </p>
                   )}
                   {stage.key === "ORDER_DELIVERED" && (
-                    <p className="text-sm">Order delivered successfully.</p>
+                    <p className="text-sm">
+                      {t("tracking.deliveredDescription")}
+                    </p>
                   )}
                 </div>
               </div>
@@ -427,28 +429,40 @@ export function OrderTrackingHistory({
           {currentStatus === "ORDER_CANCELLED" && (
             <div className="mt-6 rounded-lg border border-red-200 bg-red-50 p-4">
               <h4 className="mb-2 font-semibold text-red-800">
-                Cancellation Details
+                {t("tracking.cancellationDetails")}
               </h4>
               <div className="space-y-2 text-sm">
                 <p>
-                  <span className="font-medium">Cancelled by:</span>{" "}
-                  {tracking.cancelledBy}
+                  <span className="font-medium">
+                    {t("tracking.cancelledBy")}
+                  </span>{" "}
+                  {tracking.cancelledBy
+                    ? t(
+                        `tracking.cancelledByValue.${tracking.cancelledBy}` as const
+                      )
+                    : t("tracking.na")}
                 </p>
                 <p>
-                  <span className="font-medium">Cancelled at stage:</span>{" "}
+                  <span className="font-medium">
+                    {t("tracking.cancelledAtStage")}
+                  </span>{" "}
                   {tracking.cancelledAtStage
-                    ? getOrderStatusText(tracking.cancelledAtStage)
-                    : "N/A"}
+                    ? t(
+                        `tracking.statuses.${tracking.cancelledAtStage}` as const
+                      ) || getOrderStatusText(tracking.cancelledAtStage)
+                    : t("tracking.na")}
                 </p>
                 {tracking.cancellationReason && (
                   <p>
-                    <span className="font-medium">Reason:</span>{" "}
+                    <span className="font-medium">{t("tracking.reason")}</span>{" "}
                     {tracking.cancellationReason}
                   </p>
                 )}
                 {tracking.timeline.cancelledAt && (
                   <div>
-                    <span className="font-medium">Cancelled on:</span>{" "}
+                    <span className="font-medium">
+                      {t("tracking.cancelledOn")}
+                    </span>{" "}
                     {formatDateTime(tracking.timeline.cancelledAt)}
                   </div>
                 )}

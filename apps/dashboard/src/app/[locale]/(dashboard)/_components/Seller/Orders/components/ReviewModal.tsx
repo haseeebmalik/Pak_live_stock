@@ -1,4 +1,8 @@
+/* eslint-disable import/order, sort-imports, react/jsx-sort-props */
+"use client"
+
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@package/ui/button"
 import {
@@ -30,6 +34,7 @@ export function ReviewModal({
 }: ReviewModalProps) {
   const [rating, setRating] = useState(initialRating)
   const [comment, setComment] = useState(initialComment)
+  const { t } = useTranslation("orderDetail")
 
   const handleSubmit = () => {
     if (rating > 0) {
@@ -49,17 +54,14 @@ export function ReviewModal({
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Write a Review</DialogTitle>
-          <DialogDescription>
-            Share your experience with this order. Your feedback helps improve
-            our service.
-          </DialogDescription>
+          <DialogTitle>{t("reviewModal.writeReviewTitle")}</DialogTitle>
+          <DialogDescription>{t("reviewModal.description")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           {/* Star Rating */}
           <div className="space-y-2">
-            <Label htmlFor="rating">Rating</Label>
+            <Label htmlFor="rating">{t("reviewModal.ratingAriaLabel")}</Label>
             <div className="flex items-center gap-1">
               {[1, 2, 3, 4, 5].map((star) => (
                 <button
@@ -78,17 +80,17 @@ export function ReviewModal({
                 </button>
               ))}
               <span className="ml-2 text-sm text-muted-foreground">
-                {rating > 0 && `${rating} star${rating > 1 ? "s" : ""}`}
+                {rating > 0 && t("reviewModal.starLabel", { count: rating })}
               </span>
             </div>
           </div>
 
           {/* Comment */}
           <div className="space-y-2">
-            <Label htmlFor="comment">Comment (Optional)</Label>
+            <Label htmlFor="comment">{t("reviewModal.commentsLabel")}</Label>
             <Textarea
               id="comment"
-              placeholder="Share your thoughts about this order..."
+              placeholder={t("reviewModal.commentPlaceholderSeller")}
               rows={4}
               value={comment}
               onChange={(e) => setComment(e.target.value)}
@@ -98,14 +100,14 @@ export function ReviewModal({
 
         <DialogFooter>
           <Button variant="outline" onClick={handleClose}>
-            Cancel
+            {t("reviewModal.cancel")}
           </Button>
           <Button
             className="bg-gradient-to-r from-orange-500 via-orange-600 to-red-600 text-white shadow hover:from-orange-600 hover:via-orange-700 hover:to-red-700"
             disabled={rating === 0}
             onClick={handleSubmit}
           >
-            Submit Review
+            {t("reviewModal.submitReview")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -18,6 +18,7 @@ import {
 import { Separator } from "@package/ui/separator"
 import { ArrowLeft, Calendar, Filter, X } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { useTranslation } from "react-i18next"
 
 import { ORDER_STATUS_FILTER_OPTIONS } from "@/lib/buyerStatusAndDateUtils"
 import { api } from "@/lib/trpc/react"
@@ -34,6 +35,7 @@ const BUYER_ORDER_STATUS_FILTER_OPTIONS = ORDER_STATUS_FILTER_OPTIONS.filter(
 
 export default function AllOrdersPage() {
   const router = useRouter()
+  const { t } = useTranslation("orderAll")
   const [currentPage, setCurrentPage] = useState(1)
   const [statusFilter, setStatusFilter] = useState<"all" | OrderStatus>("all")
   const [productTypeFilter, setProductTypeFilter] = useState<
@@ -198,13 +200,11 @@ export default function AllOrdersPage() {
         <div className="space-y-4">
           <Button disabled className="w-full" variant="outline">
             <ArrowLeft className="mr-2 size-4" />
-            Back
+            {t("header.back")}
           </Button>
           <div>
-            <h1 className="text-2xl font-bold">All Orders</h1>
-            <p className="text-muted-foreground">
-              Manage and track all your orders
-            </p>
+            <h1 className="text-2xl font-bold">{t("header.title")}</h1>
+            <p className="text-muted-foreground">{t("header.subtitle")}</p>
           </div>
         </div>
         <div className="flex justify-center py-12">
@@ -224,10 +224,10 @@ export default function AllOrdersPage() {
           onClick={() => router.back()}
         >
           <ArrowLeft className="mr-2 size-4" />
-          Back
+          {t("header.back")}
         </Button>
         <div>
-          <h1 className="text-2xl font-bold">All Orders</h1>
+          <h1 className="text-2xl font-bold">{t("header.title")}</h1>
           {/* <p className="text-muted-foreground">
             Independent orders only. Contract-generated scheduled orders are
             listed under My Contracts.
@@ -241,7 +241,7 @@ export default function AllOrdersPage() {
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center gap-2">
               <Filter className="size-5" />
-              Filters
+              {t("filters.title")}
               {hasActiveFilters && (
                 <Badge className="ml-2" variant="secondary">
                   {
@@ -254,7 +254,7 @@ export default function AllOrdersPage() {
                       endDate !== "",
                     ].filter(Boolean).length
                   }{" "}
-                  active
+                  {t("filters.active")}
                 </Badge>
               )}
             </CardTitle>
@@ -266,7 +266,7 @@ export default function AllOrdersPage() {
                 onClick={handleClearFilters}
               >
                 <X className="mr-1 size-4" />
-                Clear all
+                {t("filters.clearAll")}
               </Button>
             )}
           </div>
@@ -279,15 +279,15 @@ export default function AllOrdersPage() {
                 className="text-sm font-medium text-muted-foreground"
                 htmlFor={orderIdInputId}
               >
-                Order ID
+                {t("filters.orderId")}
               </label>
               <p className="mt-1 text-xs text-muted-foreground">
-                Enter exact order ID for direct lookup
+                {t("filters.orderIdHint")}
               </p>
               <div className="relative">
                 <Input
                   id={orderIdInputId}
-                  placeholder="Enter order ID..."
+                  placeholder={t("filters.orderIdPlaceholder")}
                   value={orderIdFilter}
                   onChange={(e) => handleOrderIdFilterChange(e.target.value)}
                 />
@@ -333,19 +333,19 @@ export default function AllOrdersPage() {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="space-y-2">
               <span className="text-sm font-medium text-muted-foreground">
-                Order Status
+                {t("filters.orderStatus")}
               </span>
               <Select
                 value={statusFilter}
                 onValueChange={handleStatusFilterChange}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Filter by status" />
+                  <SelectValue placeholder={t("filters.filterByStatus")} />
                 </SelectTrigger>
                 <SelectContent>
                   {BUYER_ORDER_STATUS_FILTER_OPTIONS.map((option) => (
                     <SelectItem key={option.value} value={option.value}>
-                      {option.label}
+                      {t(`status.${option.value}`)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -358,21 +358,27 @@ export default function AllOrdersPage() {
             <div className="flex items-center gap-2">
               <Calendar className="size-4 text-muted-foreground" />
               <span className="text-sm font-medium text-muted-foreground">
-                Date Range
+                {t("filters.dateRange")}
               </span>
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Select value={dateFilter} onValueChange={handleDateFilterChange}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select date range" />
+                  <SelectValue placeholder={t("filters.selectDateRange")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Time</SelectItem>
-                  <SelectItem value="today">Today</SelectItem>
-                  <SelectItem value="week">Last 7 Days</SelectItem>
-                  <SelectItem value="month">Last 30 Days</SelectItem>
-                  <SelectItem value="last3months">Last 3 Months</SelectItem>
-                  <SelectItem value="custom">Custom Range</SelectItem>
+                  <SelectItem value="all">{t("filters.allTime")}</SelectItem>
+                  <SelectItem value="today">{t("filters.today")}</SelectItem>
+                  <SelectItem value="week">{t("filters.last7Days")}</SelectItem>
+                  <SelectItem value="month">
+                    {t("filters.last30Days")}
+                  </SelectItem>
+                  <SelectItem value="last3months">
+                    {t("filters.last3Months")}
+                  </SelectItem>
+                  <SelectItem value="custom">
+                    {t("filters.customRange")}
+                  </SelectItem>
                 </SelectContent>
               </Select>
 
@@ -380,7 +386,7 @@ export default function AllOrdersPage() {
                 <div className="flex gap-2">
                   <Input
                     className="flex-1"
-                    placeholder="Start Date"
+                    placeholder={t("filters.startDate")}
                     type="date"
                     value={startDate}
                     onChange={(e) =>
@@ -389,7 +395,7 @@ export default function AllOrdersPage() {
                   />
                   <Input
                     className="flex-1"
-                    placeholder="End Date"
+                    placeholder={t("filters.endDate")}
                     type="date"
                     value={endDate}
                     onChange={(e) =>
@@ -405,10 +411,16 @@ export default function AllOrdersPage() {
 
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div className="text-sm text-muted-foreground">
-              Showing {orders.length} of {totalCount} orders
+              {t("pagination.showingOf", {
+                count: orders.length,
+                total: totalCount,
+              })}
             </div>
             <div className="text-sm text-muted-foreground">
-              Page {currentPage} of {totalPages}
+              {t("pagination.pageOf", {
+                current: currentPage,
+                total: totalPages,
+              })}
             </div>
           </div>
         </CardContent>
@@ -418,7 +430,7 @@ export default function AllOrdersPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center justify-between">
-            <span>All Orders</span>
+            <span>{t("list.title")}</span>
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -449,9 +461,11 @@ export default function AllOrdersPage() {
           {totalPages > 1 && (
             <div className="mt-6 flex items-center justify-between">
               <div className="text-sm text-muted-foreground">
-                Showing {(currentPage - 1) * ordersPerPage + 1}-
-                {Math.min(currentPage * ordersPerPage, totalCount)} of{" "}
-                {totalCount} orders
+                {t("pagination.showingRangeOf", {
+                  from: (currentPage - 1) * ordersPerPage + 1,
+                  to: Math.min(currentPage * ordersPerPage, totalCount),
+                  total: totalCount,
+                })}
               </div>
               <div className="flex gap-2">
                 <Button
@@ -462,7 +476,7 @@ export default function AllOrdersPage() {
                     setCurrentPage((prev) => Math.max(1, prev - 1))
                   }
                 >
-                  Previous
+                  {t("pagination.previous")}
                 </Button>
                 <Button
                   disabled={!hasNextPage}
@@ -472,7 +486,7 @@ export default function AllOrdersPage() {
                     setCurrentPage((prev) => Math.min(totalPages, prev + 1))
                   }
                 >
-                  Next
+                  {t("pagination.next")}
                 </Button>
               </div>
             </div>

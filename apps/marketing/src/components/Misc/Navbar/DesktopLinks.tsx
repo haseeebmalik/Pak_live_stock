@@ -1,8 +1,10 @@
+/* eslint-disable react/jsx-sort-props */
 "use client"
 
 import { cn, featureFlags } from "@package/utils"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useTranslation } from "react-i18next"
 
 import { getLocaleFromPath } from "@/lib/locale"
 
@@ -14,6 +16,7 @@ type LinksProps = {
 export function DesktopLinks({ className, onLinkClick }: LinksProps) {
   const pathname = usePathname()
   const locale = getLocaleFromPath(pathname)
+  const { t } = useTranslation("common")
 
   const getAppBaseUrl = () => {
     const url = new URL(process.env.NEXT_PUBLIC_APP_URL!)
@@ -39,13 +42,13 @@ export function DesktopLinks({ className, onLinkClick }: LinksProps) {
       </Link> */}
 
       {/* Become Seller Link */}
-      <a
+      <Link
+        href={`/${locale}#orders-list-section`}
         className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-        href={`${getAppBaseUrl()}${locale}/signup`}
         onClick={onLinkClick}
       >
-        Sell Flock
-      </a>
+        {t("navbar.sellFlock")}
+      </Link>
 
       {/* Become Buyer Link */}
       <a
@@ -53,7 +56,7 @@ export function DesktopLinks({ className, onLinkClick }: LinksProps) {
         href={`${getAppBaseUrl()}${locale}/signup`}
         onClick={onLinkClick}
       >
-        Order Now
+        {t("navbar.orderNow")}
       </a>
 
       {featureFlags.blog && (
@@ -69,7 +72,7 @@ export function DesktopLinks({ className, onLinkClick }: LinksProps) {
           )}
           onClick={onLinkClick}
         >
-          Blog
+          {t("blog")}
         </Link>
       )}
       {featureFlags.docs && (
@@ -85,7 +88,7 @@ export function DesktopLinks({ className, onLinkClick }: LinksProps) {
           )}
           onClick={onLinkClick}
         >
-          Docs
+          {t("docs")}
         </Link>
       )}
 
@@ -118,7 +121,7 @@ export function DesktopLinks({ className, onLinkClick }: LinksProps) {
         )}
         onClick={onLinkClick}
       >
-        Partnership
+        {t("navbar.partnership")}
       </Link>
     </section>
   )

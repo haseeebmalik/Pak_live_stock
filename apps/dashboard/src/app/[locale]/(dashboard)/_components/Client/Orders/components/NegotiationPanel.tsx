@@ -1,10 +1,11 @@
-/* eslint-disable @typescript-eslint/no-unnecessary-condition */
+/* eslint-disable import/order, sort-imports, @typescript-eslint/no-unnecessary-condition */
 /* eslint-disable no-nested-ternary */
 /* eslint-disable max-lines */
 /* eslint-disable react/no-unescaped-entities */
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { $Enums } from "@package/db"
 import { Button } from "@package/ui/button"
@@ -201,6 +202,7 @@ function useOrderContext(): {
 }
 
 export function NegotiationPanel() {
+  const { t } = useTranslation("negotiation")
   const { toast } = useToast()
   const { order, offers, isLoading } = useOrderContext()
   const utils = api.useUtils()
@@ -215,10 +217,10 @@ export function NegotiationPanel() {
       // Invalidate order details cache to ensure fresh data when redirecting
       await utils.buyer.getOrderDetail.invalidate({ orderId })
 
-      toast({ title: "Offer accepted" })
+      toast({ title: t("toast.offerAccepted") })
       setStatusBanner({
         type: "success",
-        message: "Offer accepted. Order is now confirmed.",
+        message: t("toast.offerAcceptedMessage"),
       })
       // Redirect to order details after a short delay so the toast is visible
       setTimeout(() => {
@@ -229,12 +231,12 @@ export function NegotiationPanel() {
     onError: (e) => {
       toast({
         variant: "destructive",
-        title: "Failed to accept offer",
+        title: t("toast.failedToAcceptOffer"),
         description: e.message,
       })
       setStatusBanner({
         type: "error",
-        message: "Failed to accept offer. Please try again.",
+        message: t("toast.failedToAcceptOfferMessage"),
       })
     },
   })
@@ -270,12 +272,12 @@ export function NegotiationPanel() {
       }
       toast({
         variant: "destructive",
-        title: "Failed to reject offer",
+        title: t("toast.failedToRejectOffer"),
         description: e.message,
       })
       setStatusBanner({
         type: "error",
-        message: "Failed to reject offer. Please try again.",
+        message: t("toast.failedToRejectOfferMessage"),
       })
     },
     onSuccess: async () => {
@@ -283,7 +285,7 @@ export function NegotiationPanel() {
       if (orderId) {
         await utils.buyer.getOrderDetail.invalidate({ orderId })
       }
-      toast({ title: "Offer rejected" })
+      toast({ title: t("toast.offerRejected") })
       // Do not show an info banner for rejected offers and avoid extra refetches.
       // Optimistic cache update above already removed the offer; a background invalidate is sufficient later if needed.
     },
@@ -302,7 +304,7 @@ export function NegotiationPanel() {
       if (orderId) {
         await utils.buyer.getOrderDetail.invalidate({ orderId })
       }
-      toast({ title: "Counter offer sent" })
+      toast({ title: t("toast.counterOfferSent") })
       // No status banner - counter offer card shows the status instead
       setLastCounter({ price: counterPrice[0], transport: counterTransport })
       // Optimistically mark the selected offer as still pending; avoid refetch to keep single API call
@@ -310,12 +312,12 @@ export function NegotiationPanel() {
     onError: (e) => {
       toast({
         variant: "destructive",
-        title: "Failed to send counter",
+        title: t("toast.failedToSendCounter"),
         description: e.message,
       })
       setStatusBanner({
         type: "error",
-        message: "Failed to send counter offer. Please try again.",
+        message: t("toast.failedToSendCounterMessage"),
       })
     },
   })
@@ -429,19 +431,18 @@ export function NegotiationPanel() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Order Not Found</CardTitle>
+          <CardTitle>{t("panel.orderNotFound")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            The order you're looking for could not be found. It may have been
-            moved to next stages.
+            {t("panel.orderNotFoundMessage")}
           </p>
           <Button
             onClick={() => {
               router.push(orderDetailPath)
             }}
           >
-            View Detail Page
+            {t("panel.viewDetailPage")}
           </Button>
         </CardContent>
       </Card>
@@ -526,12 +527,10 @@ export function NegotiationPanel() {
                   </div>
                   <div className="flex-1">
                     <h3 className="text-lg font-semibold text-green-900">
-                      Order Confirmed
+                      {t("panel.orderConfirmed")}
                     </h3>
                     <p className="mt-1 text-sm text-green-800">
-                      Your offers has been accepted and the order is now
-                      confirmed. You can view the order details to track its
-                      progress.
+                      {t("panel.orderConfirmedMessage")}
                     </p>
                     <div className="mt-4">
                       <Button
@@ -540,7 +539,7 @@ export function NegotiationPanel() {
                           router.push(`/${locale}/client/orders/${order.id}`)
                         }
                       >
-                        View Detail
+                        {t("panel.viewDetail")}
                       </Button>
                     </div>
                   </div>
@@ -582,12 +581,10 @@ export function NegotiationPanel() {
                   </div>
                   <div className="space-y-2">
                     <h3 className="text-xl font-semibold text-gray-900">
-                      No Active Offers
+                      {t("panel.noActiveOffers")}
                     </h3>
                     <p className="max-w-md text-sm text-muted-foreground">
-                      There are currently no active offers awaiting your
-                      response. Sellers may still submit offers, so check back
-                      soon.
+                      {t("panel.noActiveOffersMessage")}
                     </p>
                   </div>
                 </div>
@@ -657,9 +654,12 @@ function OffersList({
   onSelect,
   unitLabel,
 }: OffersListProps) {
+  const { t } = useTranslation("negotiation")
   return (
     <div className="space-y-4">
-      <h3 className="text-lg font-semibold">Offers Awaiting Response</h3>
+      <h3 className="text-lg font-semibold">
+        {t("panel.offersAwaitingResponse")}
+      </h3>
       {offers.map((offer) => (
         <OfferCard
           key={offer.id}

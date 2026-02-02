@@ -1,7 +1,8 @@
-/* eslint-disable react/jsx-max-depth,  @typescript-eslint/no-unnecessary-condition, max-lines */
+/* eslint-disable import/order, sort-imports, react/jsx-sort-props, react/jsx-max-depth,  @typescript-eslint/no-unnecessary-condition, max-lines */
 "use client"
 
 import { useId, useRef, useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@package/ui/button"
 import {
@@ -36,6 +37,7 @@ export function EditFarmForm({
   farmId,
   onBack,
 }: EditFarmFormProps): JSX.Element {
+  const { t } = useTranslation("editFarm")
   const [capacityDelta, setCapacityDelta] = useState<string>("")
   const farmNameId = useId()
   const {
@@ -140,11 +142,13 @@ export function EditFarmForm({
     return (
       <div className="py-12 text-center">
         <AlertCircle className="mx-auto mb-4 size-12 text-destructive" />
-        <h3 className="mb-2 text-lg font-semibold">Failed to load farm data</h3>
+        <h3 className="mb-2 text-lg font-semibold">
+          {t("error.failedToLoadTitle")}
+        </h3>
         <p className="mb-4 text-muted-foreground">{error}</p>
         <Button variant="outline" onClick={onBack}>
           <ArrowLeft className="mr-2 size-4" />
-          Back
+          {t("header.back")}
         </Button>
       </div>
     )
@@ -182,8 +186,8 @@ export function EditFarmForm({
                     strokeWidth={2}
                   />
                 </svg>
-                <span className="hidden sm:inline">Back</span>
-                <span className="sm:hidden">Back</span>
+                <span className="hidden sm:inline">{t("header.back")}</span>
+                <span className="sm:hidden">{t("header.back")}</span>
               </Button>
               <div
                 className={`flex items-center gap-2 rounded-full border px-3 py-1.5 backdrop-blur-sm ${
@@ -206,7 +210,9 @@ export function EditFarmForm({
                       : "text-red-100"
                   }`}
                 >
-                  {form.watch("farmStatus")}
+                  {form.watch("farmStatus") === "ACTIVE"
+                    ? t("status.ACTIVE")
+                    : t("status.INACTIVE")}
                 </span>
               </div>
             </div>
@@ -219,10 +225,10 @@ export function EditFarmForm({
               </div>
               <div className="flex-1">
                 <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
-                  {form.watch("name") || "Edit Farm"}
+                  {form.watch("name") || t("header.title")}
                 </h1>
                 <p className="text-lg font-medium text-orange-100 sm:text-xl">
-                  Update your farm details
+                  {t("header.subtitle")}
                 </p>
               </div>
             </div>
@@ -235,10 +241,10 @@ export function EditFarmForm({
               <div className="flex size-10 items-center justify-center rounded-lg bg-gradient-to-r from-orange-500 to-orange-600">
                 <Save className="size-6 text-white" />
               </div>
-              Farm Information
+              {t("card.title")}
             </CardTitle>
             <CardDescription className="text-gray-600">
-              Update your farm details and settings
+              {t("card.description")}
             </CardDescription>
           </CardHeader>
           <CardContent className="p-8">
@@ -266,12 +272,12 @@ export function EditFarmForm({
                         strokeWidth={2}
                       />
                     </svg>
-                    Farm Name
+                    {t("form.farmName")}
                   </label>
                   <Input
                     className="h-12 border-gray-300 text-base focus:border-green-500 focus:ring-green-500"
                     id={farmNameId}
-                    placeholder="Enter your farm name"
+                    placeholder={t("form.farmNamePlaceholder")}
                     {...form.register("name")}
                   />
                   {form.formState.errors.name && (
@@ -282,7 +288,12 @@ export function EditFarmForm({
                 </div>
 
                 {/* Farm Status Toggle */}
-                <FarmStatusToggle control={form.control} />
+                <FarmStatusToggle
+                  control={form.control}
+                  label={t("form.farmStatus")}
+                  activeText={t("form.farmStatusActive")}
+                  inactiveText={t("form.farmStatusInactive")}
+                />
 
                 {/* Farm Location Details */}
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -290,11 +301,10 @@ export function EditFarmForm({
                   <div className="space-y-4 lg:col-span-2">
                     <div className="space-y-2">
                       <h3 className="text-lg font-semibold">
-                        Farm Location Details
+                        {t("form.locationTitle")}
                       </h3>
                       <p className="text-sm text-muted-foreground">
-                        Select your province, district, and tehsil for better
-                        location coordination.
+                        {t("form.locationDescription")}
                       </p>
                     </div>
                     <FarmLocationSelector
@@ -303,6 +313,7 @@ export function EditFarmForm({
                       district={watchedDistrict}
                       province={watchedProvince}
                       tehsil={watchedTehsil}
+                      translationNs="editFarm"
                       onDistrictChange={handleDistrictChange}
                       onProvinceChange={handleProvinceChange}
                       onTehsilChange={handleTehsilChange}
@@ -311,7 +322,10 @@ export function EditFarmForm({
 
                   {/* Address Restriction Alert - Right side, takes 1 column on large screens */}
                   <div className="space-y-4">
-                    <AddressRestrictionAlert restriction={addressRestriction} />
+                    <AddressRestrictionAlert
+                      restriction={addressRestriction}
+                      title={t("addressRestriction.title")}
+                    />
                   </div>
                 </div>
 
@@ -323,6 +337,7 @@ export function EditFarmForm({
                   farmDistrict={watchedDistrict}
                   farmProvince={watchedProvince}
                   farmTehsil={watchedTehsil}
+                  translationNs="editFarm"
                   onFormTrigger={() => form.trigger("location")}
                   onAddressChange={(value) => {
                     form.setValue("location", value)
@@ -334,6 +349,7 @@ export function EditFarmForm({
                   farmType={farmType}
                   form={form}
                   readOnly={true}
+                  translationNs="editFarm"
                 />
 
                 {/* Capacity adjustment section */}
@@ -341,22 +357,17 @@ export function EditFarmForm({
                   <div className="space-y-3">
                     <div>
                       <h3 className="text-base font-semibold text-gray-900 sm:text-lg">
-                        Adjust Capacity
+                        {t("capacity.adjustTitle")}
                       </h3>
                       <p className="mt-1 text-sm text-gray-600">
-                        Modify your available capacity. Changes will be saved
-                        when you click{" "}
-                        <span className="font-medium text-green-700">
-                          Update Farm
-                        </span>
-                        .
+                        {t("capacity.adjustDescription")}
                       </p>
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-2">
                         <p className="text-sm font-medium text-gray-700">
-                          Current Available Capacity
+                          {t("capacity.currentAvailableCapacity")}
                         </p>
                         <div className="flex items-center gap-2 rounded-lg bg-white px-4 py-3 text-base font-semibold text-gray-900 shadow-sm">
                           <span className="text-green-600">
@@ -371,11 +382,11 @@ export function EditFarmForm({
                       </div>
 
                       <div className="space-y-2">
-                        Adjustment Amount
+                        {t("capacity.adjustmentAmount")}
                         <div className="relative">
                           <Input
                             className="h-12 border-gray-300 text-base focus:border-green-500 focus:ring-green-500"
-                            placeholder="Enter amount (e.g., +100 or -50)"
+                            placeholder={t("capacity.adjustmentPlaceholder")}
                             step="1"
                             type="number"
                             value={capacityDelta}
@@ -387,7 +398,7 @@ export function EditFarmForm({
                             Number.isFinite(Number(capacityDelta)) && (
                               <div className="mt-2 flex items-center gap-2 text-sm">
                                 <span className="text-gray-600">
-                                  New capacity will be:
+                                  {t("capacity.newCapacityWillBe")}
                                 </span>
                                 <span className="font-semibold text-green-700">
                                   {(() => {
@@ -441,9 +452,7 @@ export function EditFarmForm({
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/90 backdrop-blur">
         <div className="container mx-auto flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs font-medium text-gray-600 sm:text-sm">
-            Don&apos;t forget to{" "}
-            <span className="font-semibold text-green-700">Update Farm</span>{" "}
-            after making any changes.
+            {t("actions.reminder")}
           </p>
           <div className="flex justify-end">
             <Button
@@ -478,7 +487,7 @@ export function EditFarmForm({
                           fill="currentColor"
                         />
                       </svg>
-                      Updating Farm...
+                      {t("actions.updatingFarm")}
                     </div>
                   )
                 }
@@ -505,7 +514,7 @@ export function EditFarmForm({
                           fill="currentColor"
                         />
                       </svg>
-                      Verifying...
+                      {t("actions.verifying")}
                     </div>
                   )
                 }
@@ -513,7 +522,7 @@ export function EditFarmForm({
                 return (
                   <div className="flex items-center gap-2">
                     <Save className="size-4" />
-                    Update Farm
+                    {t("actions.updateFarm")}
                   </div>
                 )
               })()}

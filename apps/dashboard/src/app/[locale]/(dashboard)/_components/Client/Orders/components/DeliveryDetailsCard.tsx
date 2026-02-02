@@ -3,6 +3,7 @@ import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Calendar, MapPin, Navigation, Truck } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import { formatDeliverySchedule } from "@/lib/buyerStatusAndDateUtils"
 import { formatLocationName } from "@/lib/sellerStatusAndDateUtils/dateUtils"
@@ -47,6 +48,7 @@ export function DeliveryDetailsCard({
   ]
   const isOrderConfirmed =
     orderStatus && confirmedStatuses.includes(orderStatus as OrderStatus)
+  const { t } = useTranslation("orderDetail")
   return (
     <Card className="h-full border-l-4 border-l-green-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
       <CardHeader className="border-b bg-gradient-to-r from-green-50 to-emerald-50 py-4">
@@ -54,10 +56,10 @@ export function DeliveryDetailsCard({
           <div className="rounded-full bg-green-100 p-2">
             <MapPin className="size-6 text-green-600" />
           </div>
-          Delivery Details
+          {t("deliveryDetails.title")}
         </CardTitle>
         <p className="ml-11 text-sm text-green-700/80">
-          Delivery location and timing information
+          {t("deliveryDetails.description")}
         </p>
       </CardHeader>
       <CardContent className="p-4">
@@ -67,7 +69,7 @@ export function DeliveryDetailsCard({
             <div className="flex items-center gap-2">
               <MapPin className="size-4 text-muted-foreground" />
               <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                Delivery Address
+                {t("deliveryDetails.deliveryAddress")}
               </p>
             </div>
             <div className="rounded-lg bg-gray-50 p-3">
@@ -91,7 +93,7 @@ export function DeliveryDetailsCard({
                   onClick={() => window.open(deliveryLocation, "_blank")}
                 >
                   <Navigation className="mr-1 size-3" />
-                  View on Map
+                  {t("deliveryDetails.viewOnMap")}
                 </Button>
               )}
             </div>
@@ -103,8 +105,8 @@ export function DeliveryDetailsCard({
               <Calendar className="size-4 text-muted-foreground" />
               <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 {hasOwnVehicle === true
-                  ? "Pick up Schedule"
-                  : "Delivery Schedule"}
+                  ? t("deliveryDetails.pickUpSchedule")
+                  : t("deliveryDetails.deliverySchedule")}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -122,14 +124,14 @@ export function DeliveryDetailsCard({
               <div className="flex items-center gap-2">
                 <Truck className="size-4 text-muted-foreground" />
                 <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  Transport Provider
+                  {t("deliveryDetails.transportProvider")}
                 </p>
               </div>
               <div className="flex items-center gap-2">
                 <Badge className="px-3 py-1" variant="outline">
                   {hasOwnVehicle
-                    ? "Buyer providing transport"
-                    : "Seller providing transport"}
+                    ? t("deliveryDetails.buyerProvidingTransport")
+                    : t("deliveryDetails.sellerProvidingTransport")}
                 </Badge>
               </div>
             </div>

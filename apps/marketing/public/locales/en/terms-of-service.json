@@ -1,0 +1,422 @@
+{
+  "title": "Terms of Service",
+  "description": "Terms of service for VitoFarms B2B marketplace platform",
+  "lastUpdatedLabel": "Last Updated:",
+  "lastUpdatedValue": "January 2025",
+
+  "acceptance.title": "1. Acceptance of Terms",
+  "acceptance.content": "By accessing or using VitoFarms, you agree to be bound by these Terms of Service. If you do not agree to these Terms, you may not use our Service.",
+
+  "serviceDescription.title": "2. Description of Service",
+  "serviceDescription.intro": "VitoFarms is a B2B marketplace platform that connects Poultry Farmers (sellers) with poultry transporters (buyers) for livestock including:",
+  "serviceDescription.livestock": [
+    "Chicken Farms: Live chickens for various purposes"
+  ],
+  "serviceDescription.platformIntro": "The platform facilitates:",
+  "serviceDescription.platformItems": [
+    "Order placement (by buyers) and management",
+    "Offers (by sellers) and negotiation systems",
+    "Service fee processing",
+    "Referral payments",
+    "Delivery coordination",
+    "Review and rating systems"
+  ],
+
+  "accounts.title": "3. User Accounts and Registration",
+  "accounts.creation.title": "3.1 Account Creation",
+  "accounts.creation.items": [
+    "You must provide accurate and complete information during registration",
+    "You are responsible for maintaining the confidentiality of your account credentials",
+    "You must be at least 18 years old to create an account",
+    "One person or entity may not maintain multiple accounts"
+  ],
+  "accounts.roles.title": "3.2 User Roles",
+  "accounts.roles.intro": "Our platform supports three primary user roles:",
+  "accounts.roles.buyer": "Buyer: Can place orders, and purchase product",
+  "accounts.roles.seller": "Seller: Can list farms and send offers on orders.",
+
+  "seller.title": "4. Seller Responsibilities and Farm Management",
+  "seller.registration.title": "4.1 Farm Registration",
+  "seller.registration.items": [
+    "Sellers must provide accurate farm information including:",
+    "Farm type (Chicken)",
+    "Location details (Province, District, Tehsil)",
+    "Production capacity and availability",
+    "Contact information"
+  ],
+  "seller.capacity.title": "4.2 Capacity Management",
+  "seller.capacity.items": [
+    "Sellers must maintain accurate capacity information",
+    "Stock capacity must be updated for chicken farms",
+    "False capacity reporting may result in account suspension"
+  ],
+
+  "orders.title": "5. Order and Contract Management",
+  "orders.placement.title": "5.1 Order Placement",
+  "orders.placement.items": [
+    "Buyers can place orders for immediate delivery",
+    "Orders expire after 24 hours if not confirmed",
+    "Delivery addresses must be accurate and accessible",
+    "Time slots must be realistic and achievable"
+  ],
+  "orders.offers.title": "5.2 Offerding Process",
+  "orders.offers.items": [
+    "Sellers can offer on orders within specified timeframes",
+    "Offers include pricing, delivery terms, and transport options",
+    "Buyers can accept, reject, or counter offers",
+    "Seller can only send 5 offers per order"
+  ],
+  "orders.cancellation.title": "5.3 Order Cancellation Policy",
+  "orders.cancellation.items": [
+    "Only pending orders can be cancelled",
+    "Once an order status is confirmed, it cannot be cancelled",
+    "Cancellations store who cancelled, when, and why, preserving a clear audit trail for support"
+  ],
+  "orders.nonAcceptance.noticeTitle": "Important: Non-Acceptance and Reporting Rights",
+  "orders.nonAcceptance.items": [
+    "Even though confirmed orders cannot be cancelled, if you have a valid reason to not accept the order or find an issue with the product (such as misinformation, affected/damaged products, or products not matching the description), you can report the order and choose not to accept it",
+    "However, the non-acceptance reason must be valid and legitimate",
+    "Valid reasons include but are not limited to: misinformation, affected/damaged products, products not matching the description, or other legitimate quality concerns",
+    "False or invalid reports may result in account penalties"
+  ],
+
+  "payments.title": "6. Payment Terms",
+  "payments.orderProcessing.title": "6.1 Order Payment Processing",
+  "payments.orderProcessing.items": [
+    "Order payments for products are processed through Cash on Delivery (COD) directly between buyers and sellers",
+    "Buyers pay sellers directly in cash upon receiving the order",
+    "Sellers are responsible for collecting payment from buyers",
+    "The platform is not involved in the cash transaction between buyers and sellers",
+    "The platform only facilitates the connection and charges separate service fees (see Section 6.2)",
+    "Order completion is confirmed after successful payment collection between parties"
+  ],
+  "payments.serviceFees.title": "6.2 Platform Service Fees",
+  "payments.serviceFees.intro": "The platform charges separate service fees for facilitating sales and orders:",
+  "payments.serviceFees.items": [
+    "Seller Service Fee: PKR 199 per completed order (charged to the seller)",
+    "Buyer Service Fee: PKR 299 per completed order (charged to the buyer)",
+    "Service fees are separate from the product payment transaction between buyer and seller",
+    "Product payments are handled entirely in cash between buyers and sellers - the platform does not process, collect, or facilitate these cash transactions",
+    "Service fees are collected separately by the platform after order completion"
+  ],
+  "payments.feeTerms.title": "6.3 Service Fee Payment Terms",
+  "payments.feeTerms.items": [
+    "Sellers must pay service fees within the due date after each order completion",
+    "Service fees are automatically calculated and tracked in seller accounts",
+    "Failure to pay within the specified timeframe may result in account suspension",
+    "Payment due dates are clearly displayed in the seller account dashboard"
+  ],
+  "payments.referral.title": "6.4 Referral Commission System",
+  "payments.referral.intro": "The platform operates a referral program with the following commission structure:",
+  "payments.referral.ratesTitle": "Referral Commission Rates:",
+  "payments.referral.rates": [
+    "Buyer Referral: PKR 200 commission per completed order for each referred buyer",
+    "Seller Referral: PKR 100 commission per completed order for each referred seller",
+    "Dual Referral: PKR 300 commission per completed order when referring both buyer and seller"
+  ],
+  "payments.referral.termsTitle": "Referral Payment Terms:",
+  "payments.referral.terms": [
+    "Referral commissions are paid by the platform to referrers",
+    "Payments are processed after order completion and confirmation",
+    "Commission payments are made according to platform payment schedule",
+    "Referral tracking is automated through unique referral codes"
+  ],
+  "payments.pricing.title": "6.5 Pricing and Fee Structure",
+  "payments.pricing.items": [
+    "Sellers set their own prices per unit for products",
+    "All service fees and commission rates are disclosed at registration",
+    "Additional fees may apply for premium services",
+    "Price and fee disputes are handled through our support system"
+  ],
+
+  "delivery.title": "7. Delivery and Logistics",
+  "delivery.requirements.title": "7.1 Delivery Requirements",
+  "delivery.requirements.items": [
+    "Sellers are responsible for product quality and packaging",
+    "Delivery must occur within agreed timeframes specified in the order",
+    "Payment must be collected at the point of delivery (Cash on Delivery)",
+    "Sellers are responsible for marking the order as \"delivered\" in the system",
+    "Delivery confirmation is required for order completion and payment processing"
+  ],
+  "delivery.transport.title": "7.2 Transport Arrangements and Flexibility",
+  "delivery.transport.intro": "The platform offers flexible transport options that are negotiated between parties:",
+  "delivery.transport.optionsTitle": "Transport Options:",
+  "delivery.transport.options": [
+    "Seller-Provided Transport: Sellers can offer their own delivery services",
+    "Buyer-Arranged Transport: Buyers can arrange their own pickup/transport",
+    "Negotiated Transport: Transport arrangements are decided during the negotiation process"
+  ],
+  "delivery.transport.negotiationTitle": "Transport Negotiation:",
+  "delivery.transport.negotiation": [
+    "Transport arrangements are part of the order negotiation process",
+    "Both buyers and sellers can propose transport solutions",
+    "Transport costs and responsibilities must be clearly agreed upon",
+    "Final transport arrangement is confirmed before order acceptance"
+  ],
+  "delivery.transport.expenseTitle": "Transport Expense Policy:",
+  "delivery.transport.expense": [
+    "The party providing transport services bears all transport-related expenses",
+    "Transport costs include fuel, vehicle maintenance, driver fees, and any associated charges",
+    "Transport expenses are separate from product pricing and service fees",
+    "Transport cost allocation must be clearly specified in the order agreement"
+  ],
+  "delivery.process.title": "7.3 Delivery Process and Responsibilities",
+  "delivery.process.items": [
+    "Driver and vehicle information must be provided when transport is arranged",
+    "Live location sharing may be required for order tracking",
+    "Delivery routes and timing must be optimized for efficiency",
+    "Sellers must ensure product quality during transport regardless of who provides transport",
+    "Payment collection is the seller's responsibility at delivery point",
+    "Order status must be updated to \"delivered\" by the seller upon successful completion"
+  ],
+  "delivery.verification.title": "7.4 Order Verification and Payment Responsibility",
+  "delivery.verification.noticeTitle": "CRITICAL: Buyers must verify orders before making payment",
+  "delivery.verification.requirementsTitle": "Pre-Payment Verification Requirements:",
+  "delivery.verification.requirements": [
+    "Buyers must thoroughly inspect the delivered products before payment",
+    "Verify quantity, quality, and specifications match the original order",
+    "Check product condition and ensure it meets agreed standards",
+    "Confirm all order details are accurate before releasing payment"
+  ],
+  "delivery.verification.finalityTitle": "Payment Finality:",
+  "delivery.verification.finality": [
+    "Once payment is made and accepted, the transaction is considered final",
+    "Buyers are responsible for verifying order accuracy before payment",
+    "Platform is NOT responsible for product quality, quantity, or specification disputes after payment",
+    "Platform liability is limited to facilitating communication between parties"
+  ],
+  "delivery.verification.roleTitle": "Platform Role Clarification:",
+  "delivery.verification.role": [
+    "VitoFarms serves as a transparent communication platform between buyers and sellers",
+    "The platform facilitates connections and provides tools for negotiation",
+    "Platform does not guarantee product quality, delivery, or transaction outcomes",
+    "All product-related disputes must be resolved directly between buyers and sellers"
+  ],
+
+  "quality.title": "8. Quality and Standards",
+  "quality.product.title": "8.1 Product Quality and Industrial Standards",
+  "quality.product.requirementsTitle": "Mandatory Quality Requirements:",
+  "quality.product.requirements": [
+    "All products must meet Pakistani livestock and poultry industry standards",
+    "Products must comply with relevant government regulations and health standards",
+    "Quality specifications must be clearly stated and accurately represented",
+    "Product defects must be reported immediately upon discovery",
+    "Sellers must deliver exactly what is requested and agreed upon"
+  ],
+  "quality.product.standardsTitle": "Industrial Standards for Livestock:",
+  "quality.product.standards": [
+    "Live Chickens: Must be healthy, disease-free, and meet weight specifications",
+    "Health Certifications: Valid health certificates required where applicable",
+    "Age and Breed Accuracy: Accurate representation of chicken age, breed, and characteristics",
+    "Vaccination Records: Proper vaccination documentation when asked by buyer",
+    "Feed and Care Standards: Products must meet standard care and feeding practices"
+  ],
+  "quality.fraud.title": "8.2 Anti-Fraud and Scam Prevention",
+  "quality.fraud.commitmentTitle": "Platform Commitment Against Fraud:",
+  "quality.fraud.commitment": [
+    "VitoFarms takes fraudulent activities and scams extremely seriously",
+    "Zero tolerance policy for misrepresentation, false advertising, or deceptive practices",
+    "Strict enforcement measures are in place to protect all platform users",
+    "Sellers must deliver products exactly as described and agreed upon"
+  ],
+  "quality.fraud.activitiesTitle": "Fraudulent Activities Include:",
+  "quality.fraud.activities": [
+    "Misrepresenting product quality, quantity, or specifications",
+    "Providing false farm information or capacity details",
+    "Accepting payment without delivering promised products",
+    "Delivering substandard or different products than ordered",
+    "Creating fake accounts or manipulating reviews",
+    "Any form of deceptive business practices"
+  ],
+  "quality.fraud.reportingTitle": "8.3 Fraud Reporting and Platform Response",
+  "quality.fraud.reportingIntro": "User Reporting Mechanism:",
+  "quality.fraud.reporting": [
+    "Users are strongly encouraged to report any suspected fraudulent activities",
+    "Reports can be submitted on the order you think you need to",
+    "Anonymous reporting options are available for user protection",
+    "Detailed evidence and documentation should be provided when possible"
+  ],
+  "quality.fraud.responseTitle": "Platform Response to Fraud:",
+  "quality.fraud.response": [
+    "Immediate Investigation: All fraud reports are investigated promptly",
+    "Account Suspension: Suspected fraudulent accounts are suspended during investigation",
+    "Permanent Ban: Confirmed fraudulent users face permanent account termination",
+    "Legal Action: Platform reserves the full right to pursue legal action against fraudulent participants",
+    "Law Enforcement Cooperation: Platform will cooperate with authorities in criminal cases"
+  ],
+  "quality.disputes.title": "8.4 Quality Dispute Resolution",
+  "quality.disputes.items": [
+    "Quality disputes are resolved through our comprehensive review system",
+    "Evidence-based investigation process for all quality complaints",
+    "Fair resolution procedures that protect both buyers and sellers",
+    "Repeat quality violations may result in account restrictions"
+  ],
+
+  "reviews.title": "9. Review and Rating System",
+  "reviews.process.title": "9.1 Review Process",
+  "reviews.process.items": [
+    "Buyers can rate sellers after order completion",
+    "Ratings are on a 1-5 scale",
+    "Reviews must be honest and constructive",
+    "False reviews may result in account penalties"
+  ],
+  "reviews.performance.title": "9.2 Seller Performance",
+  "reviews.performance.items": [
+    "Ratings help buyers make informed decisions",
+    "Consistent high ratings improve seller reputation",
+    "Performance metrics are calculated over rolling 60-day periods"
+  ],
+
+  "disputes.title": "10. Dispute Resolution and Reporting",
+  "disputes.categories.title": "10.1 Report Categories",
+  "disputes.categories.intro": "Users can report issues including:",
+  "disputes.categories.items": [
+    "Product Issues: Quality, quantity, or delivery problems",
+    "Behavioral Issues: Communication, professionalism, fraud concerns",
+    "Payment Issues: Late payments, disputes, false claims",
+    "Contract Violations: Terms breaches, misrepresentation"
+  ],
+  "disputes.process.title": "10.2 Report Process",
+  "disputes.process.items": [
+    "Reports are reviewed by our support team",
+    "Investigation may require additional information",
+    "Resolution timelines vary by issue complexity",
+    "False reports may result in account penalties"
+  ],
+
+  "suspension.title": "11. Account Suspension and Termination",
+  "suspension.reasons.title": "11.1 Suspension Reasons",
+  "suspension.reasons.items": [
+    "Violation of platform policies",
+    "Fraudulent activity",
+    "Repeated poor performance",
+    "Non-payment of fees",
+    "Safety or security concerns"
+  ],
+  "suspension.ban.title": "11.2 Ban System",
+  "suspension.ban.items": [
+    "Temporary or permanent bans may be imposed",
+    "Ban reasons are documented and communicated",
+    "Appeal process is available for banned users",
+    "Unban requests are reviewed by administrators"
+  ],
+
+  "support.title": "12. Customer Support",
+  "support.categories.title": "12.1 Support Categories",
+  "support.categories.intro": "Our support system handles:",
+  "support.categories.items": [
+    "General: Basic platform questions",
+    "Technical: Technical issues and bugs",
+    "Payments: Payment and billing inquiries",
+    "Partnership: Business partnership opportunities"
+  ],
+  "support.process.title": "12.2 Support Process",
+  "support.process.items": [
+    "Tickets are prioritized by urgency and category",
+    "Response times vary by priority level",
+    "Internal notes are not visible to customers",
+    "Customer satisfaction ratings are collected"
+  ],
+
+  "dataProtection.title": "13. Data Protection and Privacy",
+  "dataProtection.collection.title": "13.1 Data Collection",
+  "dataProtection.collection.items": [
+    "Account and profile information",
+    "Transaction and order data",
+    "Communication records",
+    "Location data for delivery purposes",
+    "Performance metrics and analytics"
+  ],
+  "dataProtection.usage.title": "13.2 Data Usage",
+  "dataProtection.usage.items": [
+    "Data is used to provide and improve our services",
+    "Analytics help optimize platform performance",
+    "Location data enables delivery coordination",
+    "Performance data helps improve platform services"
+  ],
+
+  "ip.title": "14. Intellectual Property",
+  "ip.platform.title": "14.1 Platform Content",
+  "ip.platform.items": [
+    "All platform content is owned by VitoFarms",
+    "Users may not copy or distribute platform content",
+    "Farm listings and product information remain user property",
+    "User-generated content is licensed to the platform"
+  ],
+  "ip.user.title": "14.2 User Content",
+  "ip.user.items": [
+    "Users retain rights to their farm and product information",
+    "Platform may use anonymized data for analytics",
+    "User content must not infringe on third-party rights",
+    "False or misleading content is prohibited"
+  ],
+
+  "liability.title": "15. Limitation of Liability",
+  "liability.availability.title": "15.1 Service Availability",
+  "liability.availability.items": [
+    "Platform availability is not guaranteed",
+    "Maintenance and updates may cause temporary downtime",
+    "We strive for 99% uptime but cannot guarantee it",
+    "Emergency maintenance may occur without notice"
+  ],
+  "liability.risks.title": "15.2 Transaction Risks and Platform Limitations",
+  "liability.risks.items": [
+    "Users are fully responsible for their transactions and business decisions",
+    "Platform facilitates connections but does not guarantee transaction outcomes",
+    "Platform is NOT liable for product quality, delivery issues, or payment disputes",
+    "Platform serves solely as a communication facilitator between parties",
+    "All product verification must be completed before payment",
+    "Platform encourages users to not send any amount to seller in advance",
+    "Financial losses, quality issues, and delivery problems are user responsibilities",
+    "Platform liability is limited to providing communication tools and marketplace access",
+    "In case of any dispute platform will provide help and take actions that are in our control."
+  ],
+
+  "modifications.title": "16. Modifications to Terms",
+  "modifications.updates.title": "16.1 Updates",
+  "modifications.updates.items": [
+    "Terms may be updated periodically",
+    "Significant changes will be communicated to users",
+    "Continued use constitutes acceptance of new terms",
+    "Users may terminate accounts if they disagree with changes"
+  ],
+  "modifications.notification.title": "16.2 Notification",
+  "modifications.notification.items": [
+    "Updates are posted on the platform",
+    "Email notifications are sent for major changes",
+    "Users should review terms regularly",
+    "Archived versions are available upon request"
+  ],
+
+  "governingLaw.title": "17. Governing Law and Jurisdiction",
+  "governingLaw.applicable.title": "17.1 Applicable Law",
+  "governingLaw.applicable.items": [
+    "These terms are governed by Pakistani law",
+    "Disputes are resolved in Pakistani courts",
+    "International users agree to Pakistani jurisdiction",
+    "Local laws may apply to specific transactions"
+  ],
+  "governingLaw.disputes.title": "17.2 Dispute Resolution",
+  "governingLaw.disputes.items": [
+    "Mediation is encouraged for disputes",
+    "Arbitration may be required for certain disputes",
+    "Legal proceedings are a last resort",
+    "Platform administrators have final authority"
+  ],
+
+  "contact.title": "18. Contact Information",
+  "contact.intro": "For questions about these Terms of Service, please contact us:",
+  "contact.items": [
+    "Email: hi.vitofarms@gmail.com",
+    "Support Portal: Available through the platform"
+  ],
+
+  "severability.title": "19. Severability",
+  "severability.content": "If any provision of these Terms is found to be unenforceable, the remaining provisions will remain in full force and effect.",
+
+  "entireAgreement.title": "20. Entire Agreement",
+  "entireAgreement.content": "These Terms of Service, together with our Privacy Policy and any additional terms, constitute the entire agreement between you and VitoFarms regarding the use of our platform.",
+
+  "footer": "By using VitoFarms, you acknowledge that you have read, understood, and agree to be bound by these Terms of Service."
+}
+

@@ -1,13 +1,45 @@
+/*eslint-disable import/order, sort-imports, @typescript-eslint/no-unnecessary-condition*/
 import { Container } from "@package/ui/container"
-
 import type { Metadata } from "next"
+import dynamic from "next/dynamic"
 
-// import { PasswordResetRequest } from "../_components/Auth/PasswordResetForm"
-import { ClientWrapper } from "./ClientWrapper"
+import { getValidLocale } from "@/lib/locale"
 
-export const metadata: Metadata = {
-  title: "Reset Password",
-  description: "Reset your password.",
+import { AuthPageSkeleton } from "../_components/AuthPageSkeleton"
+
+import authEn from "../../../../../public/locales/en/auth.json"
+import authUr from "../../../../../public/locales/ur/auth.json"
+
+// ClientWrapper (PasswordResetRequest) uses client-side i18n; disable SSR to avoid hydration text mismatches.
+const ClientWrapper = dynamic(
+  () =>
+    import("./ClientWrapper").then((mod) => ({ default: mod.ClientWrapper })),
+  {
+    ssr: false,
+    loading: () => <AuthPageSkeleton />,
+  }
+)
+
+const authByLocale = {
+  en: authEn as {
+    pages: { resetPassword: { title: string; description: string } }
+  },
+  ur: authUr as {
+    pages: { resetPassword: { title: string; description: string } }
+  },
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale?: string }>
+}): Promise<Metadata> {
+  const { locale } = await params
+  const validLocale = getValidLocale(locale ?? "en")
+  const { title, description } =
+    authByLocale[validLocale]?.pages.resetPassword ??
+    authByLocale.en.pages.resetPassword
+  return { title, description }
 }
 
 export default function ResetPasswordPage() {
