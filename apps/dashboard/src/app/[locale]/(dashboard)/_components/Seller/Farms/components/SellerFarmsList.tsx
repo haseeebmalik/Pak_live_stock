@@ -16,6 +16,7 @@ import {
 } from "@package/ui/select"
 import { Filter, Search } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { useTranslation } from "react-i18next"
 
 import { useLocale } from "@/hooks/useLocale"
 import { api } from "@/lib/trpc/react"
@@ -30,17 +31,18 @@ import { SellerFarmListItem } from "./SellerFarmListItem"
 //   { value: "MILK", label: "Milk" },
 // ]
 
-// Status filter options
+// Status filter option values (labels come from farms locale for Urdu spelling)
 const STATUS_FILTER_OPTIONS = [
-  { value: "all", label: "All Status" },
-  { value: "ACTIVE", label: "Active" },
-  { value: "INACTIVE", label: "Inactive" },
-  { value: "SUSPENDED", label: "Suspended" },
+  { value: "all" },
+  { value: "ACTIVE" },
+  { value: "INACTIVE" },
+  { value: "SUSPENDED" },
 ]
 
 export function SellerFarmsList() {
   const router = useRouter()
   const { locale } = useLocale()
+  const { t } = useTranslation("farms")
   // const [typeFilter, setTypeFilter] = useState<string>("all") // Commented out for MVP - always CHICKEN
   const [statusFilter, setStatusFilter] = useState<string>("all")
   const [searchQuery, setSearchQuery] = useState("")
@@ -65,10 +67,8 @@ export function SellerFarmsList() {
         <CardContent className="flex flex-col items-center justify-center py-12">
           <div className="space-y-4 text-center">
             <div className="text-6xl">⏳</div>
-            <h3 className="text-xl font-semibold">Loading farms...</h3>
-            <p className="text-muted-foreground">
-              Please wait while we fetch your farms.
-            </p>
+            <h3 className="text-xl font-semibold">{t("loadingTitle")}</h3>
+            <p className="text-muted-foreground">{t("loadingDescription")}</p>
           </div>
         </CardContent>
       </Card>
@@ -82,7 +82,7 @@ export function SellerFarmsList() {
         <CardContent className="flex flex-col items-center justify-center py-12">
           <div className="space-y-4 text-center">
             <div className="text-6xl">❌</div>
-            <h3 className="text-xl font-semibold">Failed to load farms</h3>
+            <h3 className="text-xl font-semibold">{t("errorTitle")}</h3>
             <p className="text-muted-foreground">{error.message}</p>
           </div>
         </CardContent>
@@ -124,7 +124,7 @@ export function SellerFarmsList() {
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center gap-2">
               <Filter className="size-5" />
-              All Farms
+              {t("allFarms")}
             </CardTitle>
           </div>
         </CardHeader>
@@ -135,7 +135,7 @@ export function SellerFarmsList() {
               <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 className="pl-10"
-                placeholder="Search farms..."
+                placeholder={t("searchPlaceholder")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
@@ -159,12 +159,16 @@ export function SellerFarmsList() {
             {/* Status Filter */}
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger>
-                <SelectValue placeholder="Filter by status" />
+                <SelectValue placeholder={t("filterByStatus")} />
               </SelectTrigger>
               <SelectContent>
                 {STATUS_FILTER_OPTIONS.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
-                    {option.label}
+                    {option.value === "all"
+                      ? t("allStatus")
+                      : t(`status.${option.value}`, {
+                          defaultValue: option.value,
+                        })}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -179,12 +183,15 @@ export function SellerFarmsList() {
                 setSearchQuery("")
               }}
             >
-              Clear Filters
+              {t("clearFilters")}
             </Button>
           </div>
 
           <div className="mt-4 text-sm text-muted-foreground">
-            Showing {filteredFarms.length} of {allFarms.length} farms
+            {t("showingCount", {
+              filtered: filteredFarms.length,
+              total: allFarms.length,
+            })}
           </div>
         </CardContent>
       </Card>
@@ -241,11 +248,9 @@ export function SellerFarmsList() {
           <CardContent className="flex flex-col items-center justify-center py-12">
             <div className="space-y-4 text-center">
               <div className="text-6xl">🏭</div>
-              <h3 className="text-xl font-semibold">No farms found</h3>
+              <h3 className="text-xl font-semibold">{t("noFarmsTitle")}</h3>
               <p className="max-w-md text-muted-foreground">
-                {allFarms.length === 0
-                  ? "You haven't created any farms yet. Start by adding your first farm."
-                  : "No farms match your current filters. Try adjusting your search criteria."}
+                {allFarms.length === 0 ? t("noFarmsYet") : t("noFarmsFiltered")}
               </p>
             </div>
           </CardContent>

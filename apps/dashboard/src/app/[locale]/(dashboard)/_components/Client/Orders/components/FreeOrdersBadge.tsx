@@ -1,10 +1,13 @@
+/* eslint-disable import/order, sort-imports */
 "use client"
 
+import { useTranslation } from "react-i18next"
 import { Gift } from "lucide-react"
 
 import { useAuth } from "@/hooks/useAuth"
 
 export function FreeOrdersBadge() {
+  const { t } = useTranslation("orderCreate")
   const { user, userQuery } = useAuth()
 
   // Only show for buyers (CLIENT role) with free orders remaining
@@ -22,10 +25,10 @@ export function FreeOrdersBadge() {
       </div>
       <div className="flex flex-col leading-tight">
         <span className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-emerald-800 sm:text-[10px]">
-          Free Orders
+          {t("freeOrdersBadge.label")}
         </span>
         <span className="text-base font-black text-black sm:text-lg lg:text-xl">
-          {freeOrdersRemaining} {freeOrdersRemaining === 1 ? "left" : "left"}
+          {freeOrdersRemaining} {t("freeOrdersBadge.left")}
         </span>
       </div>
     </div>

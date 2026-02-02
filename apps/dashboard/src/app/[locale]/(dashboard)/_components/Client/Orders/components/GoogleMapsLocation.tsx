@@ -1,6 +1,8 @@
+/* eslint-disable import/order, sort-imports */
 "use client"
 
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { DeliveryAddressInput } from "./DeliveryAddressInput"
 
@@ -45,13 +47,16 @@ export function GoogleMapsLocation({
     setLongitude(undefined)
   }
 
+  const { t } = useTranslation("orderCreate")
+
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <h3 className="text-lg font-semibold">Google Maps Location</h3>
+        <h3 className="text-lg font-semibold">
+          {t("googleMapsLocation.title")}
+        </h3>
         <p className="text-sm text-muted-foreground">
-          Provide your exact delivery location using Google Maps for precise
-          delivery coordination.
+          {t("googleMapsLocation.description")}
         </p>
       </div>
       <DeliveryAddressInput

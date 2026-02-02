@@ -1,6 +1,8 @@
+/* eslint-disable import/order, sort-imports */
 "use client"
 
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
@@ -13,6 +15,7 @@ interface GovernmentPortalsProps {
 export function GovernmentPortals({
   closable = false,
 }: GovernmentPortalsProps) {
+  const { t } = useTranslation("dashboard")
   const [isDismissed, setIsDismissed] = useState(false)
 
   const handleClose = () => {
@@ -30,10 +33,10 @@ export function GovernmentPortals({
           <div className="flex-1">
             <CardTitle className="flex items-center text-lg">
               <ExternalLink className="mr-2 size-5 text-blue-600" />
-              Government Price Portals
+              {t("governmentPortals.title")}
             </CardTitle>
             <p className="mt-1 text-sm text-muted-foreground">
-              Access official government price data for market reference
+              {t("governmentPortals.description")}
             </p>
           </div>
           {closable && (
@@ -55,7 +58,7 @@ export function GovernmentPortals({
             rel="noreferrer noopener"
             target="_blank"
           >
-            <span>Punjab Prices</span>
+            <span>{t("governmentPortals.punjabPrices")}</span>
             <ExternalLink className="ml-2 size-4 transition-transform group-hover:translate-x-0.5" />
           </a>
           <a
@@ -64,7 +67,7 @@ export function GovernmentPortals({
             rel="noreferrer noopener"
             target="_blank"
           >
-            <span>KP Prices</span>
+            <span>{t("governmentPortals.kpPrices")}</span>
             <ExternalLink className="ml-2 size-4 transition-transform group-hover:translate-x-0.5" />
           </a>
           <a
@@ -73,7 +76,7 @@ export function GovernmentPortals({
             rel="noreferrer noopener"
             target="_blank"
           >
-            <span>Sindh Prices</span>
+            <span>{t("governmentPortals.sindhPrices")}</span>
             <ExternalLink className="ml-2 size-4 transition-transform group-hover:translate-x-0.5" />
           </a>
         </div>

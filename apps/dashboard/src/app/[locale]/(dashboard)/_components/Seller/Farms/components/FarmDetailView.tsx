@@ -1,6 +1,6 @@
 /* eslint-disable react/jsx-max-depth */
 /* eslint-disable max-lines */
-/* eslint-disable @typescript-eslint/no-unnecessary-condition */
+/* eslint-disable @typescript-eslint/no-unnecessary-condition, import/order */
 "use client"
 
 import { useEffect, useState } from "react"
@@ -39,6 +39,7 @@ import type { $Enums } from "@prisma/client"
 
 import { formatDateConsistent } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 import { api } from "@/lib/trpc/react"
+import { useTranslation } from "react-i18next"
 
 import { SimpleCapacityDialog } from "./SimpleCapacityDialog"
 
@@ -71,6 +72,7 @@ export function FarmDetailView({
   onDelete,
 }: FarmDetailViewProps): JSX.Element {
   const { toast } = useToast()
+  const { t } = useTranslation("farmDetail")
 
   type LocalDateRange =
     | { from: Date | undefined; to?: Date | undefined }
@@ -142,7 +144,7 @@ export function FarmDetailView({
   const deleteFarmMutation = api.farm.delete.useMutation({
     onSuccess: () => {
       toast({
-        title: "Farm deleted",
+        title: t("toast.farmDeleted"),
       })
 
       // Call the onDelete callback if provided
@@ -153,10 +155,8 @@ export function FarmDetailView({
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to Delete Farm",
-        description:
-          error.message ||
-          "An error occurred while deleting your farm. Please try again.",
+        title: t("toast.deleteFailedTitle"),
+        description: error.message || t("toast.deleteFailedDescription"),
       })
     },
   })
@@ -198,14 +198,14 @@ export function FarmDetailView({
       <div className="py-12 text-center">
         <AlertCircle className="mx-auto mb-4 size-12 text-destructive" />
         <h3 className="mb-2 text-lg font-semibold">
-          Failed to load farm details
+          {t("error.failedToLoadTitle")}
         </h3>
         <p className="mb-4 text-muted-foreground">
-          {error || "Farm not found"}
+          {error || t("error.farmNotFound")}
         </p>
         <Button variant="outline" onClick={onBack}>
           <ArrowLeft className="mr-2 size-4" />
-          Back
+          {t("header.back")}
         </Button>
       </div>
     )
@@ -213,21 +213,21 @@ export function FarmDetailView({
 
   // Helper functions
   const getFarmTypeDisplay = (type: $Enums.FarmType) => {
-    const typeMap = {
-      CHICKEN: "Chicken Farm",
-      EGG: "Egg Farm",
-      MILK: "Dairy Farm",
-    }
-    const baseType = typeMap[type] || type
-    return baseType
+    const key = `farmType.${type}` as const
+    const translated = t(key)
+    return translated !== key ? translated : type
   }
 
   const getCapacityDisplay = () => {
+    const fmtDate = capacityDate
+      ? formatDateConsistent(capacityDate.toISOString())
+      : ""
+
     // Handle null capacity data (no records before query date)
     if (useHistoricalCapacity && capacityData === null) {
       return {
-        label: `Capacity Data (${formatDateConsistent(capacityDate.toISOString())})`,
-        value: "No capacity data available for this date",
+        label: t("capacity.capacityDataDate", { date: fmtDate }),
+        value: t("capacity.noCapacityForDate"),
         showProgress: false,
         isNoData: true,
       }
@@ -240,10 +240,8 @@ export function FarmDetailView({
     if (capacityInfo.capacityMode === "ONE_TIME") {
       return {
         label: capacityDate
-          ? `Available Selling Capacity (${formatDateConsistent(
-              capacityDate.toISOString()
-            )})`
-          : "Available Selling Capacity",
+          ? t("capacity.availableSellingCapacityDate", { date: fmtDate })
+          : t("capacity.availableSellingCapacity"),
         value: `${capacityInfo.availableSellingCapacity.toLocaleString()} ${capacityInfo.capacityUnit}`,
         showProgress: false,
       }
@@ -255,8 +253,8 @@ export function FarmDetailView({
         : 0
       return {
         label: capacityDate
-          ? `Daily Capacity (${formatDateConsistent(capacityDate.toISOString())})`
-          : "Daily Capacity",
+          ? t("capacity.dailyCapacityDate", { date: fmtDate })
+          : t("capacity.dailyCapacity"),
         value: `${capacityInfo.availableDailyCapacity.toLocaleString()} / ${capacityInfo.totalDailyCapacity?.toLocaleString() || "N/A"} ${capacityInfo.capacityUnit}`,
         percentage: remainingPercentage,
         showProgress: true,
@@ -323,8 +321,8 @@ export function FarmDetailView({
                 onClick={onBack}
               >
                 <ArrowLeft className="mr-2 size-4" />
-                <span className="hidden sm:inline">Back</span>
-                <span className="sm:hidden">Back</span>
+                <span className="hidden sm:inline">{t("header.back")}</span>
+                <span className="sm:hidden">{t("header.back")}</span>
               </Button>
               <div
                 className={`flex items-center gap-2 rounded-full border px-3 py-1.5 backdrop-blur-sm ${
@@ -345,7 +343,7 @@ export function FarmDetailView({
                       : "text-red-100"
                   }`}
                 >
-                  {farm.farmStatus}
+                  {t(`farms:status.${farm.farmStatus}`)}
                 </span>
               </div>
             </div>
@@ -373,7 +371,7 @@ export function FarmDetailView({
                   onClick={() => onEdit(farm.id)}
                 >
                   <Edit className="mr-2 size-4" />
-                  Edit Farm
+                  {t("header.editFarm")}
                 </Button>
               </div>
             )}
@@ -387,14 +385,13 @@ export function FarmDetailView({
               <div className="max-w-2xl">
                 <div className="mb-1 inline-flex items-center gap-2 rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-700">
                   <TrendingUp className="size-3.5" />
-                  Grow your sales
+                  {t("cta.growSales")}
                 </div>
                 <h2 className="text-xl font-bold text-slate-800 sm:text-2xl">
-                  Start Selling
+                  {t("cta.startSelling")}
                 </h2>
                 <p className="mt-1 text-sm text-slate-600">
-                  Your farm is set. The next step is exciting—head to the
-                  marketplace and discover unlimited orders and start selling.
+                  {t("cta.startSellingDescription")}
                 </p>
               </div>
               <div className="flex items-center gap-3">
@@ -405,7 +402,7 @@ export function FarmDetailView({
                     if (marketingUrl) window.open(marketingUrl, "_blank")
                   }}
                 >
-                  Start Selling
+                  {t("cta.startSelling")}
                 </Button>
               </div>
             </div>
@@ -420,7 +417,7 @@ export function FarmDetailView({
               <CardHeader className="relative z-10 flex flex-col items-start justify-between gap-2 py-4 sm:flex-row sm:items-center">
                 <CardTitle className="flex items-center gap-2 text-slate-800">
                   <TrendingUp className="size-5 text-slate-600" />
-                  Performance Metrics
+                  {t("performance.title")}
                 </CardTitle>
                 <div className="flex w-full items-center sm:w-auto">
                   <DatePickerWithRange
@@ -442,8 +439,8 @@ export function FarmDetailView({
                     </div>
                     <div className="text-sm font-medium text-green-600">
                       {performanceRange?.from || performanceRange?.to
-                        ? "Filtered Revenue"
-                        : "Total Revenue"}
+                        ? t("performance.filteredRevenue")
+                        : t("performance.totalRevenue")}
                     </div>
                   </div>
                   <div className="rounded-xl border border-blue-200/50 bg-gradient-to-br from-blue-100 to-blue-200 p-4 text-center shadow-sm">
@@ -451,7 +448,7 @@ export function FarmDetailView({
                       {completedOrders}
                     </div>
                     <div className="text-sm font-medium text-blue-600">
-                      Completed Orders
+                      {t("performance.completedOrders")}
                     </div>
                   </div>
                   {/* Completed Contracts - Commented out for MVP (contracts not included in MVP) */}
@@ -472,7 +469,7 @@ export function FarmDetailView({
               <CardHeader className="relative z-10 py-4">
                 <CardTitle className="flex items-center gap-2 text-slate-800">
                   <Package className="size-5 text-slate-600" />
-                  Farm Overview
+                  {t("overview.title")}
                 </CardTitle>
               </CardHeader>
               <CardContent className="relative z-10 space-y-4 pt-0">
@@ -481,7 +478,7 @@ export function FarmDetailView({
                   <div className="space-y-4">
                     <div>
                       <span className="text-sm font-medium text-gray-500">
-                        Farm Type
+                        {t("overview.farmType")}
                       </span>
                       <p className="text-lg font-semibold">
                         {getFarmTypeDisplay(farm.type)}
@@ -489,7 +486,7 @@ export function FarmDetailView({
                     </div>
                     <div>
                       <span className="text-sm font-medium text-gray-500">
-                        Location
+                        {t("overview.location")}
                       </span>
                       <div className="flex items-start gap-2">
                         <MapPin className="mt-1 size-4 text-gray-400" />
@@ -505,7 +502,7 @@ export function FarmDetailView({
                             rel="noopener noreferrer"
                             target="_blank"
                           >
-                            View on Google Maps
+                            {t("overview.viewOnGoogleMaps")}
                           </a>
                         </div>
                       </div>
@@ -514,7 +511,7 @@ export function FarmDetailView({
                   <div className="space-y-4">
                     <div>
                       <span className="text-sm font-medium text-gray-500">
-                        Created
+                        {t("overview.created")}
                       </span>
                       <p className="text-lg font-semibold">
                         {formatDateConsistent(farm.createdAt.toISOString())}
@@ -522,7 +519,7 @@ export function FarmDetailView({
                     </div>
                     <div>
                       <span className="text-sm font-medium text-gray-500">
-                        Last Updated
+                        {t("overview.lastUpdated")}
                       </span>
                       <p className="text-lg font-semibold">
                         {formatDateConsistent(farm.updatedAt.toISOString())}
@@ -530,14 +527,14 @@ export function FarmDetailView({
                     </div>
                     <div>
                       <span className="text-sm font-medium text-gray-500">
-                        Last Order
+                        {t("overview.lastOrder")}
                       </span>
                       <p className="text-lg font-semibold">
                         {farm.lastOrderDate
                           ? formatDateConsistent(
                               farm.lastOrderDate.toISOString()
                             )
-                          : "No orders yet"}
+                          : t("overview.noOrdersYet")}
                       </p>
                     </div>
                   </div>
@@ -551,8 +548,8 @@ export function FarmDetailView({
                     <h3 className="flex items-center gap-2 text-lg font-semibold">
                       <BarChart3 className="size-5" />
                       {farm.capacityMode === "ONE_TIME"
-                        ? "Available Selling Capacity"
-                        : "Production Capacity"}
+                        ? t("capacity.availableSellingCapacity")
+                        : t("capacity.productionCapacity")}
                     </h3>
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                       <Button
@@ -560,7 +557,7 @@ export function FarmDetailView({
                         size="sm"
                         onClick={() => setShowCapacityDialog(true)}
                       >
-                        Update Capacity
+                        {t("capacity.updateCapacity")}
                       </Button>
                       <Popover
                         open={isCapacityDateOpen}
@@ -578,14 +575,14 @@ export function FarmDetailView({
                                 ? formatDateConsistent(
                                     capacityDate.toISOString()
                                   )
-                                : "Pick a date"}
+                                : t("capacity.pickDate")}
                             </span>
                             <span className="sm:hidden">
                               {capacityDate
                                 ? formatDateConsistent(
                                     capacityDate.toISOString()
                                   )
-                                : "Date"}
+                                : t("capacity.date")}
                             </span>
                           </Button>
                         </PopoverTrigger>
@@ -635,7 +632,7 @@ export function FarmDetailView({
                       {capacityInfo.showProgress && !capacityInfo.isNoData && (
                         <span className="text-sm font-medium text-slate-600">
                           {capacityInfo.percentage !== undefined
-                            ? `${capacityInfo.percentage.toFixed(0)}% remaining`
+                            ? `${capacityInfo.percentage.toFixed(0)}% ${t("capacity.remaining")}`
                             : ""}
                         </span>
                       )}
@@ -664,8 +661,7 @@ export function FarmDetailView({
                     )}
                     {capacityInfo.isNoData && (
                       <p className="mt-2 text-sm text-amber-600">
-                        No capacity records exist before this date. Try
-                        selecting a more recent date.
+                        {t("capacity.noRecordsBeforeDate")}
                       </p>
                     )}
                   </div>
@@ -678,16 +674,17 @@ export function FarmDetailView({
               <CardHeader className="relative z-10 py-4">
                 <CardTitle className="flex items-center gap-2 text-red-800">
                   <Trash2 className="size-5" />
-                  Danger Zone
+                  {t("dangerZone.title")}
                 </CardTitle>
               </CardHeader>
               <CardContent className="relative z-10 space-y-4 pt-0">
                 <div className="rounded-lg border border-red-200 bg-red-50 p-4">
                   <div className="mb-3">
-                    <h4 className="font-semibold text-red-800">Delete Farm</h4>
+                    <h4 className="font-semibold text-red-800">
+                      {t("dangerZone.deleteFarm")}
+                    </h4>
                     <p className="text-sm text-red-600">
-                      Once you delete a farm, there is no going back. Please be
-                      certain.
+                      {t("dangerZone.deleteWarning")}
                     </p>
                   </div>
                   <Dialog>
@@ -718,12 +715,12 @@ export function FarmDetailView({
                                 fill="currentColor"
                               />
                             </svg>
-                            Deleting...
+                            {t("dangerZone.deleting")}
                           </div>
                         ) : (
                           <div className="flex items-center gap-2">
                             <Trash2 className="size-4" />
-                            Delete Farm
+                            {t("dangerZone.deleteFarm")}
                           </div>
                         )}
                       </Button>
@@ -732,16 +729,14 @@ export function FarmDetailView({
                       <DialogHeader>
                         <DialogTitle className="flex items-center gap-2 text-red-600">
                           <Trash2 className="size-5" />
-                          Delete Farm
+                          {t("dangerZone.deleteConfirmTitle")}
                         </DialogTitle>
                         <DialogDescription>
-                          Are you sure you want to delete this farm? This action
-                          cannot be undone and will permanently remove all farm
-                          data, including:
+                          {t("dangerZone.deleteConfirmDescription")}
                           <ul className="mt-2 list-disc space-y-1 pl-5">
-                            <li>Farm information and location details</li>
-                            <li>Production capacity data</li>
-                            <li>All associated records</li>
+                            <li>{t("dangerZone.deleteConfirmItem1")}</li>
+                            <li>{t("dangerZone.deleteConfirmItem2")}</li>
+                            <li>{t("dangerZone.deleteConfirmItem3")}</li>
                           </ul>
                         </DialogDescription>
                       </DialogHeader>
@@ -750,7 +745,7 @@ export function FarmDetailView({
                           className="flex-1 sm:flex-none"
                           variant="outline"
                         >
-                          Cancel
+                          {t("dangerZone.cancel")}
                         </Button>
                         <Button
                           className="flex-1 sm:flex-none"
@@ -779,10 +774,10 @@ export function FarmDetailView({
                                   fill="currentColor"
                                 />
                               </svg>
-                              Deleting...
+                              {t("dangerZone.deleting")}
                             </div>
                           ) : (
-                            "Delete Farm"
+                            t("dangerZone.deleteFarm")
                           )}
                         </Button>
                       </DialogFooter>

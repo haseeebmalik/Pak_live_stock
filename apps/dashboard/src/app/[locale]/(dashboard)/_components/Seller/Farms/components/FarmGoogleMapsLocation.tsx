@@ -1,6 +1,8 @@
+/* eslint-disable import/order, sort-imports */
 "use client"
 
 import { useRef, useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@package/ui/button"
 import {
@@ -27,6 +29,8 @@ type FarmGoogleMapsLocationProps = {
   onAddressChange: (v: string) => void
   onFormTrigger?: () => void
   disabled?: boolean
+  /** When provided (e.g. "editFarm", "createFarm"), labels and placeholders use this namespace */
+  translationNs?: "editFarm" | "createFarm"
 }
 
 // Check if URL is a valid Google Maps URL
@@ -86,9 +90,33 @@ export function FarmGoogleMapsLocation({
   control,
   onAddressChange,
   disabled,
+  translationNs,
 }: FarmGoogleMapsLocationProps) {
   const addressInputRef = useRef<HTMLInputElement | null>(null)
   const [isLoading] = useState(false)
+  const { t } = useTranslation(translationNs ?? "editFarm")
+  const labels = translationNs
+    ? {
+        title: t("googleMaps.title"),
+        description: t("googleMaps.description"),
+        label: t("googleMaps.label"),
+        placeholder: t("googleMaps.placeholder"),
+        invalidUrl: t("googleMaps.invalidUrl"),
+        generateFromAddress: t("googleMaps.generateFromAddress"),
+        getCurrentLocation: t("googleMaps.getCurrentLocation"),
+        gettingLocation: t("googleMaps.gettingLocation"),
+      }
+    : {
+        title: "Google Maps Location",
+        description:
+          "Provide your exact farm location using Google Maps for precise location coordination.",
+        label: "Google Maps Location",
+        placeholder: "Paste Google Maps URL here...",
+        invalidUrl: "Invalid URL. Only Google Maps URLs are accepted.",
+        generateFromAddress: "Generate from Address",
+        getCurrentLocation: "Get Current Location",
+        gettingLocation: "Getting your location...",
+      }
 
   const handleAddressChange = (value: string) => {
     onAddressChange(value)
@@ -97,11 +125,8 @@ export function FarmGoogleMapsLocation({
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <h3 className="text-lg font-semibold">Google Maps Location</h3>
-        <p className="text-sm text-muted-foreground">
-          Provide your exact farm location using Google Maps for precise
-          location coordination.
-        </p>
+        <h3 className="text-lg font-semibold">{labels.title}</h3>
+        <p className="text-sm text-muted-foreground">{labels.description}</p>
       </div>
 
       <FormField
@@ -109,12 +134,12 @@ export function FarmGoogleMapsLocation({
         name="location"
         render={({ field }) => (
           <FormItem data-field="location">
-            <FormLabel>Google Maps Location</FormLabel>
+            <FormLabel>{labels.label}</FormLabel>
             <div className="relative">
               <FormControl>
                 <Input
                   disabled={disabled}
-                  placeholder="Paste Google Maps URL here..."
+                  placeholder={labels.placeholder}
                   className={`h-12 pr-12 text-base ${
                     field.value && !isValidGoogleMapsUrl(field.value)
                       ? "border-red-300 focus:border-red-500 focus:ring-red-500"
@@ -153,7 +178,7 @@ export function FarmGoogleMapsLocation({
             </div>
             {field.value && !isValidGoogleMapsUrl(field.value) && (
               <p className="text-xs font-medium text-red-600">
-                ❌ Invalid URL. Only Google Maps URLs are accepted.
+                ❌ {labels.invalidUrl}
               </p>
             )}
             <FormMessage />
@@ -166,6 +191,8 @@ export function FarmGoogleMapsLocation({
         {/* Get Current Location Button */}
         <FarmGetCurrentLocationButton
           disabled={isLoading || Boolean(disabled)}
+          getCurrentLocationLabel={labels.getCurrentLocation}
+          gettingLocationLabel={labels.gettingLocation}
           onLocationSuccess={(latitude, longitude, mapsUrl) => {
             onAddressChange(mapsUrl)
           }}
@@ -216,12 +243,14 @@ export function FarmGoogleMapsLocation({
               strokeLinejoin="round"
             />
           </svg>
-          <span className="text-sm font-medium">Generate from Address</span>
+          <span className="text-sm font-medium">
+            {labels.generateFromAddress}
+          </span>
         </Button>
       </div>
 
       {/* Show instructions */}
-      <FarmAddressHelpCard />
+      <FarmAddressHelpCard translationNs={translationNs} />
     </div>
   )
 }

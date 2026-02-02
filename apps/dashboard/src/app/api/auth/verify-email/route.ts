@@ -1,3 +1,4 @@
+/* eslint-disable import/order, @typescript-eslint/no-unnecessary-condition */
 import { createHash } from "crypto"
 
 import { db } from "@package/db"
@@ -101,7 +102,16 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const { email } = await req.json()
+    const body = await req.json()
+    const email = body?.email
+    const bodyLocale =
+      typeof body?.locale === "string" ? body.locale : undefined
+    const acceptLanguage = req.headers.get("accept-language")
+    const preferredLocale = acceptLanguage
+      ?.split(",")?.[0]
+      ?.split("-")?.[0]
+      ?.toLowerCase()
+    const locale = bodyLocale ?? (preferredLocale === "ur" ? "ur" : undefined)
 
     if (!email) {
       return NextResponse.json(
@@ -157,23 +167,29 @@ export async function POST(req: Request) {
     const baseUrl = process.env.NEXTAUTH_URL || "http://localhost:3000"
     const verificationUrl = `${baseUrl}/verify-email?token=${verificationToken}`
 
-    // Send verification email
+    // Send verification email (in dev, send only if SEND_EMAIL_IN_DEV=true; otherwise log link)
+    const { shouldSendEmail: shouldSend, logDevEmailState } = await import(
+      "@package/email"
+    )
+    const willSend = shouldSend()
+    logDevEmailState("verify-email resend")
     try {
-      if (process.env.NEXT_PUBLIC_APP_ENV !== "production") {
+      if (!willSend) {
         // eslint-disable-next-line no-console
         console.log(
           `[DEV][Auth] Email verification resent for ${email} → ${verificationUrl}`
         )
       } else {
-        const { sendEmail, EmailVerificationEmail } = await import(
-          "@package/email"
-        )
+        const { sendEmail, EmailVerificationEmail, getEmailTranslations } =
+          await import("@package/email")
+        const t = getEmailTranslations(locale).verification
         await sendEmail({
           email: [email],
-          subject: "Verify your email address",
+          subject: t.subject,
           react: EmailVerificationEmail({
             verificationLink: verificationUrl,
             userName: user.name || email,
+            locale,
           }),
         })
       }

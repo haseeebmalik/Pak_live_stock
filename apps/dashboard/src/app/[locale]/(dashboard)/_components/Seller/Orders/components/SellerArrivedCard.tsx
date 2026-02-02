@@ -1,7 +1,8 @@
-/* eslint-disable no-nested-ternary, react/jsx-max-depth, react/no-unescaped-entities */
+/* eslint-disable import/order, sort-imports, no-nested-ternary, react/jsx-max-depth, react/no-unescaped-entities */
 "use client"
 
 import { useEffect, useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import {
   AlertDialog,
@@ -88,6 +89,7 @@ export function SellerArrivedCard({
   }
 
   const locationUrl = getBuyerLocationUrl()
+  const { t } = useTranslation("orderDetail")
 
   return (
     <div className="rounded-lg border-2 border-orange-200 p-5 shadow-md">
@@ -98,11 +100,10 @@ export function SellerArrivedCard({
             <CheckCircle className="size-6 text-orange-600" />
           </div>
           <h4 className="mb-2 text-base font-semibold text-orange-800">
-            Mark Order as Arrived
+            {t("seller.sellerArrivedCard.title")}
           </h4>
           <p className="text-sm text-orange-700">
-            Once you have arrived at the buyer location, click the button below
-            to mark the order as arrived.
+            {t("seller.sellerArrivedCard.description")}
           </p>
         </div>
 
@@ -112,11 +113,10 @@ export function SellerArrivedCard({
             <AlertCircle className="mt-0.5 size-5 shrink-0 text-amber-600" />
             <div className="flex-1">
               <p className="text-sm font-semibold text-amber-900">
-                Important: Share Location Before Starting
+                {t("seller.sellerArrivedCard.importantTitle")}
               </p>
               <p className="mt-1 text-xs text-amber-800">
-                This allows the buyer to track your progress and ensures a
-                smooth delivery process.
+                {t("seller.sellerArrivedCard.importantDescription")}
               </p>
             </div>
           </div>
@@ -135,7 +135,7 @@ export function SellerArrivedCard({
               }}
             >
               <Navigation className="mr-2 size-4" />
-              View Buyer Location
+              {t("seller.sellerArrivedCard.viewBuyerLocation")}
             </Button>
           )}
 
@@ -148,7 +148,7 @@ export function SellerArrivedCard({
               onClick={handleShareLiveLocation}
             >
               <MessageCircle className="mr-2 size-4" />
-              Open WhatsApp Chat
+              {t("seller.sellerArrivedCard.openWhatsApp")}
             </Button>
           )}
 
@@ -166,17 +166,17 @@ export function SellerArrivedCard({
                 {isMarkingArrived ? (
                   <>
                     <Clock className="mr-2 size-4 animate-spin text-white" />
-                    Marking as Arrived...
+                    {t("seller.sellerArrivedCard.markingAsArrived")}
                   </>
                 ) : markArrivedSuccess ? (
                   <>
                     <CheckCircle className="mr-2 size-4" />
-                    Arrived Successfully
+                    {t("seller.sellerArrivedCard.arrivedSuccessfully")}
                   </>
                 ) : (
                   <>
                     <CheckCircle className="mr-2 size-4" />
-                    Mark as Arrived
+                    {t("seller.sellerArrivedCard.markAsArrived")}
                   </>
                 )}
               </Button>
@@ -185,23 +185,21 @@ export function SellerArrivedCard({
               <AlertDialogHeader>
                 <AlertDialogTitle className="flex items-center gap-2">
                   <CheckCircle className="size-5 text-orange-600" />
-                  Confirm Arrival at Buyer Location
+                  {t("seller.sellerArrivedCard.confirmTitle")}
                 </AlertDialogTitle>
                 <AlertDialogDescription>
-                  Are you sure you have reached the buyer's delivery location?
-                  This action will notify the buyer that you have arrived and
-                  cannot be undone.
+                  {t("seller.sellerArrivedCard.confirmDescription")}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel className="rounded-lg">
-                  Cancel
+                  {t("seller.sellerArrivedCard.cancel")}
                 </AlertDialogCancel>
                 <AlertDialogAction
                   className="rounded-lg bg-orange-600 hover:bg-orange-700"
                   onClick={onMarkArrived}
                 >
-                  Yes, I've Arrived
+                  {t("seller.sellerArrivedCard.confirmButton")}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -212,29 +210,15 @@ export function SellerArrivedCard({
         {buyerPhone && (
           <div className="mt-2 space-y-2 rounded-lg border border-orange-200 bg-orange-50/80 p-3.5 text-xs text-orange-800">
             <p className="font-semibold text-orange-900">
-              How to share your live location (do this before starting your
-              journey):
+              {t("seller.sellerArrivedCard.howToShareTitle")}
             </p>
             <ol className="list-inside list-decimal space-y-1.5">
-              <li>
-                Click the button above to open WhatsApp chat with the buyer
-              </li>
-              <li>
-                Tap the <strong>attachment icon</strong> (📎) in the chat
-              </li>
-              <li>
-                Select <strong>"Location"</strong> from the menu
-              </li>
-              <li>
-                Choose <strong>"Share Live Location"</strong>
-              </li>
-              <li>
-                Select the duration (recommended: 8 hours based on the
-                distance.)
-              </li>
-              <li>
-                Tap <strong>"Send"</strong> to share your live location
-              </li>
+              <li>{t("seller.sellerArrivedCard.step1")}</li>
+              <li>{t("seller.sellerArrivedCard.step2")}</li>
+              <li>{t("seller.sellerArrivedCard.step3")}</li>
+              <li>{t("seller.sellerArrivedCard.step4")}</li>
+              <li>{t("seller.sellerArrivedCard.step5")}</li>
+              <li>{t("seller.sellerArrivedCard.step6")}</li>
             </ol>
           </div>
         )}

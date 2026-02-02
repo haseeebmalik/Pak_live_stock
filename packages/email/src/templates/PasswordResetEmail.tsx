@@ -10,74 +10,48 @@ import {
   Text,
 } from "@react-email/components"
 
+import { getEmailTranslations } from "../locales"
+
 interface PasswordResetEmailProps {
   resetLink: string
   userName: string
   isSettingPassword?: boolean
+  locale?: string | null
 }
 
 export function PasswordResetEmail({
   resetLink,
   userName,
   isSettingPassword = false,
+  locale,
 }: PasswordResetEmailProps) {
-  const actionTextCapitalized = isSettingPassword ? "Set" : "Reset"
-
+  const t = getEmailTranslations(locale).passwordReset
+  const isSet = !!isSettingPassword
   return (
     <Html>
       <Head />
-      <Preview>{actionTextCapitalized} your password</Preview>
+      <Preview>{isSet ? t.setPreview : t.resetPreview}</Preview>
       <Body style={main}>
         <Container style={container}>
           <Heading style={heading}>
-            {isSettingPassword ? "Set Your Password" : "Password Reset Request"}
+            {isSet ? t.setHeading : t.resetHeading}
           </Heading>
           <Section>
-            <Text style={paragraph}>Hi {userName},</Text>
             <Text style={paragraph}>
-              {isSettingPassword ? (
-                <>
-                  You can now set a password for your account. This will allow
-                  you to sign in with your email and password in addition to
-                  using Google sign-in. Click the button below to set your
-                  password:
-                </>
-              ) : (
-                <>
-                  Someone (hopefully you) has requested to reset the password
-                  for your account. Click the button below to reset your
-                  password:
-                </>
-              )}
+              {t.hi} {userName},
             </Text>
+            <Text style={paragraph}>{isSet ? t.setIntro : t.resetIntro}</Text>
             <Button href={resetLink} style={button}>
-              {actionTextCapitalized} Password
+              {isSet ? t.setButton : t.resetButton}
             </Button>
-            <Text style={paragraph}>
-              {isSettingPassword ? (
-                <>
-                  If you did not request to set a password, please ignore this
-                  email or contact support if you have concerns.
-                </>
-              ) : (
-                <>
-                  If you did not request a password reset, please ignore this
-                  email or contact support if you have concerns.
-                </>
-              )}
-            </Text>
-            <Text style={paragraph}>
-              This password reset link will expire in 1 hour.
-            </Text>
-            <Text style={paragraph}>
-              If the button above doesn&apos;t work, copy and paste this URL
-              into your browser:
-            </Text>
+            <Text style={paragraph}>{isSet ? t.setIgnore : t.resetIgnore}</Text>
+            <Text style={paragraph}>{t.expiry}</Text>
+            <Text style={paragraph}>{t.copyLink}</Text>
             <Text style={code}>{resetLink}</Text>
             <Text style={paragraph}>
-              Thanks,
+              {t.thanks}
               <br />
-              The Team
+              {t.team}
             </Text>
           </Section>
         </Container>

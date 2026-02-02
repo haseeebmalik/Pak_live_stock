@@ -1,7 +1,10 @@
+/* eslint-disable import/order, sort-imports, react/jsx-sort-props, no-nested-ternary, max-lines */
 "use client"
 
 import type React from "react"
 import { useEffect, useState } from "react"
+import { useTranslation } from "react-i18next"
+import type { TFunction } from "i18next"
 
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
@@ -16,12 +19,44 @@ import type { OrderStatus } from "@package/db"
 import { useLocale } from "@/hooks/useLocale"
 import {
   formatDateTime,
-  formatRelativeTime,
   getOrderActivityPillColor,
   getOrderBadgeClass,
   getOrderStatusText,
 } from "@/lib/buyerStatusAndDateUtils"
 import { api } from "@/lib/trpc/react"
+
+/** Returns localized relative time (e.g. "19 hours ago" / "19 گھنٹے پہلے") */
+function getTranslatedRelativeTime(
+  dateInput: string | undefined,
+  t: TFunction
+): string {
+  if (!dateInput) return "N/A"
+  try {
+    const date = new Date(dateInput)
+    if (isNaN(date.getTime())) return "Invalid Date"
+    const now = new Date()
+    const diffMs = now.getTime() - date.getTime()
+    if (diffMs <= 0) return t("orderActivities.relativeTime.justNow")
+    const seconds = Math.floor(diffMs / 1000)
+    const minutes = Math.floor(seconds / 60)
+    const hours = Math.floor(minutes / 60)
+    const days = Math.floor(hours / 24)
+    const months = Math.floor(days / 30)
+    const years = Math.floor(days / 365)
+    if (seconds < 60) return t("orderActivities.relativeTime.justNow")
+    if (minutes < 60)
+      return t("orderActivities.relativeTime.minuteAgo", { count: minutes })
+    if (hours < 24)
+      return t("orderActivities.relativeTime.hourAgo", { count: hours })
+    if (days < 30)
+      return t("orderActivities.relativeTime.dayAgo", { count: days })
+    if (years >= 1)
+      return t("orderActivities.relativeTime.yearAgo", { count: years })
+    return t("orderActivities.relativeTime.monthAgo", { count: months })
+  } catch {
+    return "Invalid Date"
+  }
+}
 
 interface ActivityItem {
   id: string
@@ -143,6 +178,7 @@ function formatActivityDetails(
 export function OrderActivities() {
   const router = useRouter()
   const { locale } = useLocale()
+  const { t } = useTranslation("dashboard")
   const utils = api.useUtils()
   const [currentPage, setCurrentPage] = useState(1)
   const [allActivities, setAllActivities] = useState<ActivityItem[]>([])
@@ -296,142 +332,191 @@ export function OrderActivities() {
     activitiesContent = (
       <div className="flex items-center justify-center py-8">
         <div className="text-sm text-muted-foreground">
-          No recent activities found
+          {t("orderActivities.noActivities")}
         </div>
       </div>
     )
   } else {
     activitiesContent = (
       <>
-        {visibleActivities.map((track) => (
-          <button
-            key={track.id}
-            className="w-full rounded-lg border p-3 text-left transition-colors hover:bg-gray-50/50"
-            type="button"
-            onClick={() => {
-              const t = String(track.type || "")
-              if (t.includes("OFFER_SUBMITTED")) {
-                router.push(
-                  `/${locale}/client/orders/${track.orderId}/negotiate`
-                )
-              } else {
-                router.push(`/${locale}/client/orders/${track.orderId}`)
-              }
-            }}
-          >
-            <div className="flex items-start gap-3">
-              <div
-                className={`rounded-full p-2 ${getOrderActivityPillColor(track.status)}`}
-              >
-                <Package className="size-4" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex-1">
-                    <p className="text-sm font-medium">{track.orderId}</p>
-                    <div className="mt-1">
-                      {(() => {
-                        const t = String(track.type || "")
-                        // Special handling for buyer-transport activities
-                        if (t.includes("BUYER_ON_WAY")) {
-                          return (
-                            <Badge
-                              className={`text-xs ${getSafeOrderBadgeClass("BUYER_ON_WAY")}`}
-                            >
-                              Buyer On Way
-                            </Badge>
+        {visibleActivities.map((track) => {
+          const translate = t
+          return (
+            <button
+              key={track.id}
+              className="w-full rounded-lg border p-3 text-left transition-colors hover:bg-gray-50/50"
+              type="button"
+              onClick={() => {
+                const trackType = String(track.type || "")
+                if (trackType.includes("OFFER_SUBMITTED")) {
+                  router.push(
+                    `/${locale}/client/orders/${track.orderId}/negotiate`
+                  )
+                } else {
+                  router.push(`/${locale}/client/orders/${track.orderId}`)
+                }
+              }}
+            >
+              <div className="flex items-start gap-3">
+                <div
+                  className={`rounded-full p-2 ${getOrderActivityPillColor(track.status)}`}
+                >
+                  <Package className="size-4" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex-1">
+                      <p className="text-sm font-medium">{track.orderId}</p>
+                      <div className="mt-1">
+                        {(() => {
+                          const trackType = String(track.type || "")
+                          // Special handling for buyer-transport activities
+                          if (trackType.includes("BUYER_ON_WAY")) {
+                            return (
+                              <Badge
+                                className={`text-xs ${getSafeOrderBadgeClass("BUYER_ON_WAY")}`}
+                              >
+                                {translate("orderActivities.buyerOnWay")}
+                              </Badge>
+                            )
+                          }
+                          if (trackType.includes("BUYER_ARRIVED")) {
+                            return (
+                              <Badge
+                                className={`text-xs ${getSafeOrderBadgeClass("BUYER_ARRIVED")}`}
+                              >
+                                {translate("orderActivities.buyerArrived")}
+                              </Badge>
+                            )
+                          }
+                          if (trackType.includes("ORDER_DELIVERED")) {
+                            return (
+                              <Badge
+                                className={`text-xs ${getSafeOrderBadgeClass("ORDER_DELIVERED")}`}
+                              >
+                                {translate("orderActivities.delivered")}
+                              </Badge>
+                            )
+                          }
+                          if (
+                            trackType.includes("OFFER_SUBMITTED") ||
+                            trackType.includes("OFFER_SENT")
+                          ) {
+                            // Show offer count UI with green background (consistent with ContractActivityCard)
+                            // Note: OrderActivities doesn't have metadata.offersCount, so default to 1
+                            return (
+                              <span className="inline-flex items-center gap-1.5 rounded bg-green-200 px-2.5 py-0.5 text-[12px] font-semibold text-green-900 ring-1 ring-green-300">
+                                <Bell className="size-3" />
+                                {translate("orderActivities.oneOffer")}
+                              </span>
+                            )
+                          }
+                          // OFFER_ACCEPTED: Backend only returns OFFER_ACCEPTED where seller accepted buyer's counter
+                          // (isCounterOffer === true), so performedById will always be seller, not buyer
+                          if (trackType.includes("OFFER_ACCEPTED")) {
+                            return (
+                              <Badge
+                                className={`bg-green-100 text-xs text-green-800`}
+                              >
+                                {translate("orderActivities.offerAccepted")}
+                              </Badge>
+                            )
+                          }
+                          // Seller-notified only events should not render special buyer-side tags
+                          if (trackType.includes("OFFER_COUNTERED")) {
+                            const statusForBadge = ORDER_STATUS_KEYS.includes(
+                              String(track.status)
+                            )
+                              ? (track.status as OrderStatus)
+                              : ("ORDER_PENDING" as OrderStatus)
+                            return (
+                              <Badge
+                                className={`text-xs ${getSafeOrderBadgeClass(String(track.status))}`}
+                              >
+                                {t(`orderListItem.status.${statusForBadge}`, {
+                                  defaultValue:
+                                    getOrderStatusText(statusForBadge),
+                                })}
+                              </Badge>
+                            )
+                          }
+                          const statusForBadge = ORDER_STATUS_KEYS.includes(
+                            String(track.status)
                           )
-                        }
-                        if (t.includes("BUYER_ARRIVED")) {
-                          return (
-                            <Badge
-                              className={`text-xs ${getSafeOrderBadgeClass("BUYER_ARRIVED")}`}
-                            >
-                              Buyer Arrived
-                            </Badge>
-                          )
-                        }
-                        if (
-                          t.includes("OFFER_SUBMITTED") ||
-                          t.includes("OFFER_SENT")
-                        ) {
-                          // Show offer count UI with green background (consistent with ContractActivityCard)
-                          // Note: OrderActivities doesn't have metadata.offersCount, so default to 1
-                          return (
-                            <span className="inline-flex items-center gap-1.5 rounded bg-green-200 px-2.5 py-0.5 text-[12px] font-semibold text-green-900 ring-1 ring-green-300">
-                              <Bell className="size-3" />1 Offer
-                            </span>
-                          )
-                        }
-                        // OFFER_ACCEPTED: Backend only returns OFFER_ACCEPTED where seller accepted buyer's counter
-                        // (isCounterOffer === true), so performedById will always be seller, not buyer
-                        if (t.includes("OFFER_ACCEPTED")) {
-                          return (
-                            <Badge
-                              className={`bg-green-100 text-xs text-green-800`}
-                            >
-                              OfferAccepted
-                            </Badge>
-                          )
-                        }
-                        // Seller-notified only events should not render special buyer-side tags
-                        if (t.includes("OFFER_COUNTERED")) {
+                            ? (track.status as OrderStatus)
+                            : ("ORDER_PENDING" as OrderStatus)
                           return (
                             <Badge
                               className={`text-xs ${getSafeOrderBadgeClass(String(track.status))}`}
                             >
-                              {getOrderStatusText(
-                                ORDER_STATUS_KEYS.includes(String(track.status))
-                                  ? (track.status as OrderStatus)
-                                  : ("ORDER_PENDING" as OrderStatus)
-                              )}
+                              {t(`orderListItem.status.${statusForBadge}`, {
+                                defaultValue:
+                                  getOrderStatusText(statusForBadge),
+                              })}
                             </Badge>
                           )
-                        }
-                        return (
-                          <Badge
-                            className={`text-xs ${getSafeOrderBadgeClass(String(track.status))}`}
-                          >
-                            {getOrderStatusText(
-                              ORDER_STATUS_KEYS.includes(String(track.status))
-                                ? (track.status as OrderStatus)
-                                : ("ORDER_PENDING" as OrderStatus)
-                            )}
-                          </Badge>
-                        )
-                      })()}
+                        })()}
+                      </div>
+                      <div className="mt-1 space-y-0.5">
+                        {formatActivityDetails(track).map((detail, idx) => {
+                          const raw = detail.value
+                          const translatedValue =
+                            raw === "Offer Received"
+                              ? translate("orderActivities.offerReceived")
+                              : raw === "Offer Accepted"
+                                ? translate("orderActivities.offerAccepted")
+                                : raw === "Order has been delivered to you." ||
+                                    raw === "Order has been delivered to you"
+                                  ? translate(
+                                      "orderActivities.descriptionDeliveredToYou"
+                                    )
+                                  : raw === "Buyer reached at the farm." ||
+                                      raw === "Buyer reached at the farm"
+                                    ? translate(
+                                        "orderActivities.descriptionBuyerReachedAtFarm"
+                                      )
+                                    : raw ===
+                                          "Buyer started the ride to pick up the order." ||
+                                        raw ===
+                                          "Buyer started the ride to pick up the order"
+                                      ? translate(
+                                          "orderActivities.descriptionBuyerStartedRide"
+                                        )
+                                      : raw
+                          return (
+                            <div
+                              key={idx}
+                              className="flex gap-2 text-xs text-muted-foreground"
+                            >
+                              {detail.key ? (
+                                <>
+                                  <span className="font-medium">
+                                    {detail.key}:
+                                  </span>
+                                  <span>{translatedValue}</span>
+                                </>
+                              ) : (
+                                <span>{translatedValue}</span>
+                              )}
+                            </div>
+                          )
+                        })}
+                      </div>
+                      <span className="mt-0.5 block text-xs text-muted-foreground">
+                        {formatDateTime(track.createdAt)}
+                      </span>
                     </div>
-                    <div className="mt-1 space-y-0.5">
-                      {formatActivityDetails(track).map((detail, idx) => (
-                        <div
-                          key={idx}
-                          className="flex gap-2 text-xs text-muted-foreground"
-                        >
-                          {detail.key ? (
-                            <>
-                              <span className="font-medium">{detail.key}:</span>
-                              <span>{detail.value}</span>
-                            </>
-                          ) : (
-                            <span>{detail.value}</span>
-                          )}
-                        </div>
-                      ))}
+                    <div className="text-right text-xs text-muted-foreground">
+                      <span className="block">
+                        {getTranslatedRelativeTime(track.createdAt, translate)}
+                      </span>
                     </div>
-                    <span className="mt-0.5 block text-xs text-muted-foreground">
-                      {formatDateTime(track.createdAt)}
-                    </span>
-                  </div>
-                  <div className="text-right text-xs text-muted-foreground">
-                    <span className="block">
-                      {formatRelativeTime(track.createdAt)}
-                    </span>
                   </div>
                 </div>
               </div>
-            </div>
-          </button>
-        ))}
+            </button>
+          )
+        })}
       </>
     )
   }
@@ -440,7 +525,7 @@ export function OrderActivities() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center justify-between">
-          <span>Order Activities</span>
+          <span>{t("orderActivities.title")}</span>
           <Button
             className="size-8 p-0"
             disabled={isLoading || isFetching}
@@ -454,12 +539,7 @@ export function OrderActivities() {
           </Button>
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          {/* These activities include only independent orders and exclude
-          contract-generated orders to avoid duplicates. To view scheduled
-          orders activities for a contract, go to My Contracts. */}
-          All activities related to your orders and offers statuses are shown
-          here. Try hit above reload icon if you don&apos;t see the latest
-          activities.
+          {t("orderActivities.description")}
         </p>
       </CardHeader>
       <CardContent>
@@ -475,10 +555,10 @@ export function OrderActivities() {
               {isFetching ? (
                 <div className="flex items-center gap-2">
                   <Spinner className="size-4" />
-                  <span>Loading...</span>
+                  <span>{t("loading")}</span>
                 </div>
               ) : (
-                "Load more"
+                t("orderActivities.loadMore")
               )}
             </Button>
           </div>

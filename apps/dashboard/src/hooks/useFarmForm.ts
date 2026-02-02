@@ -1,22 +1,46 @@
+/* eslint-disable import/order, sort-imports, @typescript-eslint/no-unnecessary-condition */
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useToast } from "@package/ui/toast"
 import { farmFormSchema } from "@package/validations"
 import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
+import { useTranslation } from "react-i18next"
 
+import type { FieldErrors, Resolver } from "react-hook-form"
 import type { z } from "zod"
 
 import { useAuth } from "@/hooks/useAuth"
 import { useLocale } from "@/hooks/useLocale"
 import { api } from "@/lib/trpc/react"
 
+/** Translates validation keys (validation.xxx) in form errors using createFarm namespace */
+function translateFieldErrors(
+  errors: FieldErrors<FarmFormData>,
+  t: (key: string) => string
+): FieldErrors<FarmFormData> {
+  const out: FieldErrors<FarmFormData> = {}
+  for (const path of Object.keys(errors) as (keyof FarmFormData)[]) {
+    const err = errors[path]
+    if (err?.message && typeof err.message === "string") {
+      const msg = err.message.startsWith("validation.")
+        ? t(err.message)
+        : err.message
+      out[path] = { ...err, message: msg }
+    } else {
+      out[path] = err
+    }
+  }
+  return out
+}
+
 export type FarmFormData = z.infer<typeof farmFormSchema>
 
 export function useFarmForm() {
+  const { t } = useTranslation("createFarm")
   const router = useRouter()
   const { toast } = useToast()
   const { user } = useAuth()
@@ -34,8 +58,23 @@ export function useFarmForm() {
   const [watchedTehsil, setWatchedTehsil] = useState("")
   const [watchedAddress, setWatchedAddress] = useState("")
 
+  const baseResolver = useMemo(() => zodResolver(farmFormSchema), [])
+  const resolver: Resolver<FarmFormData> = useCallback(
+    async (values, formContext, options) => {
+      const result = await baseResolver(values, formContext, options)
+      if (result.errors && Object.keys(result.errors).length > 0) {
+        return {
+          values: result.values,
+          errors: translateFieldErrors(result.errors, t),
+        }
+      }
+      return result
+    },
+    [baseResolver, t]
+  )
+
   const form = useForm<FarmFormData>({
-    resolver: zodResolver(farmFormSchema),
+    resolver,
     defaultValues: {
       name: "",
       type: "CHICKEN", // Always CHICKEN for MVP
@@ -158,7 +197,7 @@ export function useFarmForm() {
   const createFarmMutation = api.farm.create.useMutation({
     onSuccess: async (data) => {
       toast({
-        title: "Farm created",
+        title: t("toast.farmCreated"),
       })
 
       // Clear any existing timeout to prevent bugs
@@ -190,10 +229,8 @@ export function useFarmForm() {
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to Create Farm",
-        description:
-          error.message ||
-          "An error occurred while creating your farm. Please try again.",
+        title: t("toast.createFailedTitle"),
+        description: error.message || t("toast.createFailedDescription"),
       })
     },
   })

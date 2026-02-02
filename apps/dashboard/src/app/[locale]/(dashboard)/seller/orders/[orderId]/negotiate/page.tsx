@@ -1,6 +1,8 @@
-/* eslint-disable react/jsx-max-depth */
+/* eslint-disable react/jsx-max-depth, import/order, sort-imports */
 
 "use client"
+
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@package/ui/button"
 import { ArrowLeft } from "lucide-react"
@@ -16,6 +18,7 @@ export default function SellerNegotiatePage({
 }) {
   const router = useRouter()
   const { orderId } = params
+  const { t } = useTranslation("negotiation")
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50/30">
@@ -40,8 +43,8 @@ export default function SellerNegotiatePage({
               onClick={() => router.back()}
             >
               <ArrowLeft className="mr-2 size-4" />
-              <span className="hidden sm:inline">Back</span>
-              <span className="sm:hidden">Back</span>
+              <span className="hidden sm:inline">{t("header.back")}</span>
+              <span className="sm:hidden">{t("header.back")}</span>
             </Button>
           </div>
 
@@ -66,17 +69,17 @@ export default function SellerNegotiatePage({
                 </div>
                 <div>
                   <h1 className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
-                    Negotiate
+                    {t("header.title")}
                   </h1>
                   <p className="text-lg font-medium text-orange-100 sm:text-xl">
-                    Order {orderId}
+                    {t("header.orderLabel", { orderId })}
                   </p>
                 </div>
               </div>
             </div>
 
             <p className="max-w-2xl text-base text-orange-100/90 sm:text-lg">
-              Manage your offer and respond to buyer counter-offers
+              {t("seller.header.subtitle")}
             </p>
           </div>
         </div>

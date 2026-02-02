@@ -1,0 +1,118 @@
+{
+  "header": {
+    "back": "Back",
+    "title": "Create New Farm",
+    "subtitle": "Set up your farm to start selling",
+    "intro": "Provide details about your farm to get started on our marketplace."
+  },
+  "card": {
+    "title": "Farm Information",
+    "description": "Provide details about your farm to get started"
+  },
+  "form": {
+    "farmName": "Farm Name",
+    "farmNamePlaceholder": "Enter your farm name",
+    "chickenOnlyNotice": "Currently Supporting Chicken Farms Only"
+  },
+  "location": {
+    "title": "Farm Location Details",
+    "description": "Select your province, district, and tehsil for better location coordination.",
+    "province": "Province *",
+    "district": "District *",
+    "tehsil": "Tehsil *",
+    "selectProvince": "Select Province",
+    "districtPlaceholder": "Enter district name (e.g., Lahore, Karachi, Islamabad)",
+    "tehsilPlaceholder": "Enter tehsil name (e.g., Model Town, Gulberg, F-8)",
+    "districtHint": "Please enter the correct district name so buyer can find you easily",
+    "tehsilHint": "Please enter the correct tehsil/area name so buyer can find you easily"
+  },
+  "googleMaps": {
+    "title": "Google Maps Location",
+    "description": "Provide your exact farm location using Google Maps for precise location coordination.",
+    "label": "Google Maps Location",
+    "placeholder": "Paste Google Maps URL here...",
+    "invalidUrl": "Invalid URL. Only Google Maps URLs are accepted.",
+    "generateFromAddress": "Generate from Address",
+    "getCurrentLocation": "Get Current Location",
+    "gettingLocation": "Getting your location..."
+  },
+  "addressPolicy": {
+    "title": "Address Change Policy",
+    "important": "Important:",
+    "importantText": "Farm address (including location, province, district, tehsil) cannot be changed within 30 days after the last update. Please ensure your address is accurate before creating the farm."
+  },
+  "contact": {
+    "title": "Contact Information",
+    "phoneNumber": "Phone Number:",
+    "updatePhone": "Update phone number",
+    "addPhone": "Add Phone Number",
+    "phoneHelpPakistan": "Enter your 10-digit Pakistani number (e.g., 03001234567)",
+    "noteTitle": "Note:",
+    "noteWhatsApp": "WhatsApp number is preferred for easy communication."
+  },
+  "capacity": {
+    "availableSellingCapacity": "Available Selling Capacity",
+    "productionCapacity": "Production Capacity",
+    "readOnlySelling": "Current available selling capacity (read-only)",
+    "readOnlyProduction": "Current production capacity (read-only)",
+    "sellingDescription": "Specify your farm's current available selling capacity",
+    "productionDescription": "Specify your farm's current production and selling capacity",
+    "sellingRequired": "Available selling capacity is required",
+    "capacityCannotBeNegative": "Capacity cannot be negative",
+    "availableDailyCapacity": "Available Daily Capacity",
+    "dailyRequired": "Available daily capacity is required",
+    "totalDailyCapacity": "Total Daily Capacity",
+    "totalDailyRequired": "Total daily capacity is required",
+    "fieldRequired": "This field is required"
+  },
+  "actions": {
+    "createFarm": "Create Farm",
+    "creatingFarm": "Creating Farm...",
+    "verifying": "Verifying..."
+  },
+  "needHelp": {
+    "title": "Need help? Try these options:",
+    "locationTrackingTitle": "Location Tracking:",
+    "locationTrackingDescription": "GPS location works best on mobile devices. For the most accurate results, consider using your mobile phone.",
+    "option1Title": "Option 1: Use Current Location (Easiest)",
+    "option1Description": "Click the \"Get Current Location\" button above. This will automatically get your location and fill the address field.",
+    "option2Title": "Option 2: Generate from Address",
+    "option2Description": "If you've filled in the province, district, and tehsil fields above, click \"Generate from Address\" to automatically create a Google Maps URL.",
+    "option3Title": "Option 3: Use Google Maps Manually",
+    "openMaps": "Open Maps",
+    "openMapsAriaLabel": "Open Google Maps in a new tab",
+    "gpsNotAvailableTitle": "GPS not available:",
+    "gpsNotAvailableDescription": "This option is disabled because GPS is not available on your device.",
+    "step1": "1. Click \"Open Maps\" button above",
+    "step2": "2. Search for your farm location",
+    "step3": "3. Copy the URL from your browser address bar",
+    "step4": "4. Paste it in the field above"
+  },
+  "validation": {
+    "nameRequired": "Farm name is required",
+    "nameMax": "Farm name must be at most 100 characters",
+    "farmTypeRequired": "Please select a farm type",
+    "subTypeMax": "Sub type must be at most 50 characters",
+    "locationRequired": "Location is required",
+    "locationMax": "Location must be at most 500 characters",
+    "locationInvalidUrl": "Please enter a valid Google Maps URL",
+    "provinceRequired": "Province is required",
+    "provinceMax": "Province must be at most 100 characters",
+    "districtRequired": "District is required",
+    "districtMax": "District must be at most 100 characters",
+    "tehsilRequired": "Tehsil is required",
+    "tehsilMax": "Tehsil must be at most 100 characters",
+    "quantityUnitRequired": "Please select a quantity unit",
+    "sellingCapacityMin": "Available selling capacity must be non-negative",
+    "availableDailyCapacityMin": "Available daily capacity must be non-negative",
+    "totalDailyCapacityMin": "Total daily capacity must be non-negative",
+    "ownerPhoneRequired": "Phone number is required for farm registration",
+    "ownerPhoneInvalid": "Please enter a valid phone number",
+    "capacityUnitMismatch": "Capacity unit must match the farm type (Chicken: KG, Egg: DOZEN, Milk: LITER)"
+  },
+  "toast": {
+    "farmCreated": "Farm created",
+    "createFailedTitle": "Failed to Create Farm",
+    "createFailedDescription": "An error occurred while creating your farm. Please try again."
+  }
+}

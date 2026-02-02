@@ -1,0 +1,50 @@
+{
+  "title": "پروفائل",
+  "description": "تصدیق شدہ صارف کے لیے پروفائل صفحہ۔",
+  "headerDescription": "اپنے اکاؤنٹ کی ترتیبات اور ذاتی معلومات کا انتظام کریں۔",
+  "updateProfile": {
+    "title": "پروفائل کی معلومات",
+    "description": "اپنا نام اور فون نمبر اپ ڈیٹ کریں۔",
+    "nameLabel": "نام",
+    "namePlaceholder": "اپنا نام درج کریں",
+    "phoneLabel": "فون نمبر",
+    "phoneHelpPakistan": "اپنا 10 ہندسوں والا پاکستانی نمبر درج کریں (مثلاً 03001234567)",
+    "noteTitle": "💡 نوٹ:",
+    "note": "آسان رابطے کے لیے واٹس ایپ نمبر ترجیحی ہے۔",
+    "saveChanges": "تبدیلیاں محفوظ کریں",
+    "invalidPhone": "غلط فون نمبر"
+  },
+  "changeName": {
+    "title": "آپ کا نام",
+    "description": "یہ آپ کا ڈسپلے نام ہے۔",
+    "nameLabel": "نام",
+    "namePlaceholder": "نام",
+    "saveChanges": "تبدیلیاں محفوظ کریں"
+  },
+  "deleteAccount": {
+    "title": "اکاؤنٹ حذف کریں",
+    "description": "اپنا اکاؤنٹ اور تمام وابستہ ڈیٹا مستقل طور پر حذف کریں۔ اس عمل کو واپس نہیں کیا جا سکتا - براہِ کرم احتیاط سے آگے بڑھیں۔",
+    "button": "اکاؤنٹ حذف کریں",
+    "dialogTitle": "اکاؤنٹ حذف کریں",
+    "dialogDescription": "اپنا اکاؤنٹ اور تمام متعلقہ ڈیٹا مستقل طور پر حذف کریں۔ اس عمل کو واپس نہیں کیا جا سکتا، اور آپ کوئی ڈیٹا بحال نہیں کر سکیں گے۔ براہِ کرم احتیاط سے آگے بڑھیں۔",
+    "confirmLabel": "تصدیق کے لیے، براہِ کرم اپنا اکاؤنٹ کا ای میل درج کریں۔",
+    "confirmButton": "اکاؤنٹ حذف کرنے کی تصدیق کریں"
+  },
+  "countryCodeSelector": {
+    "selectCountry": "ملک منتخب کریں",
+    "searchPlaceholder": "ممالک تلاش کریں...",
+    "noCountryFound": "کوئی ملک نہیں ملا۔",
+    "disabled": "غیر فعال"
+  },
+  "toast": {
+    "updateProfileSuccess": "پروفائل اپ ڈیٹ ہو گئی",
+    "updateProfileErrorTitle": "خرابی",
+    "updateProfileErrorDescription": "پروفائل اپ ڈیٹ نہیں ہو سکی",
+    "changeNameSuccess": "نام تبدیل ہو گیا",
+    "changeNameErrorTitle": "خرابی",
+    "changeNameErrorDescription": "نام اپ ڈیٹ نہیں ہو سکا",
+    "deleteAccountSuccess": "اکاؤنٹ حذف ہو گیا",
+    "deleteAccountErrorTitle": "خرابی",
+    "deleteAccountErrorDescription": "اکاؤنٹ حذف نہیں ہو سکا"
+  }
+}

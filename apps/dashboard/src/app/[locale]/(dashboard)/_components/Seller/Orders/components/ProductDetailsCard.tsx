@@ -11,6 +11,7 @@ import {
   parseQuantity,
 } from "@package/utils"
 import { DollarSign, Droplets, Hash, Package, Tag, Weight } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import type { $Enums } from "@package/db"
 
@@ -81,6 +82,7 @@ export function ProductDetailsCard({
   eggSize,
   eggCategory,
 }: ProductDetailsCardProps) {
+  const { t } = useTranslation("orderDetail")
   const computePricePerUnit = (): { label: string; value?: number } => {
     const { value: qtyValue, unit: qtyUnit } = parseQuantity(quantity)
     const normalizedQuantity = normalizeQuantityToProperUnits(productType, {
@@ -115,13 +117,22 @@ export function ProductDetailsCard({
 
   const finalTotalAmount = calculateTotalWithFee()
 
-  // Normalize quantity display to proper units
+  // Normalize quantity display to proper units; ensure unit is always shown (e.g. kg, dozen, liter)
   const { value: qtyValue, unit: qtyUnit } = parseQuantity(quantity)
   const normalizedQuantity = normalizeQuantityToProperUnits(productType, {
     value: qtyValue,
     unit: qtyUnit,
   })
-  const displayQuantity = `${normalizedQuantity.value} ${normalizedQuantity.unit}`
+  const displayUnit = normalizedQuantity.unit || getUnitFor(productType)
+  const displayQuantity = `${normalizedQuantity.value} ${displayUnit}`
+
+  // Normalize subtype for translation key (e.g. "Broiler" -> "BROILER")
+  const subtypeKey = subtype
+    ? String(subtype).toUpperCase().replace(/\s+/g, "_")
+    : ""
+  const displaySubtype = subtypeKey
+    ? t(`productDetails.subtypes.${subtypeKey}`, { defaultValue: subtype })
+    : subtype
 
   return (
     <Card className="h-full border-l-4 border-l-blue-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
@@ -130,10 +141,10 @@ export function ProductDetailsCard({
           <div className="rounded-full bg-blue-100 p-2">
             <Package className="size-6 text-blue-600" />
           </div>
-          Product Details
+          {t("productDetails.title")}
         </CardTitle>
         <p className="ml-11 text-sm text-blue-700/80">
-          Key information about the ordered product
+          {t("productDetails.description")}
         </p>
       </CardHeader>
       <CardContent className="p-4">
@@ -141,11 +152,13 @@ export function ProductDetailsCard({
           <DetailItem
             containerClassName="p-2"
             icon={<Droplets className="size-4" />}
-            label="Product Type"
+            label={t("productDetails.productType")}
             value={
               <div className="flex items-center gap-2">
                 <Badge className="bg-blue-100 px-3 py-1 font-semibold text-blue-800 hover:bg-blue-200">
-                  {productType}
+                  {t(`productDetails.productTypes.${productType}`, {
+                    defaultValue: productType,
+                  })}
                 </Badge>
               </div>
             }
@@ -154,11 +167,11 @@ export function ProductDetailsCard({
             <DetailItem
               containerClassName="p-2"
               icon={<Hash className="size-4" />}
-              label="Subtype"
+              label={t("productDetails.subtype")}
               value={
                 <div className="flex items-center gap-2">
                   <Badge className="bg-indigo-100 px-3 py-1 font-semibold text-indigo-800 hover:bg-indigo-200">
-                    {subtype}
+                    {displaySubtype}
                   </Badge>
                 </div>
               }
@@ -168,14 +181,14 @@ export function ProductDetailsCard({
             <DetailItem
               containerClassName="p-2"
               icon={<Weight className="size-4" />}
-              label="Weight Range (per chick)"
+              label={t("productDetails.weightRangePerChick")}
               value={
                 <div className="flex items-center gap-2">
                   <Badge className="bg-orange-100 px-3 py-1 font-semibold text-orange-800 hover:bg-orange-200">
                     {weightRangeInKgPerUnit}
                   </Badge>
                   <span className="text-xs text-muted-foreground">
-                    per chick
+                    {t("productDetails.perChick")}
                   </span>
                 </div>
               }
@@ -185,19 +198,19 @@ export function ProductDetailsCard({
             <DetailItem
               containerClassName="p-2"
               icon={<Package className="size-4" />}
-              label="Egg Category / Subtype"
+              label={t("productDetails.eggCategorySubtype")}
               value={
                 <div className="flex items-center gap-2">
                   {eggCategory && (
                     <Badge className="bg-amber-100 px-3 py-1 font-semibold text-amber-800 hover:bg-amber-200">
                       {eggCategory === "TABLE_EGGS"
-                        ? "Table Eggs"
-                        : "Hatching Eggs"}
+                        ? t("productDetails.tableEggs")
+                        : t("productDetails.hatchingEggs")}
                     </Badge>
                   )}
                   {subtype && (
                     <Badge className="bg-amber-100 px-3 py-1 font-semibold text-amber-800 hover:bg-amber-200">
-                      {subtype}
+                      {displaySubtype}
                     </Badge>
                   )}
                 </div>
@@ -208,13 +221,15 @@ export function ProductDetailsCard({
             <DetailItem
               containerClassName="p-2"
               icon={<Weight className="size-4" />}
-              label="Egg Size"
+              label={t("productDetails.eggSize")}
               value={
                 <div className="flex items-center gap-2">
                   <Badge className="bg-amber-100 px-3 py-1 font-semibold text-amber-800 hover:bg-amber-200">
                     {EGG_SIZE_LABELS[eggSize]} ({EGG_SIZE_WEIGHTS[eggSize]})
                   </Badge>
-                  <span className="text-xs text-muted-foreground">per egg</span>
+                  <span className="text-xs text-muted-foreground">
+                    {t("productDetails.perEgg")}
+                  </span>
                 </div>
               }
             />
@@ -222,7 +237,7 @@ export function ProductDetailsCard({
           <DetailItem
             containerClassName="p-2"
             icon={<Package className="size-4" />}
-            label="Quantity"
+            label={t("productDetails.quantityWithUnit", { unit: displayUnit })}
             value={
               <span className="text-base font-semibold text-green-700">
                 {displayQuantity}
@@ -233,7 +248,7 @@ export function ProductDetailsCard({
             <DetailItem
               containerClassName="p-2"
               icon={<DollarSign className="size-4" />}
-              label="Total Amount"
+              label={t("productDetails.totalAmount")}
               value={
                 <span className="text-lg font-bold text-emerald-700">
                   {formatCurrency(finalTotalAmount)}
@@ -245,7 +260,9 @@ export function ProductDetailsCard({
             <DetailItem
               containerClassName="p-2"
               icon={<Tag className="size-4" />}
-              label={`Price per ${label || "unit"}`}
+              label={t("productDetails.pricePerUnit", {
+                unit: label || "unit",
+              })}
               value={
                 <span className="text-base font-semibold text-blue-700">
                   {formatCurrency(value)}

@@ -1,6 +1,8 @@
+/* eslint-disable import/order, sort-imports, react/jsx-sort-props */
 "use client"
 
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
@@ -17,6 +19,9 @@ import {
 
 type Props = {
   productLabel: string
+  /** When provided with productSubType, used to show translated product name (e.g. Chicken - Broiler → چکن - برائلر) */
+  productType?: string
+  productSubType?: string
   eggSizeLabel?: string
   weightRangeLabel?: string
   quantityLabel: string
@@ -29,8 +34,12 @@ type Props = {
   isFormSubmitted?: boolean
 }
 
+const CHICKEN_SUBTYPES = ["BROILER", "DESI", "LAYER"] as const
+
 export function OrderSummary({
   productLabel,
+  productType,
+  productSubType,
   eggSizeLabel,
   weightRangeLabel,
   quantityLabel,
@@ -42,8 +51,18 @@ export function OrderSummary({
   phoneNumberError,
   isFormSubmitted,
 }: Props) {
+  const { t } = useTranslation(["dashboard", "orderCreate"])
   const { user, userQuery } = useAuth()
   const [isPhoneDialogOpen, setIsPhoneDialogOpen] = useState(false)
+
+  // Show translated product name (e.g. چکن - برائلر) when productType + productSubType are provided and subtype is known
+  const displayProductLabel =
+    productType &&
+    productSubType &&
+    productType === "CHICKEN" &&
+    (CHICKEN_SUBTYPES as readonly string[]).includes(productSubType)
+      ? `${t("orderCreate:productSelection.productTypes.CHICKEN")} - ${t(`orderCreate:productSelection.subtypes.${productSubType}`)}`
+      : productLabel
 
   // Format phone number for display using shared phone utils (same as profile)
   const getDisplayPhoneNumber = (phone: string | null | undefined) => {
@@ -61,33 +80,44 @@ export function OrderSummary({
   const isPhoneNumberRequired = isFormSubmitted && !hasPhoneNumber
   const showPhoneError = isPhoneNumberRequired || phoneNumberError
 
-  // Country-specific help text (only shown for supported countries like Pakistan)
-  const phoneHelpText = displayPhoneNumber
-    ? getPhoneHelpText(parsePhoneNumber(displayPhoneNumber).countryCode)
+  // Country-specific help text (only shown for supported countries like Pakistan) — use translation in order summary
+  const parsedPhone = displayPhoneNumber
+    ? parsePhoneNumber(displayPhoneNumber)
+    : null
+  const phoneHelpTextRaw = parsedPhone
+    ? getPhoneHelpText(parsedPhone.countryCode)
     : ""
+  const phoneHelpText =
+    parsedPhone?.countryCode === "+92"
+      ? t("orderCreate:orderSummary.phoneHelpPakistan")
+      : phoneHelpTextRaw
+
+  const tOrderCreate = (key: string) => t(key, { ns: "orderCreate" })
 
   return (
     <Card className="w-full">
       <CardHeader className="pb-3">
-        <CardTitle className="text-lg">Order Summary</CardTitle>
+        <CardTitle className="text-lg">
+          {tOrderCreate("orderSummary.title")}
+        </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Product Details */}
         <div className="space-y-2">
           <h4 className="text-sm font-medium text-muted-foreground">
-            Product Details
+            {tOrderCreate("orderSummary.productDetails")}
           </h4>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
-              <span>Product:</span>
+              <span>{tOrderCreate("orderSummary.product")}</span>
               <span className="font-medium">
-                {productLabel}
+                {displayProductLabel}
                 {eggSizeLabel ? ` (${eggSizeLabel})` : ""}
                 {weightRangeLabel ? ` (${weightRangeLabel})` : ""}
               </span>
             </div>
             <div className="flex justify-between">
-              <span>Quantity:</span>
+              <span>{tOrderCreate("orderSummary.quantity")}</span>
               <span className="font-medium">{quantityLabel}</span>
             </div>
           </div>
@@ -98,24 +128,26 @@ export function OrderSummary({
         {/* Delivery Details */}
         <div className="space-y-2">
           <h4 className="text-sm font-medium text-muted-foreground">
-            Delivery Details
+            {tOrderCreate("orderSummary.deliveryDetails")}
           </h4>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
               <span>
-                {hasOwnVehicle === "yes" ? "Pick up Date:" : "Delivery Date:"}
+                {hasOwnVehicle === "yes"
+                  ? tOrderCreate("orderSummary.pickUpDate")
+                  : tOrderCreate("orderSummary.deliveryDate")}
               </span>
               <span className="font-medium">{deliveryDateLabel}</span>
             </div>
             {locationLabel && (
               <div className="flex justify-between">
-                <span>Address:</span>
+                <span>{tOrderCreate("orderSummary.address")}</span>
                 <span className="font-medium">{locationLabel}</span>
               </div>
             )}
             {deliveryLocation && (
               <div className="flex justify-between">
-                <span>Location:</span>
+                <span>{tOrderCreate("orderSummary.location")}</span>
                 <span className="max-w-[200px] truncate text-right font-medium">
                   <a
                     className="text-blue-600 hover:underline"
@@ -123,16 +155,18 @@ export function OrderSummary({
                     rel="noopener noreferrer"
                     target="_blank"
                   >
-                    View Location
+                    {tOrderCreate("orderSummary.viewLocation")}
                   </a>
                 </span>
               </div>
             )}
             {hasOwnVehicle && (
               <div className="flex justify-between">
-                <span>Transport:</span>
+                <span>{tOrderCreate("orderSummary.transport")}</span>
                 <span className="font-medium">
-                  {hasOwnVehicle === "yes" ? "Own Vehicle" : "Need Transport"}
+                  {hasOwnVehicle === "yes"
+                    ? tOrderCreate("orderSummary.ownVehicle")
+                    : tOrderCreate("orderSummary.needTransport")}
                 </span>
               </div>
             )}
@@ -144,11 +178,11 @@ export function OrderSummary({
         {/* Contact Information */}
         <div className="space-y-2" id="phone-section">
           <h4 className="text-sm font-medium text-muted-foreground">
-            Contact Information
+            {tOrderCreate("orderSummary.contactInformation")}
           </h4>
           <div className="space-y-2 text-sm">
             <div className="flex items-center justify-between">
-              <span>Phone Number:</span>
+              <span>{tOrderCreate("orderSummary.phoneNumber")}</span>
               <div className="flex items-center gap-2">
                 {hasPhoneNumber ? (
                   <div className="flex items-center gap-2">
@@ -161,7 +195,7 @@ export function OrderSummary({
                     <Button
                       className="size-6 p-0 text-orange-600 hover:text-orange-700"
                       size="sm"
-                      title="Update phone number"
+                      title={tOrderCreate("orderSummary.updatePhone")}
                       type="button"
                       variant="ghost"
                       onClick={(e) => {
@@ -186,20 +220,22 @@ export function OrderSummary({
                     }}
                   >
                     <Plus className="mr-1 size-3" />
-                    Add Phone Number
+                    {tOrderCreate("orderSummary.addPhoneNumber")}
                   </Button>
                 )}
               </div>
             </div>
             {showPhoneError && (
               <div className="mt-1 text-xs text-red-600">
-                Phone number is required for order processing
+                {tOrderCreate("orderSummary.phoneRequired")}
               </div>
             )}
             <div className="mt-2 space-y-1">
               <div className="rounded-md border border-blue-200 bg-blue-50 p-2 text-xs text-blue-700">
-                <p className="font-medium">💡 Note:</p>
-                <p>WhatsApp number is preferred for easy communication.</p>
+                <p className="font-medium">
+                  {tOrderCreate("orderSummary.phoneNoteTitle")}
+                </p>
+                <p>{tOrderCreate("orderSummary.phoneNote")}</p>
               </div>
               {phoneHelpText && (
                 <p className="text-xs text-muted-foreground">{phoneHelpText}</p>

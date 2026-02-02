@@ -1,6 +1,7 @@
-/* eslint-disable @typescript-eslint/no-unnecessary-condition */
+/* eslint-disable import/order, sort-imports, @typescript-eslint/no-unnecessary-condition */
 "use client"
 
+import { useTranslation } from "react-i18next"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Separator } from "@package/ui/separator"
@@ -14,6 +15,7 @@ import type { UseFormReturn } from "react-hook-form"
 
 import { TurnstileWidget } from "@/components/Security/Turnstile/TurnstileWidget"
 import { useAuth } from "@/hooks/useAuth"
+import { useLocale } from "@/hooks/useLocale"
 import { formatDate, formatTimeRange } from "@/lib/buyerStatusAndDateUtils"
 import { formatLocationName } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 import { isTurnstileEnabled } from "@/lib/turnstile.client"
@@ -48,7 +50,9 @@ export function ContractSummary({
   isPending,
   getButtonText,
 }: ContractSummaryProps) {
+  const { t } = useTranslation("dashboard")
   const { user } = useAuth()
+  const { locale } = useLocale()
   const enabled = isTurnstileEnabled()
 
   // Watch form values
@@ -185,9 +189,11 @@ export function ContractSummary({
               )}
               {hasOwnVehicle && (
                 <div className="flex justify-between">
-                  <span>Transport:</span>
+                  <span>{t("orderListItem.transport")}</span>
                   <span className="font-medium">
-                    {hasOwnVehicle === "yes" ? "Own Vehicle" : "Need Transport"}
+                    {hasOwnVehicle === "yes"
+                      ? t("orderListItem.ownVehicle")
+                      : t("orderListItem.needTransport")}
                   </span>
                 </div>
               )}
@@ -219,7 +225,7 @@ export function ContractSummary({
                       size="sm"
                       variant="ghost"
                     >
-                      <Link href="/profile">
+                      <Link href={`/${locale}/profile`}>
                         <Plus className="mr-1 size-3" />
                         Add Phone Number
                       </Link>

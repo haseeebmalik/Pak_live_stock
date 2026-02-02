@@ -1,0 +1,59 @@
+{
+  "header": {
+    "back": "Back",
+    "title": "All Orders",
+    "subtitle": "Manage and track all your orders",
+    "subtitleContractNote": "Independent orders only. Contract-generated scheduled orders are listed under My Contracts."
+  },
+  "filters": {
+    "title": "Filters",
+    "active": "active",
+    "clearAll": "Clear all",
+    "orderId": "Order ID",
+    "orderIdHint": "Enter exact order ID for direct lookup",
+    "orderIdPlaceholder": "Enter order ID...",
+    "productType": "Product Type",
+    "allProductTypes": "All Product Types",
+    "orderStatus": "Order Status",
+    "filterByStatus": "Filter by status",
+    "dateRange": "Date Range",
+    "selectDateRange": "Select date range",
+    "allTime": "All Time",
+    "today": "Today",
+    "last7Days": "Last 7 Days",
+    "last30Days": "Last 30 Days",
+    "last3Months": "Last 3 Months",
+    "customRange": "Custom Range",
+    "startDate": "Start Date",
+    "endDate": "End Date"
+  },
+  "status": {
+    "all": "All Status",
+    "ORDER_PENDING": "Pending",
+    "ORDER_CONFIRMED": "Confirmed",
+    "ORDER_DISPATCHED": "Dispatched",
+    "BUYER_ON_WAY": "Buyer On Way",
+    "ORDER_ARRIVED": "Arrived",
+    "BUYER_ARRIVED": "Buyer Arrived",
+    "ORDER_DELIVERED": "Delivered",
+    "ORDER_CANCELLED": "Cancelled",
+    "ORDER_EXPIRED": "Expired",
+    "ORDER_SCHEDULED": "Scheduled",
+    "allOrders": "All Orders",
+    "reached": "Reached"
+  },
+  "pagination": {
+    "showingOf": "Showing {{count}} of {{total}} orders",
+    "showingRangeOf": "Showing {{from}}-{{to}} of {{total}} orders",
+    "pageOf": "Page {{current}} of {{total}}",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "list": {
+    "title": "All Orders"
+  },
+  "empty": {
+    "loading": "Loading orders...",
+    "noOrders": "No orders found matching your filters."
+  }
+}

@@ -1,3 +1,4 @@
+/* eslint-disable import/order, sort-imports, react/jsx-sort-props */
 import { useState } from "react"
 
 import { OrderStatus } from "@package/db"
@@ -14,6 +15,7 @@ import {
   Truck,
   User,
 } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import type { $Enums } from "@package/db"
 
@@ -49,6 +51,7 @@ type DeliveryDetailsCardProps = {
 }
 
 function ViewOnMapButton({ googleMapsUrl }: { googleMapsUrl: string }) {
+  const { t } = useTranslation("orderDetail")
   return (
     <Button
       size="sm"
@@ -56,7 +59,7 @@ function ViewOnMapButton({ googleMapsUrl }: { googleMapsUrl: string }) {
       onClick={() => window.open(googleMapsUrl, "_blank")}
     >
       <Navigation className="mr-1 size-3" />
-      View on Map
+      {t("deliveryDetails.viewOnMap")}
     </Button>
   )
 }
@@ -72,12 +75,13 @@ function DeliveryAddressSection({
   deliveryDistrict?: string
   deliveryTehsil?: string
 }) {
+  const { t } = useTranslation("orderDetail")
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
         <MapPin className="size-4 text-muted-foreground" />
         <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          Delivery Address
+          {t("deliveryDetails.deliveryAddress")}
         </p>
       </div>
       <div className="rounded-lg bg-gray-50 p-3">
@@ -108,12 +112,15 @@ function DeliveryDateSection({
   deliveryDate: string
   hasOwnVehicle?: boolean
 }) {
+  const { t } = useTranslation("orderDetail")
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
         <Calendar className="size-4 text-muted-foreground" />
         <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          {hasOwnVehicle ? "Pick up Date" : "Delivery Date"}
+          {hasOwnVehicle
+            ? t("seller.deliveryDetails.pickUpDate")
+            : t("seller.deliveryDetails.deliveryDate")}
         </p>
       </div>
       <div className="flex items-center gap-2">
@@ -132,12 +139,15 @@ function DeliveryTimeSection({
   deliveryTimeSlot: DeliveryTimeSlot
   hasOwnVehicle?: boolean
 }) {
+  const { t } = useTranslation("orderDetail")
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
         <Clock className="size-4 text-muted-foreground" />
         <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          {hasOwnVehicle ? "Pick up Time" : "Delivery Time"}
+          {hasOwnVehicle
+            ? t("seller.deliveryDetails.pickUpTime")
+            : t("seller.deliveryDetails.deliveryTime")}
         </p>
       </div>
       <div className="flex items-center gap-2">
@@ -162,11 +172,16 @@ function CopyPhoneButton({ phoneNumber }: { phoneNumber: string }) {
     }
   }
 
+  const { t } = useTranslation("orderDetail")
   return (
     <Button
       className="size-6 p-0 hover:bg-gray-200"
       size="sm"
-      title={copied ? "Copied!" : "Copy phone number"}
+      title={
+        copied
+          ? t("seller.deliveryDetails.copied")
+          : t("seller.deliveryDetails.copyPhone")
+      }
       variant="ghost"
       onClick={handleCopy}
     >
@@ -184,6 +199,8 @@ function TransportProviderSection({
   orderStatus: $Enums.OrderStatus
   hasOwnVehicle?: boolean
 }) {
+  const { t } = useTranslation("orderDetail")
+
   // Check if order is confirmed or beyond
   const confirmedStatuses: OrderStatus[] = [
     OrderStatus.ORDER_CONFIRMED,
@@ -207,14 +224,14 @@ function TransportProviderSection({
       <div className="flex items-center gap-2">
         <Truck className="size-4 text-muted-foreground" />
         <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          Transport Provider
+          {t("deliveryDetails.transportProvider")}
         </p>
       </div>
       <div className="flex items-center gap-2">
         <Badge className="px-3 py-1" variant="outline">
           {hasOwnVehicle
-            ? "Buyer providing transport"
-            : "Seller providing transport"}
+            ? t("deliveryDetails.buyerProvidingTransport")
+            : t("deliveryDetails.sellerProvidingTransport")}
         </Badge>
       </div>
     </div>
@@ -230,6 +247,8 @@ function BuyerInfoSection({
   buyerName?: string
   buyerPhone?: string
 }) {
+  const { t } = useTranslation("orderDetail")
+
   // Show buyer phone only when order status is confirmed and beyond
   const shouldShowBuyerPhone = [
     "ORDER_CONFIRMED",
@@ -254,7 +273,7 @@ function BuyerInfoSection({
       <div className="flex items-center gap-2">
         <User className="size-4 text-muted-foreground" />
         <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          Buyer Information
+          {t("seller.deliveryDetails.buyerInformation")}
         </p>
       </div>
       <div className="rounded-lg bg-gray-50 p-3">
@@ -299,10 +318,11 @@ function DeliveryDetailsIcon() {
 }
 
 function DeliveryDetailsHeader() {
+  const { t } = useTranslation("orderDetail")
   return (
     <CardTitle className="flex items-center gap-3 text-xl font-bold tracking-tight text-green-900">
       <DeliveryDetailsIcon />
-      Delivery Details
+      {t("deliveryDetails.title")}
     </CardTitle>
   )
 }
@@ -319,12 +339,13 @@ export function DeliveryDetailsCard({
   deliveryTehsil,
   hasOwnVehicle,
 }: DeliveryDetailsCardProps) {
+  const { t } = useTranslation("orderDetail")
   return (
     <Card className="h-full border-l-4 border-l-green-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
       <CardHeader className="border-b bg-gradient-to-r from-green-50 to-emerald-50 py-4">
         <DeliveryDetailsHeader />
         <p className="ml-11 text-sm text-green-700/80">
-          Delivery location and timing information
+          {t("deliveryDetails.description")}
         </p>
       </CardHeader>
       <CardContent className="p-4">

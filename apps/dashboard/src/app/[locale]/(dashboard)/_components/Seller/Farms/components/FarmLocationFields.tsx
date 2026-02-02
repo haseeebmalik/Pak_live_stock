@@ -17,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@package/ui/select"
+import { useTranslation } from "react-i18next"
 
 import type { Control } from "react-hook-form"
 
@@ -30,6 +31,7 @@ export function FarmLocationFields({
   control,
   disabled,
 }: FarmLocationFieldsProps): JSX.Element {
+  const { t } = useTranslation("common")
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
       <FormField
@@ -98,7 +100,9 @@ export function FarmLocationFields({
               <SelectContent>
                 {PROVINCES_FORM_OPTIONS.map((province) => (
                   <SelectItem key={province.value} value={province.value}>
-                    {province.label}
+                    {t("provinces." + province.value, {
+                      defaultValue: province.label,
+                    })}
                   </SelectItem>
                 ))}
               </SelectContent>

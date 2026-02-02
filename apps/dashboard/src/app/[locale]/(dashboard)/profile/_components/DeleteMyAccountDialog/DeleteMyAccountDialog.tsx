@@ -1,3 +1,7 @@
+/*eslint-disable import/order*/
+
+import { useTranslation } from "react-i18next"
+
 import { Button } from "@package/ui/button"
 import {
   Dialog,
@@ -29,6 +33,7 @@ export function DeleteMyAccountDialog({
   isDialogOpen,
   setIsDialogOpen,
 }: DeleteUserDialogProps) {
+  const { t } = useTranslation("profile")
   const { user } = useAuth()
   const userEmail = user?.email || ""
   const { form, onSubmit, deleteUserMutation } = useDeleteMyAccount({
@@ -39,11 +44,9 @@ export function DeleteMyAccountDialog({
     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Delete Account</DialogTitle>
+          <DialogTitle>{t("deleteAccount.dialogTitle")}</DialogTitle>
           <DialogDescription>
-            Permanently delete your account, and all the related data. This
-            action can&apos;t be undone, and you won&apos;t be able to recover
-            any data. Please proceed with caution.
+            {t("deleteAccount.dialogDescription")}
           </DialogDescription>
           <Form {...form}>
             <form className="space-y-8" onSubmit={form.handleSubmit(onSubmit)}>
@@ -52,9 +55,7 @@ export function DeleteMyAccountDialog({
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>
-                      To confirm, please enter your account&apos;s email.
-                    </FormLabel>
+                    <FormLabel>{t("deleteAccount.confirmLabel")}</FormLabel>
                     <FormControl>
                       <Input
                         {...field}
@@ -75,7 +76,7 @@ export function DeleteMyAccountDialog({
                     deleteUserMutation.isPending || !form.formState.isValid
                   }
                 >
-                  Confirm delete account
+                  {t("deleteAccount.confirmButton")}
                 </Button>
               </section>
             </form>

@@ -7,6 +7,7 @@ import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { useToast } from "@package/ui/toast"
 import { Copy, Play, RefreshCw, Share2, Truck, X } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import { useAuth } from "@/hooks/useAuth"
 import { api } from "@/lib/trpc/react"
@@ -33,6 +34,7 @@ export function SellerTransportCodeDisplay({
 }: SellerTransportCodeDisplayProps) {
   const { toast } = useToast()
   const { user } = useAuth()
+  const { t } = useTranslation("orderDetail")
   const [isClosed, setIsClosed] = useState(false)
 
   const utils = api.useUtils()
@@ -70,18 +72,17 @@ export function SellerTransportCodeDisplay({
   const regenerateCode = api.seller.regenerateTransportCode.useMutation({
     onSuccess: () => {
       toast({
-        title: "Code regenerated",
-        description: "A new verification code has been generated.",
+        title: t("seller.transportCode.toastCodeRegenerated"),
+        description: t("seller.transportCode.toastCodeRegeneratedDesc"),
       })
       void utils.seller.getOrderDetail.invalidate({ orderId })
       onCodeRegenerated?.()
     },
     onError: (error) => {
       toast({
-        title: "Cannot regenerate code",
+        title: t("seller.transportCode.toastCannotRegenerate"),
         description:
-          error.message ||
-          "Code can only be regenerated after it expires and is not verified.",
+          error.message || t("seller.transportCode.toastCannotRegenerateDesc"),
         variant: "destructive",
       })
     },
@@ -91,12 +92,11 @@ export function SellerTransportCodeDisplay({
   useEffect(() => {
     if (driverCode && !isCodeVerified && codeGeneratedAt) {
       toast({
-        title: "Code generated",
-        description:
-          "This code is valid for 10 minutes. Share it with your driver.",
+        title: t("seller.transportCode.toastCodeGenerated"),
+        description: t("seller.transportCode.toastCodeGeneratedDesc"),
       })
     }
-  }, [driverCode, isCodeVerified, codeGeneratedAt, toast])
+  }, [driverCode, isCodeVerified, codeGeneratedAt, toast, t])
 
   const getVerificationLink = () => {
     if (!driverCode) return ""
@@ -113,14 +113,14 @@ export function SellerTransportCodeDisplay({
     navigator.clipboard.writeText(link).then(
       () => {
         toast({
-          title: "Link copied",
-          description: "Driver verification link has been copied to clipboard.",
+          title: t("seller.transportCode.toastLinkCopied"),
+          description: t("seller.transportCode.toastLinkCopiedDesc"),
         })
       },
       () => {
         toast({
-          title: "Error",
-          description: "Failed to copy link",
+          title: t("seller.transportCode.toastError"),
+          description: t("seller.transportCode.toastFailedCopy"),
           variant: "destructive",
         })
       }
@@ -142,7 +142,7 @@ export function SellerTransportCodeDisplay({
           url: link,
         })
         toast({
-          title: "Link shared",
+          title: t("seller.transportCode.toastLinkShared"),
         })
       } catch (error) {
         // User cancelled or error occurred
@@ -164,15 +164,17 @@ export function SellerTransportCodeDisplay({
   const startDispatch = api.seller.startDispatch.useMutation({
     onSuccess: () => {
       toast({
-        title: "Dispatch started",
+        title: t("seller.transportCode.toastDispatchStarted"),
       })
       void utils.seller.getOrderDetail.invalidate({ orderId })
       onCodeRegenerated?.()
     },
     onError: (error) => {
       toast({
-        title: "Cannot start dispatch",
-        description: error.message || "Failed to start dispatch",
+        title: t("seller.transportCode.toastCannotStartDispatch"),
+        description:
+          error.message ||
+          t("seller.transportCode.toastCannotStartDispatchDesc"),
         variant: "destructive",
       })
     },
@@ -193,7 +195,7 @@ export function SellerTransportCodeDisplay({
       <Card className="relative border-l-4 border-l-orange-500 shadow-lg">
         {/* Close button */}
         <button
-          aria-label="Close"
+          aria-label={t("seller.transportCode.closeAria")}
           className="absolute right-4 top-4 z-10 rounded-full p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-orange-500"
           type="button"
           onClick={handleClose}
@@ -206,7 +208,7 @@ export function SellerTransportCodeDisplay({
             <div className="rounded-full bg-orange-100 p-2">
               <Truck className="size-6 text-orange-600" />
             </div>
-            Ready to Start Your Dispatch
+            {t("seller.transportCode.readyToStartTitle")}
           </CardTitle>
         </CardHeader>
         <CardContent className="p-6">
@@ -214,8 +216,7 @@ export function SellerTransportCodeDisplay({
             {/* Info */}
             <div className="rounded-lg border border-orange-200 bg-orange-50/50 p-4">
               <p className="text-sm text-orange-800">
-                <strong>You are the driver.</strong> Click the button below to
-                start your dispatch and update the order status.
+                {t("seller.transportCode.youAreTheDriver")}
               </p>
             </div>
 
@@ -228,12 +229,12 @@ export function SellerTransportCodeDisplay({
               {startDispatch.isPending ? (
                 <span className="flex items-center gap-2">
                   <span className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                  Starting Dispatch...
+                  {t("seller.transportCode.startingDispatch")}
                 </span>
               ) : (
                 <span className="flex items-center gap-2">
                   <Play className="size-5" />
-                  Start Dispatch
+                  {t("seller.transportCode.startDispatch")}
                 </span>
               )}
             </Button>
@@ -248,7 +249,7 @@ export function SellerTransportCodeDisplay({
     <Card className="relative border-l-4 border-l-orange-500 shadow-lg">
       {/* Close button */}
       <button
-        aria-label="Close"
+        aria-label={t("seller.transportCode.closeAria")}
         className="absolute right-4 top-4 z-10 rounded-full p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-orange-500"
         type="button"
         onClick={handleClose}
@@ -261,7 +262,7 @@ export function SellerTransportCodeDisplay({
           <div className="rounded-full bg-orange-100 p-2">
             <Truck className="size-6 text-orange-600" />
           </div>
-          Driver Verification Code
+          {t("seller.transportCode.driverVerificationCode")}
         </CardTitle>
       </CardHeader>
       <CardContent className="p-6">
@@ -269,7 +270,7 @@ export function SellerTransportCodeDisplay({
           {/* Code Display */}
           <div className="space-y-2">
             <p className="text-sm font-medium text-gray-700">
-              Verification Code
+              {t("seller.transportCode.verificationCode")}
             </p>
             <div className="flex items-center gap-3">
               <div className="flex-1 rounded-lg border-2 border-orange-200 bg-orange-50 px-4 py-3 text-center font-mono text-2xl font-bold tracking-wider text-orange-900">
@@ -286,7 +287,7 @@ export function SellerTransportCodeDisplay({
               onClick={handleShare}
             >
               <Share2 className="mr-2 size-4" />
-              Share Link
+              {t("seller.transportCode.shareLink")}
             </Button>
             <Button
               className="flex-1 border-2 hover:border-orange-300 hover:bg-orange-50"
@@ -294,7 +295,7 @@ export function SellerTransportCodeDisplay({
               onClick={handleCopyLink}
             >
               <Copy className="mr-2 size-4" />
-              Copy Link
+              {t("seller.transportCode.copyLink")}
             </Button>
             <Button
               className="flex-1 border-2 hover:border-orange-300 hover:bg-orange-50"
@@ -305,15 +306,16 @@ export function SellerTransportCodeDisplay({
               <RefreshCw
                 className={`mr-2 size-4 ${regenerateCode.isPending ? "animate-spin" : ""}`}
               />
-              {regenerateCode.isPending ? "Regenerating..." : "Regenerate Code"}
+              {regenerateCode.isPending
+                ? t("seller.transportCode.regenerating")
+                : t("seller.transportCode.regenerateCode")}
             </Button>
           </div>
 
           {/* Info */}
           <div className="rounded-lg border border-orange-200 bg-orange-50/50 p-3">
             <p className="text-xs text-orange-800">
-              Share the verification link with your driver within the next 10
-              minutes. Code is valid for 10 minutes.
+              {t("seller.transportCode.shareLinkInfo")}
             </p>
           </div>
         </div>

@@ -1,24 +1,27 @@
 import { Hr, Tailwind, Text } from "@react-email/components"
 
+import { getEmailTranslations } from "../../locales"
+
 export default function Footer({
   email,
   marketing,
+  locale,
 }: {
   email: string
   marketing?: boolean
+  locale?: string | null
 }) {
   if (marketing) {
     return null
   }
 
+  const t = getEmailTranslations(locale).footer
   return (
     <Tailwind>
       <Hr className="mx-0 my-6 w-full border border-gray-200" />
       <Text className="text-[12px] leading-6 text-gray-500">
-        This email was intended for <span className="text-black">{email}</span>.
-        If you were not expecting this email, you can ignore this email. If you
-        are concerned about your account&apos;s safety, please reply to this
-        email to get in touch with us.
+        {t.intended} <span className="text-black">{email}</span>.{" "}
+        {t.notExpecting}
       </Text>
     </Tailwind>
   )

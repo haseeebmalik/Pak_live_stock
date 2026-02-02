@@ -1,4 +1,7 @@
+/*eslint-disable import/order, sort-imports*/
 "use client"
+
+import { useTranslation } from "react-i18next"
 
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
@@ -38,6 +41,8 @@ export function SimpleCounterResponse({
   isSubmitting,
   onResponse,
 }: SimpleCounterResponseProps) {
+  const { t } = useTranslation("negotiation")
+
   if (!offer.hasCounterOffer || !offer.counterPricePerUnit) {
     return null
   }
@@ -74,11 +79,13 @@ export function SimpleCounterResponse({
       <Card className="border-l-4 border-l-blue-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2">
-            Buyer&apos;s Counter Offer
-            <Badge className="bg-blue-100 text-blue-800">New</Badge>
+            {t("seller.counterResponse.buyersCounterOffer")}
+            <Badge className="bg-blue-100 text-blue-800">
+              {t("seller.counterResponse.new")}
+            </Badge>
           </CardTitle>
           <p className="text-sm text-muted-foreground">
-            A buyer has responded with a counter offer
+            {t("seller.counterResponse.subtitle")}
           </p>
         </CardHeader>
         <CardContent className="space-y-5">
@@ -88,7 +95,7 @@ export function SimpleCounterResponse({
               <div className="flex items-center gap-2">
                 <Clock className="size-4 text-blue-600" />
                 <span className="text-sm font-medium text-blue-800">
-                  Delivery
+                  {t("seller.counterResponse.delivery")}
                 </span>
               </div>
               <Badge
@@ -110,10 +117,10 @@ export function SimpleCounterResponse({
                         return formatTimeSlot(order.deliveryTimeSlot)
                       } catch (error) {
                         // Fallback to flexible if time slot formatting fails
-                        return "Flexible"
+                        return t("seller.counterResponse.flexible")
                       }
                     })()
-                  : "Flexible"}
+                  : t("seller.counterResponse.flexible")}
               </Badge>
             </div>
           </div>
@@ -123,7 +130,7 @@ export function SimpleCounterResponse({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium text-blue-800">
-                  Total Quantity
+                  {t("seller.counterResponse.totalQuantity")}
                 </span>
               </div>
               <div className="text-right">
@@ -143,30 +150,38 @@ export function SimpleCounterResponse({
           <div className="space-y-3">
             <div className="grid grid-cols-3 gap-3 text-center">
               <div className="rounded-md bg-gray-50 p-3">
-                <p className="text-xs text-muted-foreground">Your Offer</p>
+                <p className="text-xs text-muted-foreground">
+                  {t("seller.counterResponse.yourOffer")}
+                </p>
                 <p className="text-xl font-extrabold tracking-tight">
                   PKR {offer.pricePerUnit.toLocaleString()}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  per {order.unit}
+                  {t("seller.counterResponse.perUnit", { unit: order.unit })}
                 </p>
               </div>
               <div className="flex items-center justify-center">
                 <ArrowRight className="size-5 text-muted-foreground" />
               </div>
               <div className="rounded-md border border-blue-200 bg-blue-50 p-3">
-                <p className="text-xs text-blue-700">Counter Offer</p>
+                <p className="text-xs text-blue-700">
+                  {t("seller.counterResponse.counterOffer")}
+                </p>
                 <p className="text-xl font-extrabold tracking-tight text-blue-900">
                   PKR {offer.counterPricePerUnit.toLocaleString()}
                 </p>
-                <p className="text-xs text-blue-700">per {order.unit}</p>
+                <p className="text-xs text-blue-700">
+                  {t("seller.counterResponse.perUnit", { unit: order.unit })}
+                </p>
               </div>
             </div>
 
             {/* Price Change Analysis */}
             <div className="rounded-md bg-gray-50 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-sm font-medium">Change</span>
+                <span className="text-sm font-medium">
+                  {t("seller.counterResponse.change")}
+                </span>
                 <Badge
                   className={`${getPriceChangeBadgeClass()} flex items-center gap-1`}
                 >
@@ -179,7 +194,7 @@ export function SimpleCounterResponse({
               </div>
               <div className="mt-2 flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">
-                  Total impact
+                  {t("seller.counterResponse.totalImpact")}
                 </span>
                 <span className={`font-semibold ${getPriceChangeColor()}`}>
                   {totalDifference > 0 ? "+" : ""}PKR{" "}
@@ -191,14 +206,17 @@ export function SimpleCounterResponse({
 
           {/* Transport Comparison */}
           <div className="space-y-2">
-            <p className="text-sm font-medium">Transport</p>
+            <p className="text-sm font-medium">
+              {t("seller.counterResponse.transport")}
+            </p>
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <Badge
                 className="border-gray-300 bg-white text-gray-800"
                 variant="outline"
               >
-                Your offer:{" "}
-                {offer.offersTransport ? "Included" : "Not included"}
+                {offer.offersTransport
+                  ? t("seller.counterResponse.yourOfferIncluded")
+                  : t("seller.counterResponse.yourOfferNotIncluded")}
               </Badge>
               <Badge
                 className={
@@ -207,8 +225,9 @@ export function SimpleCounterResponse({
                     : "bg-gray-100 text-gray-800"
                 }
               >
-                Buyer request:{" "}
-                {offer.counterTransportOffer ? "Requested" : "Not needed"}
+                {offer.counterTransportOffer
+                  ? t("seller.counterResponse.buyerRequested")
+                  : t("seller.counterResponse.buyerNotNeeded")}
               </Badge>
             </div>
           </div>
@@ -218,36 +237,44 @@ export function SimpleCounterResponse({
       {/* Action Panel */}
       <Card className="border-l-4 border-l-amber-500 shadow-md transition-shadow duration-200 hover:shadow-lg">
         <CardHeader className="pb-3">
-          <CardTitle>Your Response</CardTitle>
+          <CardTitle>{t("seller.counterResponse.yourResponse")}</CardTitle>
           <p className="text-sm text-muted-foreground">
-            Accept or reject the buyer&apos;s counter offer
+            {t("seller.counterResponse.acceptOrReject")}
           </p>
         </CardHeader>
         <CardContent className="space-y-4">
           {/* Final Numbers */}
           <div className="rounded-md border border-blue-200 bg-blue-50 p-3">
             <p className="mb-2 text-sm font-medium text-blue-700">
-              If you accept
+              {t("seller.counterResponse.ifYouAccept")}
             </p>
             <div className="space-y-2">
               <div className="flex justify-between">
-                <span className="text-sm">Price per {order.unit}:</span>
+                <span className="text-sm">
+                  {t("seller.counterResponse.pricePerUnit", {
+                    unit: order.unit,
+                  })}
+                </span>
                 <span className="font-bold">
                   PKR {offer.counterPricePerUnit.toLocaleString()}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-sm">Total amount:</span>
+                <span className="text-sm">
+                  {t("seller.counterResponse.totalAmount")}
+                </span>
                 <span className="font-bold">
                   PKR {(offer.counterTotalAmount || 0).toLocaleString()}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-sm">Transport:</span>
+                <span className="text-sm">
+                  {t("seller.counterResponse.transport")}
+                </span>
                 <span className="font-bold">
                   {offer.counterTransportOffer
-                    ? "You provide"
-                    : "Buyer arranges"}
+                    ? t("seller.counterResponse.youProvide")
+                    : t("seller.counterResponse.buyerArranges")}
                 </span>
               </div>
             </div>
@@ -262,7 +289,9 @@ export function SimpleCounterResponse({
               onClick={() => onResponse("ACCEPT")}
             >
               <CheckCircle className="mr-2 size-5" />
-              {isSubmitting ? "Processing..." : "Accept Counter Offer"}
+              {isSubmitting
+                ? t("seller.counterResponse.processing")
+                : t("seller.counterResponse.acceptCounterOffer")}
             </Button>
 
             <Button
@@ -273,22 +302,24 @@ export function SimpleCounterResponse({
               onClick={() => onResponse("REJECT")}
             >
               <XCircle className="mr-2 size-5" />
-              {isSubmitting ? "Processing..." : "Reject Counter Offer"}
+              {isSubmitting
+                ? t("seller.counterResponse.processing")
+                : t("seller.counterResponse.rejectCounterOffer")}
             </Button>
           </div>
 
           {/* Additional Info */}
           <div className="space-y-1 text-xs text-muted-foreground">
-            <p>• Accepting will confirm the order at the counter offer price</p>
-            <p>• Rejecting will end the negotiation for this order</p>
+            <p>• {t("seller.counterResponse.acceptingConfirms")}</p>
+            <p>• {t("seller.counterResponse.rejectingEnds")}</p>
             <p>
-              • Counter offer expires:{" "}
+              • {t("seller.counterResponse.counterOfferExpires")}{" "}
               {(() => {
                 try {
                   return formatDateTimeConsistent(offer.expiresAt)
                 } catch (error) {
                   // Fallback to invalid date if formatting fails
-                  return "Invalid Date"
+                  return t("seller.counterResponse.invalidDate")
                 }
               })()}
             </p>

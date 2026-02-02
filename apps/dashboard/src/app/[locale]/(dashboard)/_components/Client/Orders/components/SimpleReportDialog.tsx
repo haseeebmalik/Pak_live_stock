@@ -1,6 +1,8 @@
+/* eslint-disable import/order, sort-imports */
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Alert, AlertDescription } from "@package/ui/alert"
 import { Button } from "@package/ui/button"
@@ -42,6 +44,7 @@ export function SimpleReportDialog({
   orderId,
   onSuccess,
 }: SimpleReportDialogProps): JSX.Element {
+  const { t } = useTranslation("orderDetail")
   const [category, setCategory] = useState<$Enums.ReportCategory | "">("")
   const [additionalInfo, setAdditionalInfo] = useState("")
   const [reason, setReason] = useState("")
@@ -134,12 +137,12 @@ export function SimpleReportDialog({
             {success ? (
               <>
                 <CheckCircle2 className="size-5 text-green-600" />
-                Report Submitted Successfully
+                {t("reportDialog.successTitle")}
               </>
             ) : (
               <>
                 <AlertCircle className="size-5 text-amber-600" />
-                Report an Issue — Order {orderId}
+                {t("reportDialog.title", { orderId })}
               </>
             )}
           </DialogTitle>
@@ -150,12 +153,13 @@ export function SimpleReportDialog({
             <Alert className="border-green-200 bg-green-50">
               <CheckCircle2 className="size-4 text-green-600" />
               <AlertDescription className="text-green-800">
-                Your report has been submitted successfully. Our support team
-                will review it and get back to you soon.
+                {t("reportDialog.successMessage")}
               </AlertDescription>
             </Alert>
             <div className="flex justify-end">
-              <Button onClick={() => onOpenChange(false)}>Close</Button>
+              <Button onClick={() => onOpenChange(false)}>
+                {t("reportDialog.close")}
+              </Button>
             </div>
           </div>
         ) : (
@@ -168,18 +172,23 @@ export function SimpleReportDialog({
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="category">Issue Category *</Label>
+              <Label htmlFor="category">
+                {t("reportDialog.issueCategoryLabel")}
+              </Label>
               <Select
                 value={category}
                 onValueChange={(v) => setCategory(v as $Enums.ReportCategory)}
               >
                 <SelectTrigger className="w-full bg-white" id="category">
-                  <SelectValue placeholder="Select a category" />
+                  <SelectValue
+                    placeholder={t("reportDialog.selectCategoryPlaceholder")}
+                  />
                 </SelectTrigger>
-                <SelectContent className="max-h-64">
+                <SelectContent className="z-[71] max-h-64">
                   {BUYER_REPORT_CATEGORIES.map((cat) => (
                     <SelectItem key={cat} value={cat}>
-                      {CATEGORY_LABELS[cat]}
+                      {t(`reportDialog.categories.${cat}`) ||
+                        CATEGORY_LABELS[cat]}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -187,12 +196,14 @@ export function SimpleReportDialog({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="reason">Issue Description *</Label>
+              <Label htmlFor="reason">
+                {t("reportDialog.issueDescriptionLabel")}
+              </Label>
               <Textarea
                 className="min-h-24"
                 id="reason"
                 maxLength={1000}
-                placeholder="Please describe the issue you encountered..."
+                placeholder={t("reportDialog.issueDescriptionPlaceholder")}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
               />
@@ -203,13 +214,13 @@ export function SimpleReportDialog({
 
             <div className="space-y-2">
               <Label htmlFor="additionalInfo">
-                Additional Details (optional)
+                {t("reportDialog.additionalDetailsLabel")}
               </Label>
               <Textarea
                 className="min-h-20"
                 id="additionalInfo"
                 maxLength={1000}
-                placeholder="Any additional information that might help us resolve this issue..."
+                placeholder={t("reportDialog.additionalDetailsPlaceholder")}
                 value={additionalInfo}
                 onChange={(e) => setAdditionalInfo(e.target.value)}
               />
@@ -241,7 +252,7 @@ export function SimpleReportDialog({
                 variant="outline"
                 onClick={() => onOpenChange(false)}
               >
-                Cancel
+                {t("reportDialog.cancel")}
               </Button>
               <Button
                 className="bg-orange-600 text-white hover:bg-orange-700"
@@ -255,7 +266,7 @@ export function SimpleReportDialog({
                     return (
                       <>
                         <Loader2 className="mr-2 size-4 animate-spin" />
-                        Verifying...
+                        {t("reportDialog.verifying")}
                       </>
                     )
                   }
@@ -263,11 +274,11 @@ export function SimpleReportDialog({
                     return (
                       <>
                         <Loader2 className="mr-2 size-4 animate-spin" />
-                        Submitting...
+                        {t("reportDialog.submitting")}
                       </>
                     )
                   }
-                  return "Submit Report"
+                  return t("reportDialog.submitReport")
                 })()}
               </Button>
             </div>

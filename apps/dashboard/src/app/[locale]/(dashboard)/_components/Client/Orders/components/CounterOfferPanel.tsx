@@ -1,6 +1,8 @@
 /*eslint-disable import/order */
 "use client"
 
+import { useTranslation } from "react-i18next"
+
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Label } from "@package/ui/label"
@@ -60,6 +62,7 @@ export function CounterOfferPanel({
   onTransportChange,
   onSubmit,
 }: CounterOfferPanelProps) {
+  const { t } = useTranslation("negotiation")
   const { userQuery } = useAuth()
   const freeOrdersRemaining = userQuery.data?.freeOrdersRemaining ?? 0
   const hasFreeOrders = freeOrdersRemaining > 0
@@ -110,8 +113,8 @@ export function CounterOfferPanel({
   }
 
   const getPriceComparisonText = () => {
-    if (priceComparison.isBelowOffer) return "↓ Lower by"
-    if (priceComparison.isAboveOffer) return "↑ Higher by"
+    if (priceComparison.isBelowOffer) return t("counterOffer.lowerBy")
+    if (priceComparison.isAboveOffer) return t("counterOffer.higherBy")
     return ""
   }
 
@@ -127,10 +130,10 @@ export function CounterOfferPanel({
       <CardHeader>
         <CardTitle className="flex items-center">
           <MessageSquare className="mr-2 size-5" />
-          Send Counter Offer
+          {t("counterOffer.title")}
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          Propose different terms for this offer
+          {t("counterOffer.subtitle")}
         </p>
       </CardHeader>
 
@@ -138,14 +141,14 @@ export function CounterOfferPanel({
         {/* Counter Price with Visual Comparison */}
         <div className="space-y-4">
           <Label className="text-base font-semibold">
-            Counter Price Proposal
+            {t("counterOffer.counterPriceProposal")}
           </Label>
 
           {/* Price Comparison Cards */}
           <div className="grid grid-cols-1 gap-3 rounded-lg bg-gray-50 p-4 md:grid-cols-2">
             <div className="rounded-lg border border-blue-200 bg-blue-100 p-3 text-center">
               <Label className="text-xs font-medium uppercase tracking-wide text-blue-700">
-                Seller&apos;s Current Offer
+                {t("counterOffer.sellersCurrentOffer")}
               </Label>
               <p className="mt-1 text-xl font-bold text-blue-800">
                 PKR {offer.pricePerUnit}
@@ -155,7 +158,7 @@ export function CounterOfferPanel({
 
             <div className="rounded-lg border border-yellow-200 bg-yellow-100 p-3 text-center">
               <Label className="text-xs font-medium uppercase tracking-wide text-yellow-700">
-                Your Counter Offer
+                {t("counterOffer.yourCounterOffer")}
               </Label>
               <p className="mt-1 text-xl font-bold text-yellow-800">
                 PKR {counterPrice[0]}
@@ -167,8 +170,10 @@ export function CounterOfferPanel({
           {/* Price Slider */}
           <div className="space-y-3">
             <Label className="text-sm font-medium">
-              Adjust Your Counter Price: PKR {counterPrice[0]}/
-              {orderContext.unit}
+              {t("counterOffer.adjustPrice", {
+                price: counterPrice[0],
+                unit: orderContext.unit,
+              })}
             </Label>
             <Slider
               className="w-full"
@@ -179,8 +184,8 @@ export function CounterOfferPanel({
               onValueChange={onPriceChange}
             />
             <div className="flex justify-between text-xs text-muted-foreground">
-              <span>Min: {priceRange.min} PKR</span>
-              <span>Max: {priceRange.max} PKR</span>
+              <span>{t("counterOffer.minPkr", { min: priceRange.min })}</span>
+              <span>{t("counterOffer.maxPkr", { max: priceRange.max })}</span>
             </div>
           </div>
 
@@ -189,7 +194,7 @@ export function CounterOfferPanel({
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="rounded-lg border border-blue-200 bg-blue-50 p-3">
                 <Label className="text-xs uppercase tracking-wide text-blue-700">
-                  vs Seller&apos;s Offer
+                  {t("counterOffer.vsSellersOffer")}
                 </Label>
                 <div className="mt-1">
                   <span
@@ -199,14 +204,17 @@ export function CounterOfferPanel({
                     {getPriceDifferenceText()}
                   </span>
                   <p className="mt-1 text-xs text-blue-600">
-                    Total difference: PKR{" "}
-                    {(
-                      Math.round(
-                        priceComparison.offerDiff * orderContext.quantity * 100
-                      ) / 100
-                    ).toLocaleString(undefined, {
-                      minimumFractionDigits: 0,
-                      maximumFractionDigits: 2,
+                    {t("counterOffer.totalDifference", {
+                      amount: (
+                        Math.round(
+                          priceComparison.offerDiff *
+                            orderContext.quantity *
+                            100
+                        ) / 100
+                      ).toLocaleString(undefined, {
+                        minimumFractionDigits: 0,
+                        maximumFractionDigits: 2,
+                      }),
                     })}
                   </p>
                 </div>
@@ -217,18 +225,22 @@ export function CounterOfferPanel({
           {/* Total Cost Breakdown */}
           <div className="rounded-lg border border-green-200 bg-green-50 p-4">
             <Label className="text-xs uppercase tracking-wide text-green-700">
-              Total Cost Breakdown
+              {t("counterOffer.totalCostBreakdown")}
             </Label>
             <div className="mt-3 space-y-3">
               <div className="flex items-center justify-between text-sm">
-                <span className="text-green-700">Order Amount:</span>
+                <span className="text-green-700">
+                  {t("counterOffer.orderAmount")}
+                </span>
                 <span className="font-semibold text-green-800">
                   PKR{" "}
                   {(counterPrice[0] * orderContext.quantity).toLocaleString()}
                 </span>
               </div>
               <div className="flex items-center justify-between text-sm">
-                <span className="text-green-700">Service Fee:</span>
+                <span className="text-green-700">
+                  {t("counterOffer.serviceFee")}
+                </span>
                 {hasFreeOrders ? (
                   <div className="flex items-center gap-2">
                     <span className="font-semibold line-through text-muted-foreground">
@@ -244,7 +256,7 @@ export function CounterOfferPanel({
               </div>
               <div className="flex items-center justify-between border-t border-green-300 pt-3">
                 <span className="text-base font-semibold text-green-900">
-                  Subtotal:
+                  {t("counterOffer.subtotal")}
                 </span>
                 <span className="text-xl font-bold text-green-900">
                   PKR{" "}
@@ -262,19 +274,18 @@ export function CounterOfferPanel({
 
         {/* Counter Transport Option */}
         <div className="space-y-2">
-          <Label>Counter Transport Arrangement</Label>
+          <Label>{t("counterOffer.counterTransportArrangement")}</Label>
           {orderContext.hasOwnVehicle ? (
             // Buyer originally said they provide transport - show as read-only
             <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 opacity-60">
               <div className="flex items-center space-x-2">
                 <Switch disabled checked={false} id="counter-transport" />
                 <Label className="text-sm" htmlFor="counter-transport">
-                  Buyer provides transport
+                  {t("counterOffer.buyerProvidesTransport")}
                 </Label>
               </div>
               <p className="mt-2 text-xs text-gray-600">
-                You originally selected that you will provide transport. This
-                cannot be changed during negotiation.
+                {t("counterOffer.transportLockedMessage")}
               </p>
             </div>
           ) : (
@@ -285,7 +296,7 @@ export function CounterOfferPanel({
                 onCheckedChange={onTransportChange}
               />
               <Label className="text-sm" htmlFor="counter-transport">
-                Request seller to provide transport
+                {t("counterOffer.requestSellerTransport")}
               </Label>
             </div>
           )}
@@ -297,7 +308,9 @@ export function CounterOfferPanel({
           disabled={isSubmitting}
           onClick={onSubmit}
         >
-          {isSubmitting ? "Sending..." : "Send Counter Offer"}
+          {isSubmitting
+            ? t("counterOffer.sending")
+            : t("counterOffer.sendButton")}
         </Button>
       </CardContent>
     </Card>

@@ -1,6 +1,8 @@
+/* eslint-disable import/order, sort-imports */
 "use client"
 
 import { useEffect, useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@package/ui/button"
 import {
@@ -19,6 +21,7 @@ type PaymentSuccessDialogProps = {
 
 export function PaymentSuccessDialog({ billing }: PaymentSuccessDialogProps) {
   const [openModal, setOpenModal] = useState(false)
+  const { t } = useTranslation("dashboard")
 
   useEffect(() => {
     if (billing === "success") {
@@ -30,16 +33,15 @@ export function PaymentSuccessDialog({ billing }: PaymentSuccessDialogProps) {
     <Dialog open={openModal} onOpenChange={setOpenModal}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Payment succeeded!</DialogTitle>
+          <DialogTitle>{t("paymentSuccess.title")}</DialogTitle>
           <DialogDescription>
-            Thank you for your purchase. The payment was successful and your
-            subscription has been updated.
+            {t("paymentSuccess.description")}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="sm:justify-start">
           <DialogClose asChild>
             <Button type="button" variant="secondary">
-              Close
+              {t("close")}
             </Button>
           </DialogClose>
         </DialogFooter>

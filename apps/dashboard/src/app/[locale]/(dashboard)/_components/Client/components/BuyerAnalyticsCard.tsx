@@ -1,5 +1,7 @@
+/* eslint-disable import/order, sort-imports */
 "use client"
 
+import { useTranslation } from "react-i18next"
 import { Badge } from "@package/ui/badge"
 import { Card, CardContent } from "@package/ui/card"
 import { CheckCircle, Loader2, User, Users } from "lucide-react"
@@ -112,6 +114,7 @@ export function BuyerAnalyticsCard({
   isLoading = false,
   referralSummary,
 }: BuyerAnalyticsCardProps): JSX.Element {
+  const { t } = useTranslation("dashboard")
   const buyerName = metrics?.buyerName || ""
   const referralSellerCount = referralSummary?.sellerRefs ?? 0
   const referralBuyerCount = referralSummary?.buyerRefs ?? 0
@@ -144,10 +147,12 @@ export function BuyerAnalyticsCard({
                     className="border-white/20 bg-white px-2 py-0.5 text-xs font-semibold text-orange-600 hover:bg-orange-50"
                     variant="outline"
                   >
-                    Buyer
+                    {t("buyerAnalytics.buyer")}
                   </Badge>
                   <p className="text-xs font-medium text-orange-100">
-                    Since {formatDateConsistent(metrics?.createdAt || "")}
+                    {t("buyerAnalytics.since", {
+                      date: formatDateConsistent(metrics?.createdAt || ""),
+                    })}
                   </p>
                 </div>
                 {/* Free Orders Badge */}
@@ -167,7 +172,9 @@ export function BuyerAnalyticsCard({
                       {buyerName}
                     </h2>
                     <p className="flex items-center text-xs font-medium text-orange-100 sm:text-sm lg:text-base">
-                      Since {formatDateConsistent(metrics?.createdAt || "")}
+                      {t("buyerAnalytics.since", {
+                        date: formatDateConsistent(metrics?.createdAt || ""),
+                      })}
                     </p>
                   </div>
                 </div>
@@ -178,7 +185,7 @@ export function BuyerAnalyticsCard({
                     className="border-white/20 bg-white px-2.5 py-1 text-xs font-semibold text-orange-600 hover:bg-orange-50 sm:px-3 sm:py-1.5 sm:text-sm lg:px-4 lg:py-2 lg:text-base"
                     variant="outline"
                   >
-                    Buyer
+                    {t("buyerAnalytics.buyer")}
                   </Badge>
                   {/* Free Orders Badge - on the far right */}
                   <FreeOrdersBadge />
@@ -194,10 +201,10 @@ export function BuyerAnalyticsCard({
             <div className="grid w-full max-w-4xl grid-cols-1 gap-4 md:grid-cols-2">
               {/* Completed Orders - Modern Card */}
               <HighlightMetricCard
-                description="Successfully Delivered"
+                description={t("buyerAnalytics.successfullyDelivered")}
                 icon={CheckCircle}
                 isLoading={isLoading}
-                title="Orders Completed"
+                title={t("buyerAnalytics.ordersCompleted")}
                 value={metrics?.totalOrdersCompleted.toLocaleString()}
               />
 
@@ -205,13 +212,15 @@ export function BuyerAnalyticsCard({
               <HighlightMetricCard
                 icon={Users}
                 isLoading={isLoading}
-                title="Total Referrals"
+                title={t("buyerAnalytics.totalReferrals")}
                 value={totalReferrals.toLocaleString()}
                 description={
                   isLoading ? undefined : (
                     <>
-                      {referralBuyerCount.toLocaleString()} buyers ·{" "}
-                      {referralSellerCount.toLocaleString()} sellers
+                      {referralBuyerCount.toLocaleString()}{" "}
+                      {t("buyerAnalytics.buyers")} ·{" "}
+                      {referralSellerCount.toLocaleString()}{" "}
+                      {t("buyerAnalytics.sellers")}
                     </>
                   )
                 }

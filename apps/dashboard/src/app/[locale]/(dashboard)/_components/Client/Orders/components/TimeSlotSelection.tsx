@@ -1,4 +1,7 @@
+/* eslint-disable import/order, sort-imports */
 "use client"
+
+import { useTranslation } from "react-i18next"
 
 import {
   FormControl,
@@ -44,6 +47,8 @@ export function TimeSlotSelection({
   isTimeSlotSelected,
   isTimeSlotValid,
 }: TimeSlotSelectionProps) {
+  const { t } = useTranslation("orderCreate")
+
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3">
@@ -53,7 +58,7 @@ export function TimeSlotSelection({
           render={({ field }) => (
             <FormItem data-field="deliveryTimeStart">
               <FormLabel className="text-sm font-medium">
-                Start Time *
+                {t("deliveryDateAndTime.startTime")}
               </FormLabel>
               <Select
                 value={field.value}
@@ -64,7 +69,9 @@ export function TimeSlotSelection({
               >
                 <FormControl>
                   <SelectTrigger className="h-12 text-sm">
-                    <SelectValue placeholder="Start" />
+                    <SelectValue
+                      placeholder={t("deliveryDateAndTime.startPlaceholder")}
+                    />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -85,7 +92,9 @@ export function TimeSlotSelection({
           name="deliveryTimeSlotEnd"
           render={({ field }) => (
             <FormItem data-field="deliveryTimeEnd">
-              <FormLabel className="text-sm font-medium">End Time *</FormLabel>
+              <FormLabel className="text-sm font-medium">
+                {t("deliveryDateAndTime.endTime")}
+              </FormLabel>
               <Select
                 value={field.value}
                 onValueChange={(value) => {
@@ -95,7 +104,9 @@ export function TimeSlotSelection({
               >
                 <FormControl>
                   <SelectTrigger className="h-12 text-sm">
-                    <SelectValue placeholder="End" />
+                    <SelectValue
+                      placeholder={t("deliveryDateAndTime.endPlaceholder")}
+                    />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -114,12 +125,12 @@ export function TimeSlotSelection({
 
       {isTimeSlotSelected && !isTimeSlotValid && (
         <p className="text-xs font-medium text-destructive">
-          Time slot must be at least 2 hours.
+          {t("deliveryDateAndTime.timeSlotMinHours")}
         </p>
       )}
       {!isTimeSlotSelected && (
         <p className="text-xs text-muted-foreground">
-          Choose start and end times (e.g., 8:00 AM – 10:00 AM).
+          {t("deliveryDateAndTime.timeSlotHint")}
         </p>
       )}
     </div>

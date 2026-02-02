@@ -1,6 +1,8 @@
+/*eslint-disable import/order, sort-imports*/
 "use client"
 
 import { useCallback, useMemo } from "react"
+import { useTranslation } from "react-i18next"
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useToast } from "@package/ui/toast"
@@ -15,15 +17,23 @@ type UseDeleteUserProps = {
 }
 
 export function useDeleteMyAccount({ userEmail }: UseDeleteUserProps) {
+  const { t } = useTranslation("profile")
   const { toast } = useToast()
 
   const deleteUserMutation = api.user.deleteMe.useMutation({
     onSuccess: async () => {
       toast({
-        title: "Account deleted",
+        title: t("toast.deleteAccountSuccess"),
       })
       await new Promise((resolve) => setTimeout(resolve, 3000))
       await signOut({ redirect: true, callbackUrl: "/" })
+    },
+    onError: (error) => {
+      toast({
+        variant: "destructive",
+        title: t("toast.deleteAccountErrorTitle"),
+        description: error.message || t("toast.deleteAccountErrorDescription"),
+      })
     },
   })
 

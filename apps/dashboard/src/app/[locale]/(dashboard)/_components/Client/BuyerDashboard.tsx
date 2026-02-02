@@ -1,6 +1,7 @@
 /* eslint-disable react/jsx-max-depth, import/order, react/jsx-sort-props */
 "use client"
 import { useEffect } from "react"
+import { useTranslation } from "react-i18next"
 import { Button } from "@package/ui/button"
 import { Card, CardHeader, CardTitle } from "@package/ui/card"
 // import { Tabs, TabsContent, TabsList, TabsTrigger } from "@package/ui/tabs"
@@ -24,6 +25,7 @@ import { OrderActivities } from "./Orders/components/OrderActivities"
 export function BuyerDashboard() {
   const router = useRouter()
   const { locale } = useLocale()
+  const { t } = useTranslation("dashboard")
   const utils = api.useUtils()
   // const searchParams = useSearchParams()
   // const pathname = usePathname()
@@ -91,10 +93,10 @@ export function BuyerDashboard() {
       {ordersOpen && (
         <Button
           className="fixed bottom-6 right-6 z-50 rounded-full bg-gradient-to-r from-orange-500 to-orange-600 px-6 py-3 text-white shadow-lg transition-all duration-300 hover:from-orange-600 hover:to-orange-700 hover:shadow-xl"
-          title="Order now"
+          title={t("buyer.orderNow")}
           onClick={() => router.push(`/${locale}/client/orders/new`)}
         >
-          Order now
+          {t("buyer.orderNow")}
         </Button>
       )}
 
@@ -156,42 +158,44 @@ export function BuyerDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <span className="text-lg sm:text-xl">Order Management</span>
+                <span className="text-lg sm:text-xl">
+                  {t("buyer.orderManagement")}
+                </span>
                 {ordersOpen ? (
                   <Button
                     className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:from-green-600 hover:to-green-700 hover:shadow-xl sm:w-auto"
                     onClick={() => router.push(`/${locale}/client/orders/new`)}
                   >
-                    Order now
+                    {t("buyer.orderNow")}
                   </Button>
                 ) : (
                   <Button
                     aria-disabled="true"
                     className="w-full cursor-not-allowed bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:from-green-600 hover:to-green-700 hover:shadow-xl sm:w-auto"
                   >
-                    Orders opening soon
+                    {t("buyer.ordersOpeningSoon")}
                   </Button>
                 )}
               </CardTitle>
               {ordersOpen ? (
                 <p className="text-sm text-muted-foreground">
-                  💰 Order now and{" "}
+                  💰 {t("buyer.orderNowPrefix")}
                   <button
                     className="cursor-pointer border-0 bg-transparent p-0 font-semibold text-green-600 underline-offset-2 hover:underline"
                     type="button"
                     onClick={() => router.push(`/${locale}/client/orders/new`)}
                   >
-                    save money
+                    {t("buyer.saveMoney")}
                   </button>
-                  ! Get better prices directly from nearby farms on bulk
-                  orders—no middlemen, no delays.
+                  {t("buyer.orderNowSuffix")}
                 </p>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  From <span className="font-semibold">20 January 2026</span>,
-                  tap this button to create order and receive multiple offers
-                  from verified poultry farmers. Until then, build your network,
-                  invite friends, and warm up your referral earnings.
+                  {t("buyer.orderNowDescriptionClosedPrefix")}{" "}
+                  <span className="font-semibold">
+                    {t("buyer.ordersOpenDate")}
+                  </span>
+                  {t("buyer.orderNowDescriptionClosedSuffix")}
                 </p>
               )}
             </CardHeader>

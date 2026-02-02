@@ -1,4 +1,4 @@
-/* eslint-disable max-lines */
+/* eslint-disable import/order, sort-imports, max-lines, react/jsx-sort-props */
 /* eslint-disable react/jsx-max-depth */
 "use client"
 
@@ -29,12 +29,10 @@ import { PhoneUpdateDialog } from "@/components/PhoneUpdateDialog/PhoneUpdateDia
 import { TurnstileWidget } from "@/components/Security/Turnstile/TurnstileWidget"
 import { useAuth } from "@/hooks/useAuth"
 import { useFarmForm } from "@/hooks/useFarmForm"
-import {
-  formatPhoneForDisplay,
-  getPhoneHelpText,
-  parsePhoneNumber,
-} from "@/lib/phoneUtils"
+import { formatPhoneForDisplay, parsePhoneNumber } from "@/lib/phoneUtils"
 import { isTurnstileEnabled } from "@/lib/turnstile.client"
+
+import { useTranslation } from "react-i18next"
 
 import { FarmAddressPolicy } from "./FarmAddressPolicy"
 import { FarmGoogleMapsLocation } from "./FarmGoogleMapsLocation"
@@ -47,9 +45,16 @@ interface CreateFarmFormProps {
 }
 
 export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
+  const { t } = useTranslation("createFarm")
   const { user, userQuery } = useAuth()
   const farmNameId = useId()
+  const [mounted, setMounted] = useState(false)
   const [isPhoneDialogOpen, setIsPhoneDialogOpen] = useState(false)
+
+  // Defer translated content until after mount to avoid server/client locale mismatch (hydration)
+  useEffect(() => {
+    setMounted(true)
+  }, [])
   // const farmTypeId = useId()
   const {
     form,
@@ -143,7 +148,7 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
               fill="currentColor"
             />
           </svg>
-          Creating Farm...
+          {t("actions.creatingFarm")}
         </div>
       )
     }
@@ -166,7 +171,7 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
               fill="currentColor"
             />
           </svg>
-          Verifying...
+          {t("actions.verifying")}
         </div>
       )
     }
@@ -186,7 +191,7 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
             strokeWidth={2}
           />
         </svg>
-        Create Farm
+        {t("actions.createFarm")}
       </div>
     )
   }
@@ -198,9 +203,46 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
     return formatPhoneForDisplay(countryCode, phoneNumber)
   }
 
-  const phoneHelpText = user?.phone
-    ? getPhoneHelpText(parsePhoneNumber(user.phone).countryCode)
-    : ""
+  const phoneHelpText =
+    user?.phone && parsePhoneNumber(user.phone).countryCode === "+92"
+      ? t("contact.phoneHelpPakistan")
+      : ""
+
+  // Avoid hydration mismatch: server and initial client render same placeholder (no i18n)
+  if (!mounted) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-orange-50/30">
+        <div className="container mx-auto space-y-8 p-4">
+          <div className="relative overflow-hidden rounded-2xl bg-orange-600 p-4 text-white shadow-2xl sm:p-6 lg:p-8">
+            <div className="relative mb-4 sm:mb-6">
+              <Button
+                className="border-white/20 bg-white/10 text-sm text-white backdrop-blur-sm hover:bg-white/20 hover:text-white sm:text-base"
+                variant="outline"
+                onClick={onBack}
+              >
+                <svg
+                  className="mr-2 size-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    d="M10 19l-7-7m0 0l7-7m-7 7h18"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                  />
+                </svg>
+                <span aria-hidden className="invisible" />
+              </Button>
+            </div>
+            <div className="relative h-24 animate-pulse rounded bg-white/10" />
+          </div>
+          <div className="h-64 animate-pulse rounded-2xl bg-white/80" />
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-orange-50/30">
@@ -233,8 +275,8 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
                   strokeWidth={2}
                 />
               </svg>
-              <span className="hidden sm:inline">Back</span>
-              <span className="sm:hidden">Back</span>
+              <span className="hidden sm:inline">{t("header.back")}</span>
+              <span className="sm:hidden">{t("header.back")}</span>
             </Button>
           </div>
 
@@ -258,17 +300,17 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
                 </div>
                 <div>
                   <h1 className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
-                    Create New Farm
+                    {t("header.title")}
                   </h1>
                   <p className="text-lg font-medium text-orange-100 sm:text-xl">
-                    Set up your farm to start selling
+                    {t("header.subtitle")}
                   </p>
                 </div>
               </div>
             </div>
 
             <p className="max-w-2xl text-base text-orange-100/90 sm:text-lg">
-              Provide details about your farm to get started on our marketplace.
+              {t("header.intro")}
             </p>
           </div>
         </div>
@@ -291,10 +333,10 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
                   />
                 </svg>
               </div>
-              Farm Information
+              {t("card.title")}
             </CardTitle>
             <CardDescription className="text-gray-600">
-              Provide details about your farm to get started
+              {t("card.description")}
             </CardDescription>
           </CardHeader>
           <CardContent className="p-8">
@@ -322,12 +364,12 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
                         strokeWidth={2}
                       />
                     </svg>
-                    Farm Name
+                    {t("form.farmName")}
                   </label>
                   <Input
                     className="h-12 border-gray-300 text-base focus:border-green-500 focus:ring-green-500"
                     id={farmNameId}
-                    placeholder="Enter your farm name"
+                    placeholder={t("form.farmNamePlaceholder")}
                     {...form.register("name")}
                   />
                   {form.formState.errors.name && (
@@ -355,7 +397,7 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
                     </svg>
                     <div className="flex-1">
                       <h4 className="text-sm font-semibold text-orange-900">
-                        Currently Supporting Chicken Farms Only
+                        {t("form.chickenOnlyNotice")}
                       </h4>
                     </div>
                   </div>
@@ -412,11 +454,10 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
                   <div className="space-y-4 lg:col-span-2">
                     <div className="space-y-2">
                       <h3 className="text-lg font-semibold">
-                        Farm Location Details
+                        {t("location.title")}
                       </h3>
                       <p className="text-sm text-muted-foreground">
-                        Select your province, district, and tehsil for better
-                        location coordination.
+                        {t("location.description")}
                       </p>
                     </div>
                     <FarmLocationSelector
@@ -427,6 +468,7 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
                       onDistrictChange={handleDistrictChange}
                       onProvinceChange={handleProvinceChange}
                       onTehsilChange={handleTehsilChange}
+                      translationNs="createFarm"
                     />
                   </div>
 
@@ -445,21 +487,26 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
                   farmTehsil={watchedTehsil}
                   onAddressChange={handleAddressChange}
                   onFormTrigger={() => form.trigger("location")}
+                  translationNs="createFarm"
                 />
 
                 {/* Capacity Fields - Conditional based on farm type */}
-                <ProductionCapacityFields farmType={farmType} form={form} />
+                <ProductionCapacityFields
+                  farmType={farmType}
+                  form={form}
+                  translationNs="createFarm"
+                />
 
                 {/* Contact Information Section */}
                 <div className="rounded-lg border border-gray-200 bg-gray-50 p-6">
                   <div className="space-y-4">
                     <h3 className="text-lg font-semibold text-gray-900">
-                      Contact Information
+                      {t("contact.title")}
                     </h3>
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-gray-700">
-                          Phone Number:
+                          {t("contact.phoneNumber")}
                         </span>
                         <div className="flex items-center gap-2">
                           {user?.phone ? (
@@ -485,7 +532,7 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
                               <Button
                                 className="size-6 p-0 text-green-600 hover:text-green-700"
                                 size="sm"
-                                title="Update phone number"
+                                title={t("contact.updatePhone")}
                                 type="button"
                                 variant="ghost"
                                 onClick={(e) => {
@@ -534,7 +581,7 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
                                   strokeWidth={2}
                                 />
                               </svg>
-                              Add Phone Number
+                              {t("contact.addPhone")}
                             </Button>
                           )}
                         </div>
@@ -552,8 +599,8 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
                     </div>
                   </div>
                   <div className="mt-4 rounded-md border border-blue-200 bg-blue-50 p-3 text-xs text-blue-700">
-                    <p className="font-medium">💡 Note:</p>
-                    <p>WhatsApp number is preferred for easy communication.</p>
+                    <p className="font-medium">💡 {t("contact.noteTitle")}</p>
+                    <p>{t("contact.noteWhatsApp")}</p>
                   </div>
                 </div>
 

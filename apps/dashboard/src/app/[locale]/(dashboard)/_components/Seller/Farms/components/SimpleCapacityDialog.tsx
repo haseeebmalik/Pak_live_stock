@@ -1,6 +1,8 @@
+/* eslint-disable import/order, sort-imports */
 "use client"
 
 import { useEffect, useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@package/ui/button"
 import {
@@ -30,6 +32,7 @@ export function SimpleCapacityDialog({
   farmId,
   onSuccess,
 }: SimpleCapacityDialogProps) {
+  const { t } = useTranslation("farms")
   const { toast } = useToast()
   const utils = api.useUtils()
   const [capacityDelta, setCapacityDelta] = useState<string>("")
@@ -54,7 +57,7 @@ export function SimpleCapacityDialog({
   const updateFarmMutation = api.farm.update.useMutation({
     onSuccess: async () => {
       toast({
-        title: "Capacity updated",
+        title: t("capacityDialog.toastSuccess"),
       })
 
       // Clear input
@@ -80,10 +83,9 @@ export function SimpleCapacityDialog({
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to Update Capacity",
+        title: t("capacityDialog.toastFailedTitle"),
         description:
-          error.message ||
-          "An error occurred while updating your farm capacity. Please try again.",
+          error.message || t("capacityDialog.toastFailedDescription"),
       })
     },
   })
@@ -102,9 +104,8 @@ export function SimpleCapacityDialog({
     if (!farmData) {
       toast({
         variant: "destructive",
-        title: "Farm Data Not Loaded",
-        description:
-          "Please wait for farm data to load before updating capacity.",
+        title: t("capacityDialog.toastFarmNotLoadedTitle"),
+        description: t("capacityDialog.toastFarmNotLoadedDescription"),
       })
       return
     }
@@ -113,9 +114,8 @@ export function SimpleCapacityDialog({
     if (!Number.isFinite(amount)) {
       toast({
         variant: "destructive",
-        title: "Invalid Amount",
-        description:
-          "Please enter a valid number. Use positive to add, negative to reduce.",
+        title: t("capacityDialog.toastInvalidAmountTitle"),
+        description: t("capacityDialog.toastInvalidAmountDescription"),
       })
       return
     }
@@ -154,12 +154,15 @@ export function SimpleCapacityDialog({
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="w-[calc(100%-2rem)] max-w-2xl rounded-2xl sm:w-[calc(100%-3rem)]">
+          <DialogHeader>
+            <DialogTitle>{t("capacityDialog.title")}</DialogTitle>
+            <DialogDescription>
+              {t("capacityDialog.loadingFarmData")}
+            </DialogDescription>
+          </DialogHeader>
           <div className="flex min-h-[200px] items-center justify-center">
             <div className="text-center">
               <Loader2 className="mx-auto mb-4 size-8 animate-spin text-green-600" />
-              <p className="text-sm text-muted-foreground">
-                Loading farm data...
-              </p>
             </div>
           </div>
         </DialogContent>
@@ -171,15 +174,16 @@ export function SimpleCapacityDialog({
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="w-[calc(100%-2rem)] max-w-2xl rounded-2xl sm:w-[calc(100%-3rem)]">
-          <div className="py-12 text-center">
-            <h3 className="mb-2 text-lg font-semibold">
-              Failed to load farm data
-            </h3>
-            <p className="mb-4 text-muted-foreground">
-              {farmError?.message || "An error occurred"}
-            </p>
+          <DialogHeader>
+            <DialogTitle>{t("capacityDialog.failedToLoadTitle")}</DialogTitle>
+            <DialogDescription>
+              {farmError?.message ||
+                t("capacityDialog.failedToLoadDescription")}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-8 text-center">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Close
+              {t("capacityDialog.close")}
             </Button>
           </div>
         </DialogContent>
@@ -196,21 +200,21 @@ export function SimpleCapacityDialog({
       ? Number(farmData.availableSellingCapacity)
       : Number(farmData.availableDailyCapacity)
 
-  const capacityLabel =
+  const capacityLabelKey =
     capacityMode === "ONE_TIME"
-      ? "Available Selling Capacity"
-      : "Available Daily Capacity"
+      ? "capacityDialog.availableSellingCapacity"
+      : "capacityDialog.availableDailyCapacity"
+  const capacityLabel = t(capacityLabelKey)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[calc(100%-2rem)] max-w-2xl rounded-2xl sm:w-[calc(100%-3rem)]">
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold">
-            Adjust Capacity
+            {t("capacityDialog.title")}
           </DialogTitle>
           <DialogDescription>
-            Modify your available capacity. Changes will be saved when you click
-            Update.
+            {t("capacityDialog.description")}
           </DialogDescription>
         </DialogHeader>
 
@@ -218,7 +222,7 @@ export function SimpleCapacityDialog({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <p className="text-sm font-medium text-gray-700">
-                Current {capacityLabel}
+                {t("capacityDialog.currentCapacity", { label: capacityLabel })}
               </p>
               <div className="flex items-center gap-2 rounded-lg bg-white px-4 py-3 text-base font-semibold text-gray-900 shadow-sm">
                 <span className="text-green-600">
@@ -232,12 +236,12 @@ export function SimpleCapacityDialog({
 
             <div className="space-y-2">
               <p className="text-sm font-medium text-gray-700">
-                Adjustment Amount
+                {t("capacityDialog.adjustmentAmount")}
               </p>
               <div className="relative">
                 <Input
                   className="h-12 border-gray-300 text-base focus:border-green-500 focus:ring-green-500"
-                  placeholder="Enter amount (e.g., +100 or -50)"
+                  placeholder={t("capacityDialog.placeholder")}
                   step="1"
                   type="number"
                   value={capacityDelta}
@@ -251,7 +255,9 @@ export function SimpleCapacityDialog({
                 />
                 {capacityDelta && Number.isFinite(Number(capacityDelta)) && (
                   <div className="mt-2 flex items-center gap-2 text-sm">
-                    <span className="text-gray-600">New capacity will be:</span>
+                    <span className="text-gray-600">
+                      {t("capacityDialog.newCapacityWillBe")}
+                    </span>
                     <span className="font-semibold text-green-700">
                       {(
                         currentCapacity + Number(capacityDelta)
@@ -272,7 +278,7 @@ export function SimpleCapacityDialog({
             variant="outline"
             onClick={() => onOpenChange(false)}
           >
-            Cancel
+            {t("capacityDialog.cancel")}
           </Button>
           <Button
             className="bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg hover:from-green-600 hover:to-green-700"
@@ -283,10 +289,10 @@ export function SimpleCapacityDialog({
             {updateFarmMutation.isPending ? (
               <div className="flex items-center gap-2">
                 <Loader2 className="size-4 animate-spin" />
-                Updating...
+                {t("capacityDialog.updating")}
               </div>
             ) : (
-              "Update"
+              t("capacityDialog.update")
             )}
           </Button>
         </DialogFooter>

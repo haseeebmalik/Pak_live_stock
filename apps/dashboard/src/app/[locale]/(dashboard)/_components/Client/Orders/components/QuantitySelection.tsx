@@ -1,4 +1,7 @@
+/* eslint-disable import/order, sort-imports */
 "use client"
+
+import { useTranslation } from "react-i18next"
 
 import { Badge } from "@package/ui/badge"
 import {
@@ -31,6 +34,7 @@ export function QuantitySelection({
   minQuantity,
   control,
 }: QuantitySelectionProps) {
+  const { t } = useTranslation("orderCreate")
   const unit = getUnitFor(productType)
   const quantityNum = parseInt(quantity, 10)
   const minQuantityNum = parseInt(minQuantity, 10)
@@ -43,9 +47,9 @@ export function QuantitySelection({
       render={({ field }) => (
         <FormItem data-field="quantity">
           <FormLabel>
-            Quantity ({unit})
+            {t("quantitySelection.quantity", { unit })}
             <Badge className="ml-2" variant="secondary">
-              Min: {minQuantity} {unit}
+              {t("quantitySelection.minBadge", { min: minQuantity, unit })}
             </Badge>
           </FormLabel>
           <FormControl>
@@ -82,7 +86,7 @@ export function QuantitySelection({
           </FormControl>
           {isBelowMinimum && (
             <p className="text-sm font-medium text-red-600">
-              Cannot accept below minimum quantity
+              {t("quantitySelection.belowMinimum")}
             </p>
           )}
           <FormMessage />

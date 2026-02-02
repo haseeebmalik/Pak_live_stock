@@ -1,7 +1,7 @@
-/* eslint-disable @typescript-eslint/no-unnecessary-condition */
+/* eslint-disable @typescript-eslint/no-unnecessary-condition, import/order, sort-imports */
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useToast } from "@package/ui/toast"
@@ -9,14 +9,36 @@ import { editFarmSchema } from "@package/validations"
 import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
 
+import type { FieldErrors, Resolver } from "react-hook-form"
 import type { UseFormReturn } from "react-hook-form"
 import type { z } from "zod"
 
 import { useLocale } from "@/hooks/useLocale"
 import { checkAddressRestriction } from "@/lib/addressRestrictionUtils"
 import { api } from "@/lib/trpc/react"
+import { useTranslation } from "react-i18next"
 
 export type EditFarmFormData = z.infer<typeof editFarmSchema>
+
+/** Translates validation keys (validation.xxx) in form errors using editFarm namespace */
+function translateEditFarmErrors(
+  errors: FieldErrors<EditFarmFormData>,
+  t: (key: string) => string
+): FieldErrors<EditFarmFormData> {
+  const out: FieldErrors<EditFarmFormData> = {}
+  for (const path of Object.keys(errors) as (keyof EditFarmFormData)[]) {
+    const err = errors[path]
+    if (err?.message && typeof err.message === "string") {
+      const msg = err.message.startsWith("validation.")
+        ? t(err.message)
+        : err.message
+      out[path] = { ...err, message: msg }
+    } else {
+      out[path] = err
+    }
+  }
+  return out
+}
 
 export type UseEditFarmFormReturn = {
   form: UseFormReturn<EditFarmFormData>
@@ -48,6 +70,7 @@ export function useEditFarmForm(farmId: string): UseEditFarmFormReturn {
   const { toast } = useToast()
   const { locale } = useLocale()
   const utils = api.useUtils()
+  const { t } = useTranslation("editFarm")
 
   const [initialLoading, setInitialLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -66,8 +89,23 @@ export function useEditFarmForm(farmId: string): UseEditFarmFormReturn {
   const [watchedTehsil, setWatchedTehsil] = useState("")
   const [watchedAddress, setWatchedAddress] = useState("")
 
+  const baseResolver = useMemo(() => zodResolver(editFarmSchema), [])
+  const resolver: Resolver<EditFarmFormData> = useCallback(
+    async (values, formContext, options) => {
+      const result = await baseResolver(values, formContext, options)
+      if (result.errors && Object.keys(result.errors).length > 0) {
+        return {
+          values: result.values,
+          errors: translateEditFarmErrors(result.errors, t),
+        }
+      }
+      return result
+    },
+    [baseResolver, t]
+  )
+
   const form = useForm<EditFarmFormData>({
-    resolver: zodResolver(editFarmSchema),
+    resolver,
     defaultValues: {
       name: "",
       type: "CHICKEN",
@@ -254,7 +292,7 @@ export function useEditFarmForm(farmId: string): UseEditFarmFormReturn {
   const updateFarmMutation = api.farm.update.useMutation({
     onSuccess: async () => {
       toast({
-        title: "Farm updated",
+        title: t("toast.farmUpdated"),
       })
 
       // Invalidate and refetch farm queries
@@ -269,10 +307,8 @@ export function useEditFarmForm(farmId: string): UseEditFarmFormReturn {
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to Update Farm",
-        description:
-          error.message ||
-          "An error occurred while updating your farm. Please try again.",
+        title: t("toast.updateFailedTitle"),
+        description: error.message || t("toast.updateFailedDescription"),
       })
     },
   })

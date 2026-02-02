@@ -61,6 +61,7 @@ model User {
   phone         String?   @unique
   countryCode   String?   @default("+92")
   isBanned      Boolean   @default(false)
+  preferredLocale String?  // "en" | "ur" - used for push notifications and emails
 
   // Referral System
   refKey       String  @unique @default(cuid()) // Unique referral key for this user

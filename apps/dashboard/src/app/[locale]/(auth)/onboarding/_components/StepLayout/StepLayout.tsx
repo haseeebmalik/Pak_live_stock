@@ -2,6 +2,7 @@
 
 import { Button } from "@package/ui/button"
 import { Spinner } from "@package/ui/spinner"
+import { useTranslation } from "react-i18next"
 import { useWizard } from "react-use-wizard"
 
 type StepLayoutProps = {
@@ -21,13 +22,14 @@ export function StepLayout({
   submitButtonText,
 }: StepLayoutProps) {
   const { isLastStep, isFirstStep, previousStep, nextStep } = useWizard()
+  const { t } = useTranslation("common")
 
   function buttonStates() {
     if (isLoading) return <Spinner />
 
-    if (isLastStep) return submitButtonText ?? "Submit"
+    if (isLastStep) return submitButtonText ?? t("onboarding.submit")
 
-    return submitButtonText ?? "Next"
+    return submitButtonText ?? t("onboarding.next")
   }
 
   return (
@@ -41,13 +43,13 @@ export function StepLayout({
               variant="outline"
               onClick={handleBackClick || previousStep}
             >
-              Back
+              {t("onboarding.back")}
             </Button>
           )}
           <section className="ml-auto space-x-5">
             {!isLastStep && enableSkip && (
               <Button disabled={isLoading} variant="ghost" onClick={nextStep}>
-                Skip
+                {t("onboarding.skip")}
               </Button>
             )}
             <Button

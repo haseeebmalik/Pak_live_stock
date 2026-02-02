@@ -1,4 +1,7 @@
+/*eslint-disable import/order*/
 "use client"
+
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@package/ui/button"
 import {
@@ -24,14 +27,15 @@ import { useAuth } from "@/hooks/useAuth"
 import { useChangeName } from "../../_hooks/useChangeName"
 
 export function ChangeName() {
+  const { t } = useTranslation("profile")
   const { user, userQuery } = useAuth()
   const { form, onChangeName, changeNameMutation } = useChangeName()
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Your Name</CardTitle>
-        <CardDescription>This is your display name.</CardDescription>
+        <CardTitle>{t("changeName.title")}</CardTitle>
+        <CardDescription>{t("changeName.description")}</CardDescription>
       </CardHeader>
       <CardContent>
         <Form {...form}>
@@ -41,11 +45,13 @@ export function ChangeName() {
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Name</FormLabel>
+                  <FormLabel>{t("changeName.nameLabel")}</FormLabel>
                   <FormControl>
                     <Input
                       disabled={userQuery.isPending}
-                      placeholder={user?.name || "Name"}
+                      placeholder={
+                        user?.name || t("changeName.namePlaceholder")
+                      }
                       {...field}
                     />
                   </FormControl>
@@ -62,7 +68,7 @@ export function ChangeName() {
           isLoading={changeNameMutation.isPending}
           onClick={form.handleSubmit(onChangeName)}
         >
-          Save Changes
+          {t("changeName.saveChanges")}
         </Button>
       </CardFooter>
     </Card>

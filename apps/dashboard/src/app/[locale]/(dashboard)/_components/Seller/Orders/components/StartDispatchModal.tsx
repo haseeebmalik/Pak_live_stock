@@ -1,4 +1,4 @@
-/* eslint-disable no-nested-ternary, react/jsx-max-depth, react/no-unescaped-entities, max-lines */
+/* eslint-disable no-nested-ternary, import/order, sort-imports, react/jsx-sort-props, react/jsx-max-depth, react/no-unescaped-entities, max-lines */
 "use client"
 
 import type React from "react"
@@ -20,6 +20,7 @@ import { Play, Truck, User, X } from "lucide-react"
 
 import { useAuth } from "@/hooks/useAuth"
 import { api } from "@/lib/trpc/react"
+import { useTranslation } from "react-i18next"
 
 type StartDispatchModalProps = {
   open: boolean
@@ -38,6 +39,7 @@ export function StartDispatchModal({
 }: StartDispatchModalProps) {
   const { toast } = useToast()
   const { user } = useAuth()
+  const { t } = useTranslation("orderDetail")
   const [driverType, setDriverType] = useState<DriverType>("seller")
   const [driverName, setDriverName] = useState("")
   const [driverPhone, setDriverPhone] = useState("")
@@ -73,7 +75,7 @@ export function StartDispatchModal({
     api.seller.createTransportAssignment.useMutation({
       onSuccess: () => {
         toast({
-          title: "Transport assignment created",
+          title: t("seller.startDispatchModal.toastAssignmentCreated"),
         })
         void utils.seller.getOrderDetail.invalidate({ orderId })
         onSuccess()
@@ -86,8 +88,10 @@ export function StartDispatchModal({
       },
       onError: (error) => {
         toast({
-          title: "Error",
-          description: error.message || "Failed to create transport assignment",
+          title: t("seller.startDispatchModal.toastError"),
+          description:
+            error.message ||
+            t("seller.startDispatchModal.toastFailedAssignment"),
           variant: "destructive",
         })
       },
@@ -102,7 +106,7 @@ export function StartDispatchModal({
     api.seller.createTransportAssignmentAndStartDispatch.useMutation({
       onSuccess: () => {
         toast({
-          title: "Dispatch started",
+          title: t("seller.startDispatchModal.toastDispatchStarted"),
         })
         void utils.seller.getOrderDetail.invalidate({ orderId })
         onSuccess()
@@ -115,8 +119,9 @@ export function StartDispatchModal({
       },
       onError: (error) => {
         toast({
-          title: "Error",
-          description: error.message || "Failed to start dispatch",
+          title: t("seller.startDispatchModal.toastError"),
+          description:
+            error.message || t("seller.startDispatchModal.toastFailedDispatch"),
           variant: "destructive",
         })
       },
@@ -132,8 +137,8 @@ export function StartDispatchModal({
     if (driverType === "third-party") {
       if (!driverName.trim() || !driverPhone.trim() || !vehicleNumber.trim()) {
         toast({
-          title: "Validation Error",
-          description: "Please fill in all driver details",
+          title: t("seller.startDispatchModal.toastError"),
+          description: t("seller.startDispatchModal.validationFillAll"),
           variant: "destructive",
         })
         return
@@ -151,17 +156,16 @@ export function StartDispatchModal({
       // For seller as driver: use atomic transaction to create transport assignment and start dispatch
       if (!vehicleNumber.trim()) {
         toast({
-          title: "Validation Error",
-          description: "Please enter your vehicle number",
+          title: t("seller.startDispatchModal.toastError"),
+          description: t("seller.startDispatchModal.validationVehicle"),
           variant: "destructive",
         })
         return
       }
       if (!user?.name || !user.phone) {
         toast({
-          title: "Validation Error",
-          description:
-            "Please complete your profile (name and phone) before starting dispatch",
+          title: t("seller.startDispatchModal.toastError"),
+          description: t("seller.startDispatchModal.validationProfile"),
           variant: "destructive",
         })
         return
@@ -201,7 +205,7 @@ export function StartDispatchModal({
         <div className="relative max-h-[90vh] overflow-y-auto rounded-2xl bg-white [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar]:w-2">
           {/* Close button */}
           <button
-            aria-label="Close"
+            aria-label={t("seller.startDispatchModal.closeAria")}
             className="absolute right-4 top-4 z-10 rounded-full p-2 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-orange-500"
             type="button"
             onClick={() => onOpenChange(false)}
@@ -217,11 +221,10 @@ export function StartDispatchModal({
               </div>
               <div className="flex-1">
                 <DialogTitle className="text-2xl font-bold text-gray-900">
-                  Start Dispatch
+                  {t("seller.startDispatchModal.title")}
                 </DialogTitle>
                 <DialogDescription className="mt-1.5 text-sm text-gray-600">
-                  Choose who will be transporting the order and provide the
-                  required details
+                  {t("seller.startDispatchModal.description")}
                 </DialogDescription>
               </div>
             </div>
@@ -231,7 +234,7 @@ export function StartDispatchModal({
             {/* Driver Type Selection */}
             <div className="space-y-4">
               <Label className="text-lg font-bold text-gray-900">
-                Who will transport the order?
+                {t("seller.startDispatchModal.whoWillTransport")}
               </Label>
               <RadioGroup
                 className="space-y-3"
@@ -271,7 +274,7 @@ export function StartDispatchModal({
                             : "text-gray-900 group-hover:text-orange-900"
                         }`}
                       >
-                        I am the driver
+                        {t("seller.startDispatchModal.iAmTheDriver")}
                       </span>
                     </div>
                     <p
@@ -281,8 +284,7 @@ export function StartDispatchModal({
                           : "text-gray-600 group-hover:text-orange-700"
                       }`}
                     >
-                      You will transport the order yourself. Your profile
-                      information will be used.
+                      {t("seller.startDispatchModal.iAmTheDriverDesc")}
                     </p>
                   </div>
                 </label>
@@ -320,7 +322,7 @@ export function StartDispatchModal({
                             : "text-gray-900 group-hover:text-orange-900"
                         }`}
                       >
-                        Third-party driver
+                        {t("seller.startDispatchModal.thirdPartyDriver")}
                       </span>
                     </div>
                     <p
@@ -330,8 +332,7 @@ export function StartDispatchModal({
                           : "text-gray-600 group-hover:text-orange-700"
                       }`}
                     >
-                      Someone else will transport the order. Enter their details
-                      below.
+                      {t("seller.startDispatchModal.thirdPartyDriverDesc")}
                     </p>
                   </div>
                 </label>
@@ -345,31 +346,31 @@ export function StartDispatchModal({
                   {/* Seller Info Display (Read-only) */}
                   <div className="space-y-2">
                     <Label className="text-sm font-semibold text-gray-700">
-                      Driver Name
+                      {t("seller.startDispatchModal.driverName")}
                     </Label>
                     <div className="rounded-lg border-2 border-gray-200 bg-gray-50 px-4 py-3 text-sm font-medium text-gray-900">
-                      {user?.name || "Not set"}
+                      {user?.name || t("seller.startDispatchModal.notSet")}
                     </div>
                     <p className="text-xs text-gray-500">
-                      Using your profile name
+                      {t("seller.startDispatchModal.usingProfileName")}
                     </p>
                   </div>
 
                   <div className="space-y-2">
                     <Label className="text-sm font-semibold text-gray-700">
-                      Driver Phone
+                      {t("seller.startDispatchModal.driverPhone")}
                     </Label>
                     <div className="rounded-lg border-2 border-gray-200 bg-gray-50 px-4 py-3 text-sm font-medium text-gray-900">
-                      {user?.phone || "Not set"}
+                      {user?.phone || t("seller.startDispatchModal.notSet")}
                     </div>
                     <p className="text-xs text-gray-500">
-                      Using your profile phone number
+                      {t("seller.startDispatchModal.usingProfilePhone")}
                     </p>
                     <div className="mt-2 rounded-md border border-blue-200 bg-blue-50 p-2 text-xs text-blue-700">
-                      <p className="font-medium">💡 Note:</p>
-                      <p>
-                        WhatsApp number is preferred for easy communication.
+                      <p className="font-medium">
+                        {t("seller.startDispatchModal.noteTitle")}
                       </p>
+                      <p>{t("seller.startDispatchModal.noteWhatsApp")}</p>
                     </div>
                   </div>
 
@@ -378,14 +379,17 @@ export function StartDispatchModal({
                       className="text-sm font-semibold text-gray-700"
                       htmlFor="vehicleNumber"
                     >
-                      Vehicle Number <span className="text-red-500">*</span>
+                      {t("seller.startDispatchModal.vehicleNumber")}{" "}
+                      <span className="text-red-500">*</span>
                     </Label>
                     <Input
                       required
                       className="h-11 border-2 border-gray-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
                       disabled={isSubmitting}
                       id="vehicleNumber"
-                      placeholder="Enter your vehicle number"
+                      placeholder={t(
+                        "seller.startDispatchModal.placeholderVehicle"
+                      )}
                       value={vehicleNumber}
                       onChange={(e) => setVehicleNumber(e.target.value)}
                     />
@@ -398,14 +402,17 @@ export function StartDispatchModal({
                       className="text-sm font-semibold text-gray-700"
                       htmlFor="driverName"
                     >
-                      Driver Name <span className="text-red-500">*</span>
+                      {t("seller.startDispatchModal.driverName")}{" "}
+                      <span className="text-red-500">*</span>
                     </Label>
                     <Input
                       required
                       className="h-11 border-2 border-gray-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
                       disabled={isSubmitting}
                       id="driverName"
-                      placeholder="Enter driver name"
+                      placeholder={t(
+                        "seller.startDispatchModal.placeholderDriverName"
+                      )}
                       value={driverName}
                       onChange={(e) => setDriverName(e.target.value)}
                     />
@@ -416,23 +423,26 @@ export function StartDispatchModal({
                       className="text-sm font-semibold text-gray-700"
                       htmlFor="driverPhone"
                     >
-                      Driver Phone <span className="text-red-500">*</span>
+                      {t("seller.startDispatchModal.driverPhone")}{" "}
+                      <span className="text-red-500">*</span>
                     </Label>
                     <Input
                       required
                       className="h-11 border-2 border-gray-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
                       disabled={isSubmitting}
                       id="driverPhone"
-                      placeholder="Enter driver phone number"
+                      placeholder={t(
+                        "seller.startDispatchModal.placeholderDriverPhone"
+                      )}
                       type="tel"
                       value={driverPhone}
                       onChange={(e) => setDriverPhone(e.target.value)}
                     />
                     <div className="mt-2 rounded-md border border-blue-200 bg-blue-50 p-2 text-xs text-blue-700">
-                      <p className="font-medium">💡 Note:</p>
-                      <p>
-                        WhatsApp number is preferred for easy communication.
+                      <p className="font-medium">
+                        {t("seller.startDispatchModal.noteTitle")}
                       </p>
+                      <p>{t("seller.startDispatchModal.noteWhatsApp")}</p>
                     </div>
                   </div>
 
@@ -441,14 +451,17 @@ export function StartDispatchModal({
                       className="text-sm font-semibold text-gray-700"
                       htmlFor="vehicleNumber"
                     >
-                      Vehicle Number <span className="text-red-500">*</span>
+                      {t("seller.startDispatchModal.vehicleNumber")}{" "}
+                      <span className="text-red-500">*</span>
                     </Label>
                     <Input
                       required
                       className="h-11 border-2 border-gray-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
                       disabled={isSubmitting}
                       id="vehicleNumber"
-                      placeholder="Enter vehicle number"
+                      placeholder={t(
+                        "seller.startDispatchModal.placeholderVehicleThird"
+                      )}
                       value={vehicleNumber}
                       onChange={(e) => setVehicleNumber(e.target.value)}
                     />
@@ -466,7 +479,7 @@ export function StartDispatchModal({
                 variant="outline"
                 onClick={() => onOpenChange(false)}
               >
-                Cancel
+                {t("seller.startDispatchModal.cancel")}
               </Button>
               <Button
                 className="h-11 bg-gradient-to-r from-orange-600 to-orange-500 px-8 font-semibold text-white shadow-lg hover:from-orange-700 hover:to-orange-600 hover:shadow-xl disabled:opacity-50"
@@ -476,15 +489,17 @@ export function StartDispatchModal({
                 {isSubmitting ? (
                   <span className="flex items-center gap-2">
                     <span className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                    {driverType === "seller" ? "Starting..." : "Verifying..."}
+                    {driverType === "seller"
+                      ? t("seller.startDispatchModal.starting")
+                      : t("seller.startDispatchModal.verifying")}
                   </span>
                 ) : driverType === "seller" ? (
                   <span className="flex items-center gap-2">
                     <Play className="size-4" />
-                    Start Dispatch
+                    {t("seller.startDispatchModal.startDispatch")}
                   </span>
                 ) : (
-                  "Verify Driver"
+                  t("seller.startDispatchModal.verifyDriver")
                 )}
               </Button>
             </div>

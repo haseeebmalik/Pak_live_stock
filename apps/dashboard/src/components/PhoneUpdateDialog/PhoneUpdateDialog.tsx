@@ -1,6 +1,8 @@
+/* eslint-disable import/order, sort-imports */
 "use client"
 
 import { useEffect, useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Button } from "@package/ui/button"
@@ -50,6 +52,7 @@ export function PhoneUpdateDialog({
   onOpenChange,
   onSuccess,
 }: PhoneUpdateDialogProps) {
+  const { t } = useTranslation("common")
   const { user, userQuery } = useAuth()
   const { toast } = useToast()
   const utils = api.useUtils()
@@ -95,7 +98,7 @@ export function PhoneUpdateDialog({
     onSuccess: (_, variables) => {
       // Show success toast
       toast({
-        title: "Phone number updated",
+        title: t("phoneUpdateDialog.toastSuccess"),
       })
       // Invalidate queries to refresh user data
       void utils.user.getMe.invalidate()
@@ -106,8 +109,9 @@ export function PhoneUpdateDialog({
     },
     onError: (error) => {
       toast({
-        title: "Error",
-        description: error.message || "Failed to update phone number",
+        title: t("phoneUpdateDialog.toastErrorTitle"),
+        description:
+          error.message || t("phoneUpdateDialog.toastErrorDescription"),
         variant: "destructive",
       })
     },
@@ -117,7 +121,9 @@ export function PhoneUpdateDialog({
     setPhoneError("")
     const validation = validatePhoneNumber(watchedCountryCode, value)
     if (!validation.isValid) {
-      setPhoneError(validation.errorMessage || "Invalid phone number")
+      setPhoneError(
+        validation.errorMessage || t("phoneUpdateDialog.invalidPhone")
+      )
     }
     form.setValue("phone", value)
   }
@@ -136,7 +142,7 @@ export function PhoneUpdateDialog({
       : ""
 
     if (!phoneWithCountryCode) {
-      setPhoneError("Phone number is required")
+      setPhoneError(t("phoneUpdateDialog.phoneRequired"))
       return
     }
 
@@ -151,10 +157,9 @@ export function PhoneUpdateDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="mx-auto w-[calc(100%-2rem)] max-w-[500px] sm:w-[calc(100%-3rem)]">
         <DialogHeader>
-          <DialogTitle>Update Phone Number</DialogTitle>
+          <DialogTitle>{t("phoneUpdateDialog.title")}</DialogTitle>
           <DialogDescription>
-            Update your phone number. WhatsApp number is preferred for easy
-            communication.
+            {t("phoneUpdateDialog.description")}
           </DialogDescription>
         </DialogHeader>
 
@@ -175,11 +180,11 @@ export function PhoneUpdateDialog({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Name</FormLabel>
+                  <FormLabel>{t("phoneUpdateDialog.nameLabel")}</FormLabel>
                   <FormControl>
                     <Input
                       disabled={userQuery.isPending}
-                      placeholder="Enter your name"
+                      placeholder={t("phoneUpdateDialog.namePlaceholder")}
                       {...field}
                     />
                   </FormControl>
@@ -189,7 +194,7 @@ export function PhoneUpdateDialog({
             />
 
             <div className="space-y-2">
-              <FormLabel>Phone Number</FormLabel>
+              <FormLabel>{t("phoneUpdateDialog.phoneLabel")}</FormLabel>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <FormField
                   control={form.control}
@@ -224,7 +229,9 @@ export function PhoneUpdateDialog({
                         <p className="text-sm text-red-600">{phoneError}</p>
                       )}
                       <p className="text-xs text-muted-foreground">
-                        {getPhoneHelpText(watchedCountryCode)}
+                        {watchedCountryCode === "+92"
+                          ? t("phoneUpdateDialog.phoneHelpPakistan")
+                          : getPhoneHelpText(watchedCountryCode)}
                       </p>
                       <FormMessage />
                     </FormItem>
@@ -232,8 +239,10 @@ export function PhoneUpdateDialog({
                 />
               </div>
               <div className="rounded-md border border-blue-200 bg-blue-50 p-3 text-xs text-blue-700">
-                <p className="font-medium">💡 Note:</p>
-                <p>WhatsApp number is preferred for easy communication.</p>
+                <p className="font-medium">
+                  {t("phoneUpdateDialog.noteTitle")}
+                </p>
+                <p>{t("phoneUpdateDialog.note")}</p>
               </div>
             </div>
 
@@ -244,7 +253,7 @@ export function PhoneUpdateDialog({
                 variant="outline"
                 onClick={() => onOpenChange(false)}
               >
-                Cancel
+                {t("phoneUpdateDialog.cancel")}
               </Button>
               <Button
                 disabled={updateProfileMutation.isPending}
@@ -254,7 +263,7 @@ export function PhoneUpdateDialog({
                   e.stopPropagation()
                 }}
               >
-                Update
+                {t("phoneUpdateDialog.update")}
               </Button>
             </div>
           </form>

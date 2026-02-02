@@ -1,14 +1,13 @@
+/* eslint-disable import/order, sort-imports */
 "use client"
+
+import { useTranslation } from "react-i18next"
 
 import { $Enums } from "@package/db"
 import { Badge } from "@package/ui/badge"
 import { Card, CardHeader } from "@package/ui/card"
 
-import {
-  formatDate,
-  formatTimeSlotString,
-  getOrderStatusText,
-} from "@/lib/buyerStatusAndDateUtils"
+import { formatDate, formatTimeSlotString } from "@/lib/buyerStatusAndDateUtils"
 
 type OrderContext = {
   productType: $Enums.FarmType
@@ -32,6 +31,8 @@ export function NegotiationHeaderCard({
   orderContext,
   effectiveStatus,
 }: NegotiationHeaderCardProps) {
+  const { t } = useTranslation("negotiation")
+
   const getStatusColor = (status: $Enums.OrderStatus) => {
     switch (status) {
       case $Enums.OrderStatus.ORDER_PENDING:
@@ -57,7 +58,7 @@ export function NegotiationHeaderCard({
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center gap-2 text-xs text-gray-600 sm:text-sm">
                 <div className="size-2 animate-pulse rounded-full bg-blue-500" />
-                <span>Active negotiation in progress</span>
+                <span>{t("headerCard.activeNegotiation")}</span>
               </div>
             </div>
           </div>
@@ -68,7 +69,7 @@ export function NegotiationHeaderCard({
               className={`rounded-full border-2 px-3 py-1 text-xs font-medium sm:px-4 sm:py-2 sm:text-sm ${getStatusColor(effectiveStatus)}`}
               variant="outline"
             >
-              {getOrderStatusText(effectiveStatus)}
+              {t(`orderStatuses.${effectiveStatus}` as const)}
             </Badge>
             <div className="rounded-full border border-indigo-500/30 bg-gradient-to-r from-indigo-500 to-blue-600 px-3 py-1 text-white shadow-md sm:px-4 sm:py-2">
               <div className="flex items-baseline justify-center gap-1 leading-none">
@@ -121,8 +122,7 @@ export function NegotiationHeaderCard({
                 {orderContext.productType} - {orderContext.subtype}
               </h3>
               <p className="text-xs text-gray-600 sm:text-sm">
-                Review and respond to seller offers below to secure the best
-                deal
+                {t("headerCard.reviewAndRespond")}
               </p>
 
               {orderContext.productType === "EGG" &&
@@ -130,7 +130,7 @@ export function NegotiationHeaderCard({
                   <div className="text-xs text-gray-700">
                     {orderContext.eggCategory && (
                       <span className="mr-2">
-                        Category:{" "}
+                        {t("headerCard.category")}:{" "}
                         <span className="font-medium">
                           {orderContext.eggCategory}
                         </span>
@@ -138,7 +138,7 @@ export function NegotiationHeaderCard({
                     )}
                     {orderContext.eggSize && (
                       <span>
-                        Size:{" "}
+                        {t("headerCard.size")}:{" "}
                         <span className="font-medium">
                           {orderContext.eggSize}
                         </span>
@@ -162,7 +162,7 @@ export function NegotiationHeaderCard({
                 />
               </svg>
               <span className="whitespace-nowrap">
-                Offers are time-sensitive
+                {t("headerCard.offersTimeSensitive")}
               </span>
             </div>
           </div>
@@ -177,8 +177,8 @@ export function NegotiationHeaderCard({
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">
                   {orderContext.hasOwnVehicle
-                    ? "Pick up Date"
-                    : "Delivery Date"}
+                    ? t("headerCard.pickUpDate")
+                    : t("headerCard.deliveryDate")}
                 </span>
                 <span className="font-semibold">
                   {formatDate(orderContext.deliveryDate)}
@@ -187,7 +187,9 @@ export function NegotiationHeaderCard({
             )}
             {orderContext.deliveryTimeSlot && (
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Time Slot</span>
+                <span className="text-muted-foreground">
+                  {t("headerCard.timeSlot")}
+                </span>
                 <span className="font-semibold">
                   {formatTimeSlotString(
                     `${orderContext.deliveryTimeSlot.startTime} - ${orderContext.deliveryTimeSlot.endTime} ${orderContext.deliveryTimeSlot.timezone}`
@@ -197,11 +199,13 @@ export function NegotiationHeaderCard({
             )}
             {orderContext.hasOwnVehicle !== undefined && (
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Transport</span>
+                <span className="text-muted-foreground">
+                  {t("headerCard.transport")}
+                </span>
                 <span className="font-semibold">
                   {orderContext.hasOwnVehicle
-                    ? "Buyer provides transport"
-                    : "Seller provides transport"}
+                    ? t("headerCard.buyerProvidesTransport")
+                    : t("headerCard.sellerProvidesTransport")}
                 </span>
               </div>
             )}

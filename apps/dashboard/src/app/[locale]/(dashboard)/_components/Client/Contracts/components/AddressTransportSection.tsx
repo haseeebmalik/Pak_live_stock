@@ -2,6 +2,7 @@
 "use client"
 
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
 import { PROVINCES_SELECT_OPTIONS } from "@package/utils"
 
 import { Button } from "@package/ui/button"
@@ -42,7 +43,7 @@ type AddressTransportSectionProps = {
   parseGoogleMapsUrl: (url: string) => { lat: number; lng: number } | null
 }
 
-// Pakistan provinces
+// Pakistan provinces (labels translated via common.provinces)
 const PROVINCES = [...PROVINCES_SELECT_OPTIONS]
 
 // Check if URL is a valid Google Maps URL
@@ -99,6 +100,7 @@ export function AddressTransportSection({
   form,
   parseGoogleMapsUrl,
 }: AddressTransportSectionProps) {
+  const { t } = useTranslation("common")
   const [isLoading] = useState(false)
   const [latitude, setLatitude] = useState<number | undefined>()
   const [longitude, setLongitude] = useState<number | undefined>()
@@ -172,7 +174,9 @@ export function AddressTransportSection({
                         key={provinceOption.value}
                         value={provinceOption.value}
                       >
-                        {provinceOption.label}
+                        {t("provinces." + provinceOption.value, {
+                          defaultValue: provinceOption.label,
+                        })}
                       </SelectItem>
                     ))}
                   </SelectContent>

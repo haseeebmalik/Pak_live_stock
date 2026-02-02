@@ -1,5 +1,7 @@
+/* eslint-disable import/order, sort-imports */
 "use client"
 
+import { useTranslation } from "react-i18next"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Separator } from "@package/ui/separator"
 import { EGG_SIZE_LABELS, EGG_SIZE_WEIGHTS, type EggSize } from "@package/utils"
@@ -23,6 +25,7 @@ import {
 } from "@/lib/buyerStatusAndDateUtils"
 
 export function ContractInfoCard({ contract }: { contract: ContractDetails }) {
+  const { t } = useTranslation("dashboard")
   // Centralized formatting for period and nextDelivery
   const formattedPeriod = (() => {
     const m = (contract.period || "").match(
@@ -230,9 +233,11 @@ export function ContractInfoCard({ contract }: { contract: ContractDetails }) {
         <div className="grid grid-cols-1 gap-4 text-sm md:grid-cols-2">
           <div className="flex items-center gap-2">
             <MapPin className="size-4 text-muted-foreground" />
-            <span className="font-medium">Transport:</span>
+            <span className="font-medium">{t("orderListItem.transport")}</span>
             <span className="text-foreground">
-              {contract.hasOwnVehicle ? "Own Vehicle" : "Need Transport"}
+              {contract.hasOwnVehicle
+                ? t("orderListItem.ownVehicle")
+                : t("orderListItem.needTransport")}
             </span>
           </div>
           <div className="flex items-center gap-2">

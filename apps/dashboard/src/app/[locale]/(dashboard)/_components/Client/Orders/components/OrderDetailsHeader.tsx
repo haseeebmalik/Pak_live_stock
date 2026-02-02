@@ -2,9 +2,11 @@ import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { AlertTriangle, ArrowLeft, Bell, Star } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { useTranslation } from "react-i18next"
 
 import type { $Enums } from "@package/db"
 
+import { useLocale } from "@/hooks/useLocale"
 import {
   formatDate,
   getOrderBadgeClass,
@@ -38,8 +40,8 @@ export function OrderDetailsHeader({
   onOpenSimpleReport,
 }: OrderDetailsHeaderProps) {
   const router = useRouter()
-
-  // Using centralized status utilities
+  const { locale } = useLocale()
+  const { t } = useTranslation("orderDetail")
 
   return (
     <>
@@ -47,7 +49,7 @@ export function OrderDetailsHeader({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <Button variant="outline" onClick={() => router.back()}>
           <ArrowLeft className="mr-2 size-4" />
-          Back
+          {t("header.back")}
         </Button>
 
         <div className="min-w-0 flex-1">
@@ -56,11 +58,12 @@ export function OrderDetailsHeader({
               {orderId}
             </h1>
             <Badge className={`${getOrderBadgeClass(status)} w-fit shrink-0`}>
-              {getOrderStatusText(status)}
+              {t(`tracking.statuses.${status}` as const) ||
+                getOrderStatusText(status)}
             </Badge>
           </div>
           <p className="text-sm text-muted-foreground sm:text-base">
-            Order placed on {formatDate(createdAt)}
+            {t("header.orderPlacedOn", { date: formatDate(createdAt) })}
           </p>
         </div>
       </div>
@@ -72,7 +75,9 @@ export function OrderDetailsHeader({
           !isOrderTrulyExpired(rawStatus ?? status, expiresAt) && (
             <Button
               className="relative border-green-600 bg-green-600 text-white hover:border-green-700 hover:bg-green-700"
-              onClick={() => router.push(`/client/orders/${orderId}/negotiate`)}
+              onClick={() =>
+                router.push(`/${locale}/client/orders/${orderId}/negotiate`)
+              }
             >
               <span className="relative mr-2 inline-flex">
                 <Bell className="size-4" />
@@ -80,20 +85,20 @@ export function OrderDetailsHeader({
                   {activeOffersCount}
                 </span>
               </span>
-              View all offers
+              {t("header.viewAllOffers")}
             </Button>
           )}
 
         {status === "ORDER_DELIVERED" && canReview && (
           <Button onClick={onShowReviewModal}>
             <Star className="mr-2 size-4" />
-            Give Review
+            {t("header.giveReview")}
           </Button>
         )}
 
         <Button variant="outline" onClick={onOpenSimpleReport}>
           <AlertTriangle className="mr-2 size-4" />
-          Report Issue
+          {t("header.reportIssue")}
         </Button>
       </div>
     </>

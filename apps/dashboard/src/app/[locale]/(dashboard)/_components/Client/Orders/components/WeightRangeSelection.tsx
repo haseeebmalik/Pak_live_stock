@@ -1,4 +1,7 @@
+/* eslint-disable import/order, sort-imports */
 "use client"
+
+import { useTranslation } from "react-i18next"
 
 import {
   FormControl,
@@ -35,6 +38,8 @@ export function WeightRangeSelection({
   onWeightRangeChange,
   productType,
 }: WeightRangeSelectionProps) {
+  const { t } = useTranslation("orderCreate")
+
   // Only show weight range selection for chicken products
   if (productType !== "CHICKEN") {
     return null
@@ -46,7 +51,7 @@ export function WeightRangeSelection({
       name="weightRangeInKgPerUnit"
       render={({ field }) => (
         <FormItem data-field="weightRangeInKgPerUnit">
-          <FormLabel>Weight Range (per chick)</FormLabel>
+          <FormLabel>{t("weightRangeSelection.label")}</FormLabel>
           <Select
             value={field.value}
             onValueChange={(value) => {
@@ -56,13 +61,17 @@ export function WeightRangeSelection({
           >
             <FormControl>
               <SelectTrigger>
-                <SelectValue placeholder="Select weight range per chicken" />
+                <SelectValue
+                  placeholder={t("weightRangeSelection.placeholder")}
+                />
               </SelectTrigger>
             </FormControl>
             <SelectContent>
               {CHICKEN_WEIGHT_RANGES.map((range) => (
                 <SelectItem key={range} value={range}>
-                  {CHICKEN_WEIGHT_RANGE_LABELS[range]}
+                  {t(`weightRangeSelection.options.${range}`, {
+                    defaultValue: CHICKEN_WEIGHT_RANGE_LABELS[range],
+                  })}
                 </SelectItem>
               ))}
             </SelectContent>

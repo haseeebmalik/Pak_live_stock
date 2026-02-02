@@ -1,6 +1,8 @@
+/*eslint-disable import/order*/
 "use client"
 
 import { useCallback, useEffect } from "react"
+import { useTranslation } from "react-i18next"
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useToast } from "@package/ui/toast"
@@ -13,6 +15,7 @@ import { useAuth } from "@/hooks/useAuth"
 import { api } from "@/lib/trpc/react"
 
 export function useChangeName() {
+  const { t } = useTranslation("profile")
   const { user } = useAuth()
   const { toast } = useToast()
   const utils = api.useUtils()
@@ -35,7 +38,14 @@ export function useChangeName() {
       form.reset()
       await utils.user.getMe.invalidate()
       toast({
-        title: "Name changed",
+        title: t("toast.changeNameSuccess"),
+      })
+    },
+    onError: (error) => {
+      toast({
+        variant: "destructive",
+        title: t("toast.changeNameErrorTitle"),
+        description: error.message || t("toast.changeNameErrorDescription"),
       })
     },
   })

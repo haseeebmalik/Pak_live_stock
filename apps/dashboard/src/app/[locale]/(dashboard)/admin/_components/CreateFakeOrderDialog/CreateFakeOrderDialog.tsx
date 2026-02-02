@@ -25,6 +25,7 @@ import {
 import { Spinner } from "@package/ui/spinner"
 import { useToast } from "@package/ui/toast"
 import { FarmType, EggSize, EggCategory } from "@package/db"
+import { useTranslation } from "react-i18next"
 import { PROVINCES_FORM_OPTIONS } from "@package/utils"
 
 import { api } from "@/lib/trpc/react"
@@ -71,12 +72,13 @@ export function CreateFakeOrderDialog() {
 
   const utils = api.useUtils()
   const { toast } = useToast()
+  const { t } = useTranslation("common")
 
   const createMutation = api.admin.orders.createFakeOrder.useMutation({
     onSuccess: async () => {
       await utils.admin.orders.list.invalidate()
       toast({
-        title: "Orders created",
+        title: t("toast.ordersCreated"),
       })
       setOpen(false)
       resetForm()
@@ -84,8 +86,8 @@ export function CreateFakeOrderDialog() {
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Error",
-        description: error.message || "Failed to create fake order",
+        title: t("toast.errorTitle"),
+        description: error.message || t("toast.failedToCreateFakeOrder"),
       })
     },
   })
@@ -115,8 +117,8 @@ export function CreateFakeOrderDialog() {
     ) {
       toast({
         variant: "destructive",
-        title: "Error",
-        description: "Please fill in all required fields",
+        title: t("toast.errorTitle"),
+        description: t("toast.fillRequiredFields"),
       })
       return
     }
@@ -125,8 +127,8 @@ export function CreateFakeOrderDialog() {
     if (isNaN(numOrders) || numOrders < 1 || numOrders > 100) {
       toast({
         variant: "destructive",
-        title: "Error",
-        description: "Number of orders must be between 1 and 100",
+        title: t("toast.errorTitle"),
+        description: t("toast.ordersCountRange"),
       })
       return
     }
@@ -352,7 +354,9 @@ export function CreateFakeOrderDialog() {
               <SelectContent>
                 {PROVINCES_FORM_OPTIONS.map((province) => (
                   <SelectItem key={province.value} value={province.value}>
-                    {province.label}
+                    {t("provinces." + province.value, {
+                      defaultValue: province.label,
+                    })}
                   </SelectItem>
                 ))}
               </SelectContent>

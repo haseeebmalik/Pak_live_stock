@@ -1,6 +1,7 @@
-/* eslint-disable  no-nested-ternary */
+/* eslint-disable  import/order, sort-imports, no-nested-ternary */
 "use client"
 
+import { useTranslation } from "react-i18next"
 import { Input } from "@package/ui/input"
 
 import type { UseFormReturn } from "react-hook-form"
@@ -13,13 +14,51 @@ export interface ProductionCapacityFieldsProps {
   form: UseFormReturn<any>
   /** If true, capacity fields will be displayed as read-only */
   readOnly?: boolean
+  /** When provided (e.g. "editFarm", "createFarm"), labels and messages use this namespace */
+  translationNs?: "editFarm" | "createFarm"
 }
 
 export function ProductionCapacityFields({
   farmType,
   form,
   readOnly = false,
+  translationNs,
 }: ProductionCapacityFieldsProps): JSX.Element {
+  const { t } = useTranslation(translationNs ?? "editFarm")
+  const cap = translationNs
+    ? {
+        availableSellingCapacity: t("capacity.availableSellingCapacity"),
+        productionCapacity: t("capacity.productionCapacity"),
+        readOnlySelling: t("capacity.readOnlySelling"),
+        readOnlyProduction: t("capacity.readOnlyProduction"),
+        sellingDescription: t("capacity.sellingDescription"),
+        productionDescription: t("capacity.productionDescription"),
+        sellingRequired: t("capacity.sellingRequired"),
+        capacityCannotBeNegative: t("capacity.capacityCannotBeNegative"),
+        dailyRequired: t("capacity.dailyRequired"),
+        availableDailyCapacity: t("capacity.availableDailyCapacity"),
+        totalDailyCapacity: t("capacity.totalDailyCapacity"),
+        totalDailyRequired: t("capacity.totalDailyRequired"),
+        fieldRequired: t("capacity.fieldRequired"),
+      }
+    : {
+        availableSellingCapacity: "Available Selling Capacity",
+        productionCapacity: "Production Capacity",
+        readOnlySelling: "Current available selling capacity (read-only)",
+        readOnlyProduction: "Current production capacity (read-only)",
+        sellingDescription:
+          "Specify your farm's current available selling capacity",
+        productionDescription:
+          "Specify your farm's current production and selling capacity",
+        sellingRequired: "Available selling capacity is required",
+        capacityCannotBeNegative: "Capacity cannot be negative",
+        dailyRequired: "Available daily capacity is required",
+        availableDailyCapacity: "Available Daily Capacity",
+        totalDailyCapacity: "Total Daily Capacity",
+        totalDailyRequired: "Total daily capacity is required",
+        fieldRequired: "This field is required",
+      }
+
   return (
     <div className="rounded-lg border border-gray-200 bg-gray-50 p-6">
       <h3 className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-900">
@@ -37,17 +76,17 @@ export function ProductionCapacityFields({
           />
         </svg>
         {farmType === "CHICKEN"
-          ? "Available Selling Capacity"
-          : "Production Capacity"}
+          ? cap.availableSellingCapacity
+          : cap.productionCapacity}
       </h3>
       <p className="mb-6 text-sm text-gray-600">
         {readOnly
           ? farmType === "CHICKEN"
-            ? "Current available selling capacity (read-only)"
-            : "Current production capacity (read-only)"
+            ? cap.readOnlySelling
+            : cap.readOnlyProduction
           : farmType === "CHICKEN"
-            ? "Specify your farm's current available selling capacity"
-            : "Specify your farm's current production and selling capacity"}
+            ? cap.sellingDescription
+            : cap.productionDescription}
       </p>
 
       {farmType === "CHICKEN" ? (
@@ -69,7 +108,7 @@ export function ProductionCapacityFields({
                 strokeWidth={2}
               />
             </svg>
-            Available Selling Capacity
+            {cap.availableSellingCapacity}
           </label>
           <div className="flex items-center gap-2">
             {readOnly ? (
@@ -85,10 +124,10 @@ export function ProductionCapacityFields({
                 type="number"
                 {...form.register("availableSellingCapacity", {
                   valueAsNumber: true,
-                  required: "Available selling capacity is required",
+                  required: cap.sellingRequired,
                   min: {
                     value: 0,
-                    message: "Capacity cannot be negative",
+                    message: cap.capacityCannotBeNegative,
                   },
                 })}
               />
@@ -100,7 +139,7 @@ export function ProductionCapacityFields({
           {!readOnly && form.formState.errors.availableSellingCapacity && (
             <p className="text-sm text-red-600">
               {String(form.formState.errors.availableSellingCapacity.message) ||
-                "This field is required"}
+                cap.fieldRequired}
             </p>
           )}
         </div>
@@ -124,7 +163,7 @@ export function ProductionCapacityFields({
                   strokeWidth={2}
                 />
               </svg>
-              Available Daily Capacity
+              {cap.availableDailyCapacity}
             </label>
             <div className="flex items-center gap-2">
               {readOnly ? (
@@ -140,10 +179,10 @@ export function ProductionCapacityFields({
                   type="number"
                   {...form.register("availableDailyCapacity", {
                     valueAsNumber: true,
-                    required: "Available daily capacity is required",
+                    required: cap.dailyRequired,
                     min: {
                       value: 0,
-                      message: "Capacity cannot be negative",
+                      message: cap.capacityCannotBeNegative,
                     },
                   })}
                 />
@@ -155,7 +194,7 @@ export function ProductionCapacityFields({
             {!readOnly && form.formState.errors.availableDailyCapacity && (
               <p className="text-sm text-red-600">
                 {String(form.formState.errors.availableDailyCapacity.message) ||
-                  "This field is required"}
+                  cap.fieldRequired}
               </p>
             )}
           </div>
@@ -177,7 +216,7 @@ export function ProductionCapacityFields({
                   strokeWidth={2}
                 />
               </svg>
-              Total Daily Capacity
+              {cap.totalDailyCapacity}
             </label>
             <div className="flex items-center gap-2">
               {readOnly ? (
@@ -193,10 +232,10 @@ export function ProductionCapacityFields({
                   type="number"
                   {...form.register("totalDailyCapacity", {
                     valueAsNumber: true,
-                    required: "Total daily capacity is required",
+                    required: cap.totalDailyRequired,
                     min: {
                       value: 0,
-                      message: "Capacity cannot be negative",
+                      message: cap.capacityCannotBeNegative,
                     },
                   })}
                 />
@@ -208,7 +247,7 @@ export function ProductionCapacityFields({
             {!readOnly && form.formState.errors.totalDailyCapacity && (
               <p className="text-sm text-red-600">
                 {String(form.formState.errors.totalDailyCapacity.message) ||
-                  "This field is required"}
+                  cap.fieldRequired}
               </p>
             )}
           </div>

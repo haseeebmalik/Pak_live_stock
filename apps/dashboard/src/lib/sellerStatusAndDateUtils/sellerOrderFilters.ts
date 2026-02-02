@@ -109,11 +109,30 @@ export function shouldShowOrderInSellerList(
   return false
 }
 
+/** Label key for i18n; use with t(`sellerOrderListItem.status.${labelKey}`) */
+export type SellerOrderDisplayStatusLabelKey =
+  | "OFFER_SENT"
+  | "OFFER_COUNTERED"
+  | "OFFER_ACCEPTED"
+  | "OFFER_REJECTED"
+  | "PENDING"
+  | "BUYER_ON_WAY"
+  | "BUYER_ARRIVED"
+  | "ORDER_PENDING"
+  | "ORDER_EXPIRED"
+  | "ORDER_CONFIRMED"
+  | "ORDER_DISPATCHED"
+  | "ORDER_ARRIVED"
+  | "ORDER_DELIVERED"
+  | "ORDER_CANCELLED"
+  | "ORDER_SCHEDULED"
+
 /**
  * Get display status for seller orders with proper offer status handling
  */
 export function getSellerOrderDisplayStatus(order: SellerOrderDisplayInput): {
   label: string
+  labelKey: SellerOrderDisplayStatusLabelKey
   className: string
   priority: number
 } {
@@ -125,12 +144,14 @@ export function getSellerOrderDisplayStatus(order: SellerOrderDisplayInput): {
         // Both OFFER_SENT and OFFER_PENDING should show as "Offer Sent"
         return {
           label: "Offer Sent",
+          labelKey: "OFFER_SENT",
           className: "bg-blue-100 text-blue-800",
           priority: 2,
         }
       case "OFFER_COUNTERED":
         return {
           label: "🔥 Buyer's Counter Offer",
+          labelKey: "OFFER_COUNTERED",
           className:
             "bg-green-100 text-green-800 ring-2 ring-green-300 font-semibold",
           priority: 1,
@@ -138,6 +159,7 @@ export function getSellerOrderDisplayStatus(order: SellerOrderDisplayInput): {
       case "OFFER_ACCEPTED":
         return {
           label: "Offer Accepted",
+          labelKey: "OFFER_ACCEPTED",
           className: "bg-green-100 text-green-800",
           priority: 1,
         }
@@ -146,6 +168,7 @@ export function getSellerOrderDisplayStatus(order: SellerOrderDisplayInput): {
         // Order with rejected offer should be filtered out
         return {
           label: "Offer Rejected",
+          labelKey: "OFFER_REJECTED",
           className: "bg-red-100 text-red-800",
           priority: 10,
         }
@@ -154,6 +177,7 @@ export function getSellerOrderDisplayStatus(order: SellerOrderDisplayInput): {
         // Unexpected offer status for pending order
         return {
           label: "Pending",
+          labelKey: "PENDING",
           className: "bg-gray-100 text-gray-800",
           priority: 10,
         }
@@ -165,6 +189,7 @@ export function getSellerOrderDisplayStatus(order: SellerOrderDisplayInput): {
   if (String(order.status) === "BUYER_ON_WAY") {
     return {
       label: "Buyer On Way",
+      labelKey: "BUYER_ON_WAY",
       className: "bg-indigo-100 text-indigo-800", // Same as ORDER_DISPATCHED
       priority: 3,
     }
@@ -173,6 +198,7 @@ export function getSellerOrderDisplayStatus(order: SellerOrderDisplayInput): {
   if (String(order.status) === "BUYER_ARRIVED") {
     return {
       label: "Buyer Arrived",
+      labelKey: "BUYER_ARRIVED",
       className: "bg-purple-100 text-purple-800", // Same as ORDER_ARRIVED
       priority: 4,
     }
@@ -183,6 +209,7 @@ export function getSellerOrderDisplayStatus(order: SellerOrderDisplayInput): {
   )
   return {
     label: statusConfig.displayText,
+    labelKey: order.status as SellerOrderDisplayStatusLabelKey,
     className: statusConfig.badgeClass,
     priority: statusConfig.priority,
   }

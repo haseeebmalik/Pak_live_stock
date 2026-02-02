@@ -13,6 +13,7 @@ export const signupSchema = z.object({
     }),
   "cf-turnstile-response": z.string().min(10).max(10_000).optional(),
   parentRef: z.string().trim().optional(), // Optional parent referral key (parentRefKey)
+  locale: z.string().min(2).max(5).optional(), // e.g. "en", "ur" for email language
 })
 
 export type SignupInput = z.infer<typeof signupSchema>

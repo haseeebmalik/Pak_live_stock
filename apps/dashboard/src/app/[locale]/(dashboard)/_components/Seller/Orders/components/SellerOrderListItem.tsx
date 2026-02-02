@@ -1,4 +1,7 @@
+/* eslint-disable import/order */
 "use client"
+
+import { useTranslation } from "react-i18next"
 
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
@@ -8,19 +11,19 @@ import {
   normalizeQuantityToProperUnits,
   parseQuantity,
 } from "@package/utils"
-import { Eye, MapPin, Package } from "lucide-react"
+import { CalendarDays, Eye, Package } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 import type { $Enums } from "@package/db"
 
 import { useLocale } from "@/hooks/useLocale"
-import { formatDeliverySchedule } from "@/lib/buyerStatusAndDateUtils"
+import { formatDate, formatTimeRange } from "@/lib/buyerStatusAndDateUtils"
 import {
   getSellerOrderDisplayStatus,
   type SellerOrderStatus,
   shouldShowSellerPriceInfo,
 } from "@/lib/sellerStatusAndDateUtils"
-import { formatDateConsistent } from "@/lib/sellerStatusAndDateUtils/dateUtils"
+import { formatLocationName } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 import { formatSellerCurrency } from "@/lib/sellerStatusAndDateUtils/statusUtils"
 
 interface SellerOrderListItemProps {
@@ -64,6 +67,7 @@ export function SellerOrderListItem({
   offerExpiresAt,
   expiresAt,
 }: SellerOrderListItemProps) {
+  const { t } = useTranslation("dashboard")
   const router = useRouter()
   const { locale } = useLocale()
 
@@ -84,23 +88,14 @@ export function SellerOrderListItem({
   const displayUnit = finalUnit === "liter" ? "L" : finalUnit
   const displayQuantity = `${normalizedQuantity.value} ${displayUnit}`
 
-  // Format delivery location: capitalize first letter, lowercase rest for each word
-  // Format: "Tehsil, District, Province" (e.g., "Jand, Attock, Punjab")
-  const formatLocation = (str: string): string => {
-    if (!str) return ""
-    return str
-      .split(" ")
-      .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-      .join(" ")
-  }
-
-  const formattedLocation = (() => {
-    const parts: string[] = []
-    if (deliveryTehsil) parts.push(formatLocation(deliveryTehsil))
-    if (deliveryDistrict) parts.push(formatLocation(deliveryDistrict))
-    if (deliveryProvince) parts.push(formatLocation(deliveryProvince))
-    return parts.length > 0 ? parts.join(", ") : buyerLocation
-  })()
+  const formattedLocation =
+    [
+      formatLocationName(deliveryTehsil),
+      formatLocationName(deliveryDistrict),
+      formatLocationName(deliveryProvince),
+    ]
+      .filter(Boolean)
+      .join(", ") || buyerLocation
 
   const handleViewDetails = () => {
     router.push(`/${locale}/seller/orders/${id}`)
@@ -157,20 +152,49 @@ export function SellerOrderListItem({
               <Badge
                 className={`shrink-0 text-xs ${getDisplayStatus().className}`}
               >
-                {getDisplayStatus().label}
+                {t(
+                  `sellerOrderListItem.status.${getDisplayStatus().labelKey}`,
+                  {
+                    defaultValue: getDisplayStatus().label,
+                  }
+                )}
               </Badge>
             </div>
-            <div className="flex flex-col gap-1 text-xs text-muted-foreground sm:flex-row sm:items-center sm:gap-4 sm:text-sm">
+            <div className="flex flex-col gap-2 text-xs text-muted-foreground sm:flex-row sm:items-start sm:gap-4 sm:text-sm">
               <div className="flex items-center gap-1">
-                <Package className="size-3 sm:size-4" />
+                <Package className="size-4 shrink-0" />
                 <span className="truncate">
-                  {productType} • {displayQuantity}
+                  {t(`orderListItem.productType.${productType}`, {
+                    defaultValue: productType,
+                  })}{" "}
+                  • {displayQuantity}
                 </span>
               </div>
-              <div className="flex items-center gap-1">
-                <MapPin className="size-3 sm:size-4" />
-                <span className="truncate">{formattedLocation}</span>
-              </div>
+              {deliveryDate && (
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-sm font-medium text-foreground">
+                    {hasOwnVehicle
+                      ? t("sellerOrderListItem.pickUp")
+                      : t("sellerOrderListItem.delivery")}
+                  </span>
+                  <span
+                    className="inline-flex w-fit shrink-0 items-center gap-1 whitespace-nowrap text-muted-foreground"
+                    dir="ltr"
+                  >
+                    <CalendarDays className="size-4 shrink-0" />
+                    {formatDate(deliveryDate)}
+                    {deliveryTimeSlot && (
+                      <>
+                        <span aria-hidden>•</span>
+                        {formatTimeRange(
+                          deliveryTimeSlot.startTime,
+                          deliveryTimeSlot.endTime
+                        )}
+                      </>
+                    )}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
@@ -180,30 +204,46 @@ export function SellerOrderListItem({
       </CardHeader>
 
       <CardContent className="relative z-10 pt-0">
-        {/* Key info - always visible */}
-        <div className="mb-3">
-          <div className="mb-1 text-sm text-muted-foreground">
-            <span className="font-medium">Buyer:</span> {buyerName}
+        {/* Key info - same structure as buyer order list item */}
+        <div className="mb-3 flex flex-col gap-2">
+          <div className="flex flex-col gap-0.5">
+            <span className="text-sm font-medium">
+              {t("orderListItem.transport")}
+            </span>
+            <span className="text-sm text-muted-foreground">
+              {hasOwnVehicle
+                ? t("orderListItem.ownVehicle")
+                : t("orderListItem.needTransport")}
+            </span>
           </div>
-          <div className="text-sm text-muted-foreground">
-            <span className="font-medium">
-              {hasOwnVehicle ? "Pick up:" : "Delivery:"}
-            </span>{" "}
-            {formatDeliverySchedule(deliveryDate, deliveryTimeSlot) ||
-              formatDateConsistent(deliveryDate)}
+          <div className="flex flex-col gap-0.5">
+            <span className="text-sm font-medium">
+              {t("sellerOrderListItem.buyer")}
+            </span>
+            <span className="text-sm text-muted-foreground">{buyerName}</span>
           </div>
+          {(deliveryTehsil || deliveryDistrict || deliveryProvince) && (
+            <div className="flex flex-col gap-0.5">
+              <span className="text-sm font-medium">
+                {t("orderListItem.location")}
+              </span>
+              <span className="text-sm text-muted-foreground" dir="ltr">
+                {formattedLocation}
+              </span>
+            </div>
+          )}
         </div>
 
-        {/* Action Button */}
-        <div className="mt-4 flex justify-start">
+        {/* Action Buttons - same wrapper as buyer */}
+        <div className="mt-4 flex gap-2">
           <Button
-            className="text-xs sm:text-sm"
+            className="w-full sm:w-auto"
             size="sm"
             variant="outline"
             onClick={handleViewDetails}
           >
             <Eye className="mr-2 size-4" />
-            View Details
+            {t("sellerOrderListItem.viewDetails")}
           </Button>
         </div>
       </CardContent>

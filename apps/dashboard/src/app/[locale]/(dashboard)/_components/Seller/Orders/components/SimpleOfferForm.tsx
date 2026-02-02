@@ -1,7 +1,8 @@
-/* eslint-disable  @typescript-eslint/no-unnecessary-condition, max-lines*/
+/* eslint-disable  import/order, sort-imports, @typescript-eslint/no-unnecessary-condition, max-lines*/
 "use client"
 
 import { useEffect, useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
@@ -66,10 +67,11 @@ function PriceInputSection({
   calculateTotal,
   productType,
 }: PriceInputSectionProps) {
+  const { t } = useTranslation("negotiation")
   return (
     <div className="space-y-3">
       <Label className="text-base font-semibold" htmlFor="price">
-        Price per {unit}
+        {t("seller.offerForm.pricePerUnit", { unit })}
       </Label>
 
       <Input
@@ -77,7 +79,7 @@ function PriceInputSection({
         className="pl-12 text-lg font-medium"
         id="price"
         min="0"
-        placeholder="PKR 0"
+        placeholder={t("seller.offerForm.placeholderPkr")}
         step="0.01"
         type="number"
         value={pricePerUnit}
@@ -90,7 +92,7 @@ function PriceInputSection({
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-green-700">
-                  Order Amount:
+                  {t("seller.offerForm.orderAmount")}
                 </span>
                 <span className="text-base font-semibold text-green-800">
                   PKR {calculateTotal().toLocaleString()}
@@ -98,18 +100,18 @@ function PriceInputSection({
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-green-700">
-                  Service Fee:
+                  {t("seller.offerForm.serviceFee")}
                 </span>
                 <span className="text-base font-semibold text-green-800">
                   PKR {BUYER_SERVICE_FEE}
                 </span>
               </div>
               <p className="text-xs text-green-600">
-                Take this service fee from the buyer
+                {t("seller.offerForm.serviceFeeHint")}
               </p>
               <div className="flex items-center justify-between border-t border-green-300 pt-3">
                 <span className="text-base font-semibold text-green-900">
-                  Subtotal:
+                  {t("seller.offerForm.subtotal")}
                 </span>
                 <span className="text-xl font-bold text-green-900">
                   PKR {(calculateTotal() + BUYER_SERVICE_FEE).toLocaleString()}
@@ -122,7 +124,10 @@ function PriceInputSection({
                   productType,
                   { value: quantity, unit }
                 )
-                return `${normalizedQuantity.value} ${normalizedQuantity.unit} × PKR ${parseFloat(pricePerUnit).toLocaleString()}`
+                return t("seller.offerForm.calculationLine", {
+                  quantity: `${normalizedQuantity.value} ${normalizedQuantity.unit}`,
+                  price: parseFloat(pricePerUnit).toLocaleString(),
+                })
               })()}
             </p>
           </div>
@@ -137,12 +142,15 @@ function TransportSection({
   setOffersTransport,
   hasOwnVehicle,
 }: TransportSectionProps) {
+  const { t } = useTranslation("negotiation")
   // If buyer provides transport, seller cannot offer transport
   const isDisabled = hasOwnVehicle
 
   return (
     <div className="space-y-3">
-      <Label className="text-base font-semibold">Transport Service</Label>
+      <Label className="text-base font-semibold">
+        {t("seller.offerForm.transportService")}
+      </Label>
       <div
         className={`flex items-center justify-between rounded-lg border p-4 ${
           isDisabled ? "opacity-60" : ""
@@ -151,11 +159,13 @@ function TransportSection({
         <div className="flex items-center gap-3">
           <Truck className="size-5 text-muted-foreground" />
           <div>
-            <p className="font-medium">Offer Transport Service</p>
+            <p className="font-medium">
+              {t("seller.offerForm.offerTransport")}
+            </p>
             <p className="text-sm text-muted-foreground">
               {isDisabled
-                ? "Buyer will provide their own vehicle"
-                : "Include delivery in your offer"}
+                ? t("seller.offerForm.buyerOwnVehicle")
+                : t("seller.offerForm.includeDelivery")}
             </p>
           </div>
         </div>
@@ -169,7 +179,7 @@ function TransportSection({
       {offersTransport && !isDisabled && (
         <div className="rounded border border-blue-200 bg-blue-50 p-3">
           <p className="text-xs text-blue-700">
-            ✅ Great! Offering transport makes your offer more attractive
+            {t("seller.offerForm.transportAttractive")}
           </p>
         </div>
       )}
@@ -222,14 +232,17 @@ function FarmSelectionSection({
     }
   }
 
+  const { t } = useTranslation("negotiation")
+
   if (farms.length === 0) {
     return (
       <div className="space-y-3">
-        <Label className="text-base font-semibold">Select Farm</Label>
+        <Label className="text-base font-semibold">
+          {t("seller.offerForm.selectFarm")}
+        </Label>
         <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4">
           <p className="mb-3 text-sm text-yellow-800">
-            ⚠️ No active farms found for {productType} products. Please create a
-            farm first.
+            {t("seller.offerForm.noFarmsMessage", { productType })}
           </p>
           <Button
             className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100"
@@ -244,7 +257,7 @@ function FarmSelectionSection({
             }}
           >
             <Plus className="mr-2 size-4" />
-            Create Farm
+            {t("seller.offerForm.createFarm")}
           </Button>
         </div>
       </div>
@@ -253,10 +266,14 @@ function FarmSelectionSection({
 
   return (
     <div className="space-y-3">
-      <Label className="text-base font-semibold">Select Farm</Label>
+      <Label className="text-base font-semibold">
+        {t("seller.offerForm.selectFarm")}
+      </Label>
       <Select value={selectedFarmId} onValueChange={onSelectFarm}>
         <SelectTrigger>
-          <SelectValue placeholder="Choose a farm to offer from" />
+          <SelectValue
+            placeholder={t("seller.offerForm.chooseFarmPlaceholder")}
+          />
         </SelectTrigger>
         <SelectContent>
           {farms.map((farm) => (
@@ -281,7 +298,7 @@ function FarmSelectionSection({
           </div>
           <div className="border-t pt-2">
             <p className="text-xs font-medium text-gray-700">
-              Available Capacity:
+              {t("seller.offerForm.availableCapacity")}
             </p>
             <p className="text-sm font-semibold text-gray-900">
               {getCapacityDisplay(selectedFarm)}
@@ -289,7 +306,7 @@ function FarmSelectionSection({
             {selectedFarm.capacityMode === "PER_DAY" &&
               selectedFarm.totalDailyCapacity && (
                 <p className="text-xs text-gray-500">
-                  Total Daily:{" "}
+                  {t("seller.offerForm.totalDaily")}{" "}
                   {selectedFarm.totalDailyCapacity.toLocaleString()}{" "}
                   {selectedFarm.capacityUnit}
                 </p>
@@ -303,15 +320,17 @@ function FarmSelectionSection({
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-red-600" />
           <div className="flex-1">
             <p className="text-sm font-semibold text-red-800">
-              Insufficient Capacity
+              {t("seller.offerForm.insufficientCapacity")}
             </p>
             <p className="mt-1 text-xs text-red-700">
-              Order requires {orderQuantity.toLocaleString()}{" "}
-              {selectedFarm.capacityUnit}, but farm has{" "}
-              {selectedFarm.capacityMode === "ONE_TIME"
-                ? selectedFarm.availableSellingCapacity.toLocaleString()
-                : selectedFarm.availableDailyCapacity.toLocaleString()}{" "}
-              {selectedFarm.capacityUnit}. Please increase your farm capacity.
+              {t("seller.offerForm.insufficientCapacityMessage", {
+                required: orderQuantity.toLocaleString(),
+                unit: selectedFarm.capacityUnit,
+                available:
+                  selectedFarm.capacityMode === "ONE_TIME"
+                    ? selectedFarm.availableSellingCapacity.toLocaleString()
+                    : selectedFarm.availableDailyCapacity.toLocaleString(),
+              })}
             </p>
             <div className="mt-3">
               <Button
@@ -323,7 +342,7 @@ function FarmSelectionSection({
                   }
                 }}
               >
-                Add Capacity
+                {t("seller.offerForm.addCapacity")}
               </Button>
             </div>
           </div>
@@ -339,6 +358,7 @@ export function SimpleOfferForm({
   onSubmit,
   orderId,
 }: SimpleOfferFormProps) {
+  const { t } = useTranslation("negotiation")
   const { toast } = useToast()
   const utils = api.useUtils()
   const [pricePerUnit, setPricePerUnit] = useState<string>("")
@@ -394,8 +414,8 @@ export function SimpleOfferForm({
     if (isNaN(price) || price <= 0) {
       toast({
         variant: "destructive",
-        title: "Invalid Price",
-        description: "Please enter a valid price greater than zero.",
+        title: t("seller.offerForm.invalidPrice"),
+        description: t("seller.offerForm.invalidPriceMessage"),
       })
       return
     }
@@ -403,8 +423,8 @@ export function SimpleOfferForm({
     if (!selectedFarmId) {
       toast({
         variant: "destructive",
-        title: "Farm Selection Required",
-        description: "Please select a farm to place your offer.",
+        title: t("seller.offerForm.farmRequired"),
+        description: t("seller.offerForm.farmRequiredMessage"),
       })
       return
     }
@@ -413,8 +433,8 @@ export function SimpleOfferForm({
     if (!hasEnoughCapacity && selectedFarm) {
       const capacityField =
         selectedFarm.capacityMode === "ONE_TIME"
-          ? "selling capacity"
-          : "daily available capacity"
+          ? t("seller.offerForm.sellingCapacity")
+          : t("seller.offerForm.dailyAvailableCapacity")
       const availableCapacity =
         selectedFarm.capacityMode === "ONE_TIME"
           ? selectedFarm.availableSellingCapacity
@@ -422,8 +442,13 @@ export function SimpleOfferForm({
 
       toast({
         variant: "destructive",
-        title: "Insufficient Capacity",
-        description: `Order requires ${order.quantity.toLocaleString()} ${selectedFarm.capacityUnit}, but farm has ${availableCapacity.toLocaleString()} ${selectedFarm.capacityUnit}. Please increase your farm's ${capacityField}.`,
+        title: t("seller.offerForm.insufficientCapacity"),
+        description: t("seller.offerForm.insufficientCapacityDescription", {
+          quantity: order.quantity.toLocaleString(),
+          unit: selectedFarm.capacityUnit,
+          available: availableCapacity.toLocaleString(),
+          capacityField,
+        }),
       })
       return
     }
@@ -448,8 +473,8 @@ export function SimpleOfferForm({
     if (!farmToUse) {
       toast({
         variant: "destructive",
-        title: "No Farm Selected",
-        description: "Please select a farm first before updating capacity.",
+        title: t("seller.offerForm.noFarmSelected"),
+        description: t("seller.offerForm.noFarmSelectedMessage"),
       })
       return
     }
@@ -480,10 +505,10 @@ export function SimpleOfferForm({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <DollarSign className="size-5" />
-            Place Your Offer
+            {t("seller.offerForm.placeYourOffer")}
           </CardTitle>
           <p className="text-sm text-muted-foreground">
-            Enter your competitive price and transport options
+            {t("seller.offerForm.subtitle")}
           </p>
         </CardHeader>
         <CardContent>
@@ -526,7 +551,9 @@ export function SimpleOfferForm({
                 !hasEnoughCapacity
               }
             >
-              {isSubmitting ? "Submitting Offer..." : "Submit Offer"}
+              {isSubmitting
+                ? t("seller.offerForm.submittingOffer")
+                : t("seller.offerForm.submitOffer")}
             </Button>
           </form>
         </CardContent>

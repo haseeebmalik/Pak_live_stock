@@ -1,7 +1,9 @@
+/*eslint-disable import/order*/
 "use client"
 
 // import { type FormEvent } from "react"
 import { useRef, useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@package/ui/button"
 import {
@@ -25,6 +27,7 @@ import Link from "next/link"
 
 import type { TurnstileStatus } from "@/hooks/useTurnstile"
 
+import { useLocale } from "@/hooks/useLocale"
 import { TurnstileWidget } from "@/components/Security/Turnstile/TurnstileWidget"
 import { isTurnstileEnabled } from "@/lib/turnstile.client"
 
@@ -39,6 +42,7 @@ function ProviderButtons({
   turnstileStatus,
   executeTurnstile,
   setPendingAction,
+  t,
 }: {
   isSignUp: boolean
   loading: boolean
@@ -49,6 +53,7 @@ function ProviderButtons({
   turnstileStatus: TurnstileStatus
   executeTurnstile: React.MutableRefObject<(() => void) | undefined>
   setPendingAction: (action: (token: string) => Promise<void>) => void
+  t: (key: string) => string
 }) {
   const enabled = isTurnstileEnabled()
 
@@ -75,7 +80,7 @@ function ProviderButtons({
     <>
       <section className="flex items-center gap-4">
         <hr className="flex-1 border-foregroundGrey" />
-        <p className="text-center text-foregroundGrey">or</p>
+        <p className="text-center text-foregroundGrey">{t("divider.or")}</p>
         <hr className="flex-1 border-foregroundGrey" />
       </section>
       <Button
@@ -103,7 +108,9 @@ function ProviderButtons({
             fill="#EA4335"
           />
         </svg>
-        {isSignUp ? "Sign up" : "Continue"} with Google
+        {isSignUp
+          ? t("buttons.signUpWithGoogle")
+          : t("buttons.continueWithGoogle")}
       </Button>
       {/* <Button
         className="w-full"
@@ -174,6 +181,8 @@ export function Auth({ isSignUp = false }: AuthProps) {
     useState<TurnstileStatus>("idle")
   const executeTurnstile = useRef<() => void>()
   const enabled = isTurnstileEnabled()
+  const { t } = useTranslation("auth")
+  const { locale } = useLocale()
 
   const {
     email,
@@ -218,10 +227,12 @@ export function Auth({ isSignUp = false }: AuthProps) {
       <Card className="w-full overflow-hidden">
         <CardHeader>
           <CardTitle className="text-center text-2xl">
-            {isSignUp ? "Sign Up" : "Sign In"}
+            {isSignUp ? t("headings.signUp") : t("headings.signIn")}
           </CardTitle>
           <CardDescription className="text-center">
-            {`Enter your details below to ${isSignUp ? "create an account" : "login to your account"}`}
+            {isSignUp
+              ? t("headings.signUpDescription")
+              : t("headings.signInDescription")}
           </CardDescription>
         </CardHeader>
         <CardContent className="overflow-hidden px-4 sm:px-6">
@@ -311,6 +322,7 @@ export function Auth({ isSignUp = false }: AuthProps) {
               isSignUp={isSignUp}
               loading={loading}
               setPendingAction={setPendingAction}
+              t={t}
               turnstileStatus={turnstileStatus}
               onProviderLogin={handleLoginWithProvider}
             />
@@ -338,9 +350,14 @@ export function Auth({ isSignUp = false }: AuthProps) {
           </Tabs> */}
 
           <div className="mt-4 text-center text-sm">
-            {isSignUp ? "Already" : "Don't"} have an account?{" "}
-            <Link className="underline" href={isSignUp ? "/signin" : "/signup"}>
-              {isSignUp ? "Sign in" : "Sign up"}
+            {isSignUp
+              ? t("links.alreadyHaveAccount")
+              : t("links.dontHaveAccount")}{" "}
+            <Link
+              className="underline"
+              href={isSignUp ? `/${locale}/signin` : `/${locale}/signup`}
+            >
+              {isSignUp ? t("links.signInLink") : t("links.signUpLink")}
             </Link>
           </div>
         </CardContent>
@@ -348,31 +365,11 @@ export function Auth({ isSignUp = false }: AuthProps) {
       <Dialog open={showModal} onOpenChange={setshowModal}>
         <DialogContent className="w-[calc(100%-2rem)] sm:w-[calc(100%-3rem)]">
           <DialogHeader>
-            <DialogTitle>Check your email</DialogTitle>
+            <DialogTitle>{t("modals.checkYourEmail")}</DialogTitle>
             <DialogDescription className="text-foreground">
-              {/* {authMethod === "magic-link" ? (
-                <>
-                  A sign {isSignUp ? "up" : "in"} link has been sent to your
-                  email address, {email}. Click the link to{" "}
-                  {isSignUp ? "sign up" : "sign in"}.
-                </>
-              ) : ( */}
-              <>
-                {isSignUp ? (
-                  <>
-                    A verification link has been sent to your email address,{" "}
-                    <span className="font-medium">{email}</span>. Please click
-                    the link to verify your account and complete the
-                    registration process.
-                  </>
-                ) : (
-                  <>
-                    A sign in link has been sent to your email address, {email}.
-                    Click the link to sign in.
-                  </>
-                )}
-              </>
-              {/* )} */}
+              {isSignUp
+                ? t("modals.verificationLinkSentSignUp", { email })
+                : t("modals.signInLinkSent", { email })}
             </DialogDescription>
           </DialogHeader>
         </DialogContent>

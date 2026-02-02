@@ -2,7 +2,13 @@ import { createHash, randomBytes, randomUUID } from "crypto"
 
 import { hashPassword, verifyTurnstileToken } from "@package/auth"
 import { db, ReferralType } from "@package/db"
-import { EmailVerificationEmail, sendEmail } from "@package/email"
+import {
+  EmailVerificationEmail,
+  getEmailTranslations,
+  logDevEmailState,
+  sendEmail,
+  shouldSendEmail,
+} from "@package/email"
 import { signupSchema } from "@package/validations"
 import { NextResponse } from "next/server"
 
@@ -28,6 +34,7 @@ export async function POST(req: Request) {
       name,
       "cf-turnstile-response": turnstileToken,
       parentRef,
+      locale: bodyLocale,
     } = parsed.data
 
     // Verify Turnstile token
@@ -179,27 +186,32 @@ export async function POST(req: Request) {
     const baseUrl = process.env.NEXTAUTH_URL || "http://localhost:3000"
     const verificationUrl = `${baseUrl}/verify-email?token=${verificationToken}`
 
-    // Send verification email
+    // Send verification email (in dev, send only if SEND_EMAIL_IN_DEV=true; otherwise log link)
+    const willSend = shouldSendEmail()
+    logDevEmailState("register verification")
     try {
-      // In development, log the verification URL to console instead of sending email
-      if (process.env.NEXT_PUBLIC_APP_ENV !== "production") {
+      if (!willSend) {
         // eslint-disable-next-line no-console
         console.log(
           `[DEV][Auth] Email verification for ${email} → ${verificationUrl}`
         )
       } else {
+        const locale = bodyLocale ?? undefined
+        const t = getEmailTranslations(locale).verification
         await sendEmail({
           email: [email],
-          subject: "Verify your email address",
+          subject: t.subject,
           react: EmailVerificationEmail({
             verificationLink: verificationUrl,
             userName: user.name || email,
+            locale,
           }),
         })
       }
-    } catch {
-      // Email sending failed - don't fail registration
-      // User can request a new verification email if needed
+    } catch (err) {
+      // Email sending failed - don't fail registration; user can resend
+      // eslint-disable-next-line no-console
+      console.error("[DEV][Auth] Verification email send failed:", err)
     }
 
     // Remove sensitive data from response (password field is intentionally unused)

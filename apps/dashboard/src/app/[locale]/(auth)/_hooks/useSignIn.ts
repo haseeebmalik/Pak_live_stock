@@ -1,5 +1,7 @@
+/*eslint-disable import/order, @typescript-eslint/no-unnecessary-condition*/
 import type { FormEvent } from "react"
 import { useCallback, useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import {
   forgotPasswordSchema,
@@ -24,6 +26,7 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
   const [loading, setLoading] = useState(false)
   const [showModal, setshowModal] = useState(false)
   const { locale } = useLocale()
+  const { t } = useTranslation("auth")
 
   // For magic link authentication
   const handleLoginWithEmail = useCallback(
@@ -42,7 +45,7 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
 
         if (signInResponse?.error) {
           setError(
-            `Failed to sign ${isSignUp ? "up" : "in"}. Please try again.`
+            isSignUp ? t("errors.failedToSignUp") : t("errors.failedToSignIn")
           )
         }
 
@@ -50,12 +53,12 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
           setshowModal(true)
         }
       } catch (error) {
-        setError("An error occurred. Please try again.")
+        setError(t("errors.tryAgain"))
       } finally {
         setLoading(false)
       }
     },
-    [email, isSignUp]
+    [email, isSignUp, t]
   )
 
   // For email/password authentication
@@ -72,7 +75,7 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
           turnstileToken,
         })
         if (!parsed.success) {
-          setError("Please check your email and password format.")
+          setError(t("validation.checkEmailAndPassword"))
           throw new Error("Invalid input.")
         }
 
@@ -86,7 +89,7 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
         })
 
         if (signInResponse?.error) {
-          setError("Invalid email or password. Please try again.")
+          setError(t("errors.invalidEmailOrPassword"))
           throw new Error("Invalid credentials.")
         }
 
@@ -121,13 +124,13 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
           return // Don't set loading to false as we're redirecting
         }
       } catch (error) {
-        setError("An error occurred. Please try again.")
+        setError(t("errors.tryAgain"))
         throw error
       } finally {
         setLoading(false)
       }
     },
-    [locale]
+    [locale, t]
   )
 
   // For email/password registration
@@ -155,7 +158,7 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
           parentRef: parentRef || undefined,
         })
         if (!parsed.success) {
-          setError("Please check your name, email, and password requirements.")
+          setError(t("validation.checkNameEmailPassword"))
           throw new Error("Invalid input.")
         }
 
@@ -172,34 +175,31 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
             // REST field name per plan
             "cf-turnstile-response": signUpData.turnstileToken,
             parentRef: parentRef || undefined,
+            locale: locale ?? undefined,
           }),
         })
 
         const data = await response.json()
 
         if (!response.ok) {
-          throw new Error(data.message || "Failed to register")
+          throw new Error(data.message || t("errors.failedToRegister"))
         }
 
         // Show email verification modal instead of signing in automatically
         setshowModal(true)
       } catch (error) {
         setError(
-          error instanceof Error
-            ? error.message
-            : "An error occurred during registration. Please try again."
+          error instanceof Error ? error.message : t("errors.registrationError")
         )
         // Re-throw so the calling form can display the error message
         throw error instanceof Error
           ? error
-          : new Error(
-              "An error occurred during registration. Please try again."
-            )
+          : new Error(t("errors.registrationError"))
       } finally {
         setLoading(false)
       }
     },
-    []
+    [locale, t]
   )
 
   // For OAuth providers
@@ -232,11 +232,11 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
         // Middleware will also handle redirecting to onboarding if needed
         await signIn(provider, { callbackUrl: `/${locale}/signin` })
       } catch (error) {
-        setError("An error occurred. Please try again.")
+        setError(t("errors.tryAgain"))
         setLoading(false)
       }
     },
-    [locale]
+    [locale, t]
   )
 
   // For password reset request
@@ -250,7 +250,7 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
           "cf-turnstile-response": turnstileToken,
         })
         if (!parsed.success) {
-          setError("Please enter a valid email address.")
+          setError(t("validation.enterValidEmail"))
           return
         }
 
@@ -262,12 +262,13 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
           body: JSON.stringify({
             email,
             "cf-turnstile-response": turnstileToken,
+            locale: locale ?? undefined,
           }),
         })
 
         if (!response.ok) {
           const data = await response.json()
-          throw new Error(data.message || "Failed to send reset email")
+          throw new Error(data.message || t("errors.failedToSendResetEmail"))
         }
 
         // Success is handled by the component
@@ -275,7 +276,7 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
         setLoading(false)
       }
     },
-    []
+    [locale, t]
   )
 
   // For password reset verification
@@ -290,7 +291,7 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
           "cf-turnstile-response": turnstileToken,
         })
         if (!parsed.success) {
-          setError("Please meet the password requirements.")
+          setError(t("validation.meetPasswordRequirements"))
           throw new Error("Invalid input.")
         }
 
@@ -308,7 +309,7 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
 
         if (!response.ok) {
           const data = await response.json()
-          throw new Error(data.message || "Failed to reset password")
+          throw new Error(data.message || t("errors.failedToResetPassword"))
         }
 
         // Success is handled by the component
@@ -316,12 +317,12 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
         if (e instanceof Error) {
           throw e
         }
-        throw new Error("An unknown error occurred")
+        throw new Error(t("errors.unknownError"))
       } finally {
         setLoading(false)
       }
     },
-    []
+    [t]
   )
 
   // For resending verification email
@@ -331,7 +332,7 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
       setLoading(true)
 
       if (!email) {
-        setError("Email is required")
+        setError(t("validation.emailRequired"))
         return
       }
 
@@ -340,13 +341,13 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, locale: locale ?? undefined }),
       })
 
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.message || "Failed to resend verification email")
+        throw new Error(data.message || t("errors.failedToResendVerification"))
       }
 
       // Success - email sent
@@ -355,13 +356,13 @@ export function useSignIn({ isSignUp = false }: UseSignInProps) {
       const errorMessage =
         error instanceof Error
           ? error.message
-          : "Failed to resend verification email"
+          : t("errors.failedToResendVerification")
       setError(errorMessage)
       throw error
     } finally {
       setLoading(false)
     }
-  }, [email])
+  }, [email, locale, t])
 
   return {
     error,

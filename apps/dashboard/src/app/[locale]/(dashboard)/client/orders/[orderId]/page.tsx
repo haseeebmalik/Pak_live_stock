@@ -7,6 +7,7 @@ import { Button } from "@package/ui/button"
 import { useToast } from "@package/ui/toast"
 import { ArrowLeft } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { useTranslation } from "react-i18next"
 
 import type { ChickenWeightRange } from "@package/utils"
 
@@ -53,6 +54,7 @@ export default function OrderDetailsPage({
   const { orderId } = params
   const { user } = useAuth()
   const { toast } = useToast()
+  const { t } = useTranslation("orderDetail")
   const [showReviewModal, setShowReviewModal] = useState(false)
   const [rating, setRating] = useState(0)
   const [comment, setComment] = useState("")
@@ -95,7 +97,7 @@ export default function OrderDetailsPage({
   const createReviewMutation = api.buyer.createReview.useMutation({
     onSuccess: async () => {
       toast({
-        title: "Review submitted",
+        title: t("toast.reviewSubmitted"),
       })
 
       // Invalidate and refetch order details to update hasReview status
@@ -113,8 +115,8 @@ export default function OrderDetailsPage({
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to submit review",
-        description: error.message || "An error occurred. Please try again.",
+        title: t("toast.failedToSubmitReview"),
+        description: error.message || t("toast.errorOccurred"),
       })
     },
   })
@@ -173,14 +175,14 @@ export default function OrderDetailsPage({
         <div className="flex items-center gap-4">
           <Button variant="outline" onClick={() => router.back()}>
             <ArrowLeft className="mr-2 size-4" />
-            Back
+            {t("header.back")}
           </Button>
           <div className="flex-1">
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-bold">Order not found</h1>
+              <h1 className="text-2xl font-bold">{t("error.orderNotFound")}</h1>
             </div>
             <p className="text-muted-foreground">
-              {orderError?.message || "The requested order does not exist."}
+              {orderError?.message || t("error.orderNotFoundMessage")}
             </p>
           </div>
         </div>
@@ -192,8 +194,8 @@ export default function OrderDetailsPage({
     if (rating === 0) {
       toast({
         variant: "destructive",
-        title: "Rating required",
-        description: "Please select a rating before submitting.",
+        title: t("toast.ratingRequired"),
+        description: t("toast.selectRatingBeforeSubmit"),
       })
       return
     }
@@ -391,8 +393,8 @@ export default function OrderDetailsPage({
           cancelledAt={trackingInfo.timeline.cancelledAt}
           cancelledAtStage={orderDetails.cancelledAtStage}
           cancelledBy={orderDetails.cancelledBy}
-          onContactSupport={() => router.push("/support")}
-          onPlaceNewOrder={() => router.push("/client/orders/new")}
+          onContactSupport={() => router.push(`/${locale}/support`)}
+          onPlaceNewOrder={() => router.push(`/${locale}/client/orders/new`)}
         />
       )} */}
 

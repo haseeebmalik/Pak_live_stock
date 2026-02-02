@@ -3,6 +3,7 @@
 import { Button } from "@package/ui/button"
 import { Card, CardContent } from "@package/ui/card"
 import { Truck } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 type StartDispatchCardProps = {
   onStartDispatch: () => void
@@ -13,6 +14,8 @@ export function StartDispatchCard({
   onStartDispatch,
   hasDriverCode = false,
 }: StartDispatchCardProps) {
+  const { t } = useTranslation("orderDetail")
+
   if (hasDriverCode) {
     return null // Don't show if code already generated
   }
@@ -27,12 +30,10 @@ export function StartDispatchCard({
             </div>
             <div className="flex-1">
               <h3 className="text-xl font-bold text-gray-900">
-                Ready to Start Dispatch?
+                {t("seller.startDispatchCard.title")}
               </h3>
               <p className="mt-1 text-sm text-gray-600">
-                Set up your transport details to start dispatching the order.
-                You can either transport yourself or assign a third-party
-                driver.
+                {t("seller.startDispatchCard.description")}
               </p>
             </div>
           </div>
@@ -41,7 +42,7 @@ export function StartDispatchCard({
             size="lg"
             onClick={onStartDispatch}
           >
-            Start Dispatch
+            {t("seller.startDispatchCard.button")}
           </Button>
         </div>
       </CardContent>

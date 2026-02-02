@@ -15,6 +15,7 @@ import {
 } from "@package/ui/alert-dialog"
 import { Button } from "@package/ui/button"
 import { CheckCircle, Clock } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 type BuyerArrivedDeliveryCardProps = {
   isMarkingDelivered: boolean
@@ -29,6 +30,7 @@ export function BuyerArrivedDeliveryCard({
   onOpenChange,
   onMarkDelivered,
 }: BuyerArrivedDeliveryCardProps) {
+  const { t } = useTranslation("orderDetail")
   return (
     <div className="rounded-lg border-2 border-orange-200 bg-gradient-to-br from-orange-50 to-amber-50 p-4 shadow-md">
       <div className="flex flex-col items-center text-center">
@@ -36,11 +38,10 @@ export function BuyerArrivedDeliveryCard({
           <CheckCircle className="size-5 text-orange-600" />
         </div>
         <h4 className="mb-2 text-sm font-semibold text-orange-900">
-          Buyer Arrived
+          {t("seller.buyerArrivedCard.title")}
         </h4>
         <p className="mb-3 text-sm text-orange-700">
-          The buyer arrived at your farm. Once you've handed over the order,
-          mark it as delivered.
+          {t("seller.buyerArrivedCard.description")}
         </p>
         <div className="flex justify-center">
           <AlertDialog
@@ -56,12 +57,12 @@ export function BuyerArrivedDeliveryCard({
                 {isMarkingDelivered ? (
                   <>
                     <Clock className="mr-2 size-4 animate-spin" />
-                    Marking as Delivered...
+                    {t("seller.buyerArrivedCard.markingAsDelivered")}
                   </>
                 ) : (
                   <>
                     <CheckCircle className="mr-2 size-4" />
-                    Order Delivered
+                    {t("seller.buyerArrivedCard.orderDelivered")}
                   </>
                 )}
               </Button>
@@ -70,22 +71,21 @@ export function BuyerArrivedDeliveryCard({
               <AlertDialogHeader>
                 <AlertDialogTitle className="flex items-center gap-2">
                   <CheckCircle className="size-5 text-orange-600" />
-                  Confirm Order Delivery
+                  {t("seller.buyerArrivedCard.confirmTitle")}
                 </AlertDialogTitle>
                 <AlertDialogDescription>
-                  Are you sure you have handed over the order to the buyer? This
-                  action will mark the order as delivered and cannot be undone.
+                  {t("seller.buyerArrivedCard.confirmDescription")}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel className="rounded-lg">
-                  Cancel
+                  {t("seller.buyerArrivedCard.cancel")}
                 </AlertDialogCancel>
                 <AlertDialogAction
                   className="rounded-lg bg-orange-600 hover:bg-orange-700"
                   onClick={onMarkDelivered}
                 >
-                  Yes, Order is Delivered
+                  {t("seller.buyerArrivedCard.confirmButton")}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>

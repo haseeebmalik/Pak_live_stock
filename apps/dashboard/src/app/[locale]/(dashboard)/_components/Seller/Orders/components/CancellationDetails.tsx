@@ -1,6 +1,7 @@
 import { Badge } from "@package/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { AlertTriangle, Calendar, Clock, User } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import {
   formatCurrency,
@@ -22,6 +23,7 @@ export function CancellationDetails({
   refundStatus,
   refundAmount,
 }: CancellationDetailsProps) {
+  const { t } = useTranslation("orderDetail")
   if (!cancelledAt) return null
 
   const getRefundStatusColor = (status?: string) => {
@@ -44,10 +46,10 @@ export function CancellationDetails({
           <div className="rounded-full bg-red-100 p-2">
             <AlertTriangle className="size-6 text-red-600" />
           </div>
-          Cancellation Details
+          {t("seller.cancellationDetails.title")}
         </CardTitle>
         <p className="ml-11 text-sm text-red-700/80">
-          Detailed information about the order cancellation
+          {t("seller.cancellationDetails.description")}
         </p>
       </CardHeader>
       <CardContent className="p-4">
@@ -58,7 +60,7 @@ export function CancellationDetails({
               <div className="flex items-center gap-2">
                 <Calendar className="size-4 text-muted-foreground" />
                 <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  Cancelled On
+                  {t("seller.cancellationDetails.cancelledOn")}
                 </p>
               </div>
               <div className="text-sm font-semibold text-foreground">
@@ -71,7 +73,7 @@ export function CancellationDetails({
                 <div className="flex items-center gap-2">
                   <User className="size-4 text-muted-foreground" />
                   <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    Cancelled By
+                    {t("seller.cancellationDetails.cancelledBy")}
                   </p>
                 </div>
                 <div className="text-sm font-semibold text-foreground">
@@ -87,7 +89,7 @@ export function CancellationDetails({
               <div className="flex items-center gap-2">
                 <AlertTriangle className="size-4 text-muted-foreground" />
                 <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  Cancellation Reason
+                  {t("seller.cancellationDetails.cancellationReason")}
                 </p>
               </div>
               <div className="rounded-lg bg-gray-50 p-3">
@@ -102,12 +104,14 @@ export function CancellationDetails({
               <div className="flex items-center gap-2">
                 <Clock className="size-4 text-muted-foreground" />
                 <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  Refund Information
+                  {t("seller.cancellationDetails.refundInformation")}
                 </p>
               </div>
               <div className="rounded-lg bg-gray-50 p-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-900">Refund Status:</span>
+                  <span className="text-sm text-gray-900">
+                    {t("seller.cancellationDetails.refundStatus")}
+                  </span>
                   {refundStatus && (
                     <Badge className={getRefundStatusColor(refundStatus)}>
                       {refundStatus}
@@ -117,7 +121,7 @@ export function CancellationDetails({
                 {typeof refundAmount === "number" && (
                   <div className="mt-2 flex items-center justify-between">
                     <span className="text-sm text-gray-900">
-                      Refund Amount:
+                      {t("seller.cancellationDetails.refundAmount")}
                     </span>
                     <span className="text-sm font-semibold text-green-700">
                       {formatCurrency(refundAmount)}
@@ -133,10 +137,11 @@ export function CancellationDetails({
             <div className="flex items-start gap-3">
               <AlertTriangle className="mt-0.5 size-4 text-blue-600" />
               <div>
-                <h4 className="font-semibold text-blue-800">Need Help?</h4>
+                <h4 className="font-semibold text-blue-800">
+                  {t("seller.cancellationDetails.needHelp")}
+                </h4>
                 <p className="mt-1 text-sm text-blue-700">
-                  If you have any questions about this cancellation or need
-                  assistance with refunds, please contact our support team.
+                  {t("seller.cancellationDetails.needHelpDescription")}
                 </p>
               </div>
             </div>

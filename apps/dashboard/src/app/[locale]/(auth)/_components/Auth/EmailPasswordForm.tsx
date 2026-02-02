@@ -1,6 +1,8 @@
+/*eslint-disable import/order, react/jsx-sort-props*/
 "use client"
 
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@package/ui/button"
 import { Input } from "@package/ui/input"
@@ -10,6 +12,7 @@ import Link from "next/link"
 
 import type { TurnstileStatus } from "@/hooks/useTurnstile"
 
+import { useLocale } from "@/hooks/useLocale"
 import { isTurnstileEnabled } from "@/lib/turnstile.client"
 
 type EmailPasswordFormProps = {
@@ -43,6 +46,8 @@ export function EmailPasswordForm({
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const { t } = useTranslation("auth")
+  const { locale } = useLocale()
 
   const enabled = isTurnstileEnabled()
 
@@ -52,7 +57,7 @@ export function EmailPasswordForm({
     try {
       await onSubmit(email, password, token)
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "An unexpected error occurred.")
+      setError(e instanceof Error ? e.message : t("errors.unexpectedError"))
     } finally {
       setIsLoading(false)
     }
@@ -82,9 +87,10 @@ export function EmailPasswordForm({
     isLoading || isVerifying || isWidgetLoading || isWidgetInError
 
   const getButtonText = () => {
-    if (isVerifying) return "Verifying..."
-    if (isLoading) return isSignUp ? "Signing up..." : "Signing in..."
-    return isSignUp ? "Sign up" : "Sign in"
+    if (isVerifying) return t("buttons.verifying")
+    if (isLoading)
+      return isSignUp ? t("buttons.signingUp") : t("buttons.signingIn")
+    return isSignUp ? t("buttons.signUp") : t("buttons.signIn")
   }
 
   return (
@@ -93,12 +99,12 @@ export function EmailPasswordForm({
       onSubmit={handleFormSubmit}
     >
       <div className="grid gap-2">
-        <Label htmlFor="email">Email</Label>
+        <Label htmlFor="email">{t("labels.email")}</Label>
         <Input
           required
           disabled={isLoading || isVerifying}
           id="email"
-          placeholder="m@example.com"
+          placeholder={t("placeholders.email")}
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -107,13 +113,13 @@ export function EmailPasswordForm({
 
       <div className="grid gap-2">
         <div className="flex items-center justify-between">
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password">{t("labels.password")}</Label>
           {!isSignUp && (
             <Link
               className="text-sm text-muted-foreground hover:text-primary"
-              href="/reset-password"
+              href={`/${locale}/reset-password`}
             >
-              Forgot password?
+              {t("buttons.forgotPassword")}
             </Link>
           )}
         </div>
@@ -124,7 +130,11 @@ export function EmailPasswordForm({
             disabled={isLoading || isVerifying}
             id="password"
             minLength={8}
-            placeholder={isSignUp ? "Create a password" : "Enter your password"}
+            placeholder={
+              isSignUp
+                ? t("placeholders.createPassword")
+                : t("placeholders.password")
+            }
             type={showPassword ? "text" : "password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -146,7 +156,7 @@ export function EmailPasswordForm({
         </div>
         {isSignUp && (
           <p className="text-xs text-muted-foreground">
-            Password must be at least 8 characters long
+            {t("hints.passwordMinLength")}
           </p>
         )}
       </div>

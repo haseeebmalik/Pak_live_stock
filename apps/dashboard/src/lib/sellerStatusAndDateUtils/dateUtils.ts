@@ -188,6 +188,27 @@ export function formatDateTimeConsistent(dateString: string): string {
 }
 
 /**
+ * Format date and time using the given locale (e.g. "en", "ur").
+ * Uses Intl so month and AM/PM follow the locale (e.g. Urdu "جنوری", "PM").
+ */
+export function formatDateTimeConsistentWithLocale(
+  dateString: string,
+  locale: string
+): string {
+  const date = new Date(dateString)
+  if (isNaN(date.getTime())) return "Invalid Date"
+  const localeTag = locale === "ur" ? "ur-PK" : locale || "en"
+  return date.toLocaleString(localeTag, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  })
+}
+
+/**
  * Format date only in 21 Dec, 2026 format
  */
 export function formatDateConsistent(dateString: string): string {

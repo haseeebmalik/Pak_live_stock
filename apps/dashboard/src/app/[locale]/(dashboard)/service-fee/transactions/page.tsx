@@ -1,4 +1,4 @@
-/* eslint-disable no-nested-ternary */
+/* eslint-disable no-nested-ternary, import/order */
 "use client"
 
 import { useEffect, useState } from "react"
@@ -19,6 +19,7 @@ import type { DateRange } from "@package/utils"
 
 import { useLocale } from "@/hooks/useLocale"
 import { api } from "@/lib/trpc/react"
+import { useTranslation } from "react-i18next"
 
 function formatCurrency(amount: number): string {
   return `Rs ${amount.toLocaleString("en-PK", {
@@ -54,11 +55,8 @@ function getStatusBadgeColor(status: string): string {
   }
 }
 
-function formatStatus(status: string): string {
-  return status.charAt(0) + status.slice(1).toLowerCase().replace(/_/g, " ")
-}
-
 export default function ServiceFeeTransactionsPage(): JSX.Element {
+  const { t } = useTranslation("dashboard")
   const router = useRouter()
   const { locale } = useLocale()
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined)
@@ -146,7 +144,7 @@ export default function ServiceFeeTransactionsPage(): JSX.Element {
           onClick={() => router.push(`/${locale}/`)}
         >
           <ArrowLeft className="size-4" />
-          <span>Back</span>
+          <span>{t("serviceFeeTransactions.back")}</span>
         </button>
       </div>
 
@@ -155,10 +153,10 @@ export default function ServiceFeeTransactionsPage(): JSX.Element {
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
               <CardTitle className="text-2xl font-semibold text-gray-900">
-                Service Fee Transactions
+                {t("serviceFeeTransactions.title")}
               </CardTitle>
               <CardDescription className="text-sm text-gray-600">
-                View all your service fee payments
+                {t("serviceFeeTransactions.description")}
               </CardDescription>
             </div>
             <div className="flex items-center gap-3">
@@ -168,7 +166,7 @@ export default function ServiceFeeTransactionsPage(): JSX.Element {
                   className="text-sm text-gray-600 underline hover:text-gray-900"
                   onClick={handleClearFilter}
                 >
-                  Clear Filter
+                  {t("serviceFeeTransactions.clearFilter")}
                 </button>
               )}
             </div>
@@ -184,8 +182,8 @@ export default function ServiceFeeTransactionsPage(): JSX.Element {
             <div className="py-12 text-center text-gray-500">
               <p>
                 {dateRange
-                  ? "No transactions found for the selected date range"
-                  : "No transactions yet"}
+                  ? t("serviceFeeTransactions.noTransactionsDateRange")
+                  : t("serviceFeeTransactions.noTransactionsYet")}
               </p>
             </div>
           ) : (
@@ -205,7 +203,9 @@ export default function ServiceFeeTransactionsPage(): JSX.Element {
                           <p className="text-lg font-bold text-gray-900">
                             {formatCurrency(transaction.amount)}
                           </p>
-                          <p className="text-xs text-gray-500">Payment</p>
+                          <p className="text-xs text-gray-500">
+                            {t("serviceFeeTransactions.payment")}
+                          </p>
                           <p className="mt-1 text-xs text-gray-600">
                             {formatDate(transaction.date)}
                           </p>
@@ -214,7 +214,9 @@ export default function ServiceFeeTransactionsPage(): JSX.Element {
                       <span
                         className={`inline-block w-fit rounded-full px-2 py-0.5 text-xs font-medium ${getStatusBadgeColor(transaction.status)}`}
                       >
-                        {formatStatus(transaction.status)}
+                        {t(
+                          `serviceFeeTransactions.status.${transaction.status}`
+                        )}
                       </span>
                     </div>
                   )
@@ -231,10 +233,10 @@ export default function ServiceFeeTransactionsPage(): JSX.Element {
                     {isLoadingMore ? (
                       <>
                         <Loader2 className="mr-2 size-4 animate-spin" />
-                        Loading...
+                        {t("serviceFeeTransactions.loading")}
                       </>
                     ) : (
-                      "Load More"
+                      t("serviceFeeTransactions.loadMore")
                     )}
                   </Button>
                 </div>

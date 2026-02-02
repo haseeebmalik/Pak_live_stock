@@ -8,6 +8,7 @@ import {
   Truck,
   XCircle,
 } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import type { SellerOrderStatus } from "@/lib/sellerStatusAndDateUtils/orderUtils"
 import type { $Enums } from "@package/db"
@@ -52,6 +53,8 @@ type TrackingStep = {
 }
 
 export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
+  const { t } = useTranslation("orderDetail")
+
   const getTrackingSteps = (): TrackingStep[] => {
     // Check if this is buyer transport (status or timestamps indicate buyer transport)
     const isBuyerTransport =
@@ -63,16 +66,16 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
     const steps: TrackingStep[] = [
       {
         id: "order-placed",
-        title: "Created",
-        description: "Order has been placed by buyer",
+        title: t("seller.trackingSteps.created"),
+        description: t("seller.trackingSteps.createdDescription"),
         status: "completed",
         timestamp: tracking.createdAt,
         icon: <Package className="size-4" />,
       },
       {
         id: "order-confirmed",
-        title: "Confirmed",
-        description: "Order has been confirmed",
+        title: t("seller.trackingSteps.confirmed"),
+        description: t("seller.trackingSteps.confirmedDescription"),
         status: tracking.confirmedAt ? "completed" : "pending",
         timestamp: tracking.confirmedAt,
         icon: <CheckCircle className="size-4" />,
@@ -81,8 +84,8 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
         ? [
             {
               id: "buyer-on-way",
-              title: "Buyer On Way",
-              description: "Buyer is on the way to pick up the order",
+              title: t("seller.trackingSteps.buyerOnWay"),
+              description: t("seller.trackingSteps.buyerOnWayDescription"),
               status: (tracking.buyerOnWayAt ? "completed" : "pending") as
                 | "completed"
                 | "pending",
@@ -91,8 +94,8 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
             },
             {
               id: "buyer-arrived",
-              title: "Buyer Arrived",
-              description: "Buyer arrived at pickup location",
+              title: t("seller.trackingSteps.buyerArrived"),
+              description: t("seller.trackingSteps.buyerArrivedDescription"),
               status: (tracking.buyerArrivedAt ? "completed" : "pending") as
                 | "completed"
                 | "pending",
@@ -103,8 +106,8 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
         : [
             {
               id: "order-dispatched",
-              title: "Dispatched",
-              description: "Order has been dispatched for delivery",
+              title: t("seller.trackingSteps.dispatched"),
+              description: t("seller.trackingSteps.dispatchedDescription"),
               status: (tracking.dispatchedAt ? "completed" : "pending") as
                 | "completed"
                 | "pending",
@@ -113,8 +116,8 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
             },
             {
               id: "order-arrived",
-              title: "Reached",
-              description: "Order has reached at destination",
+              title: t("seller.trackingSteps.reached"),
+              description: t("seller.trackingSteps.reachedDescription"),
               status: (tracking.arrivedAt ? "completed" : "pending") as
                 | "completed"
                 | "pending",
@@ -124,8 +127,8 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
           ]),
       {
         id: "order-delivered",
-        title: "Delivered",
-        description: "Order has been delivered to buyer",
+        title: t("seller.trackingSteps.delivered"),
+        description: t("seller.trackingSteps.deliveredDescription"),
         status: (tracking.deliveredAt ? "completed" : "pending") as
           | "completed"
           | "pending",
@@ -241,10 +244,10 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
       <CardHeader>
         <CardTitle className="flex items-center">
           <Clock className="mr-2 size-5" />
-          Order Tracking History
+          {t("tracking.title")}
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          Order progress through key stages
+          {t("tracking.description")}
         </p>
       </CardHeader>
       <CardContent>
@@ -269,12 +272,16 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
 
                 return (
                   <Badge className={`shrink-0 ${displayStatus.className}`}>
-                    {displayStatus.label}
+                    {t(`tracking.statuses.${displayStatus.labelKey}`, {
+                      defaultValue: displayStatus.label,
+                    })}
                   </Badge>
                 )
               })()}
               <p className="text-center text-sm text-muted-foreground">
-                Last updated: {formatDateTimeConsistent(tracking.updatedAt)}
+                {t("seller.trackingSteps.lastUpdated", {
+                  date: formatDateTimeConsistent(tracking.updatedAt),
+                })}
               </p>
             </div>
           </div>
@@ -330,7 +337,8 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
                         return (
                           <h4 className={`font-semibold ${titleColor}`}>
                             {step.title}
-                            {isCancelled && " (Cancelled)"}
+                            {isCancelled &&
+                              t("seller.trackingSteps.cancelledSuffix")}
                           </h4>
                         )
                       })()}
@@ -344,7 +352,7 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
                         </div>
                       ) : (
                         <Badge className="bg-gray-100 text-gray-500">
-                          Pending
+                          {t("seller.trackingSteps.pending")}
                         </Badge>
                       )}
                     </div>
@@ -359,13 +367,13 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
                         tracking.vehicleNumber) && (
                         <p className="mt-1 text-xs text-muted-foreground">
                           {tracking.driverName
-                            ? `Driver: ${tracking.driverName}`
+                            ? `${t("seller.trackingSteps.driver")}: ${tracking.driverName}`
                             : ""}
                           {tracking.driverPhone
-                            ? `${tracking.driverName ? " • " : ""}Phone: ${tracking.driverPhone}`
+                            ? `${tracking.driverName ? " • " : ""}${t("seller.trackingSteps.phone")}: ${tracking.driverPhone}`
                             : ""}
                           {tracking.vehicleNumber
-                            ? `${tracking.driverName || tracking.driverPhone ? " • " : ""}Vehicle: ${tracking.vehicleNumber}`
+                            ? `${tracking.driverName || tracking.driverPhone ? " • " : ""}${t("seller.trackingSteps.vehicle")}: ${tracking.vehicleNumber}`
                             : ""}
                         </p>
                       )}

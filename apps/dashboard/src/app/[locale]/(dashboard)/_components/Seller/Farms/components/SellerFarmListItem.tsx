@@ -1,6 +1,8 @@
+/* eslint-disable import/order, sort-imports, no-nested-ternary, @typescript-eslint/no-unnecessary-condition */
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
@@ -64,6 +66,7 @@ export function SellerFarmListItem({
   lastOrderDate,
   onViewDetails,
 }: SellerFarmListItemProps) {
+  const { t } = useTranslation("farms")
   const [showAddCapacityDialog, setShowAddCapacityDialog] = useState(false)
   const cardRef = useRef<HTMLDivElement>(null)
   const highlightTimeoutRef = useRef<NodeJS.Timeout | null>(null)
@@ -115,25 +118,24 @@ export function SellerFarmListItem({
       }
     }
   }, [id])
-  // Helper function to format capacity display based on capacity mode
+  // Helper function to format capacity display - show full amount (no k/M abbreviation)
   const formatCapacity = (capacity: number, unit: "KG" | "DOZEN" | "LITER") => {
-    const formatValue = (val: number) => {
-      if (val >= 1000) {
-        return `${(val / 1000).toFixed(1)}k`
-      }
-      return val.toString()
-    }
+    const fullAmount =
+      Number.isInteger(capacity) || capacity === Math.round(capacity)
+        ? capacity.toString()
+        : Number(capacity)
+            .toFixed(2)
+            .replace(/\.?0+$/, "")
 
-    // Unit-based formatting is the same regardless of capacity mode
     switch (unit) {
       case "LITER":
-        return `${formatValue(capacity)} L`
+        return `${fullAmount} L`
       case "DOZEN":
-        return `${formatValue(capacity)} dozen`
+        return `${fullAmount} dozen`
       case "KG":
-        return `${formatValue(capacity)} kg`
+        return `${fullAmount} kg`
       default:
-        return `${formatValue(capacity)} ${unit}`
+        return `${fullAmount} ${unit}`
     }
   }
 
@@ -147,13 +149,13 @@ export function SellerFarmListItem({
       }
 
       return {
-        label: "Daily Capacity",
+        label: t("dailyCapacity"),
         current: formatCapacity(currentCapacity, capacityUnit),
         total: totalCapacityDaily
           ? formatCapacity(totalCapacityDaily, capacityUnit)
           : null,
         remainingPercentage,
-        remainingLabel: `${remainingPercentage.toFixed(0)}% remaining`,
+        remainingLabel: `${remainingPercentage.toFixed(0)}% ${t("remaining")}`,
         showProgressBar: true,
       }
     } else {
@@ -171,14 +173,14 @@ export function SellerFarmListItem({
 
   // Helper function to get location display with tehsil, district, province
   const getLocationDisplayWithDetails = (location: LocationJson | null) => {
-    if (!location || typeof location !== "object") return "Location not set"
+    if (!location || typeof location !== "object") return t("locationNotSet")
 
     const parts = []
     if (location.tehsil) parts.push(capitalizeFirstLetter(location.tehsil))
     if (location.district) parts.push(capitalizeFirstLetter(location.district))
     if (location.province) parts.push(capitalizeFirstLetter(location.province))
 
-    return parts.length > 0 ? parts.join(", ") : "Location not set"
+    return parts.length > 0 ? parts.join(", ") : t("locationNotSet")
   }
 
   // Helper function to capitalize first letter and make rest lowercase
@@ -187,18 +189,27 @@ export function SellerFarmListItem({
     return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase()
   }
 
-  // Helper function to get farm type display
+  // Helper function to get farm type display (uses locale spelling, e.g. Urdu script for Urdu)
   const getFarmTypeDisplay = (
     type: $Enums.FarmType,
     subType: string | null
   ) => {
-    const typeMap = {
-      CHICKEN: "Chicken",
-      EGG: "Egg",
-      MILK: "Milk",
-    }
-    const baseType = typeMap[type] || type
-    return subType ? `${baseType} - ${subType}` : baseType
+    const baseType = t(`productType.${type}`, {
+      defaultValue:
+        type === "CHICKEN"
+          ? "Chicken"
+          : type === "EGG"
+            ? "Egg"
+            : type === "MILK"
+              ? "Milk"
+              : type,
+    })
+    if (!subType) return baseType
+    const subtypeKey = String(subType).toUpperCase().replace(/\s+/g, "_")
+    const subTypeSpelling = t(`subtypes.${subtypeKey}`, {
+      defaultValue: subType,
+    })
+    return `${baseType} - ${subTypeSpelling}`
   }
 
   return (
@@ -244,7 +255,7 @@ export function SellerFarmListItem({
                   : "border-gray-200 bg-gray-100 text-gray-800"
               }`}
             >
-              {status}
+              {t(`status.${status}`, { defaultValue: status })}
             </Badge>
             <div className="hidden items-center text-xs text-muted-foreground sm:flex">
               <Calendar className="mr-1 size-3" />
@@ -262,7 +273,7 @@ export function SellerFarmListItem({
               {totalCompletedOrders}
             </div>
             <div className="text-xs text-muted-foreground">
-              Completed Orders
+              {t("completedOrders")}
             </div>
           </div>
           {/* Completed Contracts - Commented out for MVP (contracts not included in MVP) */}
@@ -283,7 +294,7 @@ export function SellerFarmListItem({
             <span className="font-medium text-foreground">
               {getCapacityInfo().label}
             </span>
-            {getCapacityInfo().remainingLabel && (
+            {getCapacityInfo().remainingLabel != null && (
               <span className="font-medium text-green-600">
                 {getCapacityInfo().remainingLabel}
               </span>
@@ -303,9 +314,13 @@ export function SellerFarmListItem({
           {/* Capacity details */}
           <div className="space-y-1">
             <div className="flex justify-between text-xs text-muted-foreground">
-              <span>Available: {getCapacityInfo().current}</span>
-              {getCapacityInfo().total && (
-                <span>Total: {getCapacityInfo().total}</span>
+              <span>
+                {t("available")}: {getCapacityInfo().current}
+              </span>
+              {getCapacityInfo().total != null && (
+                <span>
+                  {t("total")}: {getCapacityInfo().total}
+                </span>
               )}
             </div>
           </div>
@@ -314,9 +329,11 @@ export function SellerFarmListItem({
         {/* Last order info - always visible */}
         <div className="mb-2 text-xs text-muted-foreground">
           {lastOrderDate ? (
-            <>Last order: {formatDateConsistent(lastOrderDate)}</>
+            <>
+              {t("lastOrder")}: {formatDateConsistent(lastOrderDate)}
+            </>
           ) : (
-            <>No orders yet</>
+            <>{t("noOrdersYet")}</>
           )}
         </div>
 
@@ -327,7 +344,7 @@ export function SellerFarmListItem({
             size="sm"
             onClick={() => setShowAddCapacityDialog(true)}
           >
-            Update Capacity
+            {t("updateCapacity")}
           </Button>
           <Button
             className="w-auto px-3 text-xs sm:px-4 sm:text-sm"
@@ -335,7 +352,7 @@ export function SellerFarmListItem({
             variant="outline"
             onClick={() => onViewDetails?.(id)}
           >
-            View Details
+            {t("viewDetails")}
           </Button>
         </div>
       </CardContent>

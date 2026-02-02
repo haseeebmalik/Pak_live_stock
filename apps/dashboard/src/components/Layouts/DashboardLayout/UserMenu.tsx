@@ -15,13 +15,17 @@ import { CircleUser, LogOut, MessageSquare, Shield, User } from "lucide-react"
 import Image from "next/image"
 import { useRouter } from "next/navigation"
 import { signOut } from "next-auth/react"
+import { useTranslation } from "react-i18next"
 
 import { Authorization } from "@/components/Misc/Authorization/Authorization"
 import { useAuth } from "@/hooks/useAuth"
+import { useLocale } from "@/hooks/useLocale"
 
 export function UserMenu() {
   const { user, userQuery } = useAuth()
   const router = useRouter()
+  const { locale } = useLocale()
+  const { t } = useTranslation("common")
 
   function capitalizeFirstLetter(string: string) {
     return string.charAt(0).toUpperCase() + string.slice(1)
@@ -77,14 +81,14 @@ export function UserMenu() {
                 variant="body"
               >
                 {userQuery.isLoading
-                  ? "Loading..."
+                  ? t("loading")
                   : `Hi ${capitalizeFirstLetter(user?.name || "")}`}
               </Typography>
               <Typography
                 className="truncate text-xs text-muted-foreground"
                 variant="body"
               >
-                {userQuery.isLoading ? "Loading..." : user?.email}
+                {userQuery.isLoading ? t("loading") : user?.email}
               </Typography>
             </div>
           </div>
@@ -96,18 +100,18 @@ export function UserMenu() {
           <Authorization allowedRoles={["ADMIN"]}>
             <DropdownMenuItem
               className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors hover:bg-accent focus:bg-accent"
-              onClick={() => router.push("/admin")}
+              onClick={() => router.push(`/${locale}/admin`)}
             >
               <Shield className="size-4 text-muted-foreground" />
-              <span>Admin</span>
+              <span>{t("admin")}</span>
             </DropdownMenuItem>
           </Authorization>
           <DropdownMenuItem
             className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors hover:bg-accent focus:bg-accent"
-            onClick={() => router.push("/profile")}
+            onClick={() => router.push(`/${locale}/profile`)}
           >
             <User className="size-4 text-muted-foreground" />
-            <span>Profile</span>
+            <span>{t("profile")}</span>
           </DropdownMenuItem>
           {/* <DropdownMenuItem
             className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors hover:bg-accent focus:bg-accent"
@@ -124,10 +128,10 @@ export function UserMenu() {
               <DropdownMenuSeparator className="my-2" />
               <DropdownMenuItem
                 className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors hover:bg-accent focus:bg-accent"
-                onClick={() => router.push("/feedback")}
+                onClick={() => router.push(`/${locale}/feedback`)}
               >
                 <MessageSquare className="size-4 text-muted-foreground" />
-                <span>Give feedback</span>
+                <span>{t("giveFeedback")}</span>
               </DropdownMenuItem>
             </>
           )}
@@ -138,7 +142,7 @@ export function UserMenu() {
           onClick={() => signOut()}
         >
           <LogOut className="size-4" />
-          <span>Sign out</span>
+          <span>{t("signOut")}</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

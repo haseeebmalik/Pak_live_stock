@@ -18,6 +18,7 @@ import type { $Enums } from "@package/db"
 import type { UseFormReturn } from "react-hook-form"
 
 import { useAuth } from "@/hooks/useAuth"
+import { useLocale } from "@/hooks/useLocale"
 import { api } from "@/lib/trpc/react"
 import { isTurnstileEnabled } from "@/lib/turnstile.client"
 
@@ -137,6 +138,7 @@ export function ContractCreateForm() {
   const router = useRouter()
   const { toast } = useToast()
   const { user } = useAuth()
+  const { locale } = useLocale()
   const timeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   // Turnstile state management
@@ -346,7 +348,7 @@ export function ContractCreateForm() {
 
       // Navigate to contract detail page after toast disappears (default is 5 seconds)
       timeoutRef.current = setTimeout(() => {
-        router.push(`/client/contracts/${contract.id}`)
+        router.push(`/${locale}/client/contracts/${contract.id}`)
       }, 5000)
     },
     onError: (error) => {

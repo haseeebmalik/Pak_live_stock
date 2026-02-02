@@ -3,6 +3,7 @@
 import { Button } from "@package/ui/button"
 import { Eye } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { useTranslation } from "react-i18next"
 
 import { useLocale } from "@/hooks/useLocale"
 
@@ -19,6 +20,7 @@ export function OrderActionButtons({
 }: OrderActionButtonsProps) {
   const router = useRouter()
   const { locale } = useLocale()
+  const { t } = useTranslation("dashboard")
 
   const handleViewDetails = () => {
     router.push(`/${locale}/client/orders/${orderId}`)
@@ -33,7 +35,7 @@ export function OrderActionButtons({
         onClick={handleViewDetails}
       >
         <Eye className="mr-2 size-4" />
-        View Details
+        {t("orderListItem.viewDetails")}
       </Button>
     </div>
   )

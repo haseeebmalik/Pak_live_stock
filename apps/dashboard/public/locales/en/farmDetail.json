@@ -1,0 +1,67 @@
+{
+  "error": {
+    "failedToLoadTitle": "Failed to load farm details",
+    "farmNotFound": "Farm not found"
+  },
+  "header": {
+    "back": "Back",
+    "editFarm": "Edit Farm"
+  },
+  "farmType": {
+    "CHICKEN": "Chicken Farm",
+    "EGG": "Egg Farm",
+    "MILK": "Dairy Farm"
+  },
+  "toast": {
+    "farmDeleted": "Farm deleted",
+    "deleteFailedTitle": "Failed to Delete Farm",
+    "deleteFailedDescription": "An error occurred while deleting your farm. Please try again."
+  },
+  "cta": {
+    "growSales": "Grow your sales",
+    "startSelling": "Start Selling",
+    "startSellingDescription": "Your farm is set. The next step is exciting—head to the marketplace and discover unlimited orders and start selling."
+  },
+  "performance": {
+    "title": "Performance Metrics",
+    "filteredRevenue": "Filtered Revenue",
+    "totalRevenue": "Total Revenue",
+    "completedOrders": "Completed Orders"
+  },
+  "overview": {
+    "title": "Farm Overview",
+    "farmType": "Farm Type",
+    "location": "Location",
+    "viewOnGoogleMaps": "View on Google Maps",
+    "created": "Created",
+    "lastUpdated": "Last Updated",
+    "lastOrder": "Last Order",
+    "noOrdersYet": "No orders yet"
+  },
+  "capacity": {
+    "availableSellingCapacity": "Available Selling Capacity",
+    "productionCapacity": "Production Capacity",
+    "capacityDataDate": "Capacity Data ({{date}})",
+    "noCapacityForDate": "No capacity data available for this date",
+    "availableSellingCapacityDate": "Available Selling Capacity ({{date}})",
+    "dailyCapacity": "Daily Capacity",
+    "dailyCapacityDate": "Daily Capacity ({{date}})",
+    "updateCapacity": "Update Capacity",
+    "pickDate": "Pick a date",
+    "date": "Date",
+    "remaining": "remaining",
+    "noRecordsBeforeDate": "No capacity records exist before this date. Try selecting a more recent date."
+  },
+  "dangerZone": {
+    "title": "Danger Zone",
+    "deleteFarm": "Delete Farm",
+    "deleteWarning": "Once you delete a farm, there is no going back. Please be certain.",
+    "deleteConfirmTitle": "Delete Farm",
+    "deleteConfirmDescription": "Are you sure you want to delete this farm? This action cannot be undone and will permanently remove all farm data, including:",
+    "deleteConfirmItem1": "Farm information and location details",
+    "deleteConfirmItem2": "Production capacity data",
+    "deleteConfirmItem3": "All associated records",
+    "cancel": "Cancel",
+    "deleting": "Deleting..."
+  }
+}

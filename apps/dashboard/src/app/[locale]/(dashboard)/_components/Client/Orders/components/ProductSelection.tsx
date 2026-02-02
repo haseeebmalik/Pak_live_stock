@@ -1,6 +1,8 @@
+/* eslint-disable import/order, sort-imports */
 "use client"
 
 import { useEffect } from "react"
+import { useTranslation } from "react-i18next"
 
 import {
   FormControl,
@@ -53,6 +55,7 @@ export function ProductSelection({
   eggCategory,
   onEggCategoryChange,
 }: ProductSelectionProps) {
+  const { t } = useTranslation("orderCreate")
   const { setValue } = useFormContext<OrderInput>()
 
   // Watch the productType value from the form
@@ -116,7 +119,7 @@ export function ProductSelection({
           name="eggCategory"
           render={({ field }) => (
             <FormItem data-field="eggCategory">
-              <FormLabel>Egg Category</FormLabel>
+              <FormLabel>{t("productSelection.eggCategory")}</FormLabel>
               <Select
                 value={field.value}
                 onValueChange={(value) => {
@@ -132,7 +135,9 @@ export function ProductSelection({
                 <SelectContent>
                   {EGG_CATEGORIES.map((cat) => (
                     <SelectItem key={cat} value={cat}>
-                      {cat === "TABLE_EGGS" ? "Table Eggs" : "Hatching Eggs"}
+                      {cat === "TABLE_EGGS"
+                        ? t("productSelection.tableEggs")
+                        : t("productSelection.hatchingEggs")}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -150,7 +155,7 @@ export function ProductSelection({
           name="productSubType"
           render={({ field }) => (
             <FormItem data-field="productSubType">
-              <FormLabel>Subtype</FormLabel>
+              <FormLabel>{t("form.subtype")}</FormLabel>
               <Select
                 key={`${productType}-${field.value}`}
                 value={field.value}
@@ -161,13 +166,15 @@ export function ProductSelection({
               >
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select subtype" />
+                    <SelectValue placeholder={t("form.selectSubtype")} />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
                   {availableSubtypes.map((subtypeOption: string) => (
                     <SelectItem key={subtypeOption} value={subtypeOption}>
-                      {subtypeOption}
+                      {t(`productSelection.subtypes.${subtypeOption}`, {
+                        defaultValue: subtypeOption,
+                      })}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -184,7 +191,7 @@ export function ProductSelection({
           name="eggSize"
           render={({ field }) => (
             <FormItem data-field="eggSize">
-              <FormLabel>Size</FormLabel>
+              <FormLabel>{t("productSelection.size")}</FormLabel>
               <Select
                 value={field.value}
                 onValueChange={(value) => {
@@ -194,7 +201,9 @@ export function ProductSelection({
               >
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select size" />
+                    <SelectValue
+                      placeholder={t("productSelection.selectSize")}
+                    />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>

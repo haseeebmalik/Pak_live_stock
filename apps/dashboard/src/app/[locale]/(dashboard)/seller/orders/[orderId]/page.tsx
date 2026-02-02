@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unnecessary-condition*/
+/* eslint-disable @typescript-eslint/no-unnecessary-condition, react/jsx-sort-props*/
 /* eslint-disable no-nested-ternary, react/jsx-max-depth, react/no-unescaped-entities */
 /* eslint-disable max-lines */
 "use client"
@@ -9,6 +9,7 @@ import type { ComponentProps } from "react"
 import { Button } from "@package/ui/button"
 import { ArrowLeft } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { useTranslation } from "react-i18next"
 
 import type { $Enums } from "@package/db"
 
@@ -97,6 +98,7 @@ export default function SellerOrderDetailsPage({
 }) {
   const router = useRouter()
   const { orderId } = params
+  const { t } = useTranslation("orderDetail")
   const [showReviewModal, setShowReviewModal] = useState(false)
   const [openSimpleReport, setOpenSimpleReport] = useState(false)
   const [reports, setReports] = useState<ReportData[]>([])
@@ -187,7 +189,11 @@ export default function SellerOrderDetailsPage({
   // Create a mock order object for the display status function - only on client side
   const displayStatus = useMemo(() => {
     if (!orderDetails) {
-      return { label: "Loading...", className: "bg-gray-100 text-gray-800" }
+      return {
+        label: t("seller.trackingSteps.pending"),
+        labelKey: "PENDING" as const,
+        className: "bg-gray-100 text-gray-800",
+      }
     }
 
     const orderForStatus = {
@@ -201,7 +207,7 @@ export default function SellerOrderDetailsPage({
     }
 
     return getSellerOrderDisplayStatus(orderForStatus)
-  }, [orderDetails, activeOffersCount])
+  }, [orderDetails, activeOffersCount, t])
 
   // Mark order as delivered mutation - must be called before any early returns
   const markOrderDelivered = api.seller.markOrderDelivered.useMutation({
@@ -293,12 +299,12 @@ export default function SellerOrderDetailsPage({
         <div className="flex items-center gap-4">
           <Button variant="outline" onClick={() => router.back()}>
             <ArrowLeft className="mr-2 size-4" />
-            Back
+            {t("header.back")}
           </Button>
           <div>
-            <h1 className="text-2xl font-bold">Order Not Found</h1>
+            <h1 className="text-2xl font-bold">{t("error.orderNotFound")}</h1>
             <p className="text-muted-foreground">
-              The requested order could not be found.
+              {orderError?.message || t("error.orderNotFoundMessage")}
             </p>
           </div>
         </div>
@@ -359,7 +365,9 @@ export default function SellerOrderDetailsPage({
         hasCounterOffer={hasCounterOffer}
         orderId={orderDetails.id}
         showViewOffer={showViewOffer}
-        status={displayStatus.label}
+        status={t(`tracking.statuses.${displayStatus.labelKey}`, {
+          defaultValue: displayStatus.label,
+        })}
         statusClassName={displayStatus.className}
         onOpenSimpleReport={() => setOpenSimpleReport(true)}
         onShowReviewModal={() => setShowReviewModal(true)}

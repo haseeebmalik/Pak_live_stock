@@ -10,13 +10,9 @@ import {
   FormMessage,
 } from "@package/ui/form"
 import { Input } from "@package/ui/input"
-import { useState } from "react"
 
-import { Button } from "@package/ui/button"
-import { Check, Info, Languages, User, UserCircle } from "lucide-react"
+import { Check, Info, User, UserCircle } from "lucide-react"
 import { useTranslation } from "react-i18next"
-
-import { SUPPORTED_LOCALES } from "@package/utils"
 
 import { useStepOneOnboarding } from "../../_hooks/useStepOneOnboarding"
 import { MultiStepLayout } from "../MultiStepLayout/MultiStepLayout"
@@ -24,25 +20,15 @@ import { StepLayout } from "../StepLayout/StepLayout"
 
 export function StepOne() {
   const { form, onSubmit } = useStepOneOnboarding()
-  const { i18n } = useTranslation()
-  const [cardLanguage, setCardLanguage] = useState<"en" | "ur">("en")
-  const isUrdu = cardLanguage === "ur"
-
-  const toggleCardLanguage = () => {
-    setCardLanguage(cardLanguage === "en" ? "ur" : "en")
-  }
-
-  // Get translations for the selected card language
-  const getCardTranslation = (key: string) => {
-    return i18n.t(key, { lng: cardLanguage, ns: "common" })
-  }
+  const { t, i18n } = useTranslation("common")
+  const isRtl = i18n.language === "ur"
 
   return (
     <StepLayout
       handleSubmit={form.handleSubmit((values) => onSubmit(values))}
       isLoading={form.formState.isSubmitting}
     >
-      <MultiStepLayout title="What's your name?">
+      <MultiStepLayout title={t("onboarding.title")}>
         <Form {...form}>
           <form
             className="w-full space-y-6"
@@ -58,13 +44,13 @@ export function StepOne() {
                     <FormItem>
                       <FormLabel className="flex items-center gap-2 text-base font-semibold">
                         <User className="size-4 text-primary" />
-                        Name
+                        {t("onboarding.name")}
                       </FormLabel>
                       <FormControl>
                         <Input
                           className="h-12 text-base"
                           disabled={form.formState.isSubmitting}
-                          placeholder="Enter your full name"
+                          placeholder={t("onboarding.namePlaceholder")}
                           {...field}
                         />
                       </FormControl>
@@ -85,7 +71,7 @@ export function StepOne() {
                     <FormItem>
                       <FormLabel className="flex items-center gap-2 text-base font-semibold">
                         <UserCircle className="size-4 text-primary" />
-                        Role
+                        {t("onboarding.role")}
                       </FormLabel>
                       <FormControl>
                         <div className="grid gap-3 md:grid-cols-2">
@@ -119,10 +105,10 @@ export function StepOne() {
                             </div>
                             <div className="flex-1">
                               <div className="text-base font-semibold text-gray-900">
-                                Buyer
+                                {t("onboarding.buyer")}
                               </div>
                               <div className="mt-1 text-sm text-gray-500">
-                                Poultry Transporter or Business
+                                {t("onboarding.buyerDesc")}
                               </div>
                             </div>
                             {field.value === "CLIENT" && (
@@ -164,10 +150,10 @@ export function StepOne() {
                             </div>
                             <div className="flex-1">
                               <div className="text-base font-semibold text-gray-900">
-                                Seller
+                                {t("onboarding.seller")}
                               </div>
                               <div className="mt-1 text-sm text-gray-500">
-                                Poultry Farmer
+                                {t("onboarding.sellerDesc")}
                               </div>
                             </div>
                             {field.value === "SELLER" && (
@@ -185,22 +171,9 @@ export function StepOne() {
                   )}
                 />
 
-                {/* Info Guide Section - Inside Role Card (Translated based on language selection) */}
+                {/* Info Guide Section - Inside Role Card */}
                 <div className="mt-6 rounded-lg border border-blue-200 bg-gradient-to-br from-blue-50/50 to-indigo-50/30 px-3 py-4 md:px-4">
-                  <div className="mb-3 flex justify-end">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={toggleCardLanguage}
-                      className="h-8 gap-1.5 text-xs"
-                    >
-                      <Languages className="size-3.5" />
-                      {SUPPORTED_LOCALES[cardLanguage === "en" ? "ur" : "en"]}
-                    </Button>
-                  </div>
                   <div className="flex flex-col gap-3 md:flex-row md:gap-4">
-                    {/* Icon - Top center on mobile, left on desktop */}
                     <div className="flex justify-center md:shrink-0 md:justify-start">
                       <div className="flex size-11 items-center justify-center rounded-full bg-gradient-to-br from-blue-100 to-indigo-100 shadow-sm">
                         <Info className="size-5 text-blue-600" />
@@ -209,57 +182,54 @@ export function StepOne() {
                     <div className="min-w-0 flex-1 space-y-3">
                       <h3
                         className="break-words text-center text-base font-semibold text-gray-900"
-                        dir={isUrdu ? "rtl" : "ltr"}
+                        dir={isRtl ? "rtl" : "ltr"}
                       >
-                        {getCardTranslation("onboarding.notSureTitle")}
+                        {t("onboarding.notSureTitle")}
                       </h3>
                       <div
                         className="space-y-2.5 text-sm leading-relaxed text-gray-700"
-                        dir={isUrdu ? "rtl" : "ltr"}
+                        dir={isRtl ? "rtl" : "ltr"}
                       >
                         <p>
                           <span className="font-semibold text-gray-900">
-                            {getCardTranslation("onboarding.poultryFarmers")}
+                            {t("onboarding.poultryFarmers")}
                           </span>{" "}
-                          {getCardTranslation("onboarding.poultryFarmersDesc")}{" "}
+                          {t("onboarding.poultryFarmersDesc")}{" "}
                           <span className="font-semibold text-primary">
-                            Seller
-                          </span>
-                          {isUrdu && " منتخب کریں"}
-                          {!isUrdu && " Choose"}
+                            {t("onboarding.seller")}
+                          </span>{" "}
+                          {t("onboarding.choose")}
                         </p>
                         <p>
                           <span className="font-semibold text-gray-900">
-                            {getCardTranslation("onboarding.transporters")}
+                            {t("onboarding.transporters")}
                           </span>{" "}
-                          {getCardTranslation("onboarding.transportersDesc")}{" "}
+                          {t("onboarding.transportersDesc")}{" "}
                           <span className="font-semibold text-primary">
-                            Buyer
-                          </span>
-                          {isUrdu && " منتخب کریں"}
-                          {!isUrdu && " Choose"}
+                            {t("onboarding.buyer")}
+                          </span>{" "}
+                          {t("onboarding.choose")}
                         </p>
                         <p>
                           <span className="font-semibold text-gray-900">
-                            {getCardTranslation("onboarding.partners")}
+                            {t("onboarding.partners")}
                           </span>{" "}
-                          {getCardTranslation("onboarding.partnersDesc")}{" "}
+                          {t("onboarding.partnersDesc")}{" "}
                           <span className="font-semibold text-primary">
-                            Buyer
-                          </span>
-                          {isUrdu && " منتخب کریں"}
-                          {!isUrdu && " Choose"}
+                            {t("onboarding.buyer")}
+                          </span>{" "}
+                          {t("onboarding.choose")}
                         </p>
                       </div>
                       <div
                         className="mt-4 rounded-md border border-green-200 bg-gradient-to-r from-green-50/80 to-emerald-50/60 p-3"
-                        dir={isUrdu ? "rtl" : "ltr"}
+                        dir={isRtl ? "rtl" : "ltr"}
                       >
                         <p className="text-xs leading-relaxed text-gray-700">
                           <span className="font-semibold text-green-700">
-                            {getCardTranslation("onboarding.earnMore")}
+                            {t("onboarding.earnMore")}
                           </span>{" "}
-                          {getCardTranslation("onboarding.earnMoreDesc")}
+                          {t("onboarding.earnMoreDesc")}
                         </p>
                       </div>
                     </div>

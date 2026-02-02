@@ -1,5 +1,7 @@
-/* eslint-disable  import/order, @typescript-eslint/no-unnecessary-condition*/
+/* eslint-disable  import/order, sort-imports, no-nested-ternary,@typescript-eslint/no-unnecessary-condition*/
 "use client"
+
+import { useTranslation } from "react-i18next"
 
 import { $Enums } from "@package/db"
 import { Badge } from "@package/ui/badge"
@@ -7,7 +9,10 @@ import { Card, CardContent } from "@package/ui/card"
 import { BUYER_SERVICE_FEE } from "@package/utils"
 
 import { useAuth } from "@/hooks/useAuth"
-import { getOfferExpirationBanner } from "@/lib/buyerStatusAndDateUtils"
+import {
+  formatDateTime,
+  getOfferExpirationBanner,
+} from "@/lib/buyerStatusAndDateUtils"
 import { SellerRatingDisplay } from "../../../shared/SellerRatingDisplay"
 
 // Using native locale formatting for currency; central currency util not required
@@ -44,6 +49,7 @@ export function OfferCard({
   onSelect,
   unitLabel = "unit",
 }: OfferCardProps) {
+  const { t } = useTranslation("negotiation")
   const { userQuery } = useAuth()
   const freeOrdersRemaining = userQuery.data?.freeOrdersRemaining ?? 0
   const hasFreeOrders = freeOrdersRemaining > 0
@@ -53,7 +59,9 @@ export function OfferCard({
   function SellerOffer({ pricePerUnit, unitLabel }: SellerOfferProps) {
     return (
       <div className="rounded bg-gray-50 p-2 text-center">
-        <p className="text-xs text-muted-foreground">Seller&apos;s Offer</p>
+        <p className="text-xs text-muted-foreground">
+          {t("offerCard.sellersOffer")}
+        </p>
         <p className="text-sm font-bold text-blue-600">PKR {pricePerUnit}</p>
         <p className="text-[10px] text-muted-foreground">/{unitLabel}</p>
       </div>
@@ -80,7 +88,7 @@ export function OfferCard({
             <h4 className="text-lg font-bold text-gray-900">{farmName}</h4>
             {hasCounterOffer && (
               <Badge className="shrink-0 whitespace-nowrap bg-yellow-500 text-xs text-white hover:bg-yellow-600">
-                Counterd
+                {t("offerCard.countered")}
               </Badge>
             )}
           </div>
@@ -136,13 +144,17 @@ export function OfferCard({
                 <div className="rounded-lg border border-green-200 bg-green-50 p-3">
                   <div className="space-y-2">
                     <div className="flex justify-between text-sm">
-                      <span className="text-green-700">Order Amount:</span>
+                      <span className="text-green-700">
+                        {t("offerCard.orderAmount")}
+                      </span>
                       <span className="font-medium text-green-800">
                         PKR {offer.totalAmount.toLocaleString()}
                       </span>
                     </div>
                     <div className="flex justify-between text-sm">
-                      <span className="text-green-700">Service Fee:</span>
+                      <span className="text-green-700">
+                        {t("offerCard.serviceFee")}
+                      </span>
                       {hasFreeOrders ? (
                         <div className="flex items-center gap-2">
                           <span className="font-medium line-through text-muted-foreground">
@@ -159,7 +171,9 @@ export function OfferCard({
                       )}
                     </div>
                     <div className="flex justify-between border-t border-green-300 pt-2 text-sm font-semibold">
-                      <span className="text-green-900">Subtotal:</span>
+                      <span className="text-green-900">
+                        {t("offerCard.subtotal")}
+                      </span>
                       <span className="text-green-900">
                         PKR {(offer.totalAmount + serviceFee).toLocaleString()}
                       </span>
@@ -182,12 +196,22 @@ export function OfferCard({
             }
           )
           if (!banner) return null
+          const time = banner.expiresAt
+            ? formatDateTime(banner.expiresAt)
+            : "N/A"
+          const bannerLabel = !banner.expiresAt
+            ? banner.isExpired
+              ? t("expirationBanner.offerExpired")
+              : t("expirationBanner.offerExpires")
+            : banner.isExpired
+              ? t("expirationBanner.expiredNotAcceptedBy", { time })
+              : t("expirationBanner.urgentExpireBy", { time })
           return (
             <div className="px-4 pb-3">
               <div
                 className={`rounded-md border px-3 py-2 text-xs ${banner.bannerClass}`}
               >
-                {banner.label}
+                {bannerLabel}
               </div>
             </div>
           )

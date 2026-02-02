@@ -1,6 +1,7 @@
-/* eslint-disable @typescript-eslint/no-unnecessary-condition */
+/* eslint-disable @typescript-eslint/no-unnecessary-condition, import/order */
 "use client"
 
+import { useTranslation } from "react-i18next"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Spinner } from "@package/ui/spinner"
@@ -12,6 +13,7 @@ import { api } from "@/lib/trpc/react"
 import { SellerOrderListItem } from "./SellerOrderListItem"
 
 export function SellerOrders() {
+  const { t } = useTranslation("dashboard")
   const router = useRouter()
   const { locale } = useLocale()
 
@@ -73,7 +75,7 @@ export function SellerOrders() {
     content = (
       <div className="flex items-center justify-center py-8">
         <div className="text-sm text-muted-foreground">
-          No recent orders found
+          {t("recentOrders.noRecentOrders")}
         </div>
       </div>
     )
@@ -83,7 +85,7 @@ export function SellerOrders() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center justify-between">
-          <span>Recent Orders</span>
+          <span>{t("recentOrders.title")}</span>
         </CardTitle>
         {/* <p className="text-sm text-muted-foreground">
           Track your confirmed orders, pending offers, and manage deliveries
@@ -98,7 +100,7 @@ export function SellerOrders() {
               variant="outline"
               onClick={handleViewAllOrders}
             >
-              View All Orders
+              {t("recentOrders.viewAllOrders")}
             </Button>
           </div>
         ) : null}

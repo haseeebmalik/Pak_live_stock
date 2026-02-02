@@ -1,8 +1,10 @@
+/* eslint-disable import/order, sort-imports, react/jsx-sort-props */
 import { useState } from "react"
 
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Copy, Phone, Truck, User } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 type TransportDetailsCardProps = {
   driverName?: string
@@ -53,6 +55,7 @@ export function TransportDetailsCard({
   vehicleNumber,
   driverCountryCode = "+92",
 }: TransportDetailsCardProps) {
+  const { t } = useTranslation("orderDetail")
   const [copied, setCopied] = useState(false)
 
   const handleCopyPhone = async () => {
@@ -76,10 +79,10 @@ export function TransportDetailsCard({
           <div className="rounded-full bg-orange-100 p-2">
             <Truck className="size-6 text-orange-600" />
           </div>
-          Transport Details
+          {t("transport.title")}
         </CardTitle>
         <p className="ml-11 text-sm text-orange-700/80">
-          Driver and vehicle information for delivery
+          {t("transport.description")}
         </p>
       </CardHeader>
       <CardContent className="p-6">
@@ -87,7 +90,7 @@ export function TransportDetailsCard({
           {driverName && (
             <DetailItem
               containerClassName="p-4 bg-orange-50/50 rounded-lg border border-orange-100"
-              label="Driver"
+              label={t("transport.driver")}
               value={
                 <div className="flex items-center gap-3">
                   <div className="rounded-full bg-orange-100 p-2">
@@ -103,7 +106,7 @@ export function TransportDetailsCard({
           {driverPhone && (
             <DetailItem
               containerClassName="p-4 bg-amber-50/50 rounded-lg border border-amber-100"
-              label="Phone"
+              label={t("transport.phone")}
               value={
                 <div className="flex items-center gap-3">
                   <div className="rounded-full bg-amber-100 p-2">
@@ -115,7 +118,11 @@ export function TransportDetailsCard({
                   <Button
                     className="size-7 p-0 hover:bg-amber-100"
                     size="sm"
-                    title={copied ? "Copied!" : "Copy phone number"}
+                    title={
+                      copied
+                        ? t("sellerInfo.copied")
+                        : t("sellerInfo.copyPhone")
+                    }
                     variant="ghost"
                     onClick={handleCopyPhone}
                   >
@@ -130,7 +137,7 @@ export function TransportDetailsCard({
           {vehicleNumber && (
             <DetailItem
               containerClassName="p-4 bg-yellow-50/50 rounded-lg border border-yellow-100"
-              label="Vehicle Number"
+              label={t("transport.vehicleNumber")}
               value={
                 <div className="flex items-center gap-3">
                   <div className="rounded-full bg-yellow-100 p-2">

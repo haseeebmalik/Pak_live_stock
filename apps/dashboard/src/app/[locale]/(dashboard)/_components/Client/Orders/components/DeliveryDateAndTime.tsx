@@ -1,6 +1,8 @@
+/* eslint-disable import/order, sort-imports */
 "use client"
 
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@package/ui/button"
 import { Calendar } from "@package/ui/calendar"
@@ -51,6 +53,7 @@ export function DeliveryDateAndTime({
   onTimeEndChange,
   onTimeStartChange,
 }: DeliveryDateAndTimeProps) {
+  const { t } = useTranslation("orderCreate")
   const [isCalendarOpen, setIsCalendarOpen] = useState(false)
 
   return (
@@ -60,7 +63,9 @@ export function DeliveryDateAndTime({
         name="deliveryDate"
         render={({ field }) => (
           <FormItem data-field="deliveryDate">
-            <FormLabel className="text-sm font-medium">Date *</FormLabel>
+            <FormLabel className="text-sm font-medium">
+              {t("deliveryDateAndTime.date")}
+            </FormLabel>
             <FormControl>
               <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
                 <PopoverTrigger asChild>
@@ -76,7 +81,7 @@ export function DeliveryDateAndTime({
                         {formatDate(field.value)}
                       </span>
                     ) : (
-                      <span>Pick a date</span>
+                      <span>{t("deliveryDateAndTime.pickADate")}</span>
                     )}
                   </Button>
                 </PopoverTrigger>

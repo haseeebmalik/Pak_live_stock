@@ -1,7 +1,8 @@
-/* eslint-disable no-nested-ternary */
+/* eslint-disable no-nested-ternary, import/order, sort-imports, react/jsx-sort-props */
 /* eslint-disable react/jsx-max-depth*/
 "use client"
 
+import { useTranslation } from "react-i18next"
 import { Card, CardContent } from "@package/ui/card"
 import { Users } from "lucide-react"
 
@@ -27,6 +28,7 @@ export function SellerAnalyticsCard({
   loading,
   referralSummary,
 }: SellerAnalyticsCardProps): JSX.Element {
+  const { t } = useTranslation("dashboard")
   const {
     sellerName,
     createdAt,
@@ -47,7 +49,7 @@ export function SellerAnalyticsCard({
         <SellerHeader
           createdAt={createdAt}
           loading={!!loading}
-          sellerName={sellerName ?? "Seller"}
+          sellerName={sellerName ?? t("sellerAnalytics.seller")}
           sellerRating={sellerRating}
           sellerReviewCount={sellerReviewCount}
         />
@@ -72,7 +74,7 @@ export function SellerAnalyticsCard({
                     <Users className="size-4 text-orange-700" />
                   </div>
                   <span className="text-xs font-semibold text-orange-800 sm:text-sm">
-                    Total Referrals
+                    {t("sellerAnalytics.totalReferrals")}
                   </span>
                 </div>
                 <div className="mb-1 text-lg font-bold text-gray-900 sm:text-xl lg:text-2xl">
@@ -84,8 +86,10 @@ export function SellerAnalyticsCard({
                 </div>
                 {!loading && (
                   <div className="text-xs font-medium text-orange-800/90">
-                    {referralBuyerCount.toLocaleString()} buyers ·{" "}
-                    {referralSellerCount.toLocaleString()} sellers
+                    {referralBuyerCount.toLocaleString()}{" "}
+                    {t("sellerAnalytics.buyers")} ·{" "}
+                    {referralSellerCount.toLocaleString()}{" "}
+                    {t("sellerAnalytics.sellers")}
                   </div>
                 )}
               </div>

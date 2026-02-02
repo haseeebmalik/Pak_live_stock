@@ -1,6 +1,9 @@
 "use client"
 
+import { useTranslation } from "react-i18next"
+
 export function FarmAddressPolicy(): JSX.Element {
+  const { t } = useTranslation("createFarm")
   return (
     <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
       <div className="flex items-start gap-3">
@@ -19,13 +22,11 @@ export function FarmAddressPolicy(): JSX.Element {
         </div>
         <div>
           <h4 className="text-sm font-semibold text-amber-800">
-            Address Change Policy
+            {t("addressPolicy.title")}
           </h4>
           <p className="mt-1 text-sm text-amber-700">
-            <strong>Important:</strong> Farm address (including location,
-            province, district, tehsil) cannot be changed within 30 days after
-            the last update. Please ensure your address is accurate before
-            creating the farm.
+            <strong>{t("addressPolicy.important")}</strong>{" "}
+            {t("addressPolicy.importantText")}
           </p>
         </div>
       </div>

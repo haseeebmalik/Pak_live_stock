@@ -1,6 +1,8 @@
+/* eslint-disable import/order, sort-imports */
 "use client"
 
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
@@ -38,10 +40,16 @@ interface SellerInfoCardProps {
 function PhoneSection({
   phone,
   copied,
+  phoneLabel,
+  copyPhoneLabel,
+  copiedLabel,
   onCopyPhone,
 }: {
   phone: string
   copied: boolean
+  phoneLabel: string
+  copyPhoneLabel: string
+  copiedLabel: string
   onCopyPhone: () => void
 }) {
   return (
@@ -49,14 +57,14 @@ function PhoneSection({
       <Phone className="size-4 shrink-0 text-muted-foreground" />
       <div className="min-w-0 flex-1">
         <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          Phone
+          {phoneLabel}
         </p>
         <div className="flex items-center gap-2">
           <p className="break-words text-sm text-gray-700">{phone}</p>
           <Button
             className="size-6 p-0 hover:bg-gray-100"
             size="sm"
-            title={copied ? "Copied!" : "Copy phone number"}
+            title={copied ? copiedLabel : copyPhoneLabel}
             variant="ghost"
             onClick={onCopyPhone}
           >
@@ -79,6 +87,9 @@ function FarmInfoSection({
   sellerDistrict,
   sellerTehsil,
   sellerLocation,
+  farmNameLabel,
+  locationLabel,
+  viewOnMapLabel,
 }: {
   farmName: string
   farmLocation: string
@@ -86,6 +97,9 @@ function FarmInfoSection({
   sellerDistrict?: string
   sellerTehsil?: string
   sellerLocation?: string
+  farmNameLabel: string
+  locationLabel: string
+  viewOnMapLabel: string
 }) {
   const capitalizeWord = (value?: string) =>
     value ? value.charAt(0).toUpperCase() + value.slice(1).toLowerCase() : ""
@@ -100,7 +114,7 @@ function FarmInfoSection({
         <Building2 className="mt-1 size-4 shrink-0 text-muted-foreground" />
         <div className="min-w-0">
           <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            Farm Name
+            {farmNameLabel}
           </p>
           <p className="break-words text-sm text-gray-700">{farmName}</p>
         </div>
@@ -110,7 +124,7 @@ function FarmInfoSection({
         <MapPin className="mt-1 size-4 shrink-0 text-muted-foreground" />
         <div className="min-w-0">
           <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            Location
+            {locationLabel}
           </p>
           <p className="break-words text-sm text-gray-700">
             {addressParts.length > 0 ? addressParts.join(", ") : farmLocation}
@@ -127,7 +141,7 @@ function FarmInfoSection({
                 }}
               >
                 <Navigation className="mr-1 size-3" />
-                View on Map
+                {viewOnMapLabel}
               </Button>
             </div>
           )}
@@ -139,6 +153,7 @@ function FarmInfoSection({
 
 export function SellerInfoCard({ sellerInfo }: SellerInfoCardProps) {
   const [copied, setCopied] = useState(false)
+  const { t } = useTranslation("orderDetail")
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString("en-US", {
@@ -163,7 +178,7 @@ export function SellerInfoCard({ sellerInfo }: SellerInfoCardProps) {
       <CardHeader className="border-b bg-gradient-to-r from-orange-50 to-amber-50 pb-3">
         <CardTitle className="flex items-center gap-2 text-lg text-orange-900">
           <User className="size-5" />
-          Seller Information
+          {t("sellerInfo.title")}
         </CardTitle>
       </CardHeader>
       <CardContent className="p-6">
@@ -181,6 +196,7 @@ export function SellerInfoCard({ sellerInfo }: SellerInfoCardProps) {
                 {sellerInfo.name}
               </h3>
               <SellerRatingDisplay
+                noReviewsYetLabel={t("sellerInfo.noReviewsYet")}
                 rating={sellerInfo.sellerRating ?? null}
                 reviewCount={sellerInfo.sellerReviewCount ?? 0}
                 size="sm"
@@ -196,24 +212,34 @@ export function SellerInfoCard({ sellerInfo }: SellerInfoCardProps) {
           <FarmInfoSection
             farmLocation={sellerInfo.farmLocation}
             farmName={sellerInfo.farmName}
+            farmNameLabel={t("sellerInfo.farmName")}
+            locationLabel={t("sellerInfo.location")}
             sellerDistrict={sellerInfo.sellerDistrict}
             sellerLocation={sellerInfo.sellerLocation}
             sellerProvince={sellerInfo.sellerProvince}
             sellerTehsil={sellerInfo.sellerTehsil}
+            viewOnMapLabel={t("sellerInfo.viewOnMap")}
           />
 
           {/* Right Column - Contact Information */}
           <div className="space-y-4">
             <PhoneSection
               copied={copied}
+              copiedLabel={t("sellerInfo.copied")}
+              copyPhoneLabel={t("sellerInfo.copyPhone")}
               phone={sellerInfo.phone}
+              phoneLabel={t("sellerInfo.phone")}
               onCopyPhone={handleCopyPhone}
             />
 
             {/* Joined Date */}
             {sellerInfo.joinedDate && (
               <div className="text-xs text-muted-foreground">
-                <p>Joined: {formatDate(sellerInfo.joinedDate)}</p>
+                <p>
+                  {t("sellerInfo.joined", {
+                    date: formatDate(sellerInfo.joinedDate),
+                  })}
+                </p>
               </div>
             )}
           </div>

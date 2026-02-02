@@ -3,7 +3,13 @@
 import { PrismaAdapter } from "@next-auth/prisma-adapter"
 import { db, ReferralType } from "@package/db"
 // eslint-disable-next-line import/order
-import { MagicLinkSignIn, sendEmail } from "@package/email"
+import {
+  getEmailTranslations,
+  logDevEmailState,
+  MagicLinkSignIn,
+  sendEmail,
+  shouldSendEmail,
+} from "@package/email"
 
 // Import EmailProvider as default export
 // eslint-disable-next-line import/no-named-as-default
@@ -232,19 +238,23 @@ const authOptions: NextAuthOptions = {
       type: "email",
       sendVerificationRequest: async ({ identifier: email, url }) => {
         // Call the cloud Email provider API for sending emails
-
+        // In dev, send only if SEND_EMAIL_IN_DEV=true; otherwise log link
+        const willSend = shouldSendEmail()
+        logDevEmailState("magic link")
         try {
-          if (process.env.NEXT_PUBLIC_APP_ENV !== "production") {
+          if (!willSend) {
             // eslint-disable-next-line no-console
             console.log("[DEV][Auth] Magic link for", email, "→", url)
             return
           }
+          const t = getEmailTranslations(undefined).magicLink
           await sendEmail({
             email: [email],
-            subject: "Magic Link Sign In/Register",
+            subject: t.subject,
             react: MagicLinkSignIn({
               email: email,
               url,
+              locale: undefined,
             }),
           })
         } catch (error) {

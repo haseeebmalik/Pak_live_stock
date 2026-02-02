@@ -2,6 +2,7 @@
 "use client"
 
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
 import { PROVINCES_FORM_OPTIONS } from "@package/utils"
 
 import {
@@ -43,6 +44,7 @@ export function LocationSelector({
   onDistrictChange,
   onTehsilChange,
 }: LocationSelectorProps) {
+  const { t } = useTranslation(["orderCreate", "common"])
   const [, setSelectedProvince] = useState(province)
 
   const handleProvinceChange = (value: string) => {
@@ -57,7 +59,7 @@ export function LocationSelector({
         name="deliveryProvince"
         render={({ field }) => (
           <FormItem data-field="deliveryProvince">
-            <FormLabel>Province *</FormLabel>
+            <FormLabel>{t("locationSelector.province")}</FormLabel>
             <Select
               value={field.value}
               onValueChange={(value) => {
@@ -67,7 +69,9 @@ export function LocationSelector({
             >
               <FormControl>
                 <SelectTrigger className="h-12">
-                  <SelectValue placeholder="Select Province" />
+                  <SelectValue
+                    placeholder={t("locationSelector.selectProvince")}
+                  />
                 </SelectTrigger>
               </FormControl>
               <SelectContent>
@@ -76,7 +80,9 @@ export function LocationSelector({
                     key={provinceOption.value}
                     value={provinceOption.value}
                   >
-                    {provinceOption.label}
+                    {t("common:provinces." + provinceOption.value, {
+                      defaultValue: provinceOption.label,
+                    })}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -91,11 +97,11 @@ export function LocationSelector({
         name="deliveryDistrict"
         render={({ field }) => (
           <FormItem data-field="deliveryDistrict">
-            <FormLabel>District *</FormLabel>
+            <FormLabel>{t("locationSelector.district")}</FormLabel>
             <FormControl>
               <Input
                 className="h-12"
-                placeholder="Enter district name (e.g., Lahore, Karachi, Islamabad)"
+                placeholder={t("locationSelector.districtPlaceholder")}
                 {...field}
                 onChange={(e) => {
                   field.onChange(e.target.value)
@@ -104,8 +110,7 @@ export function LocationSelector({
               />
             </FormControl>
             <p className="mt-1 text-sm font-medium text-green-600">
-              Please enter the correct district name for accurate delivery
-              location
+              {t("locationSelector.districtHelp")}
             </p>
             <FormMessage />
           </FormItem>
@@ -117,11 +122,11 @@ export function LocationSelector({
         name="deliveryTehsil"
         render={({ field }) => (
           <FormItem data-field="deliveryTehsil">
-            <FormLabel>Tehsil *</FormLabel>
+            <FormLabel>{t("locationSelector.tehsil")}</FormLabel>
             <FormControl>
               <Input
                 className="h-12"
-                placeholder="Enter tehsil name (e.g., Model Town, Gulberg, F-8)"
+                placeholder={t("locationSelector.tehsilPlaceholder")}
                 {...field}
                 onChange={(e) => {
                   field.onChange(e.target.value)
@@ -130,8 +135,7 @@ export function LocationSelector({
               />
             </FormControl>
             <p className="mt-1 text-sm font-medium text-green-600">
-              Please enter the correct tehsil/area name for accurate delivery
-              location
+              {t("locationSelector.tehsilHelp")}
             </p>
             <FormMessage />
           </FormItem>

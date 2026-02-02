@@ -2,6 +2,7 @@
 "use client"
 
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Typography } from "@package/ui/typography"
 import { Badge } from "@package/ui/badge"
@@ -88,13 +89,14 @@ function StatusUpdateDialog({
   const [failureReason, setFailureReason] = useState("")
   const utils = api.useUtils()
   const { toast } = useToast()
+  const { t } = useTranslation("common")
 
   const updateStatusMutation =
     api.admin.referralPayments.updateStatus.useMutation({
       onSuccess: async () => {
         await utils.admin.referralPayments.list.invalidate()
         toast({
-          title: "Status updated",
+          title: t("toast.statusUpdated"),
         })
         setOpen(false)
         setTransactionId("")
@@ -103,8 +105,8 @@ function StatusUpdateDialog({
       onError: (error) => {
         toast({
           variant: "destructive",
-          title: "Error",
-          description: error.message || "Failed to update status",
+          title: t("toast.errorTitle"),
+          description: error.message || t("toast.failedToUpdateStatus"),
         })
       },
     })

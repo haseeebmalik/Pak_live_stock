@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unnecessary-condition*/
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { useToast } from "@package/ui/toast"
 import { defaultLocale, featureFlags } from "@package/utils"
@@ -17,26 +17,21 @@ import {
   unstable_httpBatchStreamLink,
 } from "@trpc/client"
 import { createTRPCReact } from "@trpc/react-query"
+import { useTranslation } from "react-i18next"
 import superjson from "superjson"
 
 import type { AppRouter } from "@package/api"
-
-let clientQueryClientSingleton: QueryClient | undefined = undefined
 
 export const api = createTRPCReact<AppRouter>()
 
 export function TRPCReactProvider({ children }: { children: React.ReactNode }) {
   const { toast } = useToast()
-
-  const getQueryClient = () => {
-    if (typeof window === "undefined") {
-      // Server: always make a new query client
-      return createQueryClient()
-    } else {
-      // Browser: use singleton pattern to keep the same query client
-      return (clientQueryClientSingleton ??= createQueryClient())
-    }
-  }
+  const { t } = useTranslation("common")
+  const tRef = useRef(t)
+  useEffect(() => {
+    tRef.current = t
+  }, [t])
+  const getT = () => tRef.current
 
   const handleUnauthorizedError = () => {
     // Store current URL for redirect after signin
@@ -68,12 +63,12 @@ export function TRPCReactProvider({ children }: { children: React.ReactNode }) {
     // Get locale from pathname or use default
     const locale = currentPath.split("/")[1] || defaultLocale
 
-    // Show user-friendly message
+    // Show user-friendly message (translated)
     if (featureFlags.toast) {
       toast({
         variant: "destructive",
-        title: "Session Expired",
-        description: "Your session has expired. Redirecting to sign in...",
+        title: getT()("toast.sessionExpiredTitle"),
+        description: getT()("toast.sessionExpiredDescription"),
         duration: 3000,
       })
     }
@@ -119,11 +114,11 @@ export function TRPCReactProvider({ children }: { children: React.ReactNode }) {
             return
           }
 
-          // Handle other errors normally
+          // Handle other errors normally (translated title)
           featureFlags.toast &&
             toast({
               variant: "destructive",
-              title: "Oops, something went wrong!",
+              title: getT()("toast.oopsSomethingWentWrong"),
               description: error.message,
             })
         },
@@ -153,18 +148,18 @@ export function TRPCReactProvider({ children }: { children: React.ReactNode }) {
             return
           }
 
-          // Handle other errors normally
+          // Handle other errors normally (translated title)
           featureFlags.toast &&
             toast({
               variant: "destructive",
-              title: "Oops, something went wrong!",
+              title: getT()("toast.oopsSomethingWentWrong"),
               description: error.message,
             })
         },
       }),
     })
 
-  const queryClient = getQueryClient()
+  const [queryClient] = useState(() => createQueryClient())
 
   const [trpcClient] = useState(() =>
     api.createClient({

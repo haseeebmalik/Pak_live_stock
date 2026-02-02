@@ -2,6 +2,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@package/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@package/ui/tabs"
@@ -27,6 +28,7 @@ export function SellerDashboard(): JSX.Element {
   const searchParams = useSearchParams()
   const pathname = usePathname()
   const { locale } = useLocale()
+  const { t } = useTranslation("dashboard")
   const utils = api.useUtils()
   const { toast } = useToast()
   const initialTab = (searchParams.get("tab") ?? "orders") as "orders" | "farms"
@@ -123,9 +125,9 @@ export function SellerDashboard(): JSX.Element {
         onClick={() =>
           window.open(marketingUrl, "_blank", "noopener,noreferrer")
         }
-        title="Start Selling"
+        title={t("seller.startSelling")}
       >
-        Start Selling
+        {t("seller.startSelling")}
       </Button>
 
       <div className="space-y-6">
@@ -173,8 +175,8 @@ export function SellerDashboard(): JSX.Element {
           onPayNow={() => {
             // Payment functionality removed - SafePay integration removed
             toast({
-              title: "Payment Unavailable",
-              description: "Payment functionality is currently unavailable.",
+              title: t("seller.paymentUnavailable"),
+              description: t("seller.paymentUnavailableDesc"),
               variant: "destructive",
             })
           }}
@@ -198,8 +200,8 @@ export function SellerDashboard(): JSX.Element {
           }}
         >
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="orders">My Orders</TabsTrigger>
-            <TabsTrigger value="farms">My Farms</TabsTrigger>
+            <TabsTrigger value="orders">{t("seller.myOrders")}</TabsTrigger>
+            <TabsTrigger value="farms">{t("seller.myFarms")}</TabsTrigger>
           </TabsList>
 
           <TabsContent className="space-y-6" value="orders">
