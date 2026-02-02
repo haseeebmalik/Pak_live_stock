@@ -147,8 +147,12 @@
     "requestFailed": "درخواست نہیں ہو سکی",
     "failedToSubmitWithdrawal": "واپسی کی درخواست جمع نہیں ہو سکی۔ براہِ کرم دوبارہ کوشش کریں۔",
     "paymentDetailsUpdated": "ادائیگی کی تفصیلات اپڈیٹ ہو گئیں",
-    "failedToUpdatePaymentDetails": "ادائیگی کی تفصیلات اپڈیٹ نہیں ہو سکیں"
-  }
+    "failedToUpdatePaymentDetails": "ادائیگی کی تفصیلات اپڈیٹ نہیں ہو سکیں",
+    "contractCreated": "معاہدہ بن گیا",
+    "failedToCreateContract": "معاہدہ بنانے میں ناکامی",
+    "failedToCreateContractDescription": "آپ کا معاہدہ بناتے وقت ایک خرابی پیش آئی۔ براہ کرم دوبارہ کوشش کریں۔"
+  },
+  "back": "واپس"
 }
 
 

@@ -15,7 +15,23 @@
     "failedToSubmitReview": "جائزہ جمع کرنے میں ناکامی",
     "errorOccurred": "ایک خرابی پیش آئی۔ براہ کرم دوبارہ کوشش کریں۔",
     "ratingRequired": "ریٹنگ درکار ہے",
-    "selectRatingBeforeSubmit": "جمع کرانے سے پہلے ریٹنگ منتخب کریں۔"
+    "selectRatingBeforeSubmit": "جمع کرانے سے پہلے ریٹنگ منتخب کریں۔",
+    "arrived": "پہنچ گئے",
+    "failedToMarkArrived": "پہنچنے کے طور پر نشان زد کرنے میں ناکامی",
+    "failedToMarkArrivedDescription": "پہنچنے کے طور پر نشان زد نہیں کر سکے۔ براہ کرم دوبارہ کوشش کریں۔",
+    "rideStarted": "سفر شروع ہو گیا",
+    "failedToStartRide": "ٹرانسپورٹ تفویض بنانے اور سفر شروع کرنے میں ناکامی",
+    "validationError": "تصدیق کی خرابی",
+    "enterVehicleNumber": "براہ کرم اپنا گاڑی نمبر درج کریں",
+    "completeProfileBeforeRide": "براہ کرم سفر شروع کرنے سے پہلے اپنا پروفائل (نام اور فون) مکمل کریں"
+  },
+  "startRideModal": {
+    "toastRideStarted": "سفر شروع ہو گیا",
+    "toastError": "خرابی",
+    "toastFailedStartRide": "ٹرانسپورٹ تفویض بنانے اور سفر شروع کرنے میں ناکامی",
+    "validationError": "تصدیق کی خرابی",
+    "enterVehicleNumber": "براہ کرم اپنا گاڑی نمبر درج کریں",
+    "completeProfileBeforeRide": "براہ کرم سفر شروع کرنے سے پہلے اپنا پروفائل (نام اور فون) مکمل کریں"
   },
   "productDetails": {
     "title": "پروڈکٹ کی تفصیلات",
@@ -341,7 +357,8 @@
       "copyLink": "لنک کاپی کریں",
       "regenerating": "دوبارہ بنایا جا رہا ہے...",
       "regenerateCode": "کوڈ دوبارہ بنائیں",
-      "shareLinkInfo": "اگلے 10 منٹ میں اپنے ڈرائیور کے ساتھ تصدیقی لنک شیئر کریں۔ کوڈ 10 منٹ کے لیے درست ہے۔"
+      "shareLinkInfo": "اگلے 10 منٹ میں اپنے ڈرائیور کے ساتھ تصدیقی لنک شیئر کریں۔ کوڈ 10 منٹ کے لیے درست ہے۔",
+      "driverVerificationLinkShareTitle": "ڈرائیور تصدیقی لنک"
     },
     "startDispatchModal": {
       "closeAria": "بند کریں",

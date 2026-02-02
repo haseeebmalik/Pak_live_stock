@@ -29,6 +29,8 @@ import authEn from "../../public/locales/en/auth.json"
 import authUr from "../../public/locales/ur/auth.json"
 import negotiationEn from "../../public/locales/en/negotiation.json"
 import negotiationUr from "../../public/locales/ur/negotiation.json"
+import transportVerifyEn from "../../public/locales/en/transportVerify.json"
+import transportVerifyUr from "../../public/locales/ur/transportVerify.json"
 
 const resources = {
   en: {
@@ -44,6 +46,7 @@ const resources = {
     profile: profileEn,
     auth: authEn,
     negotiation: negotiationEn,
+    transportVerify: transportVerifyEn,
   },
   ur: {
     common: commonUr,
@@ -58,6 +61,7 @@ const resources = {
     profile: profileUr,
     auth: authUr,
     negotiation: negotiationUr,
+    transportVerify: transportVerifyUr,
   },
 }
 
@@ -81,6 +85,7 @@ void i18nextInstance
       "profile",
       "auth",
       "negotiation",
+      "transportVerify",
     ],
     defaultNS: "common",
 

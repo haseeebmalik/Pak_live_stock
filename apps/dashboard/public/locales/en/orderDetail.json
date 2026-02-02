@@ -15,7 +15,23 @@
     "failedToSubmitReview": "Failed to submit review",
     "errorOccurred": "An error occurred. Please try again.",
     "ratingRequired": "Rating required",
-    "selectRatingBeforeSubmit": "Please select a rating before submitting."
+    "selectRatingBeforeSubmit": "Please select a rating before submitting.",
+    "arrived": "Arrived",
+    "failedToMarkArrived": "Failed to mark as arrived",
+    "failedToMarkArrivedDescription": "Unable to mark as arrived. Please try again.",
+    "rideStarted": "Ride started",
+    "failedToStartRide": "Failed to create transport assignment and start ride",
+    "validationError": "Validation Error",
+    "enterVehicleNumber": "Please enter your vehicle number",
+    "completeProfileBeforeRide": "Please complete your profile (name and phone) before starting a ride"
+  },
+  "startRideModal": {
+    "toastRideStarted": "Ride started",
+    "toastError": "Error",
+    "toastFailedStartRide": "Failed to create transport assignment and start ride",
+    "validationError": "Validation Error",
+    "enterVehicleNumber": "Please enter your vehicle number",
+    "completeProfileBeforeRide": "Please complete your profile (name and phone) before starting a ride"
   },
   "productDetails": {
     "title": "Product Details",
@@ -341,7 +357,8 @@
       "copyLink": "Copy Link",
       "regenerating": "Regenerating...",
       "regenerateCode": "Regenerate Code",
-      "shareLinkInfo": "Share the verification link with your driver within the next 10 minutes. Code is valid for 10 minutes."
+      "shareLinkInfo": "Share the verification link with your driver within the next 10 minutes. Code is valid for 10 minutes.",
+      "driverVerificationLinkShareTitle": "Driver Verification Link"
     },
     "startDispatchModal": {
       "closeAria": "Close",

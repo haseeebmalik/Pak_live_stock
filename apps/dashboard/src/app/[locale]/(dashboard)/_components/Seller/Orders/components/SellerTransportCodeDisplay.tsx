@@ -137,7 +137,7 @@ export function SellerTransportCodeDisplay({
     if ("share" in navigator && navigator.share) {
       try {
         await navigator.share({
-          title: "Driver Verification Link",
+          title: t("seller.transportCode.driverVerificationLinkShareTitle"),
           text: shareText,
           url: link,
         })

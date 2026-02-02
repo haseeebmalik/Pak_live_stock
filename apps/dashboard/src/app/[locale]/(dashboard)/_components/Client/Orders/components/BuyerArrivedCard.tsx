@@ -1,4 +1,4 @@
-/* eslint-disable no-nested-ternary, react/jsx-max-depth, react/no-unescaped-entities */
+/* eslint-disable no-nested-ternary, import/order, react/jsx-max-depth, react/no-unescaped-entities */
 "use client"
 
 import { useEffect, useState } from "react"
@@ -25,6 +25,7 @@ import {
 } from "lucide-react"
 
 import { api } from "@/lib/trpc/react"
+import { useTranslation } from "react-i18next"
 
 type BuyerArrivedCardProps = {
   orderId: string
@@ -52,6 +53,7 @@ export function BuyerArrivedCard({
   farmLocation,
 }: BuyerArrivedCardProps) {
   const { toast } = useToast()
+  const { t } = useTranslation("orderDetail")
   const [showArrivedConfirmation, setShowArrivedConfirmation] = useState(false)
   const [markArrivedSuccess, setMarkArrivedSuccess] = useState(false)
   const utils = api.useUtils()
@@ -60,7 +62,7 @@ export function BuyerArrivedCard({
     onSuccess: () => {
       setMarkArrivedSuccess(true) // Mark as successfully completed
       toast({
-        title: "Arrived",
+        title: t("toast.arrived"),
       })
       // Refetch order details to update status
       void utils.buyer.getOrderDetail.invalidate({ orderId })
@@ -69,9 +71,8 @@ export function BuyerArrivedCard({
     onError: (error) => {
       setMarkArrivedSuccess(false) // Reset on error so user can retry
       toast({
-        title: "Failed to mark as arrived",
-        description:
-          error.message || "Unable to mark as arrived. Please try again.",
+        title: t("toast.failedToMarkArrived"),
+        description: error.message || t("toast.failedToMarkArrivedDescription"),
         variant: "destructive",
       })
     },

@@ -147,8 +147,12 @@
     "requestFailed": "Request failed",
     "failedToSubmitWithdrawal": "Failed to submit withdrawal request. Please try again.",
     "paymentDetailsUpdated": "Payment details updated",
-    "failedToUpdatePaymentDetails": "Failed to update payment details"
-  }
+    "failedToUpdatePaymentDetails": "Failed to update payment details",
+    "contractCreated": "Contract created",
+    "failedToCreateContract": "Failed to Create Contract",
+    "failedToCreateContractDescription": "An error occurred while creating your contract. Please try again."
+  },
+  "back": "Back"
 }
 
 

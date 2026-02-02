@@ -1,3 +1,4 @@
+/*eslint-disable import/order, sort-imports, react/jsx-sort-props*/
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -20,6 +21,7 @@ import type { UseFormReturn } from "react-hook-form"
 import { useAuth } from "@/hooks/useAuth"
 import { useLocale } from "@/hooks/useLocale"
 import { api } from "@/lib/trpc/react"
+import { useTranslation } from "react-i18next"
 import { isTurnstileEnabled } from "@/lib/turnstile.client"
 
 import { AddressTransportSection } from "./AddressTransportSection"
@@ -29,6 +31,7 @@ import { ProductQuantitySection } from "./ProductQuantitySection"
 
 function ContractHeader() {
   const router = useRouter()
+  const { t } = useTranslation("common")
 
   return (
     <div className="relative overflow-hidden rounded-2xl bg-orange-600 p-4 text-white shadow-2xl sm:p-6 lg:p-8">
@@ -48,8 +51,8 @@ function ContractHeader() {
           onClick={() => router.back()}
         >
           <ArrowLeft className="mr-2 size-4" />
-          <span className="hidden sm:inline">Back</span>
-          <span className="sm:hidden">Back</span>
+          <span className="hidden sm:inline">{t("back")}</span>
+          <span className="sm:hidden">{t("back")}</span>
         </Button>
       </div>
 
@@ -137,6 +140,7 @@ function ContractFormContent({
 export function ContractCreateForm() {
   const router = useRouter()
   const { toast } = useToast()
+  const { t } = useTranslation("common")
   const { user } = useAuth()
   const { locale } = useLocale()
   const timeoutRef = useRef<NodeJS.Timeout | null>(null)
@@ -338,7 +342,7 @@ export function ContractCreateForm() {
   const createContractMutation = api.contract.createContract.useMutation({
     onSuccess: (contract) => {
       toast({
-        title: "Contract created",
+        title: t("toast.contractCreated"),
       })
 
       // Clear any existing timeout to prevent bugs
@@ -354,10 +358,9 @@ export function ContractCreateForm() {
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to Create Contract",
+        title: t("toast.failedToCreateContract"),
         description:
-          error.message ||
-          "An error occurred while creating your contract. Please try again.",
+          error.message || t("toast.failedToCreateContractDescription"),
       })
     },
   })
