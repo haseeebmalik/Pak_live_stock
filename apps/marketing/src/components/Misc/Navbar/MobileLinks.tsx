@@ -87,7 +87,7 @@ export function MobileLinks({ onLinkClick, docsPageTree }: LinksProps) {
             icon={<span className="size-5 text-lg">🐔</span>}
             links={[
               {
-                href: `/${locale}#orders-list-section`,
+                href: `${url}${locale}/signup`,
                 text: t("navbar.sellFlock"),
               },
             ]}
@@ -115,6 +115,11 @@ export function MobileLinks({ onLinkClick, docsPageTree }: LinksProps) {
               onClick={onLinkClick}
             />
           )}
+          <MobileLink
+            icon={<span className="size-5 text-lg">💰</span>}
+            links={[{ href: `/${locale}/pricing`, text: t("navbar.pricing") }]}
+            onClick={onLinkClick}
+          />
           <MobileLink
             icon={<span className="size-5 text-lg">🤝</span>}
             links={[

@@ -1,4 +1,4 @@
-/* eslint-disable import/order */
+/* eslint-disable import/order, no-nested-ternary */
 "use client"
 
 import { useTranslation } from "react-i18next"
@@ -7,6 +7,7 @@ import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import {
+  BUYER_SERVICE_FEE,
   getUnitFor,
   normalizeQuantityToProperUnits,
   parseQuantity,
@@ -32,6 +33,10 @@ interface SellerOrderListItemProps {
   quantity: string
   status: $Enums.OrderStatus
   totalAmount: string
+  /** Buyer service fee from order (null if not set). Used to show total = totalAmount + fee like order detail. */
+  buyerServiceFee?: number | null
+  /** True if free order (no buyer fee). */
+  noBuyerFee?: boolean | null
   deliveryDate: string
   deliveryTimeSlot?: { startTime: string; endTime: string; timezone: string }
   buyerName: string
@@ -56,6 +61,8 @@ export function SellerOrderListItem({
   status,
   hasOwnVehicle,
   totalAmount,
+  buyerServiceFee,
+  noBuyerFee,
   deliveryDate,
   deliveryTimeSlot,
   buyerName,
@@ -101,10 +108,29 @@ export function SellerOrderListItem({
     router.push(`/${locale}/seller/orders/${id}`)
   }
 
+  // Total including buyer fee (same logic as order detail ProductDetailsCard)
+  // Free order: noBuyerFee true OR buyerServiceFee 0 → fee 0; else use buyerServiceFee from order or fallback to BUYER_SERVICE_FEE
+  const effectiveFee =
+    noBuyerFee === true ||
+    (buyerServiceFee !== undefined &&
+      buyerServiceFee !== null &&
+      Number.isFinite(buyerServiceFee) &&
+      buyerServiceFee === 0)
+      ? 0
+      : buyerServiceFee !== undefined &&
+          buyerServiceFee !== null &&
+          Number.isFinite(buyerServiceFee)
+        ? buyerServiceFee
+        : BUYER_SERVICE_FEE
+  const baseTotal = Number(String(totalAmount).replace(/[^0-9.-]/g, "")) || 0
+  const totalWithFee = baseTotal + effectiveFee
+
   const renderTotalAmount = () => {
     if (shouldShowSellerPriceInfo(status as SellerOrderStatus, expiresAt)) {
       return (
-        <p className="text-lg font-bold">{formatSellerCurrency(totalAmount)}</p>
+        <p className="text-lg font-bold">
+          {formatSellerCurrency(totalWithFee.toString())}
+        </p>
       )
     }
     return null
@@ -212,7 +238,7 @@ export function SellerOrderListItem({
             </span>
             <span className="text-sm text-muted-foreground">
               {hasOwnVehicle
-                ? t("orderListItem.ownVehicle")
+                ? t("orderListItem.buyerProvidingTransport")
                 : t("orderListItem.needTransport")}
             </span>
           </div>

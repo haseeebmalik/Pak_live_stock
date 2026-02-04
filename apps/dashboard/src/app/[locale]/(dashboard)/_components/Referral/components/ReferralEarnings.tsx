@@ -23,6 +23,7 @@ import {
 import { useRouter } from "next/navigation"
 
 import { useAuth } from "@/hooks/useAuth"
+import { useLocale } from "@/hooks/useLocale"
 
 import { ReferralPaymentDetailsDialog } from "./ReferralPaymentDetailsDialog"
 
@@ -55,10 +56,13 @@ function LoadingValue() {
 export function ReferralEarnings({
   earnings,
   isLoading = false,
-  transactionsHref = "/dashboard/referrals/transactions",
+  transactionsHref,
   // onWithdraw,
 }: ReferralEarningsProps): JSX.Element {
   const router = useRouter()
+  const { locale } = useLocale()
+  const resolvedTransactionsHref =
+    transactionsHref ?? `/${locale}/referrals/transactions`
   const { t } = useTranslation("dashboard")
   const { userQuery } = useAuth()
   const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false)
@@ -85,7 +89,7 @@ export function ReferralEarnings({
     !userData.referralPaymentBankName
 
   const handleViewTransactions = () => {
-    router.push(transactionsHref)
+    router.push(resolvedTransactionsHref)
   }
 
   return (

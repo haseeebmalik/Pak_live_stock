@@ -20,6 +20,7 @@ import {
   AlertCircle,
   CheckCircle,
   Clock,
+  Copy,
   MessageCircle,
   Navigation,
 } from "lucide-react"
@@ -89,22 +90,39 @@ export function BuyerArrivedCard({
     markBuyerArrived.mutate({ orderId })
   }
 
-  const handleShareLiveLocation = () => {
-    if (!sellerPhone) return
-    // Remove country code if phone already starts with it
+  const getWhatsAppPhoneNumber = () => {
+    if (!sellerPhone) return ""
     let phoneNumber = sellerPhone
     if (sellerPhone.startsWith("+")) {
       phoneNumber = sellerPhone
     } else if (sellerPhone.startsWith(sellerCountryCode.replace("+", ""))) {
-      // Phone already has country code without +
       phoneNumber = `+${sellerPhone}`
     } else {
       phoneNumber = `${sellerCountryCode}${sellerPhone}`
     }
-    const phoneDigits = phoneNumber.replace(/[^0-9]/g, "")
-    // Open WhatsApp chat without pre-filled message
+    return phoneNumber.replace(/[^0-9+]/g, "")
+  }
+
+  const handleShareLiveLocation = () => {
+    const phoneDigits = getWhatsAppPhoneNumber().replace(/\D/g, "")
+    if (!phoneDigits) return
     const whatsappUrl = `https://wa.me/${phoneDigits}`
     window.open(whatsappUrl, "_blank")
+  }
+
+  const handleCopy = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      toast({
+        title: t("buyerArrivedCard.copiedToClipboard"),
+        description: label,
+      })
+    } catch {
+      toast({
+        title: t("buyerArrivedCard.copyFailed"),
+        variant: "destructive",
+      })
+    }
   }
 
   // Hide card if order is delivered
@@ -126,11 +144,10 @@ export function BuyerArrivedCard({
             <CheckCircle className="size-6 text-green-600" />
           </div>
           <h4 className="mb-2 text-base font-semibold text-green-800">
-            Mark Order as Arrived
+            {t("buyerArrivedCard.title")}
           </h4>
           <p className="text-sm text-green-700">
-            Once you have arrived at the farm location, click the button below
-            to mark the order as arrived.
+            {t("buyerArrivedCard.description")}
           </p>
         </div>
 
@@ -140,11 +157,10 @@ export function BuyerArrivedCard({
             <AlertCircle className="mt-0.5 size-5 shrink-0 text-amber-600" />
             <div className="flex-1">
               <p className="text-sm font-semibold text-amber-900">
-                Important: Share Location Before Starting
+                {t("buyerArrivedCard.importantTitle")}
               </p>
               <p className="mt-1 text-xs text-amber-800">
-                This allows the seller to track your progress and ensures a
-                smooth delivery process.
+                {t("buyerArrivedCard.importantDescription")}
               </p>
             </div>
           </div>
@@ -154,31 +170,64 @@ export function BuyerArrivedCard({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           {/* View on Maps Button */}
           {(sellerLocation || farmLocation) && (
-            <Button
-              className="w-full border-2 border-blue-300 bg-white text-blue-700 shadow-sm transition-all hover:border-blue-400 hover:bg-blue-50 hover:shadow-md sm:w-auto sm:max-w-xs sm:flex-1"
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                const url = sellerLocation || farmLocation
-                if (url) window.open(url, "_blank")
-              }}
-            >
-              <Navigation className="mr-2 size-4" />
-              View Farm Location
-            </Button>
+            <div className="flex w-full items-center gap-2 sm:w-auto sm:max-w-xs sm:flex-1">
+              <Button
+                className="min-w-0 flex-1 border-2 border-blue-300 bg-white text-blue-700 shadow-sm transition-all hover:border-blue-400 hover:bg-blue-50 hover:shadow-md"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  const url = sellerLocation || farmLocation
+                  if (url) window.open(url, "_blank")
+                }}
+              >
+                <Navigation className="mr-2 size-4" />
+                {t("buyerArrivedCard.viewFarmLocation")}
+              </Button>
+              <Button
+                aria-label={t("buyerArrivedCard.copyMapsUrl")}
+                className="size-9 shrink-0 border-2 border-blue-300 bg-white p-0 text-blue-700 shadow-sm hover:border-blue-400 hover:bg-blue-50"
+                size="icon"
+                variant="outline"
+                onClick={() => {
+                  const url = sellerLocation || farmLocation
+                  if (url)
+                    void handleCopy(url, t("buyerArrivedCard.viewFarmLocation"))
+                }}
+              >
+                <Copy className="size-4" />
+              </Button>
+            </div>
           )}
 
           {/* Share Live Location Button */}
           {sellerPhone && (
-            <Button
-              className="w-full border-2 border-green-300 bg-white text-green-700 shadow-sm transition-all hover:border-green-400 hover:bg-green-50 hover:shadow-md sm:w-auto sm:max-w-xs sm:flex-1"
-              size="sm"
-              variant="outline"
-              onClick={handleShareLiveLocation}
-            >
-              <MessageCircle className="mr-2 size-4" />
-              Open WhatsApp Chat
-            </Button>
+            <div className="flex w-full items-center gap-2 sm:w-auto sm:max-w-xs sm:flex-1">
+              <Button
+                className="min-w-0 flex-1 border-2 border-green-300 bg-white text-green-700 shadow-sm transition-all hover:border-green-400 hover:bg-green-50 hover:shadow-md"
+                size="sm"
+                variant="outline"
+                onClick={handleShareLiveLocation}
+              >
+                <MessageCircle className="mr-2 size-4" />
+                {t("buyerArrivedCard.openWhatsAppChat")}
+              </Button>
+              <Button
+                aria-label={t("buyerArrivedCard.copyPhoneNumber")}
+                className="size-9 shrink-0 border-2 border-green-300 bg-white p-0 text-green-700 shadow-sm hover:border-green-400 hover:bg-green-50"
+                size="icon"
+                variant="outline"
+                onClick={() => {
+                  const phone = getWhatsAppPhoneNumber()
+                  if (phone)
+                    void handleCopy(
+                      phone,
+                      t("buyerArrivedCard.openWhatsAppChat")
+                    )
+                }}
+              >
+                <Copy className="size-4" />
+              </Button>
+            </div>
           )}
 
           {/* Arrived at Farm Button */}
@@ -199,17 +248,17 @@ export function BuyerArrivedCard({
                 {markBuyerArrived.isPending ? (
                   <>
                     <Clock className="mr-2 size-4 animate-spin text-white" />
-                    Marking as Arrived...
+                    {t("buyerArrivedCard.markingAsArrived")}
                   </>
                 ) : markArrivedSuccess ? (
                   <>
                     <CheckCircle className="mr-2 size-4" />
-                    Arrived Successfully
+                    {t("buyerArrivedCard.arrivedSuccessfully")}
                   </>
                 ) : (
                   <>
                     <CheckCircle className="mr-2 size-4" />
-                    Mark as Arrived
+                    {t("buyerArrivedCard.markAsArrived")}
                   </>
                 )}
               </Button>
@@ -218,23 +267,21 @@ export function BuyerArrivedCard({
               <AlertDialogHeader>
                 <AlertDialogTitle className="flex items-center gap-2">
                   <CheckCircle className="size-5 text-green-600" />
-                  Confirm Arrival at Farm
+                  {t("buyerArrivedCard.confirmTitle")}
                 </AlertDialogTitle>
                 <AlertDialogDescription>
-                  Are you sure you have reached the seller's farm location? This
-                  action will notify the seller that you have arrived and cannot
-                  be undone.
+                  {t("buyerArrivedCard.confirmDescription")}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel className="rounded-lg">
-                  Cancel
+                  {t("buyerArrivedCard.cancel")}
                 </AlertDialogCancel>
                 <AlertDialogAction
                   className="rounded-lg bg-orange-600 hover:bg-orange-700"
                   onClick={handleMarkArrived}
                 >
-                  Yes, I've Arrived
+                  {t("buyerArrivedCard.confirmButton")}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -245,29 +292,15 @@ export function BuyerArrivedCard({
         {sellerPhone && (
           <div className="mt-2 space-y-2 rounded-lg border border-green-200 bg-green-50/80 p-3.5 text-xs text-green-800">
             <p className="font-semibold text-green-900">
-              How to share your live location (do this before starting your
-              journey):
+              {t("buyerArrivedCard.howToShareTitle")}
             </p>
             <ol className="list-inside list-decimal space-y-1.5">
-              <li>
-                Click the button above to open WhatsApp chat with the seller
-              </li>
-              <li>
-                Tap the <strong>attachment icon</strong> (📎) in the chat
-              </li>
-              <li>
-                Select <strong>"Location"</strong> from the menu
-              </li>
-              <li>
-                Choose <strong>"Share Live Location"</strong>
-              </li>
-              <li>
-                Select the duration (recommended: 8 hours based on the
-                distance.)
-              </li>
-              <li>
-                Tap <strong>"Send"</strong> to share your live location
-              </li>
+              <li>{t("buyerArrivedCard.step1")}</li>
+              <li>{t("buyerArrivedCard.step2")}</li>
+              <li>{t("buyerArrivedCard.step3")}</li>
+              <li>{t("buyerArrivedCard.step4")}</li>
+              <li>{t("buyerArrivedCard.step5")}</li>
+              <li>{t("buyerArrivedCard.step6")}</li>
             </ol>
           </div>
         )}

@@ -41,16 +41,16 @@ export function DesktopLinks({ className, onLinkClick }: LinksProps) {
         Home
       </Link> */}
 
-      {/* Become Seller Link */}
-      <Link
-        href={`/${locale}#orders-list-section`}
+      {/* Become Seller Link (go to app signup) */}
+      <a
         className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+        href={`${getAppBaseUrl()}${locale}/signup`}
         onClick={onLinkClick}
       >
         {t("navbar.sellFlock")}
-      </Link>
+      </a>
 
-      {/* Become Buyer Link */}
+      {/* Become Buyer Link (also go to app signup) */}
       <a
         className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
         href={`${getAppBaseUrl()}${locale}/signup`}
@@ -105,7 +105,7 @@ export function DesktopLinks({ className, onLinkClick }: LinksProps) {
         )}
         onClick={onLinkClick}
       >
-        Pricing
+        {t("navbar.pricing")}
       </Link>
 
       {/* Partnership Link */}

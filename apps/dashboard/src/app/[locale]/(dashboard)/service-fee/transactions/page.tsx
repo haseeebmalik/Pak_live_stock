@@ -1,4 +1,5 @@
 /* eslint-disable no-nested-ternary, import/order */
+/* eslint-disable no-nested-ternary, react/jsx-sort-props */
 "use client"
 
 import { useEffect, useState } from "react"
@@ -12,8 +13,9 @@ import {
   CardTitle,
 } from "@package/ui/card"
 import { DatePickerWithRange } from "@package/ui/date-range-picker"
-import { ArrowLeft, CreditCard, Loader2 } from "lucide-react"
-import { useRouter } from "next/navigation"
+import { useToast } from "@package/ui/toast"
+import { ArrowLeft, Copy, CreditCard, Loader2 } from "lucide-react"
+import { useRouter, useSearchParams } from "next/navigation"
 
 import type { DateRange } from "@package/utils"
 
@@ -33,6 +35,9 @@ function formatDate(dateString: string): string {
     year: "numeric",
     month: "short",
     day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
   }).format(new Date(dateString))
 }
 
@@ -55,10 +60,20 @@ function getStatusBadgeColor(status: string): string {
   }
 }
 
+function formatCycleId(cycleId: string | null | undefined): string {
+  if (!cycleId) return ""
+  if (cycleId.length <= 12) return cycleId
+  const first = cycleId.slice(0, 6)
+  const last = cycleId.slice(-6)
+  return `${first}•••${last}`
+}
+
 export default function ServiceFeeTransactionsPage(): JSX.Element {
   const { t } = useTranslation("dashboard")
   const router = useRouter()
+  const searchParams = useSearchParams()
   const { locale } = useLocale()
+  const { toast } = useToast()
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined)
   const [cursor, setCursor] = useState<string | undefined>(undefined)
   const [allTransactions, setAllTransactions] = useState<
@@ -68,8 +83,115 @@ export default function ServiceFeeTransactionsPage(): JSX.Element {
       amount: number
       date: string
       status: string
+      cycleId?: string | null
     }>
   >([])
+
+  // Handle payment status from callback redirect
+  useEffect(() => {
+    const status = searchParams.get("status")
+    const warning = searchParams.get("warning")
+
+    if (status === "success") {
+      if (warning === "no_transaction_found") {
+        toast({
+          variant: "default",
+          title: "Payment Processed",
+          description:
+            "Your payment was processed, but we couldn't find the transaction record. Please contact support if you don't see the payment in your transactions.",
+        })
+      } else {
+        toast({
+          variant: "success",
+          title: "Payment Successful!",
+          description:
+            "Your service fee payment has been processed successfully.",
+        })
+      }
+      // Clean up URL by removing query params
+      router.replace(`/${locale}/service-fee/transactions`, { scroll: false })
+    } else if (status === "failed") {
+      toast({
+        variant: "destructive",
+        title: "Payment Failed",
+        description:
+          "Your payment could not be processed. Please try again or contact support.",
+      })
+      router.replace(`/${locale}/service-fee/transactions`, { scroll: false })
+    } else if (status === "hash_error") {
+      toast({
+        variant: "destructive",
+        title: "Payment Verification Failed",
+        description:
+          "We couldn't verify the payment. Please contact support with your transaction ID.",
+      })
+      router.replace(`/${locale}/service-fee/transactions`, { scroll: false })
+    } else if (status === "amount_mismatch") {
+      toast({
+        variant: "destructive",
+        title: "Payment Amount Mismatch",
+        description:
+          "The payment amount doesn't match our records. Please contact support.",
+      })
+      router.replace(`/${locale}/service-fee/transactions`, { scroll: false })
+    } else if (status === "missing_cycle") {
+      toast({
+        variant: "destructive",
+        title: "Payment Error",
+        description:
+          "We couldn't identify the payment cycle. Please contact support.",
+      })
+      router.replace(`/${locale}/service-fee/transactions`, { scroll: false })
+    } else if (status === "config_error") {
+      toast({
+        variant: "destructive",
+        title: "Configuration Error",
+        description:
+          "There was a system configuration error. Please contact support.",
+      })
+      router.replace(`/${locale}/service-fee/transactions`, { scroll: false })
+    } else if (status === "invalid_cycle") {
+      toast({
+        variant: "destructive",
+        title: "Invalid Payment Cycle",
+        description:
+          "The payment cycle could not be found. Please contact support.",
+      })
+      router.replace(`/${locale}/service-fee/transactions`, { scroll: false })
+    } else if (status === "invalid_cycle_state") {
+      toast({
+        variant: "destructive",
+        title: "Payment Cycle Error",
+        description:
+          "The payment cycle is not in a valid state. Please contact support.",
+      })
+      router.replace(`/${locale}/service-fee/transactions`, { scroll: false })
+    } else if (status === "no_processing_transaction") {
+      toast({
+        variant: "destructive",
+        title: "Transaction Error",
+        description:
+          "No processing transaction found for this payment. Please contact support.",
+      })
+      router.replace(`/${locale}/service-fee/transactions`, { scroll: false })
+    } else if (status === "transaction_not_found") {
+      toast({
+        variant: "destructive",
+        title: "Transaction Not Found",
+        description:
+          "The payment transaction could not be found. Please contact support.",
+      })
+      router.replace(`/${locale}/service-fee/transactions`, { scroll: false })
+    } else if (status === "invalid_transaction_state") {
+      toast({
+        variant: "destructive",
+        title: "Transaction State Error",
+        description:
+          "The transaction is not in a valid state. Please contact support.",
+      })
+      router.replace(`/${locale}/service-fee/transactions`, { scroll: false })
+    }
+  }, [searchParams, toast, router, locale])
 
   // Convert date range to ISO strings for API
   const startDate = dateRange?.from
@@ -193,10 +315,10 @@ export default function ServiceFeeTransactionsPage(): JSX.Element {
                   return (
                     <div
                       key={transaction.id}
-                      className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition hover:shadow-md"
+                      className="flex items-center justify-between rounded-xl border border-gray-100 bg-white/80 p-4 shadow-sm transition hover:border-orange-200 hover:bg-orange-50/40 hover:shadow-md"
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="flex size-10 items-center justify-center rounded-lg bg-blue-100">
+                      <div className="flex flex-1 items-center gap-3">
+                        <div className="flex size-10 items-center justify-center rounded-xl bg-blue-50">
                           <CreditCard className="size-5 text-blue-600" />
                         </div>
                         <div className="flex flex-col">
@@ -209,6 +331,39 @@ export default function ServiceFeeTransactionsPage(): JSX.Element {
                           <p className="mt-1 text-xs text-gray-600">
                             {formatDate(transaction.date)}
                           </p>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-500">
+                            <span>{formatDate(transaction.date)}</span>
+                            {transaction.cycleId && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-[10px] text-gray-700">
+                                <span className="uppercase font-semibold text-[9px] text-gray-400">
+                                  Cycle
+                                </span>
+                                <span className="font-mono">
+                                  {formatCycleId(transaction.cycleId)}
+                                </span>
+                                <button
+                                  type="button"
+                                  className="ml-0.5 inline-flex items-center justify-center rounded-full border border-gray-300 bg-white p-0.5 text-gray-500 hover:border-orange-300 hover:text-orange-600"
+                                  onClick={(event) => {
+                                    event.stopPropagation()
+                                    if (transaction.cycleId) {
+                                      void navigator.clipboard
+                                        .writeText(transaction.cycleId)
+                                        .then(() => {
+                                          toast({
+                                            variant: "default",
+                                            description: "Copied",
+                                          })
+                                        })
+                                    }
+                                  }}
+                                  aria-label="Copy cycle ID"
+                                >
+                                  <Copy className="size-3" />
+                                </button>
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
                       <span

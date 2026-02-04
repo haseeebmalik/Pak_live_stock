@@ -16,6 +16,7 @@ import type {
 } from "@/lib/sellerStatusAndDateUtils/negotiationUtils"
 
 import { GovernmentPortals } from "@/app/[locale]/(dashboard)/_components/Client/components/GovernmentPortals"
+import { useLocale } from "@/hooks/useLocale"
 import { api } from "@/lib/trpc/react"
 
 import { OfferSentDetails } from "./OfferSentDetails"
@@ -133,12 +134,12 @@ function useSellerNegotiationContext(): {
 export function SellerNegotiationPanel() {
   const { t } = useTranslation("negotiation")
   const { toast } = useToast()
+  const { locale } = useLocale()
   const { order, offer, isLoading } = useSellerNegotiationContext()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const utils = api.useUtils()
-  const params = useParams<{ orderId: string; locale?: string }>()
+  const params = useParams<{ orderId: string }>()
   const orderId = params.orderId as string
-  const locale = params.locale
 
   // Initialize mutation hook - must be called unconditionally (Rules of Hooks)
   const placeOfferMutation = api.seller.placeOffer.useMutation({
@@ -197,9 +198,9 @@ export function SellerNegotiationPanel() {
       toast({
         title: t("seller.toast.counterOfferAccepted"),
       })
-      // Redirect to order details page
+      // Redirect to order details page (preserve current locale)
       if (order) {
-        window.location.href = `/seller/orders/${order.orderId}`
+        window.location.href = `/${locale}/seller/orders/${order.orderId}`
       }
     },
     onError: (error) => {
@@ -247,9 +248,7 @@ export function SellerNegotiationPanel() {
 
   // Show error state (order not found)
   if (!order) {
-    const orderDetailPath = locale
-      ? `/${locale}/seller/orders/${orderId}`
-      : `/seller/orders/${orderId}`
+    const orderDetailPath = `/${locale}/seller/orders/${orderId}`
 
     return (
       <Card>
@@ -401,10 +400,7 @@ export function SellerNegotiationPanel() {
                     <Button
                       className="bg-green-600 text-white hover:bg-green-700"
                       onClick={() => {
-                        const orderDetailPath = locale
-                          ? `/${locale}/seller/orders/${order.orderId}`
-                          : `/seller/orders/${order.orderId}`
-                        window.location.href = orderDetailPath
+                        window.location.href = `/${locale}/seller/orders/${order.orderId}`
                       }}
                     >
                       {t("seller.panel.viewDetail")}

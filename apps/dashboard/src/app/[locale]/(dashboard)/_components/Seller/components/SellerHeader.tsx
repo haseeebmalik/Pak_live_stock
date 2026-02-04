@@ -48,6 +48,7 @@ export function SellerHeader({
               </Badge>
               {/* Rating below badge, above date */}
               <SellerRatingDisplay
+                noReviewsYetLabel={t("sellerAnalytics.noReviewsYet")}
                 rating={sellerRating}
                 reviewCount={sellerReviewCount}
                 size="md"
@@ -83,6 +84,7 @@ export function SellerHeader({
             <div className="flex items-center gap-3">
               {/* Rating badge */}
               <SellerRatingDisplay
+                noReviewsYetLabel={t("sellerAnalytics.noReviewsYet")}
                 rating={sellerRating}
                 reviewCount={sellerReviewCount}
                 size="md"

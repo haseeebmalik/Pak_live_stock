@@ -21,6 +21,8 @@ import returnRefundPolicyEn from "../../public/locales/en/return-refund-policy.j
 import returnRefundPolicyUr from "../../public/locales/ur/return-refund-policy.json"
 import shippingServicePolicyEn from "../../public/locales/en/shipping-service-policy.json"
 import shippingServicePolicyUr from "../../public/locales/ur/shipping-service-policy.json"
+import pricingEn from "../../public/locales/en/pricing.json"
+import pricingUr from "../../public/locales/ur/pricing.json"
 
 const resources = {
   en: {
@@ -32,6 +34,7 @@ const resources = {
     "terms-of-service": termsOfServiceEn,
     "return-refund-policy": returnRefundPolicyEn,
     "shipping-service-policy": shippingServicePolicyEn,
+    pricing: pricingEn,
   },
   ur: {
     common: commonUr,
@@ -42,6 +45,7 @@ const resources = {
     "terms-of-service": termsOfServiceUr,
     "return-refund-policy": returnRefundPolicyUr,
     "shipping-service-policy": shippingServicePolicyUr,
+    pricing: pricingUr,
   },
 }
 
@@ -63,6 +67,7 @@ void i18nextInstance
       "terms-of-service",
       "return-refund-policy",
       "shipping-service-policy",
+      "pricing",
     ],
     defaultNS: "common",
 

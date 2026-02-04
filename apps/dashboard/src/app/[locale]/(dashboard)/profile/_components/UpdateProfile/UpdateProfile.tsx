@@ -142,9 +142,13 @@ export function UpdateProfile() {
                         {phoneError && (
                           <p className="text-sm text-red-600">{phoneError}</p>
                         )}
-                        {getPhoneHelpText(watchedCountryCode) && (
+                        {getPhoneHelpText(watchedCountryCode, () =>
+                          t("updateProfile.phoneHelpPakistan")
+                        ) && (
                           <p className="text-xs text-muted-foreground">
-                            {t("updateProfile.phoneHelpPakistan")}
+                            {getPhoneHelpText(watchedCountryCode, () =>
+                              t("updateProfile.phoneHelpPakistan")
+                            )}
                           </p>
                         )}
                         <FormMessage />

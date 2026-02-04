@@ -243,11 +243,18 @@ export function getPhonePlaceholder(countryCode: string): string {
 /**
  * Get country-specific help text
  * @param countryCode - Country code
+ * @param getHelpText - Optional getter for translated help text (e.g. () => t("phoneHelpPakistan"))
  * @returns Help text for the user (only for Pakistan)
  */
-export function getPhoneHelpText(countryCode: string): string {
+export function getPhoneHelpText(
+  countryCode: string,
+  getHelpText?: () => string
+): string {
   // Only show help text for Pakistan since we have specific validation rules
   if (countryCode === "+92") {
+    if (getHelpText) {
+      return getHelpText()
+    }
     return "Enter your 10-digit Pakistani number (e.g., 03001234567)"
   }
 

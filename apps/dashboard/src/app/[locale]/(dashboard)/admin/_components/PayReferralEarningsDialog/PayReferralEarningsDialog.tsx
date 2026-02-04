@@ -33,15 +33,20 @@ import { api } from "@/lib/trpc/react"
 const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   [PaymentMethod.EASYPAISA]: "Easypaisa",
   [PaymentMethod.JAZZCASH]: "JazzCash",
-  [PaymentMethod.QR_CODE]: "QR Code",
+  [PaymentMethod.PAYFAST]: "PayFast",
 }
 
-const PAYMENT_METHODS = Object.entries(PAYMENT_METHOD_LABELS).map(
-  ([value, label]) => ({
-    value: value as PaymentMethod,
-    label,
-  })
-)
+// Only show EASYPAISA and JAZZCASH for referral payments
+const REFERRAL_PAYMENT_METHODS = [
+  {
+    value: PaymentMethod.EASYPAISA,
+    label: PAYMENT_METHOD_LABELS[PaymentMethod.EASYPAISA],
+  },
+  {
+    value: PaymentMethod.JAZZCASH,
+    label: PAYMENT_METHOD_LABELS[PaymentMethod.JAZZCASH],
+  },
+]
 
 export function PayReferralEarningsDialog() {
   const [open, setOpen] = useState(false)
@@ -157,7 +162,7 @@ export function PayReferralEarningsDialog() {
       return
     }
 
-    // Validate payment method specific fields
+    // Validate payment method specific fields (referral payments use EASYPAISA/JAZZCASH)
     if (
       paymentMethod === PaymentMethod.EASYPAISA ||
       paymentMethod === PaymentMethod.JAZZCASH
@@ -175,17 +180,6 @@ export function PayReferralEarningsDialog() {
           variant: "destructive",
           title: t("toast.errorTitle"),
           description: t("toast.enterAccountName"),
-        })
-        return
-      }
-    }
-
-    if (paymentMethod === PaymentMethod.QR_CODE) {
-      if (!qrCodeUrl.trim()) {
-        toast({
-          variant: "destructive",
-          title: t("toast.errorTitle"),
-          description: t("toast.enterQrCodeUrl"),
         })
         return
       }
@@ -215,7 +209,6 @@ export function PayReferralEarningsDialog() {
   const isEasypaisaOrJazzcash =
     paymentMethod === PaymentMethod.EASYPAISA ||
     paymentMethod === PaymentMethod.JAZZCASH
-  const isQrCode = paymentMethod === PaymentMethod.QR_CODE
 
   return (
     <Dialog
@@ -314,8 +307,8 @@ export function PayReferralEarningsDialog() {
               <SelectTrigger id="paymentMethod">
                 <SelectValue placeholder="Select payment method..." />
               </SelectTrigger>
-              <SelectContent>
-                {PAYMENT_METHODS.map((method) => (
+              <SelectContent className="z-[100]">
+                {REFERRAL_PAYMENT_METHODS.map((method) => (
                   <SelectItem key={method.value} value={method.value}>
                     {method.label}
                   </SelectItem>
@@ -366,23 +359,6 @@ export function PayReferralEarningsDialog() {
                 />
               </div>
             </>
-          )}
-
-          {/* QR Code URL (for QR Code) */}
-          {isQrCode && (
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="qrCodeUrl">
-                QR Code URL <span className="text-destructive">*</span>
-              </Label>
-              <Input
-                id="qrCodeUrl"
-                type="url"
-                placeholder="Enter QR code URL..."
-                value={qrCodeUrl}
-                onChange={(e) => setQrCodeUrl(e.target.value)}
-                disabled={payMutation.isPending}
-              />
-            </div>
           )}
         </div>
         <DialogFooter>

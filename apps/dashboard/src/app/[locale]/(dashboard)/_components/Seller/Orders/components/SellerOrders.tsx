@@ -54,14 +54,17 @@ export function SellerOrders() {
             key={order.id}
             buyerLocation={order.buyerLocation}
             buyerName={order.buyerName}
+            buyerServiceFee={order.buyerServiceFee}
             deliveryDate={order.deliveryDate}
             deliveryDistrict={order.deliveryDistrict}
             deliveryProvince={order.deliveryProvince}
             deliveryTehsil={order.deliveryTehsil}
             deliveryTimeSlot={order.deliveryTimeSlot}
             expiresAt={order.expiresAt}
+            hasOwnVehicle={order.hasOwnVehicle}
             id={order.id}
             myOfferStatus={order.myOfferStatus || "NO_OFFER"}
+            noBuyerFee={order.noBuyerFee}
             offerExpiresAt={order.offerExpiresAt}
             productType={order.productType}
             quantity={order.quantity}

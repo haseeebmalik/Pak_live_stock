@@ -51,6 +51,7 @@ export function ReferralPaymentDetailsDialog({
   onSuccess,
 }: ReferralPaymentDetailsDialogProps) {
   const { t } = useTranslation("common")
+  const { t: tDashboard } = useTranslation("dashboard")
   const { userQuery } = useAuth()
   const { toast } = useToast()
   const utils = api.useUtils()
@@ -119,10 +120,10 @@ export function ReferralPaymentDetailsDialog({
       <DialogContent className="mx-auto w-[calc(100%-2rem)] max-w-[500px] gap-0 overflow-y-auto rounded-2xl p-2.5 sm:w-[calc(100%-3rem)] sm:max-h-[calc(100vh-4rem)] sm:rounded-2xl sm:p-3.5 lg:max-h-[calc(100vh-6rem)]">
         <DialogHeader className="space-y-0.5 pb-1.5">
           <DialogTitle className="text-sm font-medium sm:text-base">
-            Update Payment Details
+            {tDashboard("referral.updatePaymentDetailsTitle")}
           </DialogTitle>
           <DialogDescription className="text-xs leading-tight">
-            Add your payment account details to receive referral earnings.
+            {tDashboard("referral.updatePaymentDetailsDescription")}
           </DialogDescription>
         </DialogHeader>
 
@@ -142,7 +143,7 @@ export function ReferralPaymentDetailsDialog({
               render={({ field }) => (
                 <FormItem className="space-y-1">
                   <FormLabel className="text-xs sm:text-sm">
-                    Payment Method
+                    {tDashboard("referral.paymentMethodLabel")}
                   </FormLabel>
                   <Select
                     disabled={userQuery.isPending}
@@ -151,12 +152,20 @@ export function ReferralPaymentDetailsDialog({
                   >
                     <FormControl>
                       <SelectTrigger className="h-8 text-sm sm:h-9">
-                        <SelectValue placeholder="Select payment method" />
+                        <SelectValue
+                          placeholder={tDashboard(
+                            "referral.paymentMethodPlaceholder"
+                          )}
+                        />
                       </SelectTrigger>
                     </FormControl>
-                    <SelectContent>
-                      <SelectItem value="easypaisa">EasyPaisa</SelectItem>
-                      <SelectItem value="jazzcash">JazzCash</SelectItem>
+                    <SelectContent className="z-[100]">
+                      <SelectItem value="easypaisa">
+                        {tDashboard("referral.easypaisa")}
+                      </SelectItem>
+                      <SelectItem value="jazzcash">
+                        {tDashboard("referral.jazzcash")}
+                      </SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage className="text-xs" />
@@ -170,13 +179,15 @@ export function ReferralPaymentDetailsDialog({
               render={({ field }) => (
                 <FormItem className="space-y-1">
                   <FormLabel className="text-xs sm:text-sm">
-                    Account Number
+                    {tDashboard("referral.accountNumberLabel")}
                   </FormLabel>
                   <FormControl>
                     <Input
                       className="h-8 text-sm sm:h-9"
                       disabled={userQuery.isPending}
-                      placeholder="Enter your account number"
+                      placeholder={tDashboard(
+                        "referral.accountNumberPlaceholder"
+                      )}
                       {...field}
                     />
                   </FormControl>
@@ -191,13 +202,15 @@ export function ReferralPaymentDetailsDialog({
               render={({ field }) => (
                 <FormItem className="space-y-1">
                   <FormLabel className="text-xs sm:text-sm">
-                    Account Holder Name
+                    {tDashboard("referral.accountHolderNameLabel")}
                   </FormLabel>
                   <FormControl>
                     <Input
                       className="h-8 text-sm sm:h-9"
                       disabled={userQuery.isPending}
-                      placeholder="Enter account holder name"
+                      placeholder={tDashboard(
+                        "referral.accountHolderNamePlaceholder"
+                      )}
                       {...field}
                     />
                   </FormControl>
@@ -214,7 +227,7 @@ export function ReferralPaymentDetailsDialog({
                 variant="outline"
                 onClick={() => onOpenChange(false)}
               >
-                Cancel
+                {tDashboard("referral.cancel")}
               </Button>
               <Button
                 className="h-8 text-xs sm:h-9 sm:text-sm"
@@ -222,7 +235,7 @@ export function ReferralPaymentDetailsDialog({
                 isLoading={updatePaymentDetailsMutation.isPending}
                 type="submit"
               >
-                Save Payment Details
+                {tDashboard("referral.savePaymentDetails")}
               </Button>
             </DialogFooter>
           </form>

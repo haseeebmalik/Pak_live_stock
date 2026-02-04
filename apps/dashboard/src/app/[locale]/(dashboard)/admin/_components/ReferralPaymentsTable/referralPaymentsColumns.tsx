@@ -150,7 +150,7 @@ function StatusUpdateDialog({
               <SelectTrigger id="status">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="z-[100]">
                 {Object.values(ReferralWithdrawalStatus).map((status) => (
                   <SelectItem key={status} value={status}>
                     {formatStatus(status)}

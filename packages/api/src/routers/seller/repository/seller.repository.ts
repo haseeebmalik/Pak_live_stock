@@ -306,21 +306,27 @@ export class SellerRepository {
         },
       })
 
-      // Check if seller has an active payment cycle
-      const activeCycle = await tx.commissionPaymentCycle.findUnique({
-        where: {
-          sellerId_status: {
+      // Check if seller has an active or processing payment cycle
+      // Only one cycle in progress (ACTIVE or PROCESSING) is allowed per seller
+      const activeOrProcessingCycle = await tx.commissionPaymentCycle.findFirst(
+        {
+          where: {
             sellerId,
-            status: CommissionPaymentStatus.ACTIVE,
+            status: {
+              in: [
+                CommissionPaymentStatus.ACTIVE,
+                CommissionPaymentStatus.PROCESSING,
+              ],
+            },
           },
-        },
-        select: { id: true },
-      })
+          select: { id: true },
+        }
+      )
 
-      // If there's an active cycle, new commissions remain NOT_PAYABLE
+      // If there's an active or processing cycle, new commissions remain NOT_PAYABLE
       // (They won't be added to the active cycle - per schema rules).
-      // This guarantees a single ACTIVE commission cycle per seller at any time.
-      if (activeCycle) {
+      // This guarantees a single cycle in progress per seller at any time.
+      if (activeOrProcessingCycle) {
         return
       }
 
@@ -642,7 +648,7 @@ export class SellerRepository {
       daysOverdue: number
       lateFee: number // Rs 20 per day overdue
       totalAmount: number
-      status: "ACTIVE" | "OVERDUE"
+      status: "ACTIVE" | "OVERDUE" | "PROCESSING"
       ordersCount: number
       sellerFee: number // Total seller service fee from all orders in this cycle
       buyerFee: number // Total buyer service fee from all orders in this cycle
@@ -664,12 +670,16 @@ export class SellerRepository {
           commission: true,
         },
       }),
-      // Get active payment cycle with order details for fee breakdown
-      db.commissionPaymentCycle.findUnique({
+      // Get active or processing payment cycle with order details for fee breakdown
+      // Include PROCESSING cycles so users can see their payment status
+      db.commissionPaymentCycle.findFirst({
         where: {
-          sellerId_status: {
-            sellerId,
-            status: CommissionPaymentStatus.ACTIVE,
+          sellerId,
+          status: {
+            in: [
+              CommissionPaymentStatus.ACTIVE,
+              CommissionPaymentStatus.PROCESSING,
+            ],
           },
         },
         include: {
@@ -686,6 +696,9 @@ export class SellerRepository {
               },
             },
           },
+        },
+        orderBy: {
+          createdAt: "desc", // Get the most recent one if multiple exist
         },
       }),
       // Get total paid commissions
@@ -718,7 +731,7 @@ export class SellerRepository {
       daysOverdue: number
       lateFee: number
       totalAmount: number
-      status: "ACTIVE" | "OVERDUE"
+      status: "ACTIVE" | "OVERDUE" | "PROCESSING"
       ordersCount: number
       sellerFee: number
       buyerFee: number
@@ -734,8 +747,15 @@ export class SellerRepository {
       const daysOverdue = daysDiff < 0 ? Math.abs(daysDiff) : 0
       const lateFee = daysOverdue * LATE_FEE_PER_DAY
       const totalAmount = Number(activeCycle.payableAmount) + lateFee
-      const status: "ACTIVE" | "OVERDUE" =
-        daysOverdue > 0 ? "OVERDUE" : "ACTIVE"
+
+      // Determine status: if cycle is PROCESSING, keep it as PROCESSING
+      // Otherwise, calculate based on overdue status
+      const status: "ACTIVE" | "OVERDUE" | "PROCESSING" =
+        activeCycle.status === CommissionPaymentStatus.PROCESSING
+          ? "PROCESSING"
+          : daysOverdue > 0
+            ? "OVERDUE"
+            : "ACTIVE"
 
       // Calculate seller and buyer fee breakdown from orders
       // For free orders (noBuyerFee = true), buyer fee is 0 (buyer didn't pay, so seller doesn't pay it)
@@ -2683,6 +2703,11 @@ export class SellerRepository {
         // totalAmount: Used in component line 79 (only if shouldShowSellerPriceInfo returns true)
         totalAmount: order.totalAmount?.toString() || "0",
 
+        // buyerServiceFee / noBuyerFee: Used for list display total (totalAmount + buyer fee, same as order detail)
+        buyerServiceFee:
+          order.buyerServiceFee != null ? Number(order.buyerServiceFee) : null,
+        noBuyerFee: order.noBuyerFee ?? null,
+
         // status: Used in component line 77 (shouldShowSellerPriceInfo) and line 90 (getSellerOrderDisplayStatus)
         status: order.status,
 
@@ -2739,6 +2764,9 @@ export class SellerRepository {
 
         // offerExpiresAt: Used in component line 101 (getSellerOrderDisplayStatus)
         offerExpiresAt,
+
+        // hasOwnVehicle: Used in component for transport label (same as order detail: buyer providing vs need transport)
+        hasOwnVehicle: order.hasOwnVehicle ?? false,
       }
     })
   }
@@ -4328,6 +4356,7 @@ export class SellerRepository {
       amount: number
       createdAt: Date
       status: string
+      cycleId: string | null
     }>
   }> {
     const { sellerId, limit = 15, startDate, endDate, cursor } = options
@@ -4367,6 +4396,7 @@ export class SellerRepository {
         totalAmount: true,
         createdAt: true,
         status: true,
+        cycleId: true,
       },
       orderBy: {
         createdAt: "desc",
@@ -4380,6 +4410,7 @@ export class SellerRepository {
         amount: Number(t.totalAmount),
         createdAt: t.createdAt,
         status: t.status,
+        cycleId: t.cycleId,
       })),
     }
   }

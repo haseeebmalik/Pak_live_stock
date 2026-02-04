@@ -108,6 +108,10 @@ export type SellerRecentOrderData = {
   productType: $Enums.FarmType
   quantity: string
   totalAmount: string
+  /** Service fee charged to buyer (from order; null if not set). Used for list display total = totalAmount + fee */
+  buyerServiceFee?: number | null
+  /** True if free order (no buyer fee). Used with buyerServiceFee to compute display total. */
+  noBuyerFee?: boolean | null
   status: $Enums.OrderStatus
   deliveryDate: string
   deliveryTimeSlot: {
@@ -137,6 +141,9 @@ export type SellerRecentOrderData = {
     | "OFFER_EXPIRED"
     | "OFFER_WITHDRAWN"
   offerExpiresAt?: string
+
+  // Transport: true = buyer provides transport (same as order detail)
+  hasOwnVehicle?: boolean
 }
 
 export type SellerOrderDetailData = {

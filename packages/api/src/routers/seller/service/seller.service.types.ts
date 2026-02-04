@@ -158,7 +158,7 @@ export type SellerDashboardAnalytics = {
       daysOverdue: number
       lateFee: number
       totalAmount: number
-      status: "ACTIVE" | "OVERDUE"
+      status: "ACTIVE" | "OVERDUE" | "PROCESSING"
       ordersCount: number
     } | null
     nextCycleAmount: number
@@ -185,6 +185,10 @@ export type SellerRecentOrder = {
   productType: $Enums.FarmType
   quantity: string
   totalAmount: string
+  /** Service fee charged to buyer (from order; null if not set). Used for list display total = totalAmount + fee */
+  buyerServiceFee?: number | null
+  /** True if free order (no buyer fee). Used with buyerServiceFee to compute display total. */
+  noBuyerFee?: boolean | null
   status: $Enums.OrderStatus
   deliveryDate: string
   deliveryTimeSlot?: {
@@ -214,8 +218,9 @@ export type SellerRecentOrder = {
     | "OFFER_EXPIRED"
     | "OFFER_WITHDRAWN"
   offerExpiresAt?: string
-  // Note: offersCount and hasOwnVehicle are optional in component but not needed from API
-  // Component has defaults: offersCount = 0, hasOwnVehicle is unused
+
+  // Transport: true = buyer provides transport (same as order detail)
+  hasOwnVehicle?: boolean
 }
 
 // ============ Seller Activities ============
@@ -397,6 +402,7 @@ export type ServiceFeeTransaction = {
   amount: number
   date: string
   status: string
+  cycleId?: string | null
 }
 
 export type GetServiceFeeTransactionsResponse = {

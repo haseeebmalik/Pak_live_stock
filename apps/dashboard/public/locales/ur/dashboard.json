@@ -1,6 +1,7 @@
 {
   "title": "ڈیش بورڈ",
   "description": "آپ کا ڈیش بورڈ جائزہ",
+  "phoneHelpPakistan": "اپنا 10 ہندسوں والا پاکستانی نمبر درج کریں (مثلاً 03001234567)",
   "loading": "لوڈ ہو رہا ہے...",
   "close": "بند کریں",
   "buyer": {
@@ -19,7 +20,9 @@
     "myOrders": "میرے آرڈرز",
     "myFarms": "میری فارمز",
     "paymentUnavailable": "ادائیگی دستیاب نہیں",
-    "paymentUnavailableDesc": "ادائیگی کی فعالیت فی الوقت دستیاب نہیں۔"
+    "paymentUnavailableDesc": "ادائیگی کی فعالیت فی الوقت دستیاب نہیں۔",
+    "serviceFeePaymentError": "ادائیگی میں خرابی",
+    "serviceFeePaymentErrorDesc": "سروس فیس ادائیگی شروع نہیں ہو سکی۔ براہِ کرم دوبارہ کوشش کریں۔"
   },
   "buyerAnalytics": {
     "buyer": "خریدار",
@@ -33,6 +36,7 @@
   "sellerAnalytics": {
     "seller": "فروخت کنندہ",
     "since": "{{date}} سے",
+    "noReviewsYet": "ابھی تک کوئی جائزہ نہیں",
     "totalEarnings": "کل کمائی",
     "totalOrders": "کل آرڈرز",
     "completed": "مکمل",
@@ -75,7 +79,19 @@
     "youNeedMore": "کم از کم پروسسنگ رقم {{minimum}} تک پہنچنے کے لیے آپ کو {{amount}} مزید درکار ہیں۔",
     "totalEarningsFromDelivered": "آپ کی مدد سے بند ہونے والے تمام ڈیلیورڈ آرڈرز سے کل ریفرل کمائی۔",
     "joinVitofarms": "Vitofarms پولٹری مارکیٹ پلیس میں شامل ہوں",
-    "shareText": "Vitofarms کے ساتھ اپنا پولٹری کاروبار بڑھائیں — میرے انوائٹ سے سائن اپ کریں۔"
+    "shareText": "Vitofarms کے ساتھ اپنا پولٹری کاروبار بڑھائیں — میرے انوائٹ سے سائن اپ کریں۔",
+    "updatePaymentDetailsTitle": "ادائیگی کی تفصیلات اپڈیٹ کریں",
+    "updatePaymentDetailsDescription": "ریفرل کمائی وصول کرنے کے لیے اپنا ادائیگی اکاؤنٹ نمبر اور نام شامل کریں۔",
+    "paymentMethodLabel": "ادائیگی کا طریقہ",
+    "paymentMethodPlaceholder": "ادائیگی کا طریقہ منتخب کریں",
+    "easypaisa": "ایزی پیسہ",
+    "jazzcash": "جاز کیش",
+    "accountNumberLabel": "اکاؤنٹ نمبر",
+    "accountNumberPlaceholder": "اپنا اکاؤنٹ نمبر درج کریں",
+    "accountHolderNameLabel": "اکاؤنٹ ہولڈر کا نام",
+    "accountHolderNamePlaceholder": "اکاؤنٹ ہولڈر کا نام درج کریں",
+    "cancel": "منسوخ کریں",
+    "savePaymentDetails": "ادائیگی کی تفصیلات محفوظ کریں"
   },
   "governmentPortals": {
     "title": "حکومتی قیمت پورٹلز",
@@ -131,6 +147,10 @@
     "noRecentOrders": "حالیہ آرڈرز نہیں ملے",
     "viewAllOrders": "تمام آرڈرز دیکھیں"
   },
+  "expirationBanner": {
+    "urgentOrderExpireBy": "فوری: اگر آرڈر {{time}} تک تصدیق نہ ہوا تو ختم ہو جائے گا",
+    "expiredOrderNotConfirmedBy": "ختم شدہ: آرڈر {{time}} تک تصدیق نہیں ہوا"
+  },
   "orderListItem": {
     "buyerOnWay": "بائیر آن وے",
     "buyerArrived": "بائیر آرائیوڈ",
@@ -146,6 +166,7 @@
     "offer_other": "{{count}} آفرز",
     "transport": "ٹرانسپورٹ:",
     "ownVehicle": "اپنی گاڑی",
+    "buyerProvidingTransport": "خریدار ٹرانسپورٹ فراہم کر رہا ہے",
     "needTransport": "ٹرانسپورٹ درکار",
     "location": "لوکیشن:",
     "status": {
@@ -219,6 +240,21 @@
     "loadMore": "مزید لوڈ کریں",
     "loading": "لوڈ ہو رہا ہے..."
   },
+  "footer": {
+    "support": "سپورٹ",
+    "pricing": "قیمتیں",
+    "partnership": "شراکت داری",
+    "faq": "عمومی سوالات",
+    "contactUs": "ہم سے رابطہ کریں",
+    "termsOfService": "سروس کی شرائط",
+    "privacyPolicy": "رازداری کی پالیسی",
+    "returnRefundPolicy": "واپسی/ریفنڈ پالیسی",
+    "shippingServicePolicy": "شپنگ/سروس پالیسی",
+    "copyright": "© {{year}} VitoFarms۔ جملہ حقوق محفوظ ہیں۔",
+    "ariaFollowFacebook": "فیس بک پر ہمیں فالو کریں",
+    "ariaContactWhatsApp": "واٹس ایپ پر ہم سے رابطہ کریں",
+    "ariaSendEmail": "ہمیں ای میل بھیجیں"
+  },
   "serviceFeeTransactions": {
     "title": "سروس فیس ٹرانزیکشنز",
     "description": "اپنی تمام سروس فیس ادائیگیاں دیکھیں",
@@ -237,5 +273,50 @@
       "ACTIVE": "ایکٹو",
       "CANCELLED": "کینسلڈ"
     }
+  },
+  "supportModal": {
+    "openChat": "سپورٹ چیٹ کھولیں",
+    "closeChat": "سپورٹ چیٹ بند کریں",
+    "needHelp": "مدد چاہیے؟",
+    "supportCenter": "سپورٹ سینٹر",
+    "howCanWeHelpToday": "آج ہم آپ کی کیسے مدد کر سکتے ہیں؟",
+    "generalQuestion": "عام سوال",
+    "technicalSupport": "ٹیکنیکل سپورٹ",
+    "paymentsInquiry": "ادائیگی سے متعلق استفسار",
+    "partnership": "شراکت داری",
+    "partnershipInquiry": "شراکت داری سے متعلق استفسار",
+    "messageSent": "پیغام بھیج دیا گیا!",
+    "weWillGetBack": "ہم 24 گھنٹوں کے اندر آپ سے رابطہ کریں گے۔",
+    "howCanWeHelp": "ہم آپ کی کیسے مدد کر سکتے ہیں؟",
+    "chooseCategory": "شروع کرنے کے لیے ایک زمرہ منتخب کریں",
+    "immediateAssistance": "اگر آپ کے پاس کوئی مسئلہ یا سوال ہے جس کے لیے فوری مدد درکار ہے، تو آپ نیچے دیے گئے نمبروں پر کسٹمر سروس نمائندے سے رابطہ کر سکتے ہیں:",
+    "phone": "فون:",
+    "forCustomerQueries": "کسٹمر استفسارات کے لیے",
+    "copied": "کاپی ہو گیا",
+    "dropUsEmail": "اگر ہم دستیاب نہیں ہیں تو ہمیں ای میل بھیجیں، ہم 24-48 گھنٹوں کے اندر جواب دیں گے",
+    "teamAvailable": "ہماری کسٹمر سروس ٹیم دستیاب ہے",
+    "hours": "صبح 9 بجے سے شام 9 بجے تک",
+    "days": "پیر - اتوار",
+    "headOffice": "ہیڈ آفس کا پتہ:",
+    "headOfficeAddress": "موہ۔ اسٹیشن جند، اٹک، پاکستان",
+    "back": "← واپس",
+    "sendUsMessage": "ہمیں پیغام بھیجیں",
+    "name": "نام *",
+    "namePlaceholder": "آپ کا نام",
+    "preferredContact": "ترجیحی رابطہ",
+    "email": "ای میل",
+    "phoneLabel": "فون",
+    "phoneRequired": "فون*",
+    "invalidPhone": "غلط فون نمبر",
+    "emailRequired": "ای میل*",
+    "emailPlaceholder": "your.email@example.com",
+    "subject": "موضوع *",
+    "subjectPlaceholder": "یہ کس بارے میں ہے؟",
+    "message": "پیغام *",
+    "messagePlaceholder": "اپنا سوال یا مسئلہ بیان کریں...",
+    "sending": "بھیج رہے ہیں...",
+    "sendMessage": "پیغام بھیجیں",
+    "failedToSubmit": "سپورٹ درخواست جمع نہیں ہو سکی",
+    "networkError": "نیٹ ورک خرابی۔ براہِ کرم دوبارہ کوشش کریں۔"
   }
 }

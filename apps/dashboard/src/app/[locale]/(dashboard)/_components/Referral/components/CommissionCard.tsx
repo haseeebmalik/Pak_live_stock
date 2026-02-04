@@ -1,5 +1,6 @@
 /* eslint-disable no-nested-ternary, import/order, @typescript-eslint/no-unnecessary-condition */
 
+/* eslint-disable no-nested-ternary, @typescript-eslint/no-unnecessary-condition, react/no-unescaped-entities */
 "use client"
 
 import { useTranslation } from "react-i18next"
@@ -23,6 +24,8 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 
+import { useLocale } from "@/hooks/useLocale"
+
 interface CommissionData {
   totalPending: number // Total NOT_PAYABLE service fees (below threshold or waiting for current cycle to be paid)
   activeCycle?: {
@@ -33,7 +36,7 @@ interface CommissionData {
     daysOverdue: number
     lateFee: number
     totalAmount: number
-    status: "ACTIVE" | "OVERDUE"
+    status: "ACTIVE" | "OVERDUE" | "PROCESSING"
     ordersCount: number
     sellerFee: number // Seller service fee portion
     buyerFee: number // Buyer service fee portion
@@ -93,10 +96,13 @@ function formatId(id: string | null | undefined): string {
 export function CommissionCard({
   data,
   isLoading = false,
-  transactionsHref = "/dashboard/referrals/transactions",
+  transactionsHref,
   onPayNow,
 }: CommissionCardProps): JSX.Element {
   const { t } = useTranslation("dashboard")
+  const { locale } = useLocale()
+  const resolvedTransactionsHref =
+    transactionsHref ?? `/${locale}/service-fee/transactions`
   const totalPending = data?.totalPending ?? 0
   const activeCycle = data?.activeCycle
 
@@ -104,6 +110,7 @@ export function CommissionCard({
   const totalServiceFee = activeCycle ? activeCycle.totalAmount : totalPending
   const isRequiredPayment = activeCycle !== null && activeCycle !== undefined
   const isOverdue = activeCycle?.status === "OVERDUE"
+  const isProcessing = activeCycle?.status === "PROCESSING"
 
   // Get seller fee breakdown from API data
   const feeBreakdown = activeCycle
@@ -128,7 +135,7 @@ export function CommissionCard({
             </CardDescription>
           </div>
           <Button asChild size="sm" variant="secondary">
-            <Link href={transactionsHref}>
+            <Link href={resolvedTransactionsHref}>
               {t("commission.viewTransactions")}
               <ArrowRight className="ml-1.5 size-4" />
             </Link>
@@ -273,9 +280,11 @@ export function CommissionCard({
               disabled={isLoading}
               size="lg"
               className={`w-full text-base font-semibold shadow-lg ${
-                isOverdue
-                  ? "bg-gradient-to-r from-red-600 to-red-700 text-white hover:from-red-700 hover:to-red-800"
-                  : "bg-gradient-to-r from-orange-600 to-amber-600 text-white hover:from-orange-700 hover:to-amber-700"
+                isProcessing
+                  ? "bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800"
+                  : isOverdue
+                    ? "bg-gradient-to-r from-red-600 to-red-700 text-white hover:from-red-700 hover:to-red-800"
+                    : "bg-gradient-to-r from-orange-600 to-amber-600 text-white hover:from-orange-700 hover:to-amber-700"
               }`}
               onClick={onPayNow}
             >
@@ -284,6 +293,11 @@ export function CommissionCard({
                   <Loader2 className="mr-2 size-5 animate-spin" />
                   {t("commission.processing")}
                 </>
+              ) : isProcessing ? (
+                <>
+                  <CreditCard className="mr-2 size-5" />
+                  Continue Payment
+                </>
               ) : (
                 <>
                   <CreditCard className="mr-2 size-5" />
@@ -291,6 +305,12 @@ export function CommissionCard({
                 </>
               )}
             </Button>
+            {isProcessing && (
+              <p className="mt-2 text-center text-xs text-white/70">
+                Click "Continue Payment" to return to the payment page and
+                complete your transaction.
+              </p>
+            )}
           </div>
         )}
 

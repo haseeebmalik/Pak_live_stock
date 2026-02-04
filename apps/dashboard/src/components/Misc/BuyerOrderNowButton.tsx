@@ -4,6 +4,7 @@
 import { Button } from "@package/ui/button"
 import { areOrdersOpen } from "@package/utils"
 import { usePathname, useRouter } from "next/navigation"
+import { useTranslation } from "react-i18next"
 
 import { useLocale } from "@/hooks/useLocale"
 import { useAuthorization } from "@/hooks/useAuthorization"
@@ -13,6 +14,7 @@ export function BuyerOrderNowButton() {
   const router = useRouter()
   const { locale } = useLocale()
   const { role } = useAuthorization()
+  const { t } = useTranslation("dashboard")
 
   const ordersOpen = areOrdersOpen()
 
@@ -28,10 +30,10 @@ export function BuyerOrderNowButton() {
   return (
     <Button
       className="fixed bottom-6 right-6 z-50 rounded-full bg-gradient-to-r from-orange-500 to-orange-600 px-6 py-3 text-white shadow-lg transition-all duration-300 hover:from-orange-600 hover:to-orange-700 hover:shadow-xl"
-      title="Order now"
+      title={t("buyer.orderNow")}
       onClick={() => router.push(`/${locale}/client/orders/new`)}
     >
-      Order now
+      {t("buyer.orderNow")}
     </Button>
   )
 }

@@ -16,7 +16,8 @@
     "timeSlot": "Time Slot",
     "transport": "Transport",
     "buyerProvidesTransport": "Buyer provides transport",
-    "sellerProvidesTransport": "Seller provides transport"
+    "sellerProvidesTransport": "Seller provides transport",
+    "perChick": "/chick"
   },
   "orderStatuses": {
     "ORDER_PENDING": "Pending",
@@ -82,7 +83,8 @@
     "countered": "Countered",
     "orderAmount": "Order Amount:",
     "serviceFee": "Service Fee:",
-    "subtotal": "Subtotal:"
+    "subtotal": "Subtotal:",
+    "noReviewsYet": "No reviews yet"
   },
   "offerDetails": {
     "sellersOffer": "Seller's Offer",
@@ -99,7 +101,8 @@
     "accepting": "Accepting...",
     "acceptOffer": "Accept Offer",
     "rejecting": "Rejecting...",
-    "rejectOffer": "Reject Offer"
+    "rejectOffer": "Reject Offer",
+    "noReviewsYet": "No reviews yet"
   },
   "expirationBanner": {
     "offerExpires": "Offer expires",
@@ -169,6 +172,11 @@
       "transportAttractive": "✅ Great! Offering transport makes your offer more attractive",
       "selectFarm": "Select Farm",
       "chooseFarmPlaceholder": "Choose a farm to offer from",
+      "productTypeSpelled": {
+        "CHICKEN": "Chicken",
+        "EGG": "Egg",
+        "MILK": "Milk"
+      },
       "noFarmsMessage": "⚠️ No active farms found for {{productType}} products. Please create a farm first.",
       "createFarm": "Create Farm",
       "availableCapacity": "Available Capacity:",

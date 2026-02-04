@@ -1,4 +1,4 @@
-/* eslint-disable  import/order, sort-imports, no-nested-ternary,@typescript-eslint/no-unnecessary-condition*/
+/* eslint-disable  import/order,  react/jsx-sort-props, sort-imports, no-nested-ternary,@typescript-eslint/no-unnecessary-condition*/
 "use client"
 
 import { useTranslation } from "react-i18next"
@@ -104,6 +104,7 @@ export function OfferCard({
                 reviewCount={sellerReviewCount ?? 0}
                 size="md"
                 variant="yellow"
+                noReviewsYetLabel={t("offerCard.noReviewsYet")}
               />
             </div>
           </div>

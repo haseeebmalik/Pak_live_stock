@@ -44,6 +44,10 @@ export type RecentOrder = {
   productType: FarmType
   quantity: string
   totalAmount: string
+  /** Service fee from order (null if not set). Used for list total = totalAmount + fee. */
+  buyerServiceFee?: number | null
+  /** True if free order (no buyer fee). */
+  noBuyerFee?: boolean | null
   status: OrderStatus
   deliveryDate: string
   deliveryTimeSlot: {

@@ -229,9 +229,9 @@ export function PhoneUpdateDialog({
                         <p className="text-sm text-red-600">{phoneError}</p>
                       )}
                       <p className="text-xs text-muted-foreground">
-                        {watchedCountryCode === "+92"
-                          ? t("phoneUpdateDialog.phoneHelpPakistan")
-                          : getPhoneHelpText(watchedCountryCode)}
+                        {getPhoneHelpText(watchedCountryCode, () =>
+                          t("phoneUpdateDialog.phoneHelpPakistan")
+                        )}
                       </p>
                       <FormMessage />
                     </FormItem>

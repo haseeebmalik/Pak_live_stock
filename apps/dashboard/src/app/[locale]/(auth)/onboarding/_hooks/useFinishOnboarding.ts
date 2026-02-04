@@ -32,8 +32,8 @@ export function useFinishOnboarding() {
             window.location.href = `/${locale}/client/orders/${orderId}`
           }
         } else {
-          // Default redirect to dashboard
-          window.location.href = "/"
+          // Default redirect to dashboard (respect current locale)
+          window.location.href = `/${locale}/`
         }
       } catch (_error) {
         // On error, still check for pending action and clear it
@@ -46,7 +46,8 @@ export function useFinishOnboarding() {
             window.location.href = `/${locale}/client/orders/${orderId}`
           }
         } else {
-          window.location.href = "/"
+          // Fallback redirect should also respect locale
+          window.location.href = `/${locale}/`
         }
       }
     },

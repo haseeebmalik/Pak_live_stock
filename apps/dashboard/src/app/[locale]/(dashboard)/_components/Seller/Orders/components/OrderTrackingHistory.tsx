@@ -1,3 +1,4 @@
+/* eslint-disable react/jsx-sort-props, no-nested-ternary */
 import { Badge } from "@package/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import {
@@ -56,12 +57,19 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
   const { t } = useTranslation("orderDetail")
 
   const getTrackingSteps = (): TrackingStep[] => {
-    // Check if this is buyer transport (status or timestamps indicate buyer transport)
+    // Use hasOwnVehicle to show steps that match who is providing transport.
+    // When true: buyer is providing transport → show Buyer On Way, Buyer Arrived.
+    // When false: seller is providing transport → show Dispatched, Reached.
+    // When undefined (e.g. legacy data): infer from status/timestamps.
     const isBuyerTransport =
-      tracking.status === "BUYER_ON_WAY" ||
-      tracking.status === "BUYER_ARRIVED" ||
-      tracking.buyerOnWayAt !== undefined ||
-      tracking.buyerArrivedAt !== undefined
+      tracking.hasOwnVehicle === true
+        ? true
+        : tracking.hasOwnVehicle === false
+          ? false
+          : tracking.status === "BUYER_ON_WAY" ||
+            tracking.status === "BUYER_ARRIVED" ||
+            tracking.buyerOnWayAt !== undefined ||
+            tracking.buyerArrivedAt !== undefined
 
     const steps: TrackingStep[] = [
       {
@@ -146,19 +154,10 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
       }))
     }
 
-    // Set current step based on status
-    // Check if this is buyer transport based on status or timestamps
-    const isBuyerTransportStatus =
-      tracking.status === "BUYER_ON_WAY" ||
-      tracking.status === "BUYER_ARRIVED" ||
-      tracking.buyerOnWayAt !== undefined ||
-      tracking.buyerArrivedAt !== undefined
-
+    // Set current step based on status (use same isBuyerTransport as step list)
     const currentStepMap: Record<OrderStatus, string> = {
       ORDER_PENDING: "order-confirmed",
-      ORDER_CONFIRMED: isBuyerTransportStatus
-        ? "buyer-on-way"
-        : "order-dispatched",
+      ORDER_CONFIRMED: isBuyerTransport ? "buyer-on-way" : "order-dispatched",
       ORDER_DISPATCHED: "order-arrived",
       ORDER_ARRIVED: "order-delivered",
       BUYER_ON_WAY: "buyer-arrived",
@@ -179,7 +178,7 @@ export function OrderTrackingHistory({ tracking }: OrderTrackingHistoryProps) {
       }
 
       // Otherwise, determine status based on order status
-      const stepOrder = isBuyerTransportStatus
+      const stepOrder = isBuyerTransport
         ? [
             "order-placed",
             "order-confirmed",

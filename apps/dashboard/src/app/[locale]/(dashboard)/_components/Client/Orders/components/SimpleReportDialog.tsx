@@ -184,7 +184,7 @@ export function SimpleReportDialog({
                     placeholder={t("reportDialog.selectCategoryPlaceholder")}
                   />
                 </SelectTrigger>
-                <SelectContent className="z-[71] max-h-64">
+                <SelectContent className="z-[100] max-h-64">
                   {BUYER_REPORT_CATEGORIES.map((cat) => (
                     <SelectItem key={cat} value={cat}>
                       {t(`reportDialog.categories.${cat}`) ||

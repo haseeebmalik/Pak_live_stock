@@ -12,9 +12,16 @@ import {
 } from "@package/utils"
 import type { Announcement } from "@/components/AnnouncementBanner"
 import { AnnouncementBanner } from "@/components/AnnouncementBanner"
+import { getMarketingUrl } from "@/lib/marketing-url"
+import { useLocale } from "@/hooks/useLocale"
 
 export function TranslatedAnnouncementBanner() {
   const { t } = useTranslation("common")
+  const { locale } = useLocale()
+  const partnershipHref = useMemo(() => {
+    const base = getMarketingUrl().replace(/\/$/, "")
+    return `${base}/${locale}/partnership`
+  }, [locale])
 
   const announcements: Announcement[] = useMemo(
     () => [
@@ -78,9 +85,19 @@ export function TranslatedAnnouncementBanner() {
         message: t("banners.announcements.all1"),
         type: "warning" as const,
       },
+      {
+        id: "partnership",
+        message: t("banners.announcements.partnership"),
+        type: "success" as const,
+        link: {
+          href: partnershipHref,
+          text: t("banners.announcements.partnershipButton"),
+        },
+      },
     ],
     [
       t,
+      partnershipHref,
       FREE_ORDERS_ON_SIGNUP,
       FREE_ORDERS_REWARD_COUNT,
       FREE_ORDERS_AFTER_EVERY_X_COMPLETED,

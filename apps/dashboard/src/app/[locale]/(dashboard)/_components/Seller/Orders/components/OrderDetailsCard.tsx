@@ -78,7 +78,7 @@ function ProductBadges({ order }: ProductBadgesProps) {
       {order.productType === "CHICKEN" && order.weightRangeInKgPerUnit && (
         <div className="inline-flex items-center gap-1.5 rounded-full border border-orange-400 bg-gradient-to-r from-orange-500 to-orange-600 px-4 py-1.5 shadow-md">
           <span className="text-xs font-bold uppercase tracking-wide text-white">
-            ⚖️ {order.weightRangeInKgPerUnit} /chick
+            ⚖️ {order.weightRangeInKgPerUnit} {t("productDetails.perChick")}
           </span>
         </div>
       )}

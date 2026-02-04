@@ -1,4 +1,4 @@
-/* eslint-disable no-nested-ternary, import/order,  react/jsx-max-depth, react/no-unescaped-entities, max-lines*/
+/* eslint-disable no-nested-ternary, react/jsx-sort-props, import/order,  react/jsx-max-depth, react/no-unescaped-entities, max-lines*/
 "use client"
 
 import type React from "react"
@@ -16,7 +16,7 @@ import { Input } from "@package/ui/input"
 import { Label } from "@package/ui/label"
 // import { RadioGroup, RadioGroupItem } from "@package/ui/radio-group"
 import { useToast } from "@package/ui/toast"
-import { Play, Truck, User, X } from "lucide-react"
+import { Play, Truck, X } from "lucide-react"
 
 import { useAuth } from "@/hooks/useAuth"
 import { api } from "@/lib/trpc/react"
@@ -41,26 +41,22 @@ export function StartRideModal({
   const { t } = useTranslation("orderDetail")
   const { user } = useAuth()
   const [driverType, setDriverType] = useState<DriverType>("buyer")
-  const [, setDriverName] = useState("")
-  const [, setDriverPhone] = useState("")
+  const [driverName, setDriverName] = useState("")
+  const [driverPhone, setDriverPhone] = useState("")
   const [vehicleNumber, setVehicleNumber] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const isBuyerDriverFlowRef = useRef(false)
 
   const utils = api.useUtils()
 
-  // Pre-fill buyer info when "buyer" is selected
+  // Pre-fill buyer info when modal opens and "buyer" is selected (phone: digits and + only)
   useEffect(() => {
-    if (driverType === "buyer" && user) {
+    if (open && driverType === "buyer" && user) {
       setDriverName(user.name || "")
-      setDriverPhone(user.phone || "")
-      setVehicleNumber("")
-    } else {
-      setDriverName("")
-      setDriverPhone("")
+      setDriverPhone((user.phone || "").replace(/[^\d+]/g, ""))
       setVehicleNumber("")
     }
-  }, [driverType, user])
+  }, [open, driverType, user])
 
   // Reset form when modal closes
   useEffect(() => {
@@ -135,7 +131,7 @@ export function StartRideModal({
       })
       return
     }
-    if (!user?.name || !user.phone) {
+    if (!driverName.trim() || !driverPhone.trim()) {
       toast({
         title: t("startRideModal.validationError"),
         description: t("startRideModal.completeProfileBeforeRide"),
@@ -149,8 +145,8 @@ export function StartRideModal({
     // Use combined atomic operation: create transport assignment and start ride in single transaction
     createTransportAssignmentAndStartRide.mutate({
       orderId,
-      driverName: user.name,
-      driverPhone: user.phone,
+      driverName: driverName.trim(),
+      driverPhone: driverPhone.trim(),
       vehicleNumber: vehicleNumber.trim(),
     })
     // }
@@ -179,7 +175,7 @@ export function StartRideModal({
         <div className="relative max-h-[90vh] overflow-y-auto rounded-2xl bg-white [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar]:w-2">
           {/* Close button */}
           <button
-            aria-label="Close"
+            aria-label={t("startRideModal.closeAria")}
             className="absolute right-4 top-4 z-10 rounded-full p-2 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-orange-500"
             type="button"
             onClick={() => onOpenChange(false)}
@@ -195,39 +191,18 @@ export function StartRideModal({
               </div>
               <div className="flex-1">
                 <DialogTitle className="text-2xl font-bold text-gray-900">
-                  Start Ride
+                  {t("startRideModal.title")}
                 </DialogTitle>
                 <DialogDescription className="mt-1.5 text-sm text-gray-600">
-                  Choose who will be transporting the order and provide the
-                  required details
+                  {t("startRideModal.description")}
                 </DialogDescription>
               </div>
             </div>
           </DialogHeader>
 
           <form className="space-y-6 p-6 pb-8" onSubmit={handleSubmit}>
-            {/* Driver Type Selection */}
-            {/* TEMPORARILY DISABLED: Only buyer driver flow is enabled, so RadioGroup is simplified */}
-            <div className="space-y-4">
-              <Label className="text-lg font-bold text-gray-900">
-                Driver Information
-              </Label>
-              <div className="rounded-xl border-2 border-orange-500 bg-orange-50 p-5 shadow-md ring-2 ring-orange-200 ring-offset-2">
-                <div className="flex items-center gap-3">
-                  <div className="flex size-10 items-center justify-center rounded-lg bg-orange-100 text-orange-600">
-                    <User className="size-5" />
-                  </div>
-                  <span className="text-lg font-bold text-orange-900">
-                    I am the driver
-                  </span>
-                </div>
-                <p className="mt-2 text-sm text-orange-700">
-                  You will transport the order yourself. Your profile
-                  information will be used.
-                </p>
-              </div>
-              {/* TEMPORARILY DISABLED: Third-party driver option */}
-              {/* <RadioGroup
+            {/* TEMPORARILY DISABLED: Third-party driver option */}
+            {/* <RadioGroup
                 className="space-y-3"
                 value={driverType}
                 onValueChange={(value) => setDriverType(value as DriverType)}
@@ -330,39 +305,58 @@ export function StartRideModal({
                   </div>
                 </label>
               </RadioGroup> */}
-            </div>
 
             {/* Driver Details Form */}
             <div className="space-y-5 border-t border-gray-200 pt-6">
               {/* TEMPORARILY DISABLED: Only buyer driver flow is enabled */}
               {/* {driverType === "buyer" ? ( */}
               <>
-                {/* Buyer Info Display (Read-only) */}
+                {/* Driver name and phone (editable, pre-filled from profile) */}
                 <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-gray-700">
-                    Driver Name
+                  <Label
+                    className="text-sm font-semibold text-gray-700"
+                    htmlFor="driverName"
+                  >
+                    {t("startRideModal.driverName")}
                   </Label>
-                  <div className="rounded-lg border-2 border-gray-200 bg-gray-50 px-4 py-3 text-sm font-medium text-gray-900">
-                    {user?.name || "Not set"}
-                  </div>
+                  <Input
+                    className="h-11 border-2 border-gray-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
+                    disabled={isSubmitting}
+                    id="driverName"
+                    placeholder={t("startRideModal.notSet")}
+                    value={driverName}
+                    onChange={(e) => setDriverName(e.target.value)}
+                  />
                   <p className="text-xs text-gray-500">
-                    Using your profile name
+                    {t("startRideModal.usingProfileName")}
                   </p>
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-gray-700">
-                    Driver Phone
+                  <Label
+                    className="text-sm font-semibold text-gray-700"
+                    htmlFor="driverPhone"
+                  >
+                    {t("startRideModal.driverPhone")}
                   </Label>
-                  <div className="rounded-lg border-2 border-gray-200 bg-gray-50 px-4 py-3 text-sm font-medium text-gray-900">
-                    {user?.phone || "Not set"}
-                  </div>
+                  <Input
+                    className="h-11 border-2 border-gray-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
+                    disabled={isSubmitting}
+                    id="driverPhone"
+                    inputMode="numeric"
+                    placeholder={t("startRideModal.notSet")}
+                    type="tel"
+                    value={driverPhone}
+                    onChange={(e) =>
+                      setDriverPhone(e.target.value.replace(/[^\d+]/g, ""))
+                    }
+                  />
                   <p className="text-xs text-gray-500">
-                    Using your profile phone number
+                    {t("startRideModal.usingProfilePhone")}
                   </p>
                   <div className="mt-2 rounded-md border border-blue-200 bg-blue-50 p-2 text-xs text-blue-700">
                     <p className="font-medium">💡 Note:</p>
-                    <p>WhatsApp number is preferred for easy communication.</p>
+                    <p>{t("startRideModal.noteWhatsApp")}</p>
                   </div>
                 </div>
 
@@ -371,14 +365,17 @@ export function StartRideModal({
                     className="text-sm font-semibold text-gray-700"
                     htmlFor="vehicleNumber"
                   >
-                    Vehicle Number <span className="text-red-500">*</span>
+                    {t("startRideModal.vehicleNumberRequired")}{" "}
+                    <span className="text-red-500">*</span>
                   </Label>
                   <Input
                     required
                     className="h-11 border-2 border-gray-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
                     disabled={isSubmitting}
                     id="vehicleNumber"
-                    placeholder="Enter your vehicle number"
+                    placeholder={t(
+                      "startRideModal.enterVehicleNumberPlaceholder"
+                    )}
                     value={vehicleNumber}
                     onChange={(e) => setVehicleNumber(e.target.value)}
                   />
@@ -460,7 +457,7 @@ export function StartRideModal({
                 variant="outline"
                 onClick={() => onOpenChange(false)}
               >
-                Cancel
+                {t("startRideModal.cancel")}
               </Button>
               <Button
                 className="h-11 bg-gradient-to-r from-orange-600 to-orange-500 px-8 font-semibold text-white shadow-lg hover:from-orange-700 hover:to-orange-600 hover:shadow-xl disabled:opacity-50"
@@ -470,12 +467,12 @@ export function StartRideModal({
                 {isSubmitting ? (
                   <span className="flex items-center gap-2">
                     <span className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                    Starting...
+                    {t("startRideModal.starting")}
                   </span>
                 ) : (
                   <span className="flex items-center gap-2">
                     <Play className="size-4" />
-                    Start Ride
+                    {t("startRideModal.startRide")}
                   </span>
                 )}
               </Button>

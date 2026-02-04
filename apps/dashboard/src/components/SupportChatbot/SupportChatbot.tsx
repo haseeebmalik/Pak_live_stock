@@ -1,4 +1,4 @@
-/* eslint-disable max-lines, @typescript-eslint/no-unnecessary-condition, react/jsx-max-depth*/
+/* eslint-disable max-lines, react/jsx-sort-props, @typescript-eslint/no-unnecessary-condition, react/jsx-max-depth*/
 "use client"
 
 import { useEffect, useRef, useState } from "react"
@@ -31,6 +31,7 @@ import {
 } from "lucide-react"
 import { usePathname } from "next/navigation"
 import { useForm } from "react-hook-form"
+import { useTranslation } from "react-i18next"
 
 import type { TurnstileStatus } from "@/hooks/useTurnstile"
 
@@ -44,11 +45,11 @@ import {
 } from "@/lib/phoneUtils"
 import { isTurnstileEnabled } from "@/lib/turnstile.client"
 
-const quickResponses = [
-  { id: "general", label: "General Question", icon: HelpCircle },
-  { id: "technical", label: "Technical Support", icon: Phone },
-  { id: "payments", label: "Payments Inquiry", icon: Mail },
-  { id: "partnership", label: "Partnership", icon: MessageCircle },
+const quickResponseConfig = [
+  { id: "general", labelKey: "generalQuestion", icon: HelpCircle },
+  { id: "technical", labelKey: "technicalSupport", icon: Phone },
+  { id: "payments", labelKey: "paymentsInquiry", icon: Mail },
+  { id: "partnership", labelKey: "partnership", icon: MessageCircle },
 ]
 
 // Paths where Buy Now / Start Selling buttons are hidden — use lower position for the support icon
@@ -67,6 +68,7 @@ function useSupportIconLowerPosition(): boolean {
 }
 
 export function SupportChatbot() {
+  const { t } = useTranslation("dashboard")
   const useLowerPosition = useSupportIconLowerPosition()
   const [isOpen, setIsOpen] = useState(false)
   const [isSubmitted, setIsSubmitted] = useState(false)
@@ -170,10 +172,10 @@ export function SupportChatbot() {
         }, 6000)
       } else {
         const errorData = await response.json()
-        setError(errorData.error || "Failed to submit support request")
+        setError(errorData.error || t("supportModal.failedToSubmit"))
       }
     } catch (e) {
-      setError("Network error. Please try again.")
+      setError(t("supportModal.networkError"))
     } finally {
       setIsLoading(false)
     }
@@ -190,11 +192,11 @@ export function SupportChatbot() {
   }
 
   const handleQuickResponse = (type: string) => {
-    const subjects = {
-      general: "General Question",
-      technical: "Technical Support",
-      payments: "Payments Inquiry",
-      partnership: "Partnership Inquiry",
+    const subjects: Record<string, string> = {
+      general: t("supportModal.generalQuestion"),
+      technical: t("supportModal.technicalSupport"),
+      payments: t("supportModal.paymentsInquiry"),
+      partnership: t("supportModal.partnershipInquiry"),
     }
     const categories = {
       general: "GENERAL" as const,
@@ -242,10 +244,10 @@ export function SupportChatbot() {
           <CheckCircle className="size-12 text-green-500" />
           <div className="text-center">
             <h3 className="text-lg font-semibold text-gray-900">
-              Message Sent!
+              {t("supportModal.messageSent")}
             </h3>
             <p className="text-sm text-gray-600">
-              We&apos;ll get back to you within 24 hours.
+              {t("supportModal.weWillGetBack")}
             </p>
           </div>
         </div>
@@ -257,15 +259,15 @@ export function SupportChatbot() {
         <div className="space-y-4">
           <div className="text-center">
             <h3 className="mb-2 text-lg font-semibold text-gray-900">
-              How can we help you?
+              {t("supportModal.howCanWeHelp")}
             </h3>
             <p className="text-sm text-gray-600">
-              Choose a category to get started
+              {t("supportModal.chooseCategory")}
             </p>
           </div>
 
           <div className="grid grid-cols-2 gap-2 sm:gap-3">
-            {quickResponses.map((response) => {
+            {quickResponseConfig.map((response) => {
               const IconComponent = response.icon
               return (
                 <Button
@@ -276,7 +278,7 @@ export function SupportChatbot() {
                 >
                   <IconComponent className="size-4 sm:size-5" />
                   <span className="text-center text-sm font-medium leading-tight">
-                    {response.label}
+                    {t(`supportModal.${response.labelKey}`)}
                   </span>
                 </Button>
               )
@@ -286,15 +288,16 @@ export function SupportChatbot() {
           <div className="mt-6 space-y-4 rounded-lg border border-gray-200 bg-gray-50 p-4">
             <div className="space-y-3">
               <p className="text-sm font-semibold text-gray-900">
-                If you have an issue or question that requires immediate
-                assistance, you can contact a customer service representative on
-                the numbers given below:
+                {t("supportModal.immediateAssistance")}
               </p>
 
               <div className="space-y-2 text-sm text-gray-700">
                 <p className="flex flex-wrap items-center gap-2">
                   <span>
-                    <span className="font-medium">Phone:</span> 03156736069
+                    <span className="font-medium">
+                      {t("supportModal.phone")}
+                    </span>{" "}
+                    03156736069
                   </span>
                   <TooltipProvider>
                     <Tooltip open={copiedField === "phone"}>
@@ -314,14 +317,16 @@ export function SupportChatbot() {
                         <Copy className="size-3" />
                       </TooltipTrigger>
                       <TooltipContent side="top">
-                        <span>Copied</span>
+                        <span>{t("supportModal.copied")}</span>
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
                 </p>
                 <p className="flex flex-wrap items-center gap-2">
                   <span>
-                    <span className="font-medium">For customer queries</span>{" "}
+                    <span className="font-medium">
+                      {t("supportModal.forCustomerQueries")}
+                    </span>{" "}
                     <a
                       className="text-orange-600 hover:underline"
                       href="mailto:hi@vitofarms.com"
@@ -349,7 +354,7 @@ export function SupportChatbot() {
                         <Copy className="size-3" />
                       </TooltipTrigger>
                       <TooltipContent side="top">
-                        <span>Copied</span>
+                        <span>{t("supportModal.copied")}</span>
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
@@ -357,21 +362,18 @@ export function SupportChatbot() {
               </div>
 
               <p className="text-sm text-gray-700">
-                If we aren&apos;t available, drop us an email and we&apos;ll
-                respond within 24-48 hours
+                {t("supportModal.dropUsEmail")}
               </p>
 
               <div className="space-y-1 text-sm text-gray-700">
-                <p className="font-medium">
-                  Our customer service team is available
-                </p>
-                <p>From 9 AM to 9 PM</p>
-                <p>Monday - Sunday</p>
+                <p className="font-medium">{t("supportModal.teamAvailable")}</p>
+                <p>{t("supportModal.hours")}</p>
+                <p>{t("supportModal.days")}</p>
               </div>
 
               <div className="pt-2 text-sm text-gray-700">
-                <p className="font-medium">Head Office Location:</p>
-                <p>Moh. Station Jand, Attock, Pakistan</p>
+                <p className="font-medium">{t("supportModal.headOffice")}</p>
+                <p>{t("supportModal.headOfficeAddress")}</p>
               </div>
             </div>
           </div>
@@ -388,11 +390,11 @@ export function SupportChatbot() {
             variant="ghost"
             onClick={() => setShowQuickResponses(true)}
           >
-            <span className="hidden sm:inline">← Back</span>
+            <span className="hidden sm:inline">{t("supportModal.back")}</span>
             <span className="sm:hidden">←</span>
           </Button>
           <h3 className="flex-1 px-2 text-center text-sm font-semibold text-gray-900 md:text-xs">
-            Send us a message
+            {t("supportModal.sendUsMessage")}
           </h3>
           <div className="w-8 shrink-0 sm:w-16" />
         </div>
@@ -410,12 +412,12 @@ export function SupportChatbot() {
                 className="mb-0.5 block text-xs font-medium text-gray-700"
                 htmlFor="name"
               >
-                Name *
+                {t("supportModal.name")}
               </label>
               <Input
                 className="h-8 w-full rounded-lg text-xs md:h-8"
                 id="name"
-                placeholder="Your name"
+                placeholder={t("supportModal.namePlaceholder")}
                 type="text"
                 {...register("name")}
               />
@@ -428,7 +430,7 @@ export function SupportChatbot() {
 
             <div>
               <span className="mb-1 block text-xs font-medium text-gray-700">
-                Preferred contact
+                {t("supportModal.preferredContact")}
               </span>
               <div className="flex items-center gap-4">
                 <label className="flex items-center gap-2 text-xs text-gray-700">
@@ -444,7 +446,7 @@ export function SupportChatbot() {
                       setValue("phone", "")
                     }}
                   />
-                  <span>Email</span>
+                  <span>{t("supportModal.email")}</span>
                 </label>
                 <label className="flex items-center gap-2 text-xs text-gray-700">
                   <input
@@ -459,7 +461,7 @@ export function SupportChatbot() {
                       setValue("email", "")
                     }}
                   />
-                  <span>Phone</span>
+                  <span>{t("supportModal.phoneLabel")}</span>
                 </label>
               </div>
             </div>
@@ -470,7 +472,7 @@ export function SupportChatbot() {
                   className="mb-0.5 block text-xs font-medium text-gray-700"
                   htmlFor="phone"
                 >
-                  Phone*
+                  {t("supportModal.phoneRequired")}
                 </label>
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <div className="w-full sm:w-auto sm:min-w-[140px]">
@@ -499,7 +501,8 @@ export function SupportChatbot() {
                         )
                         if (!validation.isValid && value) {
                           setPhoneError(
-                            validation.errorMessage || "Invalid phone number"
+                            validation.errorMessage ||
+                              t("supportModal.invalidPhone")
                           )
                         }
                         setValue("phone", value, { shouldValidate: false })
@@ -515,9 +518,13 @@ export function SupportChatbot() {
                         {errors.phone.message as string}
                       </p>
                     )}
-                    {getPhoneHelpText(countryCode) && (
+                    {getPhoneHelpText(countryCode, () =>
+                      t("phoneHelpPakistan")
+                    ) && (
                       <p className="mt-1 text-[10px] text-gray-500">
-                        {getPhoneHelpText(countryCode)}
+                        {getPhoneHelpText(countryCode, () =>
+                          t("phoneHelpPakistan")
+                        )}
                       </p>
                     )}
                   </div>
@@ -529,12 +536,12 @@ export function SupportChatbot() {
                   className="mb-0.5 block text-xs font-medium text-gray-700"
                   htmlFor="email"
                 >
-                  Email*
+                  {t("supportModal.emailRequired")}
                 </label>
                 <Input
                   className="h-8 w-full rounded-lg text-xs md:h-8"
                   id="email"
-                  placeholder="your.email@example.com"
+                  placeholder={t("supportModal.emailPlaceholder")}
                   type="email"
                   {...register("email")}
                 />
@@ -551,12 +558,12 @@ export function SupportChatbot() {
                 className="mb-0.5 block text-xs font-medium text-gray-700"
                 htmlFor="subject"
               >
-                Subject *
+                {t("supportModal.subject")}
               </label>
               <Input
                 className="h-8 w-full rounded-lg text-xs md:h-8"
                 id="subject"
-                placeholder="What's this about?"
+                placeholder={t("supportModal.subjectPlaceholder")}
                 type="text"
                 {...register("subject")}
               />
@@ -572,12 +579,12 @@ export function SupportChatbot() {
                 className="mb-0.5 block text-xs font-medium text-gray-700"
                 htmlFor="message"
               >
-                Message *
+                {t("supportModal.message")}
               </label>
               <Textarea
                 className="w-full resize-none rounded-lg text-xs md:min-h-[60px]"
                 id="message"
-                placeholder="Describe your question or issue..."
+                placeholder={t("supportModal.messagePlaceholder")}
                 rows={2}
                 {...register("message")}
               />
@@ -606,12 +613,12 @@ export function SupportChatbot() {
             {isLoading ? (
               <>
                 <div className="mr-1 size-3 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                <span className="text-xs">Sending...</span>
+                <span className="text-xs">{t("supportModal.sending")}</span>
               </>
             ) : (
               <>
                 <Send className="mr-1 size-3" />
-                <span className="text-xs">Send Message</span>
+                <span className="text-xs">{t("supportModal.sendMessage")}</span>
               </>
             )}
           </Button>
@@ -623,7 +630,9 @@ export function SupportChatbot() {
   return (
     <>
       <button
-        aria-label={isOpen ? "Close support chat" : "Open support chat"}
+        aria-label={
+          isOpen ? t("supportModal.closeChat") : t("supportModal.openChat")
+        }
         className={`group fixed right-4 z-50 flex items-center justify-center rounded-full bg-transparent p-0 text-orange-600 transition-transform duration-300 hover:-translate-y-0.5 md:right-8 lg:right-10 xl:right-12 2xl:right-16 ${useLowerPosition ? "bottom-6 sm:right-6 sm:bottom-6" : "bottom-20 sm:bottom-24 sm:right-6"}`}
         onClick={toggleChatbot}
       >
@@ -647,7 +656,7 @@ export function SupportChatbot() {
         {/* Desktop label that gently fades in on hover */}
         {!isOpen && (
           <span className="pointer-events-none absolute right-full mr-2 hidden translate-y-1 rounded-full bg-slate-900/90 px-3 py-1 text-xs font-medium text-white opacity-0 shadow-md transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 sm:inline">
-            Need help?
+            {t("supportModal.needHelp")}
           </span>
         )}
       </button>
@@ -655,7 +664,7 @@ export function SupportChatbot() {
       {isOpen && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-2 sm:p-4">
           <div
-            aria-label="Close support chat"
+            aria-label={t("supportModal.closeChat")}
             className="absolute inset-0 bg-black/20 backdrop-blur-sm"
             role="button"
             tabIndex={0}
@@ -666,7 +675,7 @@ export function SupportChatbot() {
             <CardHeader className="sticky top-0 z-10 rounded-t-xl bg-orange-600 py-3 text-white md:py-2">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-lg font-semibold md:text-lg">
-                  Support Center
+                  {t("supportModal.supportCenter")}
                 </CardTitle>
                 <Button
                   className="size-6 p-0 text-white hover:bg-white/20"
@@ -678,7 +687,7 @@ export function SupportChatbot() {
                 </Button>
               </div>
               <p className="text-sm text-orange-100 md:text-sm">
-                How can we help you today?
+                {t("supportModal.howCanWeHelpToday")}
               </p>
             </CardHeader>
             <CardContent className="flex-1 overflow-y-auto bg-white p-4 pt-6 sm:p-6 sm:pt-8 md:p-4">

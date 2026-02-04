@@ -81,6 +81,7 @@
 
   "navbar.sellFlock": "Sell Flock",
   "navbar.orderNow": "Order Now",
+  "navbar.pricing": "Pricing",
   "navbar.partnership": "Partnership",
   "navbar.menu": "Menu",
   "navbar.account": "Account",
@@ -97,6 +98,7 @@
   "footer.business.becomeBuyer": "Become a Buyer",
   "footer.business.becomeSeller": "Become a Seller",
   "footer.support.title": "Support",
+  "footer.support.pricing": "Pricing",
   "footer.support.contactUs": "Contact Us",
   "footer.support.termsOfService": "Terms of Service",
   "footer.support.privacyPolicy": "Privacy Policy",

@@ -423,14 +423,17 @@ export default function AllSellerOrdersPage() {
                     key={order.id}
                     buyerLocation={order.buyerLocation}
                     buyerName={order.buyerName}
+                    buyerServiceFee={order.buyerServiceFee}
                     deliveryDate={order.deliveryDate}
                     deliveryDistrict={order.deliveryDistrict}
                     deliveryProvince={order.deliveryProvince}
                     deliveryTehsil={order.deliveryTehsil}
                     deliveryTimeSlot={order.deliveryTimeSlot}
                     expiresAt={order.expiresAt}
+                    hasOwnVehicle={order.hasOwnVehicle}
                     id={order.id}
                     myOfferStatus={order.myOfferStatus}
+                    noBuyerFee={order.noBuyerFee}
                     offerExpiresAt={order.offerExpiresAt}
                     productType={order.productType}
                     quantity={order.quantity}

@@ -53,6 +53,7 @@ export function FooterMenu() {
         title={t("footer.support.title")}
         links={[
           { href: `/${locale}/faq`, title: t("faq") },
+          { href: `/${locale}/pricing`, title: t("footer.support.pricing") },
           {
             href: "/contact",
             title: t("footer.support.contactUs"),

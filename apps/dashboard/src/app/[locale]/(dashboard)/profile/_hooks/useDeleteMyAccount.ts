@@ -10,6 +10,7 @@ import { signOut } from "next-auth/react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
+import { useLocale } from "@/hooks/useLocale"
 import { api } from "@/lib/trpc/react"
 
 type UseDeleteUserProps = {
@@ -19,6 +20,7 @@ type UseDeleteUserProps = {
 export function useDeleteMyAccount({ userEmail }: UseDeleteUserProps) {
   const { t } = useTranslation("profile")
   const { toast } = useToast()
+  const { locale } = useLocale()
 
   const deleteUserMutation = api.user.deleteMe.useMutation({
     onSuccess: async () => {
@@ -26,7 +28,7 @@ export function useDeleteMyAccount({ userEmail }: UseDeleteUserProps) {
         title: t("toast.deleteAccountSuccess"),
       })
       await new Promise((resolve) => setTimeout(resolve, 3000))
-      await signOut({ redirect: true, callbackUrl: "/" })
+      await signOut({ redirect: true, callbackUrl: `/${locale}/` })
     },
     onError: (error) => {
       toast({

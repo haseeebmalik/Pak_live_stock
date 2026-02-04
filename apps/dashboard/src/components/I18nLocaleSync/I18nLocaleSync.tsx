@@ -21,14 +21,20 @@ interface I18nLocaleSyncProps {
  */
 export function I18nLocaleSync({ locale, children }: I18nLocaleSyncProps) {
   // Sync during render so SSR and first client paint use URL locale immediately
+  // Force synchronous language change to prevent flash
   if (i18n.language !== locale) {
+    // Set language synchronously
     i18n.language = locale
+    // Also trigger the change event for react-i18next
+    void i18n.changeLanguage(locale)
   }
 
   // On client: call changeLanguage so react-i18next re-renders, and persist URL locale to
   // localStorage so on next full load the detector reads it and does not override with stale "ur"
   useEffect(() => {
-    void i18n.changeLanguage(locale)
+    if (i18n.language !== locale) {
+      void i18n.changeLanguage(locale)
+    }
     if (typeof window !== "undefined") {
       window.localStorage.setItem(LOCALE_STORAGE_KEY, locale)
     }

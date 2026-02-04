@@ -1,6 +1,7 @@
 {
   "title": "Dashboard",
   "description": "Your dashboard overview",
+  "phoneHelpPakistan": "Enter your 10-digit Pakistani number (e.g., 03001234567)",
   "loading": "Loading...",
   "close": "Close",
   "buyer": {
@@ -19,7 +20,9 @@
     "myOrders": "My Orders",
     "myFarms": "My Farms",
     "paymentUnavailable": "Payment Unavailable",
-    "paymentUnavailableDesc": "Payment functionality is currently unavailable."
+    "paymentUnavailableDesc": "Payment functionality is currently unavailable.",
+    "serviceFeePaymentError": "Payment Error",
+    "serviceFeePaymentErrorDesc": "Could not initiate service fee payment. Please try again."
   },
   "buyerAnalytics": {
     "buyer": "Buyer",
@@ -33,6 +36,7 @@
   "sellerAnalytics": {
     "seller": "Seller",
     "since": "Since {{date}}",
+    "noReviewsYet": "No reviews yet",
     "totalEarnings": "Total Earnings",
     "totalOrders": "Total Orders",
     "completed": "Completed",
@@ -75,7 +79,19 @@
     "youNeedMore": "You need {{amount}} more to reach the minimum processing amount of {{minimum}}.",
     "totalEarningsFromDelivered": "Total referral earnings you earn from all delivered orders you helped close.",
     "joinVitofarms": "Join Vitofarms Poultry Marketplace",
-    "shareText": "Grow your poultry business with Vitofarms — sign up with my invite."
+    "shareText": "Grow your poultry business with Vitofarms — sign up with my invite.",
+    "updatePaymentDetailsTitle": "Update Payment Details",
+    "updatePaymentDetailsDescription": "Add your payment account details to receive referral earnings.",
+    "paymentMethodLabel": "Payment Method",
+    "paymentMethodPlaceholder": "Select payment method",
+    "easypaisa": "EasyPaisa",
+    "jazzcash": "JazzCash",
+    "accountNumberLabel": "Account Number",
+    "accountNumberPlaceholder": "Enter your account number",
+    "accountHolderNameLabel": "Account Holder Name",
+    "accountHolderNamePlaceholder": "Enter account holder name",
+    "cancel": "Cancel",
+    "savePaymentDetails": "Save Payment Details"
   },
   "governmentPortals": {
     "title": "Government Price Portals",
@@ -131,6 +147,10 @@
     "noRecentOrders": "No recent orders found",
     "viewAllOrders": "View All Orders"
   },
+  "expirationBanner": {
+    "urgentOrderExpireBy": "Urgent: Order will expire if not confirmed by {{time}}",
+    "expiredOrderNotConfirmedBy": "Expired: Order was not confirmed by {{time}}"
+  },
   "orderListItem": {
     "buyerOnWay": "Buyer On Way",
     "buyerArrived": "Buyer Arrived",
@@ -146,6 +166,7 @@
     "offer_other": "{{count}} Offers",
     "transport": "Transport:",
     "ownVehicle": "Own Vehicle",
+    "buyerProvidingTransport": "Buyer providing transport",
     "needTransport": "Need Transport",
     "location": "Location:",
     "status": {
@@ -219,6 +240,21 @@
     "loadMore": "Load More",
     "loading": "Loading..."
   },
+  "footer": {
+    "support": "Support",
+    "pricing": "Pricing",
+    "partnership": "Partnership",
+    "faq": "FAQ",
+    "contactUs": "Contact Us",
+    "termsOfService": "Terms of Service",
+    "privacyPolicy": "Privacy Policy",
+    "returnRefundPolicy": "Return/Refund Policy",
+    "shippingServicePolicy": "Shipping/Service Policy",
+    "copyright": "© {{year}} VitoFarms. All rights reserved.",
+    "ariaFollowFacebook": "Follow us on Facebook",
+    "ariaContactWhatsApp": "Contact us on WhatsApp",
+    "ariaSendEmail": "Send us an email"
+  },
   "serviceFeeTransactions": {
     "title": "Service Fee Transactions",
     "description": "View all your service fee payments",
@@ -237,5 +273,50 @@
       "ACTIVE": "Active",
       "CANCELLED": "Cancelled"
     }
+  },
+  "supportModal": {
+    "openChat": "Open support chat",
+    "closeChat": "Close support chat",
+    "needHelp": "Need help?",
+    "supportCenter": "Support Center",
+    "howCanWeHelpToday": "How can we help you today?",
+    "generalQuestion": "General Question",
+    "technicalSupport": "Technical Support",
+    "paymentsInquiry": "Payments Inquiry",
+    "partnership": "Partnership",
+    "partnershipInquiry": "Partnership Inquiry",
+    "messageSent": "Message Sent!",
+    "weWillGetBack": "We'll get back to you within 24 hours.",
+    "howCanWeHelp": "How can we help you?",
+    "chooseCategory": "Choose a category to get started",
+    "immediateAssistance": "If you have an issue or question that requires immediate assistance, you can contact a customer service representative on the numbers given below:",
+    "phone": "Phone:",
+    "forCustomerQueries": "For customer queries",
+    "copied": "Copied",
+    "dropUsEmail": "If we aren't available, drop us an email and we'll respond within 24-48 hours",
+    "teamAvailable": "Our customer service team is available",
+    "hours": "From 9 AM to 9 PM",
+    "days": "Monday - Sunday",
+    "headOffice": "Head Office Location:",
+    "headOfficeAddress": "Moh. Station Jand, Attock, Pakistan",
+    "back": "← Back",
+    "sendUsMessage": "Send us a message",
+    "name": "Name *",
+    "namePlaceholder": "Your name",
+    "preferredContact": "Preferred contact",
+    "email": "Email",
+    "phoneLabel": "Phone",
+    "phoneRequired": "Phone*",
+    "invalidPhone": "Invalid phone number",
+    "emailRequired": "Email*",
+    "emailPlaceholder": "your.email@example.com",
+    "subject": "Subject *",
+    "subjectPlaceholder": "What's this about?",
+    "message": "Message *",
+    "messagePlaceholder": "Describe your question or issue...",
+    "sending": "Sending...",
+    "sendMessage": "Send Message",
+    "failedToSubmit": "Failed to submit support request",
+    "networkError": "Network error. Please try again."
   }
 }

@@ -440,6 +440,7 @@ export default function AllOrdersPage() {
                 key={order.id}
                 activeOffersCount={order.activeOffersCount}
                 autoConfirmAtIso={order.autoConfirmAtIso}
+                buyerServiceFee={order.buyerServiceFee}
                 deliveryDate={order.deliveryDate}
                 deliveryDistrict={order.deliveryDistrict}
                 deliveryProvince={order.deliveryProvince}
@@ -449,6 +450,7 @@ export default function AllOrdersPage() {
                 hasOwnVehicle={order.hasOwnVehicle}
                 id={order.id}
                 isRecurringOrder={order.isRecurringOrder}
+                noBuyerFee={order.noBuyerFee}
                 productType={order.productType}
                 quantity={order.quantity}
                 status={order.status}

@@ -1,4 +1,4 @@
-/*eslint-disable import/order */
+/*eslint-disable import/order, react/jsx-sort-props */
 "use client"
 
 import { useTranslation } from "react-i18next"
@@ -37,7 +37,11 @@ function OfferHeader({
   sellerReviewCount,
   hasCounterOffer,
   counteredLabel,
-}: OfferHeaderProps & { counteredLabel: string }) {
+  noReviewsYetLabel,
+}: OfferHeaderProps & {
+  counteredLabel: string
+  noReviewsYetLabel: string
+}) {
   return (
     <div className="mb-3">
       <div className="mb-2 flex flex-col items-center">
@@ -61,6 +65,7 @@ function OfferHeader({
               reviewCount={sellerReviewCount ?? 0}
               size="md"
               variant="yellow"
+              noReviewsYetLabel={noReviewsYetLabel}
             />
           </div>
         </div>
@@ -141,6 +146,7 @@ export function OfferDetails({
       <CardHeader>
         <OfferHeader
           counteredLabel={t("offerDetails.countered")}
+          noReviewsYetLabel={t("offerDetails.noReviewsYet")}
           farmName={offer.farmName}
           hasCounterOffer={offer.hasCounterOffer}
           sellerName={offer.sellerName}

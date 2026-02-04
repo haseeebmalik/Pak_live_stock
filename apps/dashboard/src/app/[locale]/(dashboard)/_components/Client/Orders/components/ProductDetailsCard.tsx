@@ -175,7 +175,9 @@ export function ProductDetailsCard({
             value={
               <div className="flex items-center gap-2">
                 <Badge className="bg-blue-100 px-3 py-1 font-semibold text-blue-800 hover:bg-blue-200">
-                  {productType}
+                  {t(`productDetails.productTypes.${productType}`, {
+                    defaultValue: productType,
+                  })}
                 </Badge>
               </div>
             }
@@ -188,7 +190,9 @@ export function ProductDetailsCard({
               value={
                 <div className="flex items-center gap-2">
                   <Badge className="bg-indigo-100 px-3 py-1 font-semibold text-indigo-800 hover:bg-indigo-200">
-                    {subtype}
+                    {t(`productDetails.subtypes.${subtype}`, {
+                      defaultValue: subtype,
+                    })}
                   </Badge>
                 </div>
               }
@@ -228,7 +232,9 @@ export function ProductDetailsCard({
                   )}
                   {subtype && (
                     <Badge className="bg-amber-100 px-3 py-1 font-semibold text-amber-800 hover:bg-amber-200">
-                      {subtype}
+                      {t(`productDetails.subtypes.${subtype}`, {
+                        defaultValue: subtype,
+                      })}
                     </Badge>
                   )}
                 </div>

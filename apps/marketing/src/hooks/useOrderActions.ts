@@ -1,28 +1,33 @@
+/* eslint-disable @typescript-eslint/no-unnecessary-condition, import/order */
 "use client"
 
 import { useCallback } from "react"
+import { usePathname } from "next/navigation"
 
 import { redirectToOrderSignin } from "@/lib/auth"
+import { getLocaleFromPath } from "@/lib/locale"
 
 /**
- * Order actions hook following the same pattern as existing marketing site buttons
- * No authentication checks on marketing site - let dashboard middleware handle it
- * Uses URL parameters instead of localStorage for better browser compatibility
+ * Order actions hook following the same pattern as existing marketing site buttons.
+ * Uses the current URL locale so the dashboard opens in the same language.
  */
 export function useOrderActions() {
-  const handlePostOffer = useCallback((orderId: string) => {
-    // Redirect to dashboard signin page with orderId and action in URL
-    // Pattern: /signIn/orderId/[orderId]/offer
-    // Dashboard public page will handle storing in localStorage and auth redirects
-    redirectToOrderSignin(orderId, "offer")
-  }, [])
+  const pathname = usePathname()
+  const locale = getLocaleFromPath(pathname ?? "")
 
-  const handleViewDetails = useCallback((orderId: string) => {
-    // Redirect to dashboard signin page with orderId and action in URL
-    // Pattern: /signIn/orderId/[orderId]/details
-    // Dashboard public page will handle storing in localStorage and auth redirects
-    redirectToOrderSignin(orderId, "details")
-  }, [])
+  const handlePostOffer = useCallback(
+    (orderId: string) => {
+      redirectToOrderSignin(orderId, "offer", locale)
+    },
+    [locale]
+  )
+
+  const handleViewDetails = useCallback(
+    (orderId: string) => {
+      redirectToOrderSignin(orderId, "details", locale)
+    },
+    [locale]
+  )
 
   return {
     handlePostOffer,

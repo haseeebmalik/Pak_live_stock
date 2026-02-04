@@ -11,15 +11,16 @@
     "category": "قسم",
     "size": "سائز",
     "offersTimeSensitive": "آفرز وقت کے ساتھ محدود ہیں",
-    "pickUpDate": "واپسی کی تاریخ",
+    "pickUpDate": "پک اپ کی تاریخ",
     "deliveryDate": "ڈلیوری کی تاریخ",
     "timeSlot": "وقت",
     "transport": "ٹرانسپورٹ",
     "buyerProvidesTransport": "خریدار ٹرانسپورٹ فراہم کرتا ہے",
-    "sellerProvidesTransport": "بیچنے والا ٹرانسپورٹ فراہم کرتا ہے"
+    "sellerProvidesTransport": "بیچنے والا ٹرانسپورٹ فراہم کرتا ہے",
+    "perChick": "/چوزہ"
   },
   "orderStatuses": {
-    "ORDER_PENDING": "زیر التوا",
+    "ORDER_PENDING": "پینڈنگ",
     "ORDER_CONFIRMED": "تصدیق شدہ",
     "ORDER_EXPIRED": "میعاد ختم",
     "ORDER_SCHEDULED": "شیڈولڈ",
@@ -82,7 +83,8 @@
     "countered": "کاؤنٹر شدہ",
     "orderAmount": "آرڈر کی رقم:",
     "serviceFee": "سروس فیس:",
-    "subtotal": "ذیلی کل:"
+    "subtotal": "ذیلی کل:",
+    "noReviewsYet": "ابھی تک کوئی جائزہ نہیں"
   },
   "offerDetails": {
     "sellersOffer": "بیچنے والے کی آفر",
@@ -99,7 +101,8 @@
     "accepting": "منظور کر رہے ہیں...",
     "acceptOffer": "آفر منظور کریں",
     "rejecting": "مسترد کر رہے ہیں...",
-    "rejectOffer": "آفر مسترد کریں"
+    "rejectOffer": "آفر مسترد کریں",
+    "noReviewsYet": "ابھی تک کوئی جائزہ نہیں"
   },
   "expirationBanner": {
     "offerExpires": "آفر کی میعاد ختم ہو رہی ہے",
@@ -164,11 +167,16 @@
       "calculationLine": "{{quantity}} × PKR {{price}}",
       "transportService": "ٹرانسپورٹ سروس",
       "offerTransport": "ٹرانسپورٹ سروس پیش کریں",
-      "buyerOwnVehicle": "خریدار اپنی گاڑی لائے گا",
+      "buyerOwnVehicle": "خریدار اپنی گاڑی فراہم کرتا ہے",
       "includeDelivery": "اپنی آفر میں ڈلیوری شامل کریں",
       "transportAttractive": "✅ ٹرانسپورٹ پیش کرنا آپ کی آفر کو زیادہ پرکشش بناتا ہے",
       "selectFarm": "فارم منتخب کریں",
       "chooseFarmPlaceholder": "آفر کے لیے فارم منتخب کریں",
+      "productTypeSpelled": {
+        "CHICKEN": "چکن",
+        "EGG": "انڈہ",
+        "MILK": "دودھ"
+      },
       "noFarmsMessage": "⚠️ {{productType}} مصنوعات کے لیے کوئی فعال فارم نہیں ملا۔ براہ کرم پہلے فارم بنائیں۔",
       "createFarm": "فارم بنائیں",
       "availableCapacity": "دستیاب گنجائش:",
@@ -210,7 +218,7 @@
       "pricePerUnit": "فی {{unit}} قیمت:",
       "totalAmount": "کل رقم:",
       "youProvide": "آپ فراہم کریں گے",
-      "buyerArranges": "خریدار انتظام کرے گا",
+      "buyerArranges": "پک اپ",
       "acceptCounterOffer": "کاؤنٹر آفر منظور کریں",
       "rejectCounterOffer": "کاؤنٹر آفر مسترد کریں",
       "processing": "پروسیس ہو رہا ہے...",
@@ -254,14 +262,14 @@
     "orderDetails": {
       "title": "آرڈر کی تفصیلات",
       "buyer": "خریدار",
-      "pickUpDate": "واپسی کی تاریخ",
+      "pickUpDate": "پک اپ کی تاریخ",
       "deliveryDate": "ڈلیوری کی تاریخ",
       "timeSlot": "وقت",
       "flexible": "لچکدار",
       "location": "مقام",
       "viewLocation": "مقام دیکھیں",
       "transport": "ٹرانسپورٹ",
-      "buyerArranges": "خریدار انتظام کرے گا",
+      "buyerArranges": "خریدار کا انتظام",
       "needed": "درکار",
       "transportOpportunity": "ٹرانسپورٹ کا موقع",
       "transportOpportunityMessage": "اس خریدار کو ٹرانسپورٹ چاہیے۔ ٹرانسپورٹ پیش کرنے سے آرڈر جیتنے کے امکانات بڑھ جاتے ہیں۔"

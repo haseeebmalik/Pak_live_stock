@@ -146,5 +146,11 @@
     "title": "✅ Perfect! Location Confirmed",
     "coordinates": "Precise coordinates: {{lat}}, {{lng}}",
     "verifyLocation": "Verify Location"
+  },
+  "toast": {
+    "successTitle": "Order placed",
+    "successDescription": "Sellers will start sending offers soon.",
+    "errorTitle": "Failed to Place Order",
+    "errorDescription": "An error occurred while placing your order. Please try again."
   }
 }

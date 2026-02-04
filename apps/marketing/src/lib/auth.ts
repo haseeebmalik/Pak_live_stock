@@ -13,16 +13,16 @@ export function getAppBaseUrl(): string {
 }
 
 /**
- * Redirect to dashboard app signin page with orderId in URL
- * Pattern: /signin/orderId/[orderId]/[action]
- * The dashboard public page will handle storing in localStorage and auth redirects
+ * Redirect to dashboard app signin page with orderId in URL.
+ * Pattern: /[locale]/signin/orderId/[orderId]/[action]
+ * Locale is included so the dashboard opens in the same language as the marketing site.
  */
 export function redirectToOrderSignin(
   orderId: string,
-  action: "offer" | "details"
+  action: "offer" | "details",
+  locale: string
 ): void {
   const base = getAppBaseUrl()
-  // Use URL path segments instead of query params for better browser compatibility
-  const url = `${base}signin/orderId/${orderId}/${action}`
+  const url = `${base}${locale}/signin/orderId/${orderId}/${action}`
   window.location.href = url
 }

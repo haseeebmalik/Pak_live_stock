@@ -222,6 +222,8 @@ class BuyerService {
       productType: order.productType,
       quantity: order.quantity,
       totalAmount: order.totalAmount,
+      buyerServiceFee: order.buyerServiceFee,
+      noBuyerFee: order.noBuyerFee,
       status: order.status,
       deliveryDate: order.deliveryDate,
       deliveryTimeSlot: order.deliveryTimeSlot,

@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next"
 import { Badge } from "@package/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import {
+  BUYER_SERVICE_FEE,
   formatCurrency,
   getUnitFor,
   normalizeQuantityToProperUnits,
@@ -18,6 +19,7 @@ import type { $Enums } from "@package/db"
 
 import {
   formatDate,
+  formatDateTime,
   formatTimeRange,
   getEffectiveOrderStatus,
   getOrderBadgeClass,
@@ -34,9 +36,14 @@ export type OrderListItemProps = {
   productType: $Enums.FarmType
   quantity: string
   totalAmount: string
+  /** Buyer service fee from order (null if not set). Used to show total = totalAmount + fee like order detail. */
+  buyerServiceFee?: number | null
+  /** True if free order (no buyer fee). */
+  noBuyerFee?: boolean | null
   status: $Enums.OrderStatus
   deliveryDate?: string
   deliveryTimeSlot?: { startTime: string; endTime: string; timezone: string }
+  /** From order (DB): true = buyer provides transport (pick-up), false = needs delivery. Used for transport status label. */
   hasOwnVehicle?: boolean
   expiresAt?: string
   isRecurringOrder?: boolean
@@ -59,6 +66,8 @@ export function OrderListItem({
   productType,
   quantity,
   totalAmount,
+  buyerServiceFee,
+  noBuyerFee,
   status,
   deliveryDate,
   deliveryTimeSlot,
@@ -107,9 +116,29 @@ export function OrderListItem({
   const displayUnit = finalUnit === "liter" ? "L" : finalUnit
   const displayQuantity = `${normalizedQuantity.value} ${displayUnit}`
 
+  // Total including buyer fee: free orders (noBuyerFee or buyerServiceFee === 0) never add fee
+  const isFreeOrder =
+    noBuyerFee === true ||
+    (buyerServiceFee !== undefined &&
+      buyerServiceFee !== null &&
+      Number(buyerServiceFee) === 0)
+  const effectiveFee = isFreeOrder
+    ? 0
+    : buyerServiceFee !== undefined &&
+        buyerServiceFee !== null &&
+        Number.isFinite(buyerServiceFee)
+      ? buyerServiceFee
+      : BUYER_SERVICE_FEE
+  const baseTotal = Number(String(totalAmount).replace(/[^0-9.-]/g, "")) || 0
+  const totalWithFee = baseTotal + effectiveFee
+
   const renderTotalAmount = () => {
     if (shouldShowPriceInfo(effectiveStatus, expiresAt)) {
-      return <p className="text-lg font-bold">{formatCurrency(totalAmount)}</p>
+      return (
+        <p className="text-lg font-bold">
+          {formatCurrency(totalWithFee.toString())}
+        </p>
+      )
     }
     return null
   }
@@ -242,11 +271,17 @@ export function OrderListItem({
               expiresAt
             )
             if (!banner) return null
+            const time = banner.expiresAt
+              ? formatDateTime(banner.expiresAt)
+              : "N/A"
+            const bannerLabel = banner.isExpired
+              ? t("expirationBanner.expiredOrderNotConfirmedBy", { time })
+              : t("expirationBanner.urgentOrderExpireBy", { time })
             return (
               <div
                 className={`rounded-md border px-3 py-2 text-xs ${banner.bannerClass}`}
               >
-                {banner.label}
+                {bannerLabel}
               </div>
             )
           })()}

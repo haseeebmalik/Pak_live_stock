@@ -80,17 +80,15 @@ export function OrderSummary({
   const isPhoneNumberRequired = isFormSubmitted && !hasPhoneNumber
   const showPhoneError = isPhoneNumberRequired || phoneNumberError
 
-  // Country-specific help text (only shown for supported countries like Pakistan) — use translation in order summary
+  // Country-specific help text (only shown for supported countries like Pakistan)
   const parsedPhone = displayPhoneNumber
     ? parsePhoneNumber(displayPhoneNumber)
     : null
-  const phoneHelpTextRaw = parsedPhone
-    ? getPhoneHelpText(parsedPhone.countryCode)
+  const phoneHelpText = parsedPhone
+    ? getPhoneHelpText(parsedPhone.countryCode, () =>
+        t("orderCreate:orderSummary.phoneHelpPakistan")
+      )
     : ""
-  const phoneHelpText =
-    parsedPhone?.countryCode === "+92"
-      ? t("orderCreate:orderSummary.phoneHelpPakistan")
-      : phoneHelpTextRaw
 
   const tOrderCreate = (key: string) => t(key, { ns: "orderCreate" })
 

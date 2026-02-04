@@ -53,6 +53,7 @@ export function RecentOrders() {
             <OrderListItem
               key={order.id}
               activeOffersCount={order.activeOffersCount}
+              buyerServiceFee={order.buyerServiceFee}
               deliveryDate={order.deliveryDate}
               deliveryDistrict={order.deliveryDistrict}
               deliveryProvince={order.deliveryProvince}
@@ -64,6 +65,7 @@ export function RecentOrders() {
               hasOwnVehicle={order.hasOwnVehicle}
               id={order.id}
               isRecurringOrder={order.isRecurringOrder}
+              noBuyerFee={order.noBuyerFee}
               productType={order.productType}
               quantity={order.quantity}
               status={order.status}

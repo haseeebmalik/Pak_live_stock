@@ -8,17 +8,21 @@ import { getEggSubtypesFor, getSubtypesFor } from "@package/utils"
 import { orderSchema } from "@package/validations"
 import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
+import { useTranslation } from "react-i18next"
 
 import type { TurnstileStatus } from "@/hooks/useTurnstile"
 import type { $Enums } from "@package/db"
 import type { OrderInput } from "@package/validations"
 
 import { useAuth } from "@/hooks/useAuth"
+import { useLocale } from "@/hooks/useLocale"
 import { api } from "@/lib/trpc/react"
 import { isTurnstileEnabled } from "@/lib/turnstile.client"
 
 export function useOrderForm() {
   const router = useRouter()
+  const { locale } = useLocale()
+  const { t } = useTranslation("orderCreate")
   const { toast } = useToast()
   const { user } = useAuth()
   const utils = api.useUtils()
@@ -67,8 +71,8 @@ export function useOrderForm() {
       await utils.buyer.getActivities.invalidate()
 
       toast({
-        title: "Order placed",
-        description: "Sellers will start sending offers soon.",
+        title: t("toast.successTitle"),
+        description: t("toast.successDescription"),
       })
 
       // Clear any existing timeout to prevent bugs
@@ -77,8 +81,9 @@ export function useOrderForm() {
       }
 
       // Navigate to order detail page after toast disappears (default is 5 seconds)
+      // Preserve current locale so user stays in Urdu if they had Urdu selected
       timeoutRef.current = setTimeout(() => {
-        router.push(`/client/orders/${order.id}`)
+        router.push(`/${locale}/client/orders/${order.id}`)
         // Keep isRedirecting true until navigation completes
         // It will be reset when component unmounts or on error
       }, 5000)
@@ -88,10 +93,8 @@ export function useOrderForm() {
       setIsRedirecting(false)
       toast({
         variant: "destructive",
-        title: "Failed to Place Order",
-        description:
-          error.message ||
-          "An error occurred while placing your order. Please try again.",
+        title: t("toast.errorTitle"),
+        description: error.message || t("toast.errorDescription"),
       })
     },
   })

@@ -2,6 +2,7 @@
 "use client"
 
 import { useMemo } from "react"
+import { useTranslation } from "react-i18next"
 
 import { Container } from "@package/ui/container"
 import { Typography } from "@package/ui/typography"
@@ -48,37 +49,35 @@ function EmailIcon({ className }: { className?: string }) {
   )
 }
 
-const SUPPORT_LINKS: { href: string; label: string }[] = [
-  { href: "/pricing", label: "Pricing" },
-  { href: "/faq", label: "FAQ" },
-  { href: "/contact", label: "Contact Us" },
-  { href: "/legal/terms-of-service", label: "Terms of Service" },
-  { href: "/legal/privacy-policy", label: "Privacy Policy" },
-  {
-    href: "/legal/return-refund-policy",
-    label: "Return/Refund Policy",
-  },
-  {
-    href: "/legal/shipping-service-policy",
-    label: "Shipping/Service Policy",
-  },
+const SUPPORT_LINK_KEYS: { href: string; key: string }[] = [
+  { href: "/pricing", key: "pricing" },
+  { href: "/partnership", key: "partnership" },
+  { href: "/faq", key: "faq" },
+  { href: "/contact", key: "contactUs" },
+  { href: "/legal/terms-of-service", key: "termsOfService" },
+  { href: "/legal/privacy-policy", key: "privacyPolicy" },
+  { href: "/legal/return-refund-policy", key: "returnRefundPolicy" },
+  { href: "/legal/shipping-service-policy", key: "shippingServicePolicy" },
 ]
 
 export function SupportFooter() {
+  const { t } = useTranslation("dashboard")
   const { locale } = useLocale()
 
-  const baseUrl = useMemo(() => {
+  // Build marketing base URL with current dashboard locale so every footer link
+  // opens the marketing site in the same language the user has on the dashboard.
+  const marketingBaseWithLocale = useMemo(() => {
     const url = getMarketingUrl()
-    // Strip trailing slash so we can safely append paths
-    return url.endsWith("/") ? url.slice(0, -1) : url
-  }, [])
+    const base = url.endsWith("/") ? url.slice(0, -1) : url
+    return `${base}/${locale}`
+  }, [locale])
 
   const handleContactClick = () => {
     if (typeof window === "undefined") return
     window.dispatchEvent(new CustomEvent("open-support-chat"))
   }
 
-  const resolveHref = (path: string) => `${baseUrl}/${locale}${path}`
+  const resolveHref = (path: string) => `${marketingBaseWithLocale}${path}`
 
   return (
     <footer className="relative w-full overflow-hidden bg-slate-900 text-white">
@@ -89,19 +88,20 @@ export function SupportFooter() {
             {/* Support Links (single column, styled like marketing FooterNav) */}
             <div className="space-y-4 lg:col-span-4">
               <Typography className="text-lg font-bold text-white" variant="h3">
-                Support
+                {t("footer.support")}
               </Typography>
               <div className="space-y-2 md:space-y-3">
-                {SUPPORT_LINKS.map((link) => {
+                {SUPPORT_LINK_KEYS.map((link) => {
+                  const label = t(`footer.${link.key}`)
                   if (link.href === "/contact") {
                     return (
                       <button
-                        key={link.label}
+                        key={link.key}
                         className="block text-left text-xs leading-relaxed text-slate-300 transition-colors duration-200 hover:text-orange-500 md:text-sm"
                         type="button"
                         onClick={handleContactClick}
                       >
-                        {link.label}
+                        {label}
                       </button>
                     )
                   }
@@ -110,13 +110,13 @@ export function SupportFooter() {
 
                   return (
                     <a
-                      key={link.label}
+                      key={link.key}
                       className="block text-xs leading-relaxed text-slate-300 transition-colors duration-200 hover:text-orange-500 md:text-sm"
                       href={href}
                       rel="noreferrer"
                       target="_blank"
                     >
-                      {link.label}
+                      {label}
                     </a>
                   )
                 })}
@@ -133,14 +133,14 @@ export function SupportFooter() {
                 className="text-xs text-slate-400 md:text-sm"
                 variant="body"
               >
-                © {new Date().getFullYear()} VitoFarms. All rights reserved.
+                {t("footer.copyright", { year: new Date().getFullYear() })}
               </Typography>
             </div>
 
             {/* Contact Links */}
             <div className="flex items-center space-x-3 md:space-x-4">
               <a
-                aria-label="Follow us on Facebook"
+                aria-label={t("footer.ariaFollowFacebook")}
                 className="text-slate-400 transition-colors hover:text-blue-600"
                 href="https://www.facebook.com/profile.php?id=61584116621953"
                 rel="noopener noreferrer"
@@ -149,7 +149,7 @@ export function SupportFooter() {
                 <FacebookIcon className="size-4 md:size-5" />
               </a>
               <a
-                aria-label="Contact us on WhatsApp"
+                aria-label={t("footer.ariaContactWhatsApp")}
                 className="text-slate-400 transition-colors hover:text-green-500"
                 href="https://wa.me/923156736069"
                 rel="noopener noreferrer"
@@ -158,7 +158,7 @@ export function SupportFooter() {
                 <WhatsAppIcon className="size-4 md:size-5" />
               </a>
               <a
-                aria-label="Send us an email"
+                aria-label={t("footer.ariaSendEmail")}
                 className="text-slate-400 transition-colors hover:text-red-500"
                 href="mailto:hi@vitofarms.com"
               >

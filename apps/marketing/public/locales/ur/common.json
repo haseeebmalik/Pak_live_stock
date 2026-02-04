@@ -22,7 +22,7 @@
   "marketing.announcement.referralButton": "مزید جانیں",
   "marketing.announcement.signup": "🎁 پولٹری ٹرانسپورٹرز، ابھی سائن اپ کریں اور {{freeOrders}} مفت آرڈرز حاصل کریں۔ بغیر سروس فیس کے آغاز کریں",
   "marketing.announcement.farmers": "👨‍🌾 پولٹری فارمرز، آئیے نیچے درج آرڈرز پر بہترین آفرز بھیجنا شروع کریں اور اپنے کاروبار کو بڑھائیں۔",
-  "marketing.announcement.contact": "📞 مدد چاہیے؟ رابطہ کریں: +923156736069 یا hi.vitofarms@gmail.com",
+  "marketing.announcement.contact": "📞 مدد چاہیے؟ رابطہ کریں: \u200E+923156736069 یا hi.vitofarms@gmail.com",
 
   "marketing.orders.heading": "خریداروں کے تازہ ترین آرڈرز",
   "marketing.orders.subheading": "پولٹری فارمرز نیچے دیے گئے آرڈرز پر آفرز بھیج سکتے ہیں۔",
@@ -81,6 +81,7 @@
 
   "navbar.sellFlock": "فلاک فروخت کریں",
   "navbar.orderNow": "ابھی آرڈر کریں",
+  "navbar.pricing": "قیمتیں",
   "navbar.partnership": "شراکت داری",
   "navbar.menu": "مینو",
   "navbar.account": "اکاؤنٹ",
@@ -97,6 +98,7 @@
   "footer.business.becomeBuyer": "خریدار بنیں",
   "footer.business.becomeSeller": "فروخت کنندہ بنیں",
   "footer.support.title": "سپورٹ",
+  "footer.support.pricing": "قیمتیں",
   "footer.support.contactUs": "رابطہ کریں",
   "footer.support.termsOfService": "خدمات کی شرائط",
   "footer.support.privacyPolicy": "پرائیویسی پالیسی",

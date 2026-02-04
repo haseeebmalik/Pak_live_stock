@@ -31,13 +31,6 @@ export function MarketplaceHero({
     window.location.href = `${base}${locale}/signup`
   }
 
-  const scrollToOrdersList = () => {
-    const ordersSection = document.getElementById("orders-list-section")
-    if (ordersSection) {
-      ordersSection.scrollIntoView({ behavior: "smooth", block: "start" })
-    }
-  }
-
   return (
     <>
       <style jsx>{`
@@ -101,7 +94,7 @@ export function MarketplaceHero({
             <Button
               className="rounded-full bg-gradient-to-br from-gray-50 via-gray-100 to-gray-200 border border-gray-300 px-8 py-6 text-base font-semibold text-gray-900 shadow-lg transition-all hover:from-gray-100 hover:via-gray-200 hover:to-gray-300 hover:shadow-xl sm:text-lg"
               size="lg"
-              onClick={onBecomeSeller ?? scrollToOrdersList}
+              onClick={onBecomeSeller ?? defaultRedirectToBuyerSignup}
             >
               {t("navbar.sellFlock")}
             </Button>

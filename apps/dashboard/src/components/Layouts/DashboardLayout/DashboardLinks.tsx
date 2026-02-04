@@ -1,10 +1,10 @@
+/* eslint-disable react/jsx-sort-props */
 "use client"
 
 import { Accordion } from "@package/ui/accordion"
 import { Logo } from "@package/ui/logo"
 import { Separator } from "@package/ui/separator"
 import { Typography } from "@package/ui/typography"
-import { Home, PackageIcon, Shield, User, Warehouse } from "lucide-react"
 import Link from "next/link"
 import { useTranslation } from "react-i18next"
 
@@ -12,6 +12,12 @@ import { Authorization } from "@/components/Misc"
 import { useLocale } from "@/hooks/useLocale"
 
 import { DashboardLink } from "./DashboardLink"
+
+const icon = (emoji: string) => (
+  <span className="size-5 text-lg" aria-hidden>
+    {emoji}
+  </span>
+)
 
 type LinksProps = {
   onLinkClick?: () => void
@@ -40,13 +46,13 @@ export function DashboardLinks({ onLinkClick }: LinksProps) {
           <Typography className="text-muted-foreground">{t("main")}</Typography>
           <Separator />
           <DashboardLink
-            icon={<Home className="size-5" />}
+            icon={icon("🏠")}
             links={[{ href: base, text: t("dashboard") }]}
             onClick={onLinkClick}
           />
           <Authorization allowedRoles={["CLIENT"]}>
             <DashboardLink
-              icon={<PackageIcon className="size-5" />}
+              icon={icon("📦")}
               iconTitle={t("orders")}
               itemNumber={1}
               links={[
@@ -60,7 +66,7 @@ export function DashboardLinks({ onLinkClick }: LinksProps) {
           </Authorization>
           <Authorization allowedRoles={["SELLER"]}>
             <DashboardLink
-              icon={<PackageIcon className="size-5" />}
+              icon={icon("📦")}
               iconTitle={t("orders")}
               itemNumber={2}
               links={[
@@ -74,7 +80,7 @@ export function DashboardLinks({ onLinkClick }: LinksProps) {
           </Authorization>
           <Authorization allowedRoles={["SELLER"]}>
             <DashboardLink
-              icon={<Warehouse className="size-5" />}
+              icon={icon("🌾")}
               iconTitle={t("farms")}
               itemNumber={3}
               links={[
@@ -93,7 +99,7 @@ export function DashboardLinks({ onLinkClick }: LinksProps) {
           <Separator />
           <Authorization allowedRoles={["ADMIN"]}>
             <DashboardLink
-              icon={<Shield className="size-5" />}
+              icon={icon("🛡️")}
               iconTitle={t("admin")}
               itemNumber={1}
               links={[
@@ -125,7 +131,7 @@ export function DashboardLinks({ onLinkClick }: LinksProps) {
             />
           </Authorization>
           <DashboardLink
-            icon={<User className="size-5" />}
+            icon={icon("👤")}
             links={[{ href: `${base}/profile`, text: t("profile") }]}
             onClick={onLinkClick}
           />
