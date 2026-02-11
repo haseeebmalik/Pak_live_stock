@@ -20,7 +20,7 @@ import type {
   SyncFarmCapacityFromFlockInput,
 } from "@package/validations"
 
-import type { SessionUser } from "../../trpc"
+import type { SessionUser } from "@package/auth/types"
 
 export type BaseSessionArgs = {
   session: SessionUser | null
