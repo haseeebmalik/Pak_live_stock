@@ -27,6 +27,11 @@ export interface DeleteFarmData {
   farmId: string
 }
 
+export interface UpdateFarmStatusData {
+  farmId: string
+  farmStatus: "ACTIVE" | "INACTIVE" | "SUSPENDED"
+}
+
 export interface GetFarmDetailData {
   farmId: string
 }

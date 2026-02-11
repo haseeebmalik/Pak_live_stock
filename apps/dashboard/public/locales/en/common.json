@@ -154,7 +154,8 @@
     "failedToCreateContract": "Failed to Create Contract",
     "failedToCreateContractDescription": "An error occurred while creating your contract. Please try again."
   },
-  "back": "Back"
+  "back": "Back",
+  "notes": "Notes"
 }
 
 

@@ -30,3 +30,11 @@ export const createFakeOrderInput = z.object({
 })
 
 export type CreateFakeOrderInput = z.infer<typeof createFakeOrderInput>
+
+export const cancelOrderInput = z.object({
+  orderId: z.string().min(1),
+  reasonCategory: z.string().min(1, "Reason is required"),
+  additionalContext: z.string().optional(),
+})
+
+export type CancelOrderInput = z.infer<typeof cancelOrderInput>

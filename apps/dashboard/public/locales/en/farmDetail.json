@@ -5,7 +5,8 @@
   },
   "header": {
     "back": "Back",
-    "editFarm": "Edit Farm"
+    "editFarm": "Edit Farm",
+    "farmStatus": "Farm status"
   },
   "farmType": {
     "CHICKEN": "Chicken Farm",
@@ -15,12 +16,17 @@
   "toast": {
     "farmDeleted": "Farm deleted",
     "deleteFailedTitle": "Failed to Delete Farm",
-    "deleteFailedDescription": "An error occurred while deleting your farm. Please try again."
+    "deleteFailedDescription": "An error occurred while deleting your farm. Please try again.",
+    "statusUpdated": "Status updated",
+    "statusUpdateFailed": "Failed to update status"
   },
   "cta": {
     "growSales": "Grow your sales",
     "startSelling": "Start Selling",
-    "startSellingDescription": "Your farm is set. The next step is exciting—head to the marketplace and discover unlimited orders and start selling."
+    "startSellingDescription": "Your farm is set. The next step is exciting—head to the marketplace and discover unlimited orders and start selling.",
+    "prepareFlocksTitle": "Add flocks ready for sale",
+    "prepareFlocksDescription": "Marking flocks as ready for sale on VitoFarms is required before you can send offers.",
+    "prepareFlocksButton": "Add/Update Flock"
   },
   "performance": {
     "title": "Performance Metrics",
@@ -40,13 +46,21 @@
   },
   "capacity": {
     "availableSellingCapacity": "Available Selling Capacity",
+    "readyForSaleFlocksTitle": "Ready-for-sale flocks",
+    "readyForSaleFlocksSubtitle": "Selling capacity by flock. Add or update flocks to list birds for sale.",
+    "availableToSellInFlock": "Available to sell",
+    "kgAvailable": "{{value}} kg available",
+    "noReadyFlocks": "No flocks ready for sale yet",
+    "noReadyFlocksHint": "Add a flock and mark it ready for sale to show capacity here.",
     "productionCapacity": "Production Capacity",
     "capacityDataDate": "Capacity Data ({{date}})",
     "noCapacityForDate": "No capacity data available for this date",
     "availableSellingCapacityDate": "Available Selling Capacity ({{date}})",
     "dailyCapacity": "Daily Capacity",
     "dailyCapacityDate": "Daily Capacity ({{date}})",
-    "updateCapacity": "Update Capacity",
+    "updateCapacity": "Add/Update Flock",
+    "flockLabel": "Flock",
+    "flocksLabel": "Flocks",
     "pickDate": "Pick a date",
     "date": "Date",
     "remaining": "remaining",

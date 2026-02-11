@@ -11,6 +11,14 @@ export type SellerFarmInfo = {
   availableSellingCapacity: number // For chicken farms (ONE_TIME mode)
   availableDailyCapacity: number // For milk/egg farms (PER_DAY mode)
   totalDailyCapacity: number | null // For milk/egg farms (PER_DAY mode)
+  // Poultry farm management (only meaningful for CHICKEN farms)
+  readyFlocks?: Array<{
+    id: string
+    name: string
+    readyForSaleAt?: string | null
+    latestAvgWeightKg?: number | null
+    latestWeightMeasuredAt?: string | null
+  }>
 }
 
 export type SellerOrderDetailForNegotiationData = {
@@ -50,6 +58,9 @@ export type SellerOfferData = {
   id: string
   orderId: string
   farmId: string
+  flockId?: string | null
+  flockName?: string | null
+  weightPerBirdKg?: number | null
   pricePerUnit: number
   totalAmount: number
   offersTransport: boolean
@@ -73,6 +84,8 @@ export type PlaceOfferData = {
   orderId: string
   farmId: string
   sellerId: string
+  flockId?: string
+  weightPerBirdKg?: number
   pricePerUnit: number
   totalAmount: number
   offersTransport: boolean
@@ -82,6 +95,8 @@ export type PlaceOfferResponse = {
   id: string
   orderId: string
   farmId: string
+  flockId?: string | null
+  weightPerBirdKg?: number | null
   pricePerUnit: number
   totalAmount: number
   offersTransport: boolean

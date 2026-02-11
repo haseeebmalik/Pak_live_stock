@@ -1,4 +1,4 @@
-/* eslint-disable import/order, sort-imports */
+/* eslint-disable import/order, sort-imports, react/jsx-sort-props  */
 "use client"
 
 import { useRef, useState } from "react"
@@ -221,7 +221,7 @@ export function DeliveryAddressInput({
         )}
       />
 
-      {/* Location Buttons */}
+      {/* Location Actions */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {/* Get Current Location Button */}
         <GetCurrentLocationButton
@@ -232,21 +232,13 @@ export function DeliveryAddressInput({
           }}
         />
 
-        {/* Generate Location from Address Button */}
+        {/* Generate Location from Address Button (secondary action) */}
         <Button
           disabled={!deliveryProvince || !deliveryDistrict || !deliveryTehsil}
           size="lg"
           type="button"
-          className={`h-12 w-full justify-start gap-3 rounded-lg font-medium shadow-sm transition-all duration-300 ${
-            deliveryProvince && deliveryDistrict && deliveryTehsil
-              ? "bg-gradient-to-r from-green-500 to-green-600 text-white hover:scale-95 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-95 disabled:opacity-50"
-              : "border-2 border-green-300 bg-white text-green-600 hover:border-green-400 hover:bg-green-50 hover:shadow-sm disabled:opacity-50"
-          }`}
-          variant={
-            !deliveryProvince || !deliveryDistrict || !deliveryTehsil
-              ? "outline"
-              : "default"
-          }
+          className="h-12 w-full justify-start gap-3 rounded-lg border border-dashed border-green-300 bg-white text-green-700 font-medium shadow-sm transition-colors hover:border-green-400 hover:bg-green-50 disabled:opacity-50"
+          variant="outline"
           onClick={() => {
             const mapsUrl = generateGoogleMapsUrlFromAddress(
               deliveryProvince,

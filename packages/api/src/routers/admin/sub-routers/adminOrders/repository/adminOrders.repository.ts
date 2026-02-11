@@ -17,6 +17,7 @@ import {
   generatePakistaniName,
   generateRandomLocation,
 } from "../../../../../utils/pakistani-names"
+import { parseOrderQuantity } from "../../../../../utils/quantity-parser"
 import type {
   CreateFakeOrderInput,
   OrdersPaginationInput,
@@ -613,6 +614,170 @@ class AdminOrdersRepository {
       return {
         order: updatedOrder,
       }
+    })
+  }
+
+  /**
+   * Admin cancel order: set status to ORDER_CANCELLED, record reason, restore capacity,
+   * remove/void delivery-side records (Payment, ReferralEarning, PoultrySale) so lifetime
+   * earnings and flock analytics exclude this order.
+   */
+  public async cancelOrderByAdmin(data: {
+    orderId: string
+    adminUserId: string
+    reasonCategory: string
+    additionalContext?: string | null
+  }) {
+    const { orderId, adminUserId, reasonCategory, additionalContext } = data
+
+    return db.$transaction(async (tx) => {
+      const order = await tx.order.findUnique({
+        where: { id: orderId },
+        select: {
+          id: true,
+          status: true,
+          farmId: true,
+          quantity: true,
+          productType: true,
+          farm: {
+            select: {
+              id: true,
+              capacityMode: true,
+              availableSellingCapacity: true,
+              availableDailyCapacity: true,
+            },
+          },
+        },
+      })
+
+      if (!order) {
+        throw new Error("Order not found")
+      }
+
+      if (order.status === OrderStatus.ORDER_CANCELLED) {
+        throw new Error("Order is already cancelled")
+      }
+
+      if (
+        order.status === OrderStatus.ORDER_PENDING ||
+        order.status === OrderStatus.ORDER_EXPIRED
+      ) {
+        throw new Error(
+          "Order cannot be cancelled by admin in pending or expired status. Use buyer cancel or leave as is."
+        )
+      }
+
+      if (order.status === OrderStatus.ORDER_DELIVERED) {
+        throw new Error(
+          "Delivered orders cannot be cancelled by admin. Cancellation is only allowed for confirmed or later stages before delivery."
+        )
+      }
+
+      // Update order status to cancelled
+      await tx.order.update({
+        where: { id: orderId },
+        data: { status: OrderStatus.ORDER_CANCELLED },
+      })
+
+      // Create cancellation record (cancelledByID = admin)
+      await tx.orderCancellation.create({
+        data: {
+          orderId,
+          cancelledByID: adminUserId,
+          reasonCategory,
+          additionalContext: additionalContext ?? null,
+          isAutomatic: false,
+        },
+      })
+
+      // Create activity record
+      await tx.activity.create({
+        data: {
+          subjectType: ActivitySubjectType.ORDER,
+          orderId,
+          performedById: adminUserId,
+          activityType: ActivityType.ORDER_CANCELLED,
+          description: reasonCategory,
+          metadata: {
+            reasonCategory,
+            additionalContext: additionalContext ?? undefined,
+            adminCancelled: true,
+          },
+        },
+      })
+
+      // Restore farm capacity and clean up records only when order had a farm (was confirmed via offer)
+      if (order.farmId && order.farm) {
+        const requiredQuantity = parseOrderQuantity(order.quantity)
+        if (requiredQuantity > 0) {
+          const farm = order.farm
+          if (farm.capacityMode === "ONE_TIME") {
+            await tx.farm.update({
+              where: { id: order.farmId! },
+              data: {
+                availableSellingCapacity: { increment: requiredQuantity },
+              },
+            })
+          } else {
+            await tx.farm.update({
+              where: { id: order.farmId! },
+              data: {
+                availableDailyCapacity: { increment: requiredQuantity },
+              },
+            })
+          }
+
+          // Record capacity restore in history
+          const farmAfter = await tx.farm.findUnique({
+            where: { id: order.farmId! },
+            select: {
+              availableSellingCapacity: true,
+              availableDailyCapacity: true,
+              totalDailyCapacity: true,
+            },
+          })
+          if (farmAfter) {
+            await tx.farmCapacityUpdate.create({
+              data: {
+                farmId: order.farmId!,
+                updatedBy: adminUserId,
+                previousAvailableSellingCapacity:
+                  farm.capacityMode === "ONE_TIME"
+                    ? Number(farm.availableSellingCapacity) - requiredQuantity
+                    : null,
+                previousAvailableDailyCapacity:
+                  farm.capacityMode !== "ONE_TIME"
+                    ? Number(farm.availableDailyCapacity) - requiredQuantity
+                    : null,
+                previousTotalDailyCapacity:
+                  farm.capacityMode !== "ONE_TIME"
+                    ? farmAfter.totalDailyCapacity
+                    : null,
+                newAvailableSellingCapacity:
+                  farm.capacityMode === "ONE_TIME"
+                    ? Number(farmAfter.availableSellingCapacity)
+                    : null,
+                newAvailableDailyCapacity:
+                  farm.capacityMode !== "ONE_TIME"
+                    ? Number(farmAfter.availableDailyCapacity)
+                    : null,
+                newTotalDailyCapacity: farmAfter.totalDailyCapacity,
+                updateReason: `Order ${orderId} cancelled by admin - capacity restored by ${requiredQuantity}`,
+                updateType: "ORDER_CANCELLED_RESTORE",
+              },
+            })
+          }
+        }
+
+        // CHICKEN: Delete PoultrySale for this order so flock revenue/profit excludes it
+        if (order.productType === "CHICKEN") {
+          await tx.poultrySale.deleteMany({
+            where: { orderId },
+          })
+        }
+      }
+
+      return { success: true }
     })
   }
 }

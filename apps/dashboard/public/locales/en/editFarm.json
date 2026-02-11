@@ -55,6 +55,8 @@
     "title": "Address Change Restricted"
   },
   "capacity": {
+    "addUpdateFlock": "Add/Update Flock",
+    "addUpdateFlockHint": "Manage flocks and selling capacity from the farm management page.",
     "adjustTitle": "Adjust Capacity",
     "adjustDescription": "Modify your available capacity. Changes will be saved when you click \"Update Farm\".",
     "currentAvailableCapacity": "Current Available Capacity",

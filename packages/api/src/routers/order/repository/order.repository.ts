@@ -297,6 +297,8 @@ class OrderRepository {
             id: true,
             orderId: true,
             farmId: true,
+            flockId: true,
+            weightPerBirdKg: true,
             pricePerUnit: true,
             totalAmount: true,
             offersTransport: true,
@@ -307,6 +309,7 @@ class OrderRepository {
                 status: true,
                 hasOwnVehicle: true, // Fetch original hasOwnVehicle to preserve buyer's initial choice
                 expiresAt: true, // Order expiration date for validation
+                productType: true,
               },
             },
           },
@@ -526,6 +529,66 @@ class OrderRepository {
           where: { id: data.offerId },
           data: { status: OfferStatus.OFFER_ACCEPTED },
         })
+
+        // Step 6.5: If CHICKEN, create PoultrySale record (Vitofarms channel)
+        if (offer.order.productType === "CHICKEN") {
+          if (!offer.flockId) {
+            throw new Error(
+              "Cannot confirm chicken order: offer is missing selected flock."
+            )
+          }
+          const weightPerBirdKg = offer.weightPerBirdKg
+            ? Number(offer.weightPerBirdKg)
+            : 0
+          if (!weightPerBirdKg || weightPerBirdKg <= 0) {
+            throw new Error(
+              "Cannot confirm chicken order: offer is missing weight per bird."
+            )
+          }
+
+          const existingSale = await tx.poultrySale.findFirst({
+            where: {
+              orderId: data.orderId,
+              channel: "VITOFARMS",
+            },
+            select: { id: true },
+          })
+
+          if (!existingSale) {
+            const flock = await tx.poultryFlock.findFirst({
+              where: {
+                id: offer.flockId,
+                farmId: data.farmId,
+              },
+              select: { id: true },
+            })
+            if (!flock) {
+              throw new Error(
+                "Cannot confirm chicken order: selected flock not found for this farm."
+              )
+            }
+
+            const soldKg = requiredQuantity
+            const estimatedBirds = Math.max(
+              1,
+              Math.round(soldKg / weightPerBirdKg)
+            )
+
+            await tx.poultrySale.create({
+              data: {
+                farmId: data.farmId,
+                flockId: offer.flockId,
+                channel: "VITOFARMS",
+                soldAt: new Date(),
+                soldKg,
+                soldBirdCount: estimatedBirds,
+                totalAmount: finalTotalAmount,
+                orderId: data.orderId,
+                note: `Order confirmed via offer acceptance`,
+              },
+            })
+          }
+        }
 
         // Step 7: Record capacity update in history using post-decrement value for accuracy
         const farmAfter = await tx.farm.findUnique({

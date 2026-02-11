@@ -1,0 +1,256 @@
+{
+  "header": {
+    "title": "Farm management",
+    "subtitle": "Track each flock’s age, mortality, expenses, and profit.",
+    "backToFarm": "Back to farm"
+  },
+  "actions": {
+    "editFarm": "Edit Farm",
+    "addFlock": "Add flock",
+    "createFirstFlock": "Create flock",
+    "manage": "Manage",
+    "addMortality": "Add mortality",
+    "addExpense": "Add expense",
+    "addWeight": "Add weight",
+    "addSale": "Sold outside VitoFarms",
+    "closeFlock": "Close flock"
+  },
+  "toast": {
+    "flockCreated": "Flock created",
+    "flockCreatedReadyDescription": "Your new flock has been added, marked ready for sale, and your farm selling capacity has been updated.",
+    "flockCreatedDescription": "Your new flock has been added.",
+    "error": "Error",
+    "errorDescription": "Something went wrong.",
+    "mortalityAdded": "Mortality recorded",
+    "expenseAdded": "Expense added",
+    "weightAdded": "Weight recorded",
+    "readyForSale": "Marked ready for sale",
+    "readyForSaleCapacity": "Farm selling capacity has been updated.",
+    "saleAdded": "Sale recorded",
+    "flockClosed": "Flock closed",
+    "flockDeleted": "Flock deleted",
+    "expenseCancelled": "Expense cancelled",
+    "mortalityCancelled": "Mortality entry cancelled"
+  },
+  "flocks": {
+    "title": "Flocks",
+    "filters": {
+      "name": "Filter by name",
+      "namePlaceholder": "Search flocks…"
+    }
+  },
+  "pagination": {
+    "showingOf": "Showing {{count}} of {{total}} flocks",
+    "pageOf": "Page {{current}} of {{total}}",
+    "showingRangeOf": "Showing {{from}}-{{to}} of {{total}} flocks",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "empty": {
+    "noFlocksTitle": "No flocks added yet",
+    "noFlocksDescription": "Add your first flock to start tracking updates.",
+    "noExpenses": "No expenses yet.",
+    "noMortality": "No mortality events yet.",
+    "noWeights": "No weight entries yet."
+  },
+  "table": {
+    "name": "Name",
+    "age": "Age",
+    "alive": "Alive",
+    "actions": "Actions",
+    "placed": "Placed"
+  },
+  "flock": {
+    "days": "days",
+    "notFound": "Flock not found.",
+    "placedOn": "Placed on",
+    "ageAtPlacement": "Age at placement",
+    "placed": "Placed",
+    "mortality": "Mortality",
+    "aliveShort": "Alive",
+    "soldChicks": "Sold chicks",
+    "remaining": "Current count",
+    "daysOld": "Days old",
+    "latestWeight": "Avg weight",
+    "expenses": "Expenses",
+    "revenue": "Revenue",
+    "profit": "Profit"
+  },
+  "status": {
+    "ACTIVE": "Active",
+    "READY_FOR_SALE": "Ready for sale",
+    "SOLD_OUT": "Sold out"
+  },
+  "create": {
+    "title": "Create flock (batch)",
+    "subtitle": "Add a new flock to start tracking",
+    "nameLabel": "Flock name",
+    "namePlaceholder": "e.g. Jan-2026 batch",
+    "countLabel": "Number of chicks placed",
+    "perChickPriceLabel": "Per chick price (PKR)",
+    "perChickPricePlaceholder": "e.g. 120",
+    "totalChickCost": "Total chick cost",
+    "recordedOnCreate": "Recorded as CHICKS expense when you create the flock",
+    "chickAgeDaysLabel": "Chick age (in days)",
+    "markReadyLabel": "Mark as ready for sale",
+    "markReadyHint": "List this flock for sale now. We’ll update your farm selling capacity using the weight below so you can sell on the platform.",
+    "estimatedWeightLabel": "Average weight per chick (kg)",
+    "estimatedWeightPlaceholder": "e.g. 2.5",
+    "estimatedWeightHint": "Required to update your farm selling capacity when marking ready.",
+    "placedAtLabel": "Placed date",
+    "cancel": "Cancel",
+    "creating": "Creating...",
+    "submit": "Create flock"
+  },
+  "common": {
+    "back": "Back",
+    "date": "Date",
+    "actions": "Actions",
+    "cancel": "Cancel"
+  },
+  "details": {
+    "expenses": "Expenses",
+    "mortality": "Mortality",
+    "weights": "Weights"
+  },
+  "expense": {
+    "title": "Add expense",
+    "category": "Category",
+    "amount": "Amount (PKR)",
+    "date": "Date",
+    "description": "Description",
+    "submit": "Add expense",
+    "auto": {
+      "chickPurchasePlacement": "Chick purchase (placement cost)"
+    },
+    "categoryLabels": {
+      "CHICKS": "Chicks",
+      "FEED": "Feed",
+      "MEDICINE": "Medicine",
+      "WOOD": "Wood",
+      "LABOUR": "Labour",
+      "ELECTRICITY": "Electricity",
+      "WATER": "Water",
+      "VACCINE": "Vaccine",
+      "TRANSPORT": "Transport",
+      "RENT": "Rent",
+      "OTHER": "Other"
+    }
+  },
+  "entry": {
+    "cancelled": "Cancelled",
+    "cancelEntry": "Cancel entry",
+    "cancelEntryShort": "Cancel"
+  },
+  "mortality": {
+    "title": "Record mortality",
+    "aliveHint": "Alive now",
+    "deadCount": "Number of deaths",
+    "date": "Date",
+    "cause": "Cause",
+    "submit": "Record"
+  },
+  "weight": {
+    "title": "Add weight entry",
+    "avgKg": "Avg weight per bird (kg)",
+    "date": "Date",
+    "sampleCount": "Sample count",
+    "submit": "Save weight"
+  },
+  "ready": {
+    "switchLabel": "Ready for sale at VitoFarms",
+    "switchReadOnly": "This flock is marked ready for sale. This cannot be undone.",
+    "switchHint": "Turn on to list this flock for sale. This cannot be undone.",
+    "readOnly": "Read-only",
+    "confirmTitle": "Mark flock ready for sale",
+    "confirmMessage": "Enter the average weight per chick so we can update your farm selling capacity.",
+    "weightLabel": "Average weight per chick (kg)",
+    "weightPlaceholder": "e.g. 2.5",
+    "weightHint": "Required to update your farm selling capacity.",
+    "confirming": "Confirming…",
+    "confirmButton": "Mark ready"
+  },
+  "sale": {
+    "title": "Record sale outside VitoFarms",
+    "amount": "Amount received (PKR)",
+    "date": "Date",
+    "soldBirdCountRequired": "Chicks/birds sold",
+    "soldBirdCountPlaceholder": "e.g. 50",
+    "remainingHint": "Current count",
+    "soldKg": "Kg sold",
+    "markFlockSoldOut": "Mark flock as sold out",
+    "submit": "Record outside sale"
+  },
+  "close": {
+    "title": "Close flock",
+    "confirm": "This will mark the flock as sold out. You can still view history.",
+    "submit": "Close flock"
+  },
+  "delete": {
+    "dangerZone": "Danger zone",
+    "description": "Deleting this flock will permanently remove it and all its expenses, mortality, weights, sales, and notes. This cannot be undone.",
+    "button": "Delete flock",
+    "confirmTitle": "Delete this flock?",
+    "confirmMessage": "This will permanently delete the flock and all its data (expenses, mortality, weights, sales, notes). This action cannot be undone.",
+    "confirmButton": "Yes, delete flock",
+    "deleting": "Deleting…"
+  },
+  "confirmCancel": {
+    "expenseTitle": "Cancel this expense?",
+    "mortalityTitle": "Cancel this mortality entry?",
+    "expenseMessage": "This entry will be marked as cancelled and excluded from totals. You can still see it in the list.",
+    "mortalityMessage": "This mortality entry will be marked as cancelled and excluded from alive count. You can still see it in the list.",
+    "confirming": "Cancelling…",
+    "confirmButton": "Yes, cancel entry"
+  },
+  "notes": {
+    "title": "Notes",
+    "add": "Add note",
+    "untitled": "Untitled",
+    "farmLevel": "Farm level",
+    "toastCreated": "Note added",
+    "toastUpdated": "Note updated",
+    "toastDeleted": "Note deleted",
+    "empty": "No notes yet for this flock.",
+    "emptyGlobal": "No notes yet. Use the Add note button above to start recording reminders.",
+    "globalTitle": "Farm notes",
+    "globalSubtitle": "Keep a simple notepad of things to remember for each farm and flock.",
+    "filtersTitle": "Select farm and flock",
+    "filters": {
+      "farmLabel": "Farm",
+      "farmPlaceholder": "Select a farm",
+      "flockLabel": "Flock (optional)",
+      "flockPlaceholder": "All flocks",
+      "allFlocks": "All flocks",
+      "meta": "Showing notes linked to this farm and its flocks."
+    },
+    "noFarmSelected": "Create a farm first, then you can start keeping notes.",
+    "tableTitle": "Notes",
+    "table": {
+      "metaCount": "Showing {{count}} of {{total}} notes",
+      "columns": {
+        "title": "Title",
+        "flock": "Flock",
+        "updatedAt": "Last updated"
+      }
+    },
+    "edit": "Edit note",
+    "delete": "Delete note",
+    "editTitle": "Edit note",
+    "createTitle": "Add note for this flock",
+    "createTitleGlobal": "Add note",
+    "form": {
+      "titleLabel": "Title",
+      "titlePlaceholder": "e.g. Next vaccine schedule",
+      "contentLabel": "Note",
+      "contentPlaceholder": "Write anything you want to remember for this flock...",
+      "flockForNote": "Link to flock (optional)",
+      "flockForNotePlaceholder": "Choose flock or keep as farm note",
+      "submit": "Save note",
+      "save": "Save changes"
+    },
+    "deleteConfirmTitle": "Delete this note?",
+    "deleteConfirmMessage": "This action cannot be undone."
+  }
+}
+

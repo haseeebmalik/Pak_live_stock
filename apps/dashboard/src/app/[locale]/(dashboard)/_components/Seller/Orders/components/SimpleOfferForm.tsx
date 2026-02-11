@@ -28,16 +28,16 @@ import type { SellerNegotiationContext } from "@/lib/sellerStatusAndDateUtils/ne
 
 import { useLocale } from "@/hooks/useLocale"
 import { formatLocationName } from "@/lib/sellerStatusAndDateUtils/dateUtils"
-import { api } from "@/lib/trpc/react"
 
 import { OrderDetailsCard } from "./OrderDetailsCard"
-import { SimpleCapacityDialog } from "../../Farms/components/SimpleCapacityDialog"
 
 type SimpleOfferFormProps = {
   order: SellerNegotiationContext
   isSubmitting: boolean
   onSubmit: (offerData: {
     farmId: string
+    flockId?: string
+    weightPerBirdKg?: number
     pricePerUnit: number
     offersTransport: boolean
   }) => void
@@ -194,6 +194,8 @@ type FarmSelectionSectionProps = {
   orderQuantity: number
   productType: "EGG" | "CHICKEN" | "MILK"
   orderId: string
+  /** For CHICKEN: only show capacity warning when there is at least one flock ready for sale */
+  selectedFarmReadyFlocksCount: number
 }
 
 function FarmSelectionSection({
@@ -203,10 +205,8 @@ function FarmSelectionSection({
   orderQuantity,
   productType,
   orderId,
-  onOpenCapacityDialog,
-}: FarmSelectionSectionProps & {
-  onOpenCapacityDialog: (farmId: string) => void
-}) {
+  selectedFarmReadyFlocksCount,
+}: FarmSelectionSectionProps) {
   const router = useRouter()
   const { locale } = useLocale()
   const selectedFarm = farms.find((f) => f.id === selectedFarmId)
@@ -319,39 +319,133 @@ function FarmSelectionSection({
         </div>
       )}
 
-      {selectedFarm && !hasEnoughCapacity && (
-        <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-red-600" />
-          <div className="flex-1">
-            <p className="text-sm font-semibold text-red-800">
-              {t("seller.offerForm.insufficientCapacity")}
-            </p>
-            <p className="mt-1 text-xs text-red-700">
-              {t("seller.offerForm.insufficientCapacityMessage", {
-                required: orderQuantity.toLocaleString(),
-                unit: selectedFarm.capacityUnit,
-                available:
-                  selectedFarm.capacityMode === "ONE_TIME"
-                    ? selectedFarm.availableSellingCapacity.toLocaleString()
-                    : selectedFarm.availableDailyCapacity.toLocaleString(),
-              })}
-            </p>
-            <div className="mt-3">
-              <Button
-                className="h-8 bg-gradient-to-r from-green-500 to-green-600 px-3 py-1 text-xs text-white shadow-lg transition-all duration-300 hover:from-green-600 hover:to-green-700 hover:shadow-xl"
-                type="button"
-                onClick={() => {
-                  if (selectedFarmId) {
-                    onOpenCapacityDialog(selectedFarmId)
-                  }
-                }}
-              >
-                {t("seller.offerForm.addCapacity")}
-              </Button>
+      {selectedFarm &&
+        !hasEnoughCapacity &&
+        (productType !== "CHICKEN" || selectedFarmReadyFlocksCount > 0) && (
+          <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-red-600" />
+            <div className="flex-1">
+              <p className="text-sm font-semibold text-red-800">
+                {t("seller.offerForm.insufficientCapacity")}
+              </p>
+              <p className="mt-1 text-xs text-red-700">
+                {t("seller.offerForm.insufficientCapacityMessage", {
+                  required: orderQuantity.toLocaleString(),
+                  unit: selectedFarm.capacityUnit,
+                  available:
+                    selectedFarm.capacityMode === "ONE_TIME"
+                      ? selectedFarm.availableSellingCapacity.toLocaleString()
+                      : selectedFarm.availableDailyCapacity.toLocaleString(),
+                })}
+              </p>
+              <div className="mt-3">
+                <Button
+                  className="h-8 bg-gradient-to-r from-green-500 to-green-600 px-3 py-1 text-xs text-white shadow-lg transition-all duration-300 hover:from-green-600 hover:to-green-700 hover:shadow-xl"
+                  type="button"
+                  onClick={() => {
+                    if (!selectedFarmId) return
+                    router.push(
+                      `/${locale}/seller/farms/${selectedFarmId}/management`
+                    )
+                  }}
+                >
+                  {t("seller.offerForm.openFarmManagement")}
+                </Button>
+              </div>
             </div>
           </div>
+        )}
+    </div>
+  )
+}
+
+type ReadyFlock = NonNullable<
+  SellerNegotiationContext["sellerFarms"][number]["readyFlocks"]
+>[number]
+
+type FlockSelectionSectionProps = {
+  farmId: string
+  readyFlocks: ReadyFlock[]
+  selectedFlockId: string
+  onSelectFlock: (flockId: string) => void
+  weightPerBirdKg: string
+  onChangeWeightPerBirdKg: (value: string) => void
+}
+
+function FlockSelectionSection({
+  farmId,
+  readyFlocks,
+  selectedFlockId,
+  onSelectFlock,
+  weightPerBirdKg,
+  onChangeWeightPerBirdKg,
+}: FlockSelectionSectionProps) {
+  const { t } = useTranslation("negotiation")
+  const router = useRouter()
+  const { locale } = useLocale()
+
+  if (readyFlocks.length === 0) {
+    return (
+      <div className="space-y-3">
+        <Label className="text-base font-semibold">
+          {t("seller.offerForm.selectFlock")}
+        </Label>
+        <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4">
+          <p className="text-sm text-yellow-800">
+            {t("seller.offerForm.noReadyFlocksMessage")}
+          </p>
+          <Button
+            className="mt-3 w-full bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:from-green-600 hover:to-green-700 hover:shadow-xl"
+            type="button"
+            onClick={() => {
+              router.push(`/${locale}/seller/farms/${farmId}/management`)
+            }}
+          >
+            {t("seller.offerForm.openFarmManagement")}
+          </Button>
         </div>
-      )}
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-3">
+      <Label className="text-base font-semibold">
+        {t("seller.offerForm.selectFlock")}
+      </Label>
+      <Select value={selectedFlockId} onValueChange={onSelectFlock}>
+        <SelectTrigger>
+          <SelectValue
+            placeholder={t("seller.offerForm.chooseFlockPlaceholder")}
+          />
+        </SelectTrigger>
+        <SelectContent>
+          {readyFlocks.map((flock) => (
+            <SelectItem key={flock.id} value={flock.id}>
+              {flock.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      <div className="space-y-2">
+        <Label className="text-sm font-medium" htmlFor="weightPerBirdKg">
+          {t("seller.offerForm.weightPerBirdKg")}
+        </Label>
+        <Input
+          required
+          id="weightPerBirdKg"
+          min="0"
+          placeholder={t("seller.offerForm.weightPerBirdKgPlaceholder")}
+          step="0.001"
+          type="number"
+          value={weightPerBirdKg}
+          onChange={(e) => onChangeWeightPerBirdKg(e.target.value)}
+        />
+        <p className="text-xs text-muted-foreground">
+          {t("seller.offerForm.weightPerBirdKgHint")}
+        </p>
+      </div>
     </div>
   )
 }
@@ -364,14 +458,13 @@ export function SimpleOfferForm({
 }: SimpleOfferFormProps) {
   const { t } = useTranslation("negotiation")
   const { toast } = useToast()
-  const utils = api.useUtils()
   const [pricePerUnit, setPricePerUnit] = useState<string>("")
   const [offersTransport, setOffersTransport] = useState<boolean>(false)
   const [selectedFarmId, setSelectedFarmId] = useState<string>(
     order.sellerFarms[0]?.id || ""
   )
-  const [capacityDialogOpen, setCapacityDialogOpen] = useState<boolean>(false)
-  const [capacityDialogFarmId, setCapacityDialogFarmId] = useState<string>("")
+  const [selectedFlockId, setSelectedFlockId] = useState<string>("")
+  const [weightPerBirdKg, setWeightPerBirdKg] = useState<string>("")
 
   // Auto-select farm if there's only one farm available
   useEffect(() => {
@@ -383,20 +476,47 @@ export function SimpleOfferForm({
     }
   }, [order.sellerFarms, selectedFarmId])
 
-  // Close capacity dialog if selected farm changes while dialog is open
-  // This ensures the dialog always works with the currently selected farm
-  useEffect(() => {
-    if (
-      capacityDialogOpen &&
-      capacityDialogFarmId &&
-      capacityDialogFarmId !== selectedFarmId
-    ) {
-      setCapacityDialogOpen(false)
-      setCapacityDialogFarmId("")
-    }
-  }, [selectedFarmId, capacityDialogOpen, capacityDialogFarmId])
-
   const selectedFarm = order.sellerFarms.find((f) => f.id === selectedFarmId)
+  const readyFlocks = selectedFarm?.readyFlocks ?? []
+
+  // Auto-select flock when there is exactly one ready flock (CHICKEN only)
+  useEffect(() => {
+    if (order.productType !== "CHICKEN") return
+
+    if (!selectedFarmId) {
+      setSelectedFlockId("")
+      setWeightPerBirdKg("")
+      return
+    }
+
+    if (readyFlocks.length === 1) {
+      const only = readyFlocks[0]
+      if (only?.id) setSelectedFlockId(only.id)
+      if (only?.latestAvgWeightKg != null && only.latestAvgWeightKg > 0) {
+        setWeightPerBirdKg(String(only.latestAvgWeightKg))
+      } else {
+        setWeightPerBirdKg("")
+      }
+      return
+    }
+
+    // Multiple (or zero) ready flocks → require explicit selection
+    setSelectedFlockId("")
+    setWeightPerBirdKg("")
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedFarmId])
+
+  // If user selects a flock and weight is empty, prefill from latest weight entry
+  useEffect(() => {
+    if (order.productType !== "CHICKEN") return
+    if (!selectedFlockId) return
+    if (weightPerBirdKg) return
+
+    const flock = readyFlocks.find((f) => f.id === selectedFlockId)
+    if (flock?.latestAvgWeightKg != null && flock.latestAvgWeightKg > 0) {
+      setWeightPerBirdKg(String(flock.latestAvgWeightKg))
+    }
+  }, [order.productType, readyFlocks, selectedFlockId, weightPerBirdKg])
 
   // Calculate if selected farm has enough capacity
   const hasEnoughCapacity = selectedFarm
@@ -433,8 +553,24 @@ export function SimpleOfferForm({
       return
     }
 
-    // Validate capacity before submitting
-    if (!hasEnoughCapacity && selectedFarm) {
+    // For CHICKEN: validate ready flocks first so we show one clear message
+    if (order.productType === "CHICKEN") {
+      if (readyFlocks.length === 0) {
+        toast({
+          variant: "destructive",
+          title: t("seller.offerForm.noReadyFlocksTitle"),
+          description: t("seller.offerForm.noReadyFlocksMessage"),
+        })
+        return
+      }
+    }
+
+    // Validate capacity when farm has ready flocks (or non-CHICKEN): show capacity error only then
+    if (
+      !hasEnoughCapacity &&
+      selectedFarm &&
+      (order.productType !== "CHICKEN" || readyFlocks.length > 0)
+    ) {
       const capacityField =
         selectedFarm.capacityMode === "ONE_TIME"
           ? t("seller.offerForm.sellingCapacity")
@@ -457,8 +593,34 @@ export function SimpleOfferForm({
       return
     }
 
+    if (order.productType === "CHICKEN") {
+      if (!selectedFlockId) {
+        toast({
+          variant: "destructive",
+          title: t("seller.offerForm.flockRequired"),
+          description: t("seller.offerForm.flockRequiredMessage"),
+        })
+        return
+      }
+      const weight = parseFloat(weightPerBirdKg)
+      if (isNaN(weight) || weight <= 0) {
+        toast({
+          variant: "destructive",
+          title: t("seller.offerForm.weightPerBirdInvalid"),
+          description: t("seller.offerForm.weightPerBirdInvalidMessage"),
+        })
+        return
+      }
+    }
+
     onSubmit({
       farmId: selectedFarmId,
+      ...(order.productType === "CHICKEN"
+        ? {
+            flockId: selectedFlockId,
+            weightPerBirdKg: parseFloat(weightPerBirdKg),
+          }
+        : {}),
       pricePerUnit: price,
       // If buyer provides transport, seller cannot offer transport
       offersTransport: order.hasOwnVehicle ? false : offersTransport,
@@ -469,35 +631,6 @@ export function SimpleOfferForm({
     const price = parseFloat(pricePerUnit)
     if (isNaN(price)) return 0
     return price * order.quantity
-  }
-
-  const handleOpenCapacityDialog = (farmId: string) => {
-    // Ensure we're using the currently selected farm
-    const farmToUse = farmId || selectedFarmId
-    if (!farmToUse) {
-      toast({
-        variant: "destructive",
-        title: t("seller.offerForm.noFarmSelected"),
-        description: t("seller.offerForm.noFarmSelectedMessage"),
-      })
-      return
-    }
-
-    setCapacityDialogFarmId(farmToUse)
-    setCapacityDialogOpen(true)
-  }
-
-  const handleCapacityDialogClose = async (open: boolean) => {
-    setCapacityDialogOpen(open)
-    if (!open) {
-      // Invalidate order query to refresh capacity data
-      await utils.seller.getOrderDetailForNegotiation.invalidate({ orderId })
-    }
-  }
-
-  const handleCapacityDialogSuccess = async () => {
-    // Invalidate order query to refresh capacity data after successful update
-    await utils.seller.getOrderDetailForNegotiation.invalidate({ orderId })
   }
 
   return (
@@ -523,9 +656,20 @@ export function SimpleOfferForm({
               orderQuantity={order.quantity}
               productType={order.productType as "EGG" | "CHICKEN" | "MILK"}
               selectedFarmId={selectedFarmId}
-              onOpenCapacityDialog={handleOpenCapacityDialog}
+              selectedFarmReadyFlocksCount={readyFlocks.length}
               onSelectFarm={setSelectedFarmId}
             />
+
+            {order.productType === "CHICKEN" && selectedFarmId && (
+              <FlockSelectionSection
+                farmId={selectedFarmId}
+                readyFlocks={readyFlocks}
+                selectedFlockId={selectedFlockId}
+                weightPerBirdKg={weightPerBirdKg}
+                onChangeWeightPerBirdKg={setWeightPerBirdKg}
+                onSelectFlock={setSelectedFlockId}
+              />
+            )}
 
             <PriceInputSection
               calculateTotal={calculateTotal}
@@ -552,7 +696,13 @@ export function SimpleOfferForm({
                 isNaN(parseFloat(pricePerUnit)) ||
                 !selectedFarmId ||
                 order.sellerFarms.length === 0 ||
-                !hasEnoughCapacity
+                !hasEnoughCapacity ||
+                (order.productType === "CHICKEN" &&
+                  (readyFlocks.length === 0 ||
+                    !selectedFlockId ||
+                    !weightPerBirdKg ||
+                    isNaN(parseFloat(weightPerBirdKg)) ||
+                    parseFloat(weightPerBirdKg) <= 0))
               }
             >
               {isSubmitting
@@ -562,16 +712,6 @@ export function SimpleOfferForm({
           </form>
         </CardContent>
       </Card>
-
-      {/* Capacity Update Dialog - Only show for currently selected farm */}
-      {capacityDialogFarmId && capacityDialogFarmId === selectedFarmId && (
-        <SimpleCapacityDialog
-          farmId={capacityDialogFarmId}
-          open={capacityDialogOpen}
-          onOpenChange={handleCapacityDialogClose}
-          onSuccess={handleCapacityDialogSuccess}
-        />
-      )}
     </div>
   )
 }

@@ -40,6 +40,16 @@ export type SellerOrdersPaginationInput = z.infer<
 export const placeOfferSchema = z.object({
   orderId: z.string().min(1, "Order ID is required"),
   farmId: z.string().min(1, "Farm ID is required"),
+  // Optional poultry farm management fields (required for CHICKEN offers on server side)
+  flockId: z.string().min(1).optional(),
+  weightPerBirdKg: z
+    .number()
+    .positive("Weight per bird must be greater than 0")
+    .refine(
+      (val) => !isNaN(val) && isFinite(val),
+      "Weight must be a valid number"
+    )
+    .optional(),
   pricePerUnit: z
     .number()
     .positive("Price per unit must be greater than 0")

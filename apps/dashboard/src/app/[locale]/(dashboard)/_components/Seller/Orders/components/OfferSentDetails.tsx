@@ -129,6 +129,28 @@ export function OfferSentDetails({
 
           {/* Offer Details */}
           <div className="space-y-3">
+            {(offer.flockId || offer.flockName) && (
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium">
+                  {t("seller.offerSent.selectedFlock")}
+                </span>
+                <span className="text-sm font-medium">
+                  {offer.flockName || offer.flockId}
+                </span>
+              </div>
+            )}
+
+            {offer.weightPerBirdKg != null && offer.weightPerBirdKg > 0 && (
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium">
+                  {t("seller.offerSent.weightPerBirdKg")}
+                </span>
+                <span className="text-sm font-medium">
+                  {offer.weightPerBirdKg} kg
+                </span>
+              </div>
+            )}
+
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Truck className="size-4 text-muted-foreground" />

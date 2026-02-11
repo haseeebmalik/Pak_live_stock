@@ -80,12 +80,26 @@ export function DashboardLinks({ onLinkClick }: LinksProps) {
           </Authorization>
           <Authorization allowedRoles={["SELLER"]}>
             <DashboardLink
-              icon={icon("🌾")}
+              icon={icon("🐔")}
               iconTitle={t("farms")}
               itemNumber={3}
               links={[
                 { href: `${base}/seller/farms/all`, text: t("myFarms") },
                 { href: `${base}/seller/farms/new`, text: t("createFarm") },
+              ]}
+              onClick={onLinkClick}
+            />
+          </Authorization>
+          <Authorization allowedRoles={["SELLER"]}>
+            <DashboardLink
+              icon={icon("📝")}
+              iconTitle={t("notes")}
+              itemNumber={4}
+              links={[
+                {
+                  href: `${base}/seller/farm-notes`,
+                  text: t("notes"),
+                },
               ]}
               onClick={onLinkClick}
             />

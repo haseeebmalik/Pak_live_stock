@@ -14,6 +14,9 @@ import {
 } from "@package/ui/card"
 import { Form } from "@package/ui/form"
 import { Input } from "@package/ui/input"
+import { Label } from "@package/ui/label"
+import { Switch } from "@package/ui/switch"
+import { useToast } from "@package/ui/toast"
 import { AlertCircle, ArrowLeft, Save } from "lucide-react"
 
 import type { TurnstileStatus } from "@/hooks/useTurnstile"
@@ -22,11 +25,11 @@ import { TurnstileWidget } from "@/components/Security/Turnstile/TurnstileWidget
 import { type EditFarmFormData, useEditFarmForm } from "@/hooks/useEditFarmForm"
 import { isTurnstileEnabled } from "@/lib/turnstile.client"
 
+import { api } from "@/lib/trpc/react"
+
 import { AddressRestrictionAlert } from "./AddressRestrictionAlert"
 import { FarmGoogleMapsLocation } from "./FarmGoogleMapsLocation"
 import { FarmLocationSelector } from "./FarmLocationSelector"
-import { FarmStatusToggle } from "./FarmStatusToggle"
-import { ProductionCapacityFields } from "./ProductionCapacityFields"
 
 interface EditFarmFormProps {
   farmId: string
@@ -38,7 +41,7 @@ export function EditFarmForm({
   onBack,
 }: EditFarmFormProps): JSX.Element {
   const { t } = useTranslation("editFarm")
-  const [capacityDelta, setCapacityDelta] = useState<string>("")
+  const { toast } = useToast()
   const farmNameId = useId()
   const {
     form,
@@ -57,6 +60,16 @@ export function EditFarmForm({
     handleFormSubmit,
   } = useEditFarmForm(farmId)
 
+  const updateStatusMutation = api.farm.updateStatus.useMutation({
+    onError: (err) => {
+      toast({
+        variant: "destructive",
+        title: t("toast.statusUpdateFailed", "Failed to update status"),
+        description: err.message,
+      })
+    },
+  })
+
   // Turnstile state management
   const enabled = isTurnstileEnabled()
   const executeRef = useRef<() => void>()
@@ -67,26 +80,11 @@ export function EditFarmForm({
   // Handle Turnstile token - directly submit form with token
   const handleTurnstileToken = async (token: string) => {
     setIsVerifying(false)
-    // Get current form data and submit with token
     const formData = form.getValues()
-    const formDataWithCapacity: EditFarmFormData & {
-      capacityAdjustment?: number
-      capacityAdjustmentReason?: string
+    const formDataWithToken: EditFarmFormData & {
       "cf-turnstile-response": string
     } = { ...formData, "cf-turnstile-response": token }
-
-    if (capacityDelta.trim() !== "") {
-      const amount = Number(capacityDelta)
-      if (Number.isFinite(amount)) {
-        formDataWithCapacity.capacityAdjustment = amount
-        formDataWithCapacity.capacityAdjustmentReason =
-          "Capacity adjustment from Edit Farm form"
-      }
-    }
-
-    await handleFormSubmit(formDataWithCapacity)
-    // Clear capacity delta after submission
-    setCapacityDelta("")
+    await handleFormSubmit(formDataWithToken)
   }
 
   // Handle Turnstile status change
@@ -99,33 +97,12 @@ export function EditFarmForm({
 
   // Handle form submission with Turnstile
   const handleSubmit = async (data: EditFarmFormData) => {
-    // Prepare form data with capacity adjustment if provided
-    const formDataWithCapacity: EditFarmFormData & {
-      capacityAdjustment?: number
-      capacityAdjustmentReason?: string
-    } = { ...data }
-
-    if (capacityDelta.trim() !== "") {
-      const amount = Number(capacityDelta)
-      if (Number.isFinite(amount)) {
-        formDataWithCapacity.capacityAdjustment = amount
-        formDataWithCapacity.capacityAdjustmentReason =
-          "Capacity adjustment from Edit Farm form"
-      }
-    }
-
     if (enabled) {
-      // If Turnstile is enabled, trigger verification
-      // The actual submission will happen in handleTurnstileToken
       setIsVerifying(true)
       executeRef.current?.()
       return
     }
-
-    // Submit without Turnstile (only when Turnstile is disabled)
-    await handleFormSubmit(formDataWithCapacity)
-    // Clear capacity delta after submission
-    setCapacityDelta("")
+    await handleFormSubmit(data)
   }
 
   if (initialLoading) {
@@ -156,7 +133,7 @@ export function EditFarmForm({
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-orange-50/30">
-      <div className="container mx-auto space-y-8 p-4 pb-28">
+      <div className="container mx-auto space-y-8 p-4 pb-8">
         {/* Attractive Header */}
         <div className="relative overflow-hidden rounded-2xl bg-orange-600 p-4 text-white shadow-2xl sm:p-6 lg:p-8">
           <div
@@ -253,6 +230,39 @@ export function EditFarmForm({
                 className="space-y-8"
                 onSubmit={form.handleSubmit(handleSubmit)}
               >
+                {/* Farm status – separate from form; updates via API on toggle */}
+                <div className="rounded-lg border border-blue-200 bg-blue-50 p-6">
+                  <div className="flex flex-row items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label className="text-base font-semibold text-gray-900">
+                        {t("form.farmStatus")}
+                      </Label>
+                      <div className="text-sm text-gray-600">
+                        {form.watch("farmStatus") === "ACTIVE"
+                          ? t("form.farmStatusActive")
+                          : t("form.farmStatusInactive")}
+                      </div>
+                    </div>
+                    <Switch
+                      checked={form.watch("farmStatus") === "ACTIVE"}
+                      disabled={updateStatusMutation.isPending}
+                      onCheckedChange={(checked) => {
+                        const newStatus = checked ? "ACTIVE" : "INACTIVE"
+                        const prev = form.getValues("farmStatus")
+                        form.setValue("farmStatus", newStatus)
+                        updateStatusMutation.mutate(
+                          { farmId, farmStatus: newStatus },
+                          {
+                            onError: () => {
+                              form.setValue("farmStatus", prev)
+                            },
+                          }
+                        )
+                      }}
+                    />
+                  </div>
+                </div>
+
                 {/* Farm Name */}
                 <div className="space-y-2">
                   <label
@@ -286,14 +296,6 @@ export function EditFarmForm({
                     </p>
                   )}
                 </div>
-
-                {/* Farm Status Toggle */}
-                <FarmStatusToggle
-                  control={form.control}
-                  label={t("form.farmStatus")}
-                  activeText={t("form.farmStatusActive")}
-                  inactiveText={t("form.farmStatusInactive")}
-                />
 
                 {/* Farm Location Details */}
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -344,84 +346,30 @@ export function EditFarmForm({
                   }}
                 />
 
-                {/* Capacity Fields - extracted to child component to reduce depth */}
-                <ProductionCapacityFields
-                  farmType={farmType}
-                  form={form}
-                  readOnly={true}
-                  translationNs="editFarm"
-                />
-
-                {/* Capacity adjustment section */}
-                <div className="mt-6 space-y-4 rounded-xl border-2 border-green-200 bg-gradient-to-br from-green-50 to-emerald-50 p-6 shadow-sm">
-                  <div className="space-y-3">
-                    <div>
-                      <h3 className="text-base font-semibold text-gray-900 sm:text-lg">
-                        {t("capacity.adjustTitle")}
-                      </h3>
-                      <p className="mt-1 text-sm text-gray-600">
-                        {t("capacity.adjustDescription")}
-                      </p>
-                    </div>
-
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <div className="space-y-2">
-                        <p className="text-sm font-medium text-gray-700">
-                          {t("capacity.currentAvailableCapacity")}
-                        </p>
-                        <div className="flex items-center gap-2 rounded-lg bg-white px-4 py-3 text-base font-semibold text-gray-900 shadow-sm">
-                          <span className="text-green-600">
-                            {farmType === "CHICKEN"
-                              ? form.watch("availableSellingCapacity")
-                              : form.watch("availableDailyCapacity")}
-                          </span>
-                          <span className="text-sm font-normal text-gray-500">
-                            {form.watch("capacityUnit")}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="space-y-2">
-                        {t("capacity.adjustmentAmount")}
-                        <div className="relative">
-                          <Input
-                            className="h-12 border-gray-300 text-base focus:border-green-500 focus:ring-green-500"
-                            placeholder={t("capacity.adjustmentPlaceholder")}
-                            step="1"
-                            type="number"
-                            value={capacityDelta}
-                            onChange={(event) =>
-                              setCapacityDelta(event.target.value)
-                            }
-                          />
-                          {capacityDelta &&
-                            Number.isFinite(Number(capacityDelta)) && (
-                              <div className="mt-2 flex items-center gap-2 text-sm">
-                                <span className="text-gray-600">
-                                  {t("capacity.newCapacityWillBe")}
-                                </span>
-                                <span className="font-semibold text-green-700">
-                                  {(() => {
-                                    const current =
-                                      farmType === "CHICKEN"
-                                        ? (form.watch(
-                                            "availableSellingCapacity"
-                                          ) ?? 0)
-                                        : (form.watch(
-                                            "availableDailyCapacity"
-                                          ) ?? 0)
-                                    const delta = Number(capacityDelta) || 0
-                                    return current + delta
-                                  })()}{" "}
-                                  {form.watch("capacityUnit")}
-                                </span>
-                              </div>
-                            )}
-                        </div>
-                      </div>
-                    </div>
+                {/* Add/Update Flock - for chicken farms, link to farm management */}
+                {farmType === "CHICKEN" && (
+                  <div className="rounded-xl border-2 border-emerald-200 bg-gradient-to-br from-emerald-50 to-green-50 p-6 shadow-sm">
+                    <p className="mb-3 text-sm text-gray-700">
+                      {t(
+                        "capacity.addUpdateFlockHint",
+                        "Manage flocks and selling capacity from the farm management page."
+                      )}
+                    </p>
+                    <Button
+                      type="button"
+                      className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:from-green-600 hover:to-green-700 hover:shadow-xl sm:w-auto"
+                      onClick={() => {
+                        const locale =
+                          typeof window !== "undefined"
+                            ? window.location.pathname.split("/")[1] || "en"
+                            : "en"
+                        window.location.href = `/${locale}/seller/farms/${farmId}/management`
+                      }}
+                    >
+                      {t("capacity.addUpdateFlock", "Add/Update Flock")}
+                    </Button>
                   </div>
-                </div>
+                )}
 
                 {/* Turnstile Widget */}
                 {enabled && (
@@ -448,13 +396,10 @@ export function EditFarmForm({
         </Card>
       </div>
 
-      {/* Sticky bottom action bar - always visible Update Farm button */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/90 backdrop-blur">
-        <div className="container mx-auto flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs font-medium text-gray-600 sm:text-sm">
-            {t("actions.reminder")}
-          </p>
-          <div className="flex justify-end">
+      {/* Update Farm action area - in page flow so Start Selling doesn't overlap */}
+      <div className="border-t border-gray-200 bg-gray-50/80 py-6">
+        <div className="container mx-auto flex flex-col gap-3 px-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex justify-start">
             <Button
               className="h-11 bg-gradient-to-r from-green-500 to-green-600 px-6 text-sm font-medium text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100 sm:h-12 sm:px-8 sm:text-base"
               disabled={
@@ -528,6 +473,9 @@ export function EditFarmForm({
               })()}
             </Button>
           </div>
+          <p className="text-xs font-medium text-gray-600 sm:text-sm">
+            {t("actions.reminder")}
+          </p>
         </div>
       </div>
     </div>

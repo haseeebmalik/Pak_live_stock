@@ -1,5 +1,9 @@
 import { verifyTurnstileToken } from "@package/auth"
-import { createFarmSchema, editFarmSchema } from "@package/validations"
+import {
+  createFarmSchema,
+  editFarmSchema,
+  farmStatusSchema,
+} from "@package/validations"
 import { z } from "zod"
 
 import { farmService } from "./service/farm.service"
@@ -98,6 +102,22 @@ export const farmRouter = createTRPCRouter({
         input: farmData,
         capacityAdjustment,
         capacityAdjustmentReason,
+        session: ctx.session.user,
+      })
+    }),
+
+  // Update farm status only (for detail page switch)
+  updateStatus: protectedProcedure
+    .input(
+      z.object({
+        farmId: z.string(),
+        farmStatus: farmStatusSchema,
+      })
+    )
+    .mutation(({ input, ctx }) => {
+      return farmService.updateFarmStatus({
+        farmId: input.farmId,
+        farmStatus: input.farmStatus,
         session: ctx.session.user,
       })
     }),

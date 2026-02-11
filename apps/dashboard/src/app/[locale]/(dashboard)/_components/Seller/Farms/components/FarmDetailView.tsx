@@ -1,14 +1,12 @@
 /* eslint-disable react/jsx-max-depth */
 /* eslint-disable max-lines */
-/* eslint-disable @typescript-eslint/no-unnecessary-condition, import/order */
+/* eslint-disable @typescript-eslint/no-unnecessary-condition, import/order, no-nested-ternary */
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect } from "react"
 
 import { Button } from "@package/ui/button"
-import { Calendar as UiCalendar } from "@package/ui/calendar"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
-import { DatePickerWithRange } from "@package/ui/date-range-picker"
 import {
   Dialog,
   DialogContent,
@@ -18,17 +16,14 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@package/ui/dialog"
-import { Popover, PopoverContent, PopoverTrigger } from "@package/ui/popover"
 import { Progress } from "@package/ui/progress"
 import { Separator } from "@package/ui/separator"
 import { useToast } from "@package/ui/toast"
-import { areOrdersOpen, formatCurrency } from "@package/utils"
+import { areOrdersOpen } from "@package/utils"
 import {
   AlertCircle,
   ArrowLeft,
   BarChart3,
-  Calendar,
-  Edit,
   MapPin,
   Package,
   Trash2,
@@ -41,23 +36,6 @@ import { formatDateConsistent } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 import { api } from "@/lib/trpc/react"
 import { useTranslation } from "react-i18next"
 
-import { SimpleCapacityDialog } from "./SimpleCapacityDialog"
-
-// Helper function to get the best default month for calendar
-// If we're late in the month (after day 25), default to next month
-// Otherwise, default to current month
-function getDefaultMonth(): Date {
-  const today = new Date()
-  const dayOfMonth = today.getDate()
-
-  // If we're after the 25th, default to next month for better UX
-  if (dayOfMonth > 25) {
-    return new Date(today.getFullYear(), today.getMonth() + 1, 1)
-  }
-
-  return today
-}
-
 interface FarmDetailViewProps {
   farmId: string
   onBack: () => void
@@ -68,20 +46,11 @@ interface FarmDetailViewProps {
 export function FarmDetailView({
   farmId,
   onBack,
-  onEdit,
+  // onEdit,
   onDelete,
 }: FarmDetailViewProps): JSX.Element {
   const { toast } = useToast()
   const { t } = useTranslation("farmDetail")
-
-  type LocalDateRange =
-    | { from: Date | undefined; to?: Date | undefined }
-    | undefined
-  const [performanceRange, setPerformanceRange] =
-    useState<LocalDateRange>(undefined)
-  const [capacityDate, setCapacityDate] = useState<Date | undefined>(undefined)
-  const [showCapacityDialog, setShowCapacityDialog] = useState(false)
-  const [isCapacityDateOpen, setIsCapacityDateOpen] = useState(false)
 
   const ordersOpen = areOrdersOpen()
 
@@ -95,9 +64,7 @@ export function FarmDetailView({
     { farmId },
     {
       enabled: !!farmId,
-      // Consider data immediately stale so every mount / focus will refetch
       staleTime: 0,
-      // Match how dashboards handle freshness: refetch when mounted / focused / reconnected
       refetchOnMount: true,
       refetchOnWindowFocus: true,
       refetchOnReconnect: true,
@@ -110,35 +77,6 @@ export function FarmDetailView({
       void refetchFarmDetail()
     }
   }, [farmId, refetchFarmDetail])
-
-  // Fetch performance metrics with date filtering
-  const {
-    data: performanceMetrics,
-    isLoading: performanceLoading,
-    refetch: refetchPerformance,
-  } = api.farm.getPerformanceMetrics.useQuery({
-    farmId,
-    fromDate: performanceRange?.from,
-    toDate: performanceRange?.to,
-  })
-
-  // Only fetch historical capacity when a specific date is selected.
-  // For "today" (no date), we rely on the main farm detail query.
-  const useHistoricalCapacity = !!capacityDate
-  const { data: capacityData, refetch: refetchCapacity } =
-    api.farm.getCapacityData.useQuery(
-      {
-        farmId,
-        date: capacityDate as Date,
-      },
-      {
-        enabled: !!farmId && useHistoricalCapacity,
-        staleTime: 0,
-        refetchOnMount: true,
-        refetchOnWindowFocus: true,
-        refetchOnReconnect: true,
-      }
-    )
 
   // Delete farm mutation
   const deleteFarmMutation = api.farm.delete.useMutation({
@@ -162,26 +100,6 @@ export function FarmDetailView({
   })
 
   const error = apiError?.message || null
-
-  // Refetch performance metrics when date range changes
-  useEffect(() => {
-    const refetch = async () => {
-      if (performanceRange?.from || performanceRange?.to) {
-        await refetchPerformance()
-      }
-    }
-    void refetch()
-  }, [performanceRange, refetchPerformance])
-
-  // Refetch capacity data when date changes
-  useEffect(() => {
-    const refetch = async () => {
-      if (capacityDate) {
-        await refetchCapacity()
-      }
-    }
-    void refetch()
-  }, [capacityDate, refetchCapacity])
 
   if (loading) {
     return (
@@ -219,76 +137,48 @@ export function FarmDetailView({
   }
 
   const getCapacityDisplay = () => {
-    const fmtDate = capacityDate
-      ? formatDateConsistent(capacityDate.toISOString())
-      : ""
-
-    // Handle null capacity data (no records before query date)
-    if (useHistoricalCapacity && capacityData === null) {
+    if (farm.capacityMode === "ONE_TIME") {
       return {
-        label: t("capacity.capacityDataDate", { date: fmtDate }),
-        value: t("capacity.noCapacityForDate"),
+        label: t("capacity.availableSellingCapacity"),
+        value: `${farm.availableSellingCapacity.toLocaleString()} ${farm.capacityUnit}`,
         showProgress: false,
-        isNoData: true,
+        isNoData: false,
       }
     }
-
-    // For historical view, use filtered capacity data.
-    // For "today" view, always use farm detail data (latest snapshot).
-    const capacityInfo = useHistoricalCapacity ? capacityData || farm : farm
-
-    if (capacityInfo.capacityMode === "ONE_TIME") {
-      return {
-        label: capacityDate
-          ? t("capacity.availableSellingCapacityDate", { date: fmtDate })
-          : t("capacity.availableSellingCapacity"),
-        value: `${capacityInfo.availableSellingCapacity.toLocaleString()} ${capacityInfo.capacityUnit}`,
-        showProgress: false,
-      }
-    } else {
-      const remainingPercentage = capacityInfo.totalDailyCapacity
-        ? (Number(capacityInfo.availableDailyCapacity) /
-            Number(capacityInfo.totalDailyCapacity)) *
-          100
-        : 0
-      return {
-        label: capacityDate
-          ? t("capacity.dailyCapacityDate", { date: fmtDate })
-          : t("capacity.dailyCapacity"),
-        value: `${capacityInfo.availableDailyCapacity.toLocaleString()} / ${capacityInfo.totalDailyCapacity?.toLocaleString() || "N/A"} ${capacityInfo.capacityUnit}`,
-        percentage: remainingPercentage,
-        showProgress: true,
-      }
+    const remainingPercentage = farm.totalDailyCapacity
+      ? (Number(farm.availableDailyCapacity) /
+          Number(farm.totalDailyCapacity)) *
+        100
+      : 0
+    return {
+      label: t("capacity.dailyCapacity"),
+      value: `${farm.availableDailyCapacity.toLocaleString()} / ${farm.totalDailyCapacity?.toLocaleString() || "N/A"} ${farm.capacityUnit}`,
+      percentage: remainingPercentage,
+      showProgress: true,
+      isNoData: false,
     }
   }
 
   const capacityInfo = getCapacityDisplay()
 
-  // Use filtered data from APIs, fallback to farm data if not available
-  const completedOrders = performanceMetrics?.totalCompletedOrders ?? 0
-  // completedContracts - Commented out for MVP (contracts not included in MVP)
-  // TODO: Uncomment when ready to support contracts
-  // const completedContracts = performanceMetrics?.totalCompletedContracts ?? 0
-  // const completedContracts = 0 // Placeholder for MVP - contracts not included
-  const totalRevenue = performanceMetrics?.totalRevenue ?? farm.totalRevenue
+  const readyForSaleFlocks =
+    (
+      farm as {
+        readyForSaleFlocks?: Array<{
+          id: string
+          name: string
+          availableSellingKg: number
+        }>
+      }
+    ).readyForSaleFlocks ?? []
 
-  const formatCompactPKR = (amount: number) => {
-    const abs = Math.abs(amount)
-    const decimals = 2
-    if (abs >= 1_000_000) {
-      const value = amount / 1_000_000
-      return `PKR ${value.toFixed(decimals)}M`
-    }
-    if (abs >= 100_000) {
-      const value = amount / 100_000
-      return `PKR ${value.toFixed(decimals)}L`
-    }
-    if (abs >= 1_000) {
-      const value = amount / 1_000
-      return `PKR ${value.toFixed(decimals)}K`
-    }
-    return formatCurrency(amount)
-  }
+  const hasReadyFlocks =
+    farm.type === "CHICKEN" && readyForSaleFlocks.length > 0
+
+  const hasCapacityStock =
+    farm.capacityMode === "ONE_TIME"
+      ? Number(farm.availableSellingCapacity) > 0
+      : Number(farm.availableDailyCapacity) > 0
 
   const formatLocationText = (text: string): string => {
     return text
@@ -296,6 +186,14 @@ export function FarmDetailView({
       .split(" ")
       .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
       .join(" ")
+  }
+
+  const openFarmManagement = () => {
+    const locale =
+      typeof window !== "undefined"
+        ? window.location.pathname.split("/")[1] || "en"
+        : "en"
+    window.location.href = `/${locale}/seller/farms/${farmId}/management`
   }
 
   // Marketing site URL for CTA
@@ -363,107 +261,110 @@ export function FarmDetailView({
                 </p>
               </div>
             </div>
-            {onEdit && (
-              <div className="flex justify-start">
-                <Button
-                  className="border-white/20 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20 hover:text-white"
-                  variant="outline"
-                  onClick={() => onEdit(farm.id)}
-                >
-                  <Edit className="mr-2 size-4" />
-                  {t("header.editFarm")}
-                </Button>
-              </div>
-            )}
           </div>
         </div>
 
-        {/* CTA: Start Placing Offers – only visible once orders are open */}
+        {/* CTA: Start Selling / Prepare flocks */}
         {ordersOpen && (
-          <div className="rounded-2xl border border-orange-200/60 bg-gradient-to-br from-orange-50 to-amber-50 p-4 shadow-sm sm:p-6">
-            <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-              <div className="max-w-2xl">
-                <div className="mb-1 inline-flex items-center gap-2 rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-700">
-                  <TrendingUp className="size-3.5" />
-                  {t("cta.growSales")}
+          <>
+            {/* Chicken farms: if no ready-for-sale flocks, guide user to add/update flock instead of starting selling */}
+            {farm.type === "CHICKEN" && !hasReadyFlocks && (
+              <div className="rounded-2xl border border-orange-200/60 bg-gradient-to-br from-orange-50 to-amber-50 p-4 shadow-sm sm:p-6">
+                <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+                  <div className="max-w-2xl">
+                    <div className="mb-1 inline-flex items-center gap-2 rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-700">
+                      <TrendingUp className="size-3.5" />
+                      {t("cta.growSales")}
+                    </div>
+                    <h2 className="text-xl font-bold text-slate-800 sm:text-2xl">
+                      {t("cta.prepareFlocksTitle")}
+                    </h2>
+                    <p className="mt-1 text-sm text-slate-600">
+                      {t("cta.prepareFlocksDescription")}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Button
+                      className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100 sm:w-auto"
+                      onClick={openFarmManagement}
+                    >
+                      {t("cta.prepareFlocksButton")}
+                    </Button>
+                  </div>
                 </div>
-                <h2 className="text-xl font-bold text-slate-800 sm:text-2xl">
-                  {t("cta.startSelling")}
-                </h2>
-                <p className="mt-1 text-sm text-slate-600">
-                  {t("cta.startSellingDescription")}
-                </p>
               </div>
-              <div className="flex items-center gap-3">
-                <Button
-                  className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100 sm:w-auto"
-                  disabled={!marketingUrl}
-                  onClick={() => {
-                    if (marketingUrl) window.open(marketingUrl, "_blank")
-                  }}
-                >
-                  {t("cta.startSelling")}
-                </Button>
-              </div>
-            </div>
-          </div>
+            )}
+
+            {/* Start Selling CTA – requires capacity stock and, for chicken farms, at least one ready-for-sale flock */}
+            {hasCapacityStock &&
+              (farm.type !== "CHICKEN" || hasReadyFlocks) && (
+                <div className="rounded-2xl border border-orange-200/60 bg-gradient-to-br from-orange-50 to-amber-50 p-4 shadow-sm sm:p-6">
+                  <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+                    <div className="max-w-2xl">
+                      <div className="mb-1 inline-flex items-center gap-2 rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-700">
+                        <TrendingUp className="size-3.5" />
+                        {t("cta.growSales")}
+                      </div>
+                      <h2 className="text-xl font-bold text-slate-800 sm:text-2xl">
+                        {t("cta.startSelling")}
+                      </h2>
+                      <p className="mt-1 text-sm text-slate-600">
+                        {t("cta.startSellingDescription")}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <Button
+                        className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100 sm:w-auto"
+                        disabled={!marketingUrl}
+                        onClick={() => {
+                          if (marketingUrl) window.open(marketingUrl, "_blank")
+                        }}
+                      >
+                        {t("cta.startSelling")}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+          </>
         )}
 
         <div className="grid grid-cols-1 gap-6">
           {/* Main Content */}
           <div className="space-y-4 lg:col-span-2">
-            {/* Performance Metrics */}
-            <Card className="border-l-4 border-l-orange-500/30 bg-gradient-to-br from-orange-50 to-amber-50 transition-all duration-200 hover:shadow-lg hover:shadow-orange-100/50">
-              <CardHeader className="relative z-10 flex flex-col items-start justify-between gap-2 py-4 sm:flex-row sm:items-center">
-                <CardTitle className="flex items-center gap-2 text-slate-800">
-                  <TrendingUp className="size-5 text-slate-600" />
-                  {t("performance.title")}
-                </CardTitle>
-                <div className="flex w-full items-center sm:w-auto">
-                  <DatePickerWithRange
-                    calendarProps={{ toDate: new Date() }}
-                    date={performanceRange}
-                    setDate={setPerformanceRange}
-                  />
-                </div>
-              </CardHeader>
-              <CardContent className="relative z-10 pt-0">
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <div className="rounded-xl border border-green-200/50 bg-gradient-to-br from-green-100 to-green-200 p-4 text-center shadow-sm">
-                    <div className="text-2xl font-bold text-green-700">
-                      {performanceLoading ? (
-                        <div className="mx-auto size-6 animate-spin rounded-full border-2 border-green-600 border-t-transparent" />
-                      ) : (
-                        formatCompactPKR(Number(totalRevenue))
-                      )}
-                    </div>
-                    <div className="text-sm font-medium text-green-600">
-                      {performanceRange?.from || performanceRange?.to
-                        ? t("performance.filteredRevenue")
-                        : t("performance.totalRevenue")}
-                    </div>
-                  </div>
-                  <div className="rounded-xl border border-blue-200/50 bg-gradient-to-br from-blue-100 to-blue-200 p-4 text-center shadow-sm">
-                    <div className="text-2xl font-bold text-blue-700">
-                      {completedOrders}
-                    </div>
-                    <div className="text-sm font-medium text-blue-600">
-                      {t("performance.completedOrders")}
-                    </div>
-                  </div>
-                  {/* Completed Contracts - Commented out for MVP (contracts not included in MVP) */}
-                  {/* TODO: Uncomment when ready to support contracts */}
-                  {/* <div className="rounded-xl border border-purple-200/50 bg-gradient-to-br from-purple-100 to-purple-200 p-4 text-center shadow-sm">
-                    <div className="text-2xl font-bold text-purple-700">
-                      {completedContracts}
-                    </div>
-                    <div className="text-sm font-medium text-purple-600">
-                      Completed Contracts
-                    </div>
-                  </div> */}
-                </div>
-              </CardContent>
-            </Card>
+            {/* Farm Management (CHICKEN farms only) – first card in place of performance */}
+            {farm.type === "CHICKEN" && (
+              <Card className="border-l-4 border-l-emerald-500/40 bg-gradient-to-br from-emerald-50/60 to-slate-50 transition-all duration-200 hover:shadow-lg hover:shadow-emerald-100/40">
+                <CardHeader className="py-4">
+                  <CardTitle className="flex items-center gap-2 text-slate-800">
+                    <BarChart3 className="size-5 text-emerald-600" />
+                    {t("poultrySection.title", {
+                      defaultValue: "Farm management",
+                    })}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4 pt-0">
+                  <p className="text-sm text-slate-700">
+                    {t("poultrySection.subtitle", {
+                      defaultValue:
+                        "Add and track flocks, mortality, expenses, and profit in a mobile-friendly dashboard.",
+                    })}
+                  </p>
+                  <Button
+                    className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100 sm:w-auto"
+                    onClick={() => {
+                      const locale =
+                        typeof window !== "undefined"
+                          ? window.location.pathname.split("/")[1] || "en"
+                          : "en"
+                      window.location.href = `/${locale}/seller/farms/${farmId}/management`
+                    }}
+                  >
+                    {t("poultrySection.open", { defaultValue: "Manage Farm" })}
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
             {/* Farm Overview */}
             <Card className="border-l-4 border-l-orange-500/30 bg-gradient-to-br from-orange-50/30 to-amber-50/30 transition-all duration-200 hover:shadow-lg hover:shadow-orange-100/30">
               <CardHeader className="relative z-10 py-4">
@@ -547,124 +448,120 @@ export function FarmDetailView({
                   <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <h3 className="flex items-center gap-2 text-lg font-semibold">
                       <BarChart3 className="size-5" />
-                      {farm.capacityMode === "ONE_TIME"
-                        ? t("capacity.availableSellingCapacity")
-                        : t("capacity.productionCapacity")}
+                      {farm.type === "CHICKEN"
+                        ? t("capacity.readyForSaleFlocksTitle")
+                        : farm.capacityMode === "ONE_TIME"
+                          ? t("capacity.availableSellingCapacity")
+                          : t("capacity.productionCapacity")}
                     </h3>
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                      <Button
-                        className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100 sm:w-auto"
-                        size="sm"
-                        onClick={() => setShowCapacityDialog(true)}
-                      >
-                        {t("capacity.updateCapacity")}
-                      </Button>
-                      <Popover
-                        open={isCapacityDateOpen}
-                        onOpenChange={setIsCapacityDateOpen}
-                      >
-                        <PopoverTrigger asChild>
-                          <Button
-                            className="w-full justify-start sm:w-auto"
-                            size="sm"
-                            variant="outline"
-                          >
-                            <Calendar className="mr-2 size-4" />
-                            <span className="hidden sm:inline">
-                              {capacityDate
-                                ? formatDateConsistent(
-                                    capacityDate.toISOString()
-                                  )
-                                : t("capacity.pickDate")}
-                            </span>
-                            <span className="sm:hidden">
-                              {capacityDate
-                                ? formatDateConsistent(
-                                    capacityDate.toISOString()
-                                  )
-                                : t("capacity.date")}
-                            </span>
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0">
-                          <UiCalendar
-                            initialFocus
-                            defaultMonth={getDefaultMonth()}
-                            mode="single"
-                            selected={capacityDate}
-                            onSelect={(date) => {
-                              if (date) {
-                                // Normalize date to midnight UTC to prevent timezone shift issues
-                                // This ensures the selected calendar date is preserved
-                                const normalizedDate = new Date(
-                                  Date.UTC(
-                                    date.getFullYear(),
-                                    date.getMonth(),
-                                    date.getDate(),
-                                    0,
-                                    0,
-                                    0,
-                                    0
-                                  )
-                                )
-                                setCapacityDate(normalizedDate)
-                                setIsCapacityDateOpen(false)
-                              } else {
-                                setCapacityDate(date)
-                              }
-                            }}
-                          />
-                        </PopoverContent>
-                      </Popover>
-                    </div>
+                    <Button
+                      className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100 sm:w-auto"
+                      size="sm"
+                      onClick={openFarmManagement}
+                    >
+                      {t("capacity.updateCapacity")}
+                    </Button>
                   </div>
-                  <div
-                    className={`rounded-lg border p-4 shadow-sm ${
-                      capacityInfo.isNoData
-                        ? "border-amber-200/50 bg-gradient-to-br from-amber-50 to-orange-50"
-                        : "border-slate-200/50 bg-gradient-to-br from-slate-50 to-gray-50"
-                    }`}
-                  >
-                    <div className="mb-2 flex items-center justify-between">
-                      <span className="font-medium text-slate-800">
-                        {capacityInfo.label}
-                      </span>
-                      {capacityInfo.showProgress && !capacityInfo.isNoData && (
-                        <span className="text-sm font-medium text-slate-600">
-                          {capacityInfo.percentage !== undefined
-                            ? `${capacityInfo.percentage.toFixed(0)}% ${t("capacity.remaining")}`
-                            : ""}
-                        </span>
-                      )}
-                    </div>
-                    <p
-                      className={`mb-1.5 text-2xl font-bold ${
+
+                  {/* Chicken + current view: per-flock cards */}
+                  {farm.type === "CHICKEN" && (
+                    <>
+                      <p className="mb-3 text-sm text-slate-600">
+                        {t("capacity.readyForSaleFlocksSubtitle")}
+                      </p>
+                      {(() => {
+                        if (!readyForSaleFlocks.length) {
+                          return (
+                            <div className="rounded-lg border border-amber-200/50 bg-gradient-to-br from-amber-50 to-orange-50 p-4 shadow-sm">
+                              <p className="font-medium text-amber-800">
+                                {t("capacity.noReadyFlocks")}
+                              </p>
+                              <p className="mt-1 text-sm text-amber-700">
+                                {t("capacity.noReadyFlocksHint")}
+                              </p>
+                            </div>
+                          )
+                        }
+                        return (
+                          <div className="grid gap-3 sm:grid-cols-2">
+                            {readyForSaleFlocks.map((flock) => (
+                              <div
+                                key={flock.id}
+                                className="rounded-lg border border-slate-200/50 bg-gradient-to-br from-slate-50 to-gray-50 p-4 shadow-sm"
+                              >
+                                <p className="mb-1 font-medium text-slate-800">
+                                  {flock.name}
+                                </p>
+                                <p className="text-2xl font-bold text-slate-700">
+                                  {t("capacity.kgAvailable", {
+                                    value:
+                                      flock.availableSellingKg.toLocaleString(),
+                                  })}
+                                </p>
+                                <p className="text-xs text-slate-500">
+                                  {t("capacity.availableToSellInFlock")}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                        )
+                      })()}
+                    </>
+                  )}
+
+                  {/* Non-chicken or historical: single capacity card */}
+                  {farm.type !== "CHICKEN" && (
+                    <div
+                      className={`rounded-lg border p-4 shadow-sm ${
                         capacityInfo.isNoData
-                          ? "text-amber-700"
-                          : "text-slate-700"
+                          ? "border-amber-200/50 bg-gradient-to-br from-amber-50 to-orange-50"
+                          : "border-slate-200/50 bg-gradient-to-br from-slate-50 to-gray-50"
                       }`}
                     >
-                      {capacityInfo.isNoData ? (
-                        <div className="flex items-center gap-2">
-                          <AlertCircle className="size-5 text-amber-600" />
-                          <span className="text-lg">{capacityInfo.value}</span>
-                        </div>
-                      ) : (
-                        capacityInfo.value
-                      )}
-                    </p>
-                    {capacityInfo.showProgress && !capacityInfo.isNoData && (
-                      <Progress
-                        className="h-1 bg-slate-100"
-                        value={capacityInfo.percentage}
-                      />
-                    )}
-                    {capacityInfo.isNoData && (
-                      <p className="mt-2 text-sm text-amber-600">
-                        {t("capacity.noRecordsBeforeDate")}
+                      <div className="mb-2 flex items-center justify-between">
+                        <span className="font-medium text-slate-800">
+                          {capacityInfo.label}
+                        </span>
+                        {capacityInfo.showProgress &&
+                          !capacityInfo.isNoData && (
+                            <span className="text-sm font-medium text-slate-600">
+                              {capacityInfo.percentage !== undefined
+                                ? `${capacityInfo.percentage.toFixed(0)}% ${t("capacity.remaining")}`
+                                : ""}
+                            </span>
+                          )}
+                      </div>
+                      <p
+                        className={`mb-1.5 text-2xl font-bold ${
+                          capacityInfo.isNoData
+                            ? "text-amber-700"
+                            : "text-slate-700"
+                        }`}
+                      >
+                        {capacityInfo.isNoData ? (
+                          <div className="flex items-center gap-2">
+                            <AlertCircle className="size-5 text-amber-600" />
+                            <span className="text-lg">
+                              {capacityInfo.value}
+                            </span>
+                          </div>
+                        ) : (
+                          capacityInfo.value
+                        )}
                       </p>
-                    )}
-                  </div>
+                      {capacityInfo.showProgress && !capacityInfo.isNoData && (
+                        <Progress
+                          className="h-1 bg-slate-100"
+                          value={capacityInfo.percentage}
+                        />
+                      )}
+                      {capacityInfo.isNoData && (
+                        <p className="mt-2 text-sm text-amber-600">
+                          {t("capacity.noRecordsBeforeDate")}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -789,19 +686,6 @@ export function FarmDetailView({
           </div>
         </div>
       </div>
-
-      {/* Edit Capacity Dialog */}
-      <SimpleCapacityDialog
-        farmId={farmId}
-        open={showCapacityDialog}
-        onOpenChange={setShowCapacityDialog}
-        onSuccess={async () => {
-          // Refetch farm detail and capacity data when capacity is updated
-          await refetchFarmDetail()
-          await refetchCapacity()
-          await refetchPerformance()
-        }}
-      />
     </div>
   )
 }

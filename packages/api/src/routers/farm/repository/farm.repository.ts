@@ -12,6 +12,7 @@ import type {
   GetFarmPerformanceMetricsData,
   GetFarmsByOwnerData,
   UpdateFarmData,
+  UpdateFarmStatusData,
 } from "./farm.repository.types"
 import type { Prisma } from "@package/db"
 
@@ -246,29 +247,95 @@ class FarmRepository {
     })
 
     // Calculate capacity utilization for each farm
-    return farms.map((farm) => {
-      let capacityUtilization = 0
+    // For chicken farms, recompute availableSellingCapacity from READY_FOR_SALE flocks
+    // so that "available stock" only reflects flocks that are actually ready.
+    const farmsWithComputedCapacity = await Promise.all(
+      farms.map(async (farm) => {
+        let capacityUtilization = 0
 
-      if (farm.capacityMode === "PER_DAY") {
-        // For milk/eggs farms: calculate based on daily capacity usage
-        if (farm.totalDailyCapacity && Number(farm.totalDailyCapacity) > 0) {
-          const usedCapacity =
-            Number(farm.totalDailyCapacity) -
-            Number(farm.availableDailyCapacity)
-          capacityUtilization = Math.round(
-            (usedCapacity / Number(farm.totalDailyCapacity)) * 100
-          )
+        if (farm.capacityMode === "PER_DAY") {
+          // For milk/eggs farms: calculate based on daily capacity usage
+          if (farm.totalDailyCapacity && Number(farm.totalDailyCapacity) > 0) {
+            const usedCapacity =
+              Number(farm.totalDailyCapacity) -
+              Number(farm.availableDailyCapacity)
+            capacityUtilization = Math.round(
+              (usedCapacity / Number(farm.totalDailyCapacity)) * 100
+            )
+          }
+        } else if (farm.capacityMode === "ONE_TIME") {
+          // For chicken farms: no capacity utilization concept - just stock
+          capacityUtilization = 0
         }
-      } else if (farm.capacityMode === "ONE_TIME") {
-        // For chicken farms: no capacity utilization concept - just stock
-        capacityUtilization = 0
-      }
 
-      return {
-        ...farm,
-        capacityUtilization,
-      }
-    })
+        // For chicken farms with ONE_TIME capacity mode, align availableSellingCapacity
+        // with the READY_FOR_SALE flocks logic used on the farm detail page.
+        let availableSellingCapacity = farm.availableSellingCapacity
+
+        if (farm.type === "CHICKEN" && farm.capacityMode === "ONE_TIME") {
+          const readyFlocks = await db.poultryFlock.findMany({
+            where: {
+              farmId: farm.id,
+              status: "READY_FOR_SALE",
+            },
+            orderBy: { readyForSaleAt: "desc" },
+            include: {
+              mortalityEvents: {
+                where: { cancelledAt: null },
+                select: { deadCount: true },
+              },
+              sales: {
+                select: { soldKg: true, soldBirdCount: true },
+              },
+              weightEntries: {
+                orderBy: { measuredAt: "desc" },
+                take: 1,
+                select: { avgWeightKg: true },
+              },
+            },
+          })
+
+          const totalAvailableKg = readyFlocks.reduce((sum, f) => {
+            const totalDeaths = f.mortalityEvents.reduce(
+              (s, e) => s + e.deadCount,
+              0
+            )
+            const totalSoldBirds = f.sales.reduce(
+              (s, sale) => s + (sale.soldBirdCount ?? 0),
+              0
+            )
+            const totalSoldKg = f.sales.reduce(
+              (s, sale) => s + Number(sale.soldKg ?? 0),
+              0
+            )
+            const aliveBirds = Math.max(
+              0,
+              f.initialChickCount - totalDeaths - totalSoldBirds
+            )
+            const avgWeightKg =
+              f.weightEntries[0] != null
+                ? Number(f.weightEntries[0].avgWeightKg)
+                : 0
+            const estimatedTotalKg = aliveBirds * avgWeightKg
+            const availableSellingKg = Math.max(
+              0,
+              Math.round((estimatedTotalKg - totalSoldKg) * 1000) / 1000
+            )
+            return sum + availableSellingKg
+          }, 0)
+
+          availableSellingCapacity = totalAvailableKg
+        }
+
+        return {
+          ...farm,
+          availableSellingCapacity,
+          capacityUtilization,
+        }
+      })
+    )
+
+    return farmsWithComputedCapacity
   }
 
   public async updateFarm(data: UpdateFarmData) {
@@ -407,6 +474,13 @@ class FarmRepository {
     })
 
     return updatedFarm
+  }
+
+  public async updateFarmStatus(data: UpdateFarmStatusData) {
+    return db.farm.update({
+      where: { id: data.farmId },
+      data: { farmStatus: data.farmStatus },
+    })
   }
 
   public async deleteFarm(data: DeleteFarmData) {
@@ -691,6 +765,65 @@ class FarmRepository {
     const lastOrder = farm.orders[0]
     const lastOrderDate = lastOrder?.createdAt || null
 
+    // For chicken farms, get ready-for-sale flocks with computed available selling kg per flock
+    type ReadyFlock = { id: string; name: string; availableSellingKg: number }
+    let readyForSaleFlocks: ReadyFlock[] = []
+    if (farm.type === "CHICKEN") {
+      const readyFlocks = await db.poultryFlock.findMany({
+        where: {
+          farmId: data.farmId,
+          status: "READY_FOR_SALE",
+        },
+        orderBy: { readyForSaleAt: "desc" },
+        include: {
+          mortalityEvents: {
+            where: { cancelledAt: null },
+            select: { deadCount: true },
+          },
+          sales: {
+            select: { soldKg: true, soldBirdCount: true },
+          },
+          weightEntries: {
+            orderBy: { measuredAt: "desc" },
+            take: 1,
+            select: { avgWeightKg: true },
+          },
+        },
+      })
+      readyForSaleFlocks = readyFlocks.map((f) => {
+        const totalDeaths = f.mortalityEvents.reduce(
+          (s, e) => s + e.deadCount,
+          0
+        )
+        const totalSoldBirds = f.sales.reduce(
+          (s, sale) => s + (sale.soldBirdCount ?? 0),
+          0
+        )
+        const totalSoldKg = f.sales.reduce(
+          (s, sale) => s + Number(sale.soldKg ?? 0),
+          0
+        )
+        const aliveBirds = Math.max(
+          0,
+          f.initialChickCount - totalDeaths - totalSoldBirds
+        )
+        const avgWeightKg =
+          f.weightEntries[0] != null
+            ? Number(f.weightEntries[0].avgWeightKg)
+            : 0
+        const estimatedTotalKg = aliveBirds * avgWeightKg
+        const availableSellingKg = Math.max(
+          0,
+          Math.round((estimatedTotalKg - totalSoldKg) * 1000) / 1000
+        )
+        return {
+          id: f.id,
+          name: f.name,
+          availableSellingKg,
+        }
+      })
+    }
+
     return {
       // Basic farm information
       id: farm.id,
@@ -722,6 +855,7 @@ class FarmRepository {
       lastOrderDate,
       ordersThisMonth,
       capacityUtilization,
+      readyForSaleFlocks,
 
       // Recent orders
       recentOrders: farm.orders.map((order) => ({

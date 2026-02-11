@@ -7,6 +7,7 @@ import {
   ActivityType,
   CommissionPaymentStatus,
   db,
+  FarmStatus,
   OfferStatus,
   OrderStatus,
   PaymentStatus,
@@ -14,6 +15,7 @@ import {
   ReferralEarningStatus,
   ReferralType,
   ReferralWithdrawalStatus,
+  ReportStatus,
 } from "@package/db"
 import {
   BUYER_REFERRAL_EARNING,
@@ -939,12 +941,13 @@ export class SellerRepository {
     // Get unit from product type (not from quantity string)
     const quantityUnit = getUnitFor(order.productType)
 
-    // Fetch seller's farms that match the order product type and are active
+    // Fetch seller's farms that match the order product type — only ACTIVE farms
+    // so negotiation farm/flock selects never show inactive farms or their flocks
     const sellerFarms = await db.farm.findMany({
       where: {
         ownerId: sellerId,
         type: order.productType,
-        farmStatus: "ACTIVE", // Only show active farms
+        farmStatus: FarmStatus.ACTIVE,
       },
       select: {
         id: true,
@@ -963,6 +966,55 @@ export class SellerRepository {
       },
     })
 
+    // If CHICKEN, fetch READY_FOR_SALE flocks for the seller farms (separate query for clean typing)
+    const flocksByFarmId = new Map<
+      string,
+      Array<{
+        id: string
+        name: string
+        readyForSaleAt: string | null
+        latestAvgWeightKg: number | null
+        latestWeightMeasuredAt: string | null
+      }>
+    >()
+
+    if (order.productType === "CHICKEN" && sellerFarms.length > 0) {
+      const farmIds = sellerFarms.map((f) => f.id)
+      const flocks = await db.poultryFlock.findMany({
+        where: {
+          farmId: { in: farmIds },
+          status: "READY_FOR_SALE",
+        },
+        orderBy: { readyForSaleAt: "desc" },
+        select: {
+          id: true,
+          farmId: true,
+          name: true,
+          readyForSaleAt: true,
+          weightEntries: {
+            orderBy: { measuredAt: "desc" },
+            take: 1,
+            select: { avgWeightKg: true, measuredAt: true },
+          },
+        },
+      })
+
+      for (const flock of flocks) {
+        const latest = flock.weightEntries?.[0]
+        const entry = {
+          id: flock.id,
+          name: flock.name,
+          readyForSaleAt: flock.readyForSaleAt?.toISOString() ?? null,
+          latestAvgWeightKg:
+            latest?.avgWeightKg != null ? Number(latest.avgWeightKg) : null,
+          latestWeightMeasuredAt: latest?.measuredAt?.toISOString() ?? null,
+        }
+        const prev = flocksByFarmId.get(flock.farmId) ?? []
+        prev.push(entry)
+        flocksByFarmId.set(flock.farmId, prev)
+      }
+    }
+
     // Transform farms to the required format
     const transformedFarms = sellerFarms.map((farm) => ({
       id: farm.id,
@@ -977,6 +1029,9 @@ export class SellerRepository {
       totalDailyCapacity: farm.totalDailyCapacity
         ? Number(farm.totalDailyCapacity)
         : null,
+      ...(order.productType === "CHICKEN"
+        ? { readyFlocks: flocksByFarmId.get(farm.id) ?? [] }
+        : {}),
     }))
 
     // Base order data
@@ -1082,6 +1137,9 @@ export class SellerRepository {
         expiresAt: { gt: now },
       },
       include: {
+        flock: {
+          select: { id: true, name: true },
+        },
         // Include counter offer (each offer can only have one counter offer)
         offerResponses: {
           where: {
@@ -1106,11 +1164,7 @@ export class SellerRepository {
     }
 
     // Get counter offer if exists (each offer can only have one counter offer)
-    // Type assertion needed because Prisma's include type inference isn't working properly here
-    const offerWithResponses = offer as Prisma.OfferGetPayload<{
-      include: { offerResponses: true }
-    }>
-    const counterOffer = offerWithResponses.offerResponses?.[0] ?? null
+    const counterOffer = offer.offerResponses?.[0] ?? null
     const hasCounterOffer =
       counterOffer !== null &&
       !counterOffer.counterOfferAccepted &&
@@ -1124,6 +1178,11 @@ export class SellerRepository {
       id: offer.id,
       orderId: offer.orderId,
       farmId: offer.farmId,
+      flockId: offer.flockId ?? null,
+      flockName: offer.flock?.name ?? null,
+      weightPerBirdKg: offer.weightPerBirdKg
+        ? Number(offer.weightPerBirdKg)
+        : null,
       pricePerUnit: Number(offer.pricePerUnit),
       totalAmount: Number(offer.totalAmount),
       offersTransport: offer.offersTransport,
@@ -1756,6 +1815,34 @@ export class SellerRepository {
           )
         }
 
+        // Poultry farm management validation (CHICKEN only)
+        if (order.productType === "CHICKEN") {
+          if (!data.flockId) {
+            throw new Error(
+              "Flock selection is required for chicken offers. Please mark a flock READY_FOR_SALE and select it."
+            )
+          }
+          if (!data.weightPerBirdKg || data.weightPerBirdKg <= 0) {
+            throw new Error(
+              "Weight per bird is required for chicken offers and must be greater than 0."
+            )
+          }
+
+          const flock = await tx.poultryFlock.findFirst({
+            where: {
+              id: data.flockId,
+              farmId: data.farmId,
+              status: "READY_FOR_SALE",
+            },
+            select: { id: true },
+          })
+          if (!flock) {
+            throw new Error(
+              "Selected flock is not READY_FOR_SALE or does not belong to this farm."
+            )
+          }
+        }
+
         // OPTIMIZATION: Use utility function for quantity parsing
         const orderQuantityValue = parseOrderQuantity(order.quantity)
 
@@ -1805,6 +1892,8 @@ export class SellerRepository {
             data: {
               orderId: data.orderId,
               farmId: data.farmId,
+              flockId: data.flockId,
+              weightPerBirdKg: data.weightPerBirdKg,
               pricePerUnit: data.pricePerUnit,
               totalAmount: data.totalAmount,
               offersTransport: data.offersTransport,
@@ -1839,6 +1928,10 @@ export class SellerRepository {
           id: offer.id,
           orderId: offer.orderId,
           farmId: offer.farmId,
+          flockId: offer.flockId ?? null,
+          weightPerBirdKg: offer.weightPerBirdKg
+            ? Number(offer.weightPerBirdKg)
+            : null,
           pricePerUnit: Number(offer.pricePerUnit),
           totalAmount: Number(offer.totalAmount),
           offersTransport: offer.offersTransport,
@@ -4435,6 +4528,7 @@ export class SellerRepository {
     twentyFourHoursAgo.setHours(twentyFourHoursAgo.getHours() - 24)
 
     // Find orders that are confirmed or beyond but not delivered
+    // Exclude orders that have been reported (reported orders are not auto-delivered; service fee is handled per refund policy)
     const orders = await db.order.findMany({
       where: {
         status: {
@@ -4454,6 +4548,12 @@ export class SellerRepository {
         activities: {
           none: {
             activityType: ActivityType.ORDER_DELIVERED,
+          },
+        },
+        // Skip orders that have an unresolved report (only allow auto-deliver when all reports have status RESOLVED)
+        reports: {
+          none: {
+            status: { not: ReportStatus.RESOLVED },
           },
         },
       },
@@ -4545,6 +4645,18 @@ export class SellerRepository {
 
     // Check if order is already delivered
     if (order.status === OrderStatus.ORDER_DELIVERED) {
+      return { success: true }
+    }
+
+    // If order has an unresolved report (any status other than RESOLVED), skip marking as delivered
+    const hasUnresolvedReport = await db.orderReport.findFirst({
+      where: {
+        orderId: order.id,
+        status: { not: ReportStatus.RESOLVED },
+      },
+      select: { id: true },
+    })
+    if (hasUnresolvedReport) {
       return { success: true }
     }
 

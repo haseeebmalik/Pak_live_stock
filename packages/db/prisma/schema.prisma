@@ -336,6 +336,10 @@ model Farm {
   // Removed reviews relation - now at seller level
   contracts       Contract[]
   capacityUpdates FarmCapacityUpdate[]
+  poultryFlocks   PoultryFlock[]
+  poultryExpenses PoultryExpense[]
+  poultrySales    PoultrySale[]
+  poultryNotes    PoultryNote[]
 
   @@index([province])
   @@index([district])
@@ -466,6 +470,7 @@ model Order {
 
   reports          OrderReport[]
   referralEarnings ReferralEarning[]
+  poultrySales     PoultrySale[]
 
   @@index([contractId, contractOrderSeq])
   @@index([buyerId, isRecurringOrder])
@@ -567,7 +572,7 @@ enum ReportStatus {
   ESCALATED // Escalated to higher level support or management
 
   // Resolution states
-  RESOLVED // Issue resolved successfully
+  RESOLVED // Issue resolved successfully(When issue is resolved and order is beig delivered after the admin handle the case) 
   CLOSED // Report closed (may be resolved or dismissed)
   REJECTED // Report rejected as invalid/spam
 
@@ -589,6 +594,187 @@ model OrderReportStatusHistory {
   changedBy   User        @relation(name: "OrderReportStatusChangedBy", fields: [changedById], references: [id])
 
   @@index([orderReportId, createdAt])
+}
+
+// ======================
+// Poultry Farm Management (MVP)
+// ======================
+
+enum PoultryFlockStatus {
+  ACTIVE
+  READY_FOR_SALE
+  SOLD_OUT
+}
+
+enum PoultryExpenseCategory {
+  CHICKS
+  FEED
+  MEDICINE
+  WOOD
+  LABOUR
+  ELECTRICITY
+  WATER
+  VACCINE
+  TRANSPORT
+  RENT
+  OTHER
+}
+
+enum PoultrySaleChannel {
+  VITOFARMS
+  OUTSIDE
+  ADJUSTMENT
+}
+
+// Flock "type" is derived from parent Farm.type — no separate enum to avoid
+// invalid combos (e.g. CHICKEN farm + LAYER). CHICKEN = meat (broiler/desi),
+// EGG = layer. Use farm.type (and optional farm.subType) when displaying.
+
+model PoultryFlock {
+  id                String             @id @default(cuid())
+  farmId            String
+  name              String
+  placedAt          DateTime           // when chicks were placed in farm
+  initialAgeDays    Int                @default(0) // age of chicks at placement
+  initialChickCount Int
+
+  status         PoultryFlockStatus @default(ACTIVE)
+  readyForSaleAt DateTime?
+  closedAt       DateTime?
+
+  // Optional quick fields (MVP-friendly)
+  breed    String?
+  supplier String?
+  note     String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  farm            Farm                  @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  expenses        PoultryExpense[]
+  mortalityEvents PoultryMortalityEvent[]
+  weightEntries   PoultryWeightEntry[]
+  sales           PoultrySale[]
+  offers          Offer[]
+  notes           PoultryNote[]
+
+  @@index([farmId, status])
+  @@index([farmId, placedAt])
+}
+
+model PoultryExpense {
+  id             String                 @id @default(cuid())
+  farmId         String
+  flockId        String?                // optional to allow farm-level overhead expenses
+  category       PoultryExpenseCategory
+  customCategory String?                // only if category=OTHER
+  amount         Decimal                @db.Decimal(18, 2)
+  occurredAt     DateTime               @default(now())
+  description    String?
+
+  // Optional fields for better reporting (still simple)
+  quantity Decimal? @db.Decimal(18, 3)
+  unit     String?
+  vendor   String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  // When set, this expense is cancelled (wrong entry); excluded from totals.
+  cancelledAt DateTime?
+
+  farm  Farm          @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  flock PoultryFlock? @relation(fields: [flockId], references: [id], onDelete: Cascade)
+
+  @@index([farmId, occurredAt])
+  @@index([flockId, occurredAt])
+  @@index([farmId, category, occurredAt])
+}
+
+model PoultryMortalityEvent {
+  id         String   @id @default(cuid())
+  flockId    String
+  occurredAt DateTime @default(now())
+  deadCount  Int
+  cause      String?
+  note       String?
+
+  createdAt   DateTime  @default(now())
+  // When set, this mortality event is cancelled (wrong entry); excluded from alive count.
+  cancelledAt DateTime?
+
+  flock PoultryFlock @relation(fields: [flockId], references: [id], onDelete: Cascade)
+
+  @@index([flockId, occurredAt])
+}
+
+model PoultryWeightEntry {
+  id          String   @id @default(cuid())
+  flockId     String
+  measuredAt  DateTime @default(now())
+  avgWeightKg Decimal  @db.Decimal(18, 3) // avg weight per chick
+  sampleCount Int      @default(1)
+  note        String?
+
+  createdAt DateTime @default(now())
+
+  flock PoultryFlock @relation(fields: [flockId], references: [id], onDelete: Cascade)
+
+  @@index([flockId, measuredAt])
+}
+
+model PoultrySale {
+  id                  String             @id @default(cuid())
+  farmId              String
+  flockId             String
+  channel             PoultrySaleChannel
+
+  soldAt DateTime @default(now())
+
+  // Quantity can be tracked by KG and/or birds.
+  // For Vitofarms orders, KG is expected; bird count may be unknown.
+  soldKg        Decimal? @db.Decimal(18, 3)
+  soldBirdCount Int?
+
+  // Money
+  totalAmount Decimal @db.Decimal(18, 2) // PKR
+
+  // Optional "after sale" snapshots to make remaining tracking easy for farmers.
+  remainingKgAfter    Decimal? @db.Decimal(18, 3)
+  remainingBirdsAfter Int?
+
+  note String?
+
+  // Optional link to platform Order (when channel=VITOFARMS)
+  orderId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  farm  Farm          @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  flock PoultryFlock  @relation(fields: [flockId], references: [id], onDelete: Cascade)
+  order Order?        @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([farmId, soldAt])
+  @@index([flockId, soldAt])
+  @@index([orderId])
+  @@index([farmId, channel, soldAt])
+}
+
+model PoultryNote {
+  id      String @id @default(cuid())
+  farmId  String
+  flockId String?
+  title   String?
+  content String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  farm  Farm          @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  flock PoultryFlock? @relation(fields: [flockId], references: [id], onDelete: Cascade)
+
+  @@index([farmId, createdAt])
+  @@index([flockId, createdAt])
 }
 
 enum OfferStatus {
@@ -663,6 +849,10 @@ model Offer {
   id                 String      @id @default(cuid())
   orderId            String
   farmId             String
+  // Poultry farm management integration (optional, only used for CHICKEN orders)
+  flockId            String?
+  // Average weight per bird (kg) used to estimate bird count from KG sales
+  weightPerBirdKg    Decimal?    @db.Decimal(18, 3)
   pricePerUnit       Decimal     @db.Decimal(18, 2)
   totalAmount        Decimal     @db.Decimal(18, 2)
   // proposedDeliveryDate    DateTime
@@ -676,6 +866,7 @@ model Offer {
 
   order          Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
   farm           Farm            @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  flock          PoultryFlock?   @relation(fields: [flockId], references: [id], onDelete: SetNull)
   offerResponses OfferResponse[]
 
   @@index([orderId, farmId])
@@ -683,6 +874,7 @@ model Offer {
   @@index([orderId, farmId, offerAttemptNumber]) // For offer attempt queries
   @@index([status, expiresAt]) // For expired offer cleanup
   @@index([farmId, status]) // For seller's offer queries
+  @@index([flockId])
 }
 
 model OfferResponse {

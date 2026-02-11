@@ -154,7 +154,8 @@
     "failedToCreateContract": "معاہدہ بنانے میں ناکامی",
     "failedToCreateContractDescription": "آپ کا معاہدہ بناتے وقت ایک خرابی پیش آئی۔ براہ کرم دوبارہ کوشش کریں۔"
   },
-  "back": "واپس"
+  "back": "واپس",
+  "notes": "نوٹس"
 }
 
 

@@ -5,7 +5,8 @@
   },
   "header": {
     "back": "واپس",
-    "editFarm": "فارم میں ترمیم کریں"
+    "editFarm": "فارم میں ترمیم کریں",
+    "farmStatus": "فارم کی حیثیت"
   },
   "farmType": {
     "CHICKEN": "چکن فارم",
@@ -15,12 +16,17 @@
   "toast": {
     "farmDeleted": "فارم حذف ہو گئی",
     "deleteFailedTitle": "فارم حذف نہیں ہو سکی",
-    "deleteFailedDescription": "آپ کی فارم حذف کرتے وقت ایک خرابی پیش آئی۔ براہِ کرم دوبارہ کوشش کریں۔"
+    "deleteFailedDescription": "آپ کی فارم حذف کرتے وقت ایک خرابی پیش آئی۔ براہِ کرم دوبارہ کوشش کریں۔",
+    "statusUpdated": "حیثیت اپ ڈیٹ ہو گئی",
+    "statusUpdateFailed": "حیثیت اپ ڈیٹ نہیں ہو سکی"
   },
   "cta": {
     "growSales": "اپنی فروخت بڑھائیں",
     "startSelling": "فروخت شروع کریں",
-    "startSellingDescription": "آپ کی فارم تیار ہے۔ اگلا قدم مارکیٹ پلیس پر جائیں، لامحدود آرڈرز دریافت کریں اور فروخت شروع کریں۔"
+    "startSellingDescription": "آپ کی فارم تیار ہے۔ اگلا قدم مارکیٹ پلیس پر جائیں، لامحدود آرڈرز دریافت کریں اور فروخت شروع کریں۔",
+    "prepareFlocksTitle": "فروخت کے لیے تیار فلاکس شامل کریں",
+    "prepareFlocksDescription": "VitoFarms پر فلاکس کو \"فروخت کے لیے تیار\" مارک کرنا آفر بھیجنے سے پہلے لازمی ہے۔",
+    "prepareFlocksButton": "فلاک شامل/اپڈیٹ کریں"
   },
   "performance": {
     "title": "کارکردگی کے اشارے",
@@ -40,13 +46,21 @@
   },
   "capacity": {
     "availableSellingCapacity": "دستیاب فروخت گنجائش",
+    "readyForSaleFlocksTitle": "فروخت کے لیے تیار فلاکس",
+    "readyForSaleFlocksSubtitle": "فلاک کے حساب سے فروخت گنجائش۔ فروخت کے لیے فلاک شامل یا اپڈیٹ کریں۔",
+    "availableToSellInFlock": "فروخت کے لیے دستیاب",
+    "kgAvailable": "{{value}} کلو دستیاب",
+    "noReadyFlocks": "ابھی فروخت کے لیے تیار فلاک نہیں",
+    "noReadyFlocksHint": "گنجائش یہاں دکھانے کے لیے فلاک شامل کریں اور فروخت کے لیے تیار کریں۔",
     "productionCapacity": "پروڈکشن گنجائش",
     "capacityDataDate": "گنجائش ڈیٹا ({{date}})",
     "noCapacityForDate": "اس تاریخ کے لیے گنجائش کا ڈیٹا دستیاب نہیں",
     "availableSellingCapacityDate": "دستیاب فروخت گنجائش ({{date}})",
     "dailyCapacity": "روزانہ گنجائش",
     "dailyCapacityDate": "روزانہ گنجائش ({{date}})",
-    "updateCapacity": "گنجائش اپڈیٹ کریں",
+    "updateCapacity": "فلاک شامل/اپڈیٹ کریں",
+    "flockLabel": "فلاک",
+    "flocksLabel": "فلاکس",
     "pickDate": "تاریخ منتخب کریں",
     "date": "تاریخ",
     "remaining": "باقی",

@@ -10,7 +10,7 @@ import {
 import { Logo } from "@package/ui/logo"
 import { ThemeToggle } from "@package/ui/theme-toggle"
 import { featureFlags } from "@package/utils"
-import { ChevronDownIcon, PackageIcon, Plus, Warehouse } from "lucide-react"
+import { ChevronDownIcon } from "lucide-react"
 import Link from "next/link"
 import { useTranslation } from "react-i18next"
 
@@ -47,12 +47,18 @@ function OrdersMenu({ locale }: { locale: string }) {
       <DropdownMenuContent>
         <Authorization allowedRoles={["CLIENT", "ADMIN"]}>
           <MenuLinkItem href={`/${locale}/client/orders/all`}>
-            <PackageIcon className="mr-2 size-4" /> {t("myOrders")}
+            <span className="mr-2" aria-hidden>
+              📦
+            </span>
+            {t("myOrders")}
           </MenuLinkItem>
         </Authorization>
         <Authorization allowedRoles={["SELLER", "ADMIN"]}>
           <MenuLinkItem href={`/${locale}/seller/orders/all`}>
-            <PackageIcon className="mr-2 size-4" /> {t("myOrders")}
+            <span className="mr-2" aria-hidden>
+              📦
+            </span>
+            {t("myOrders")}
           </MenuLinkItem>
         </Authorization>
       </DropdownMenuContent>
@@ -69,10 +75,16 @@ function FarmsMenu({ locale }: { locale: string }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent>
         <MenuLinkItem href={`/${locale}/seller/farms/all`}>
-          <Warehouse className="mr-2 size-4" /> {t("myFarms")}
+          <span className="mr-2" aria-hidden>
+            🐔
+          </span>
+          {t("myFarms")}
         </MenuLinkItem>
         <MenuLinkItem href={`/${locale}/seller/farms/new`}>
-          <Plus className="mr-2 size-4" /> {t("createFarm")}
+          <span className="mr-2" aria-hidden>
+            ➕
+          </span>
+          {t("createFarm")}
         </MenuLinkItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -109,6 +121,14 @@ export function DashboardHeader() {
           <OrdersMenu locale={locale} />
           <Authorization allowedRoles={["SELLER", "ADMIN"]}>
             <FarmsMenu locale={locale} />
+          </Authorization>
+          <Authorization allowedRoles={["SELLER", "ADMIN"]}>
+            <Link
+              className="transition-colors hover:text-primary"
+              href={`/${locale}/seller/farm-notes`}
+            >
+              {t("notes")}
+            </Link>
           </Authorization>
         </nav>
 

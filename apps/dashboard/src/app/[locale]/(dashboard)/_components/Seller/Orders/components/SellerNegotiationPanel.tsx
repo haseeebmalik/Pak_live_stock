@@ -110,6 +110,9 @@ function useSellerNegotiationContext(): {
         id: orderData.myOffer.id,
         orderId: orderData.myOffer.orderId,
         farmId: orderData.myOffer.farmId,
+        flockId: orderData.myOffer.flockId ?? null,
+        flockName: orderData.myOffer.flockName ?? null,
+        weightPerBirdKg: orderData.myOffer.weightPerBirdKg ?? null,
         pricePerUnit: orderData.myOffer.pricePerUnit,
         totalAmount: orderData.myOffer.totalAmount,
         offersTransport: orderData.myOffer.offersTransport,
@@ -275,6 +278,8 @@ export function SellerNegotiationPanel() {
   // Handle offer submission
   const handleOfferSubmit = async (offerData: {
     farmId: string
+    flockId?: string
+    weightPerBirdKg?: number
     pricePerUnit: number
     offersTransport: boolean
   }) => {
@@ -288,6 +293,8 @@ export function SellerNegotiationPanel() {
       await placeOfferMutation.mutateAsync({
         orderId: order.orderId,
         farmId: offerData.farmId,
+        flockId: offerData.flockId,
+        weightPerBirdKg: offerData.weightPerBirdKg,
         pricePerUnit: offerData.pricePerUnit,
         totalAmount,
         offersTransport: offerData.offersTransport,

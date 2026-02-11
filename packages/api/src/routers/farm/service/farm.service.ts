@@ -13,6 +13,7 @@ import type {
   GetFarmsByOwnerArgs,
   GetFarmStatsArgs,
   UpdateFarmArgs,
+  UpdateFarmStatusArgs,
 } from "./farm.service.types"
 import type { UpdateFarmData } from "../repository/farm.repository.types"
 
@@ -210,6 +211,7 @@ class FarmService {
         select: {
           id: true,
           ownerId: true,
+          type: true,
           capacityMode: true,
           availableSellingCapacity: true,
           availableDailyCapacity: true,
@@ -221,6 +223,16 @@ class FarmService {
         throw new TRPCError({
           message: "Farm not found.",
           code: "NOT_FOUND",
+        })
+      }
+
+      // Sellers should not manually adjust capacity for ONE_TIME farms (chicken).
+      // Capacity is now managed via flocks becoming ready for sale.
+      if (args.session.role !== "ADMIN" && farm.capacityMode === "ONE_TIME") {
+        throw new TRPCError({
+          message:
+            "Selling capacity for chicken farms is managed via flocks. Please use the Farm Management page.",
+          code: "FORBIDDEN",
         })
       }
 
@@ -272,6 +284,40 @@ class FarmService {
     const updatedFarm = await farmRepository.updateFarm(updateData)
 
     return updatedFarm
+  }
+
+  public async updateFarmStatus(args: UpdateFarmStatusArgs) {
+    if (!args.session) {
+      throw new TRPCError({
+        message: "You need to be logged in to update farm status.",
+        code: "UNAUTHORIZED",
+      })
+    }
+
+    if (args.session.role !== "SELLER" && args.session.role !== "ADMIN") {
+      throw new TRPCError({
+        message: "Only sellers can update farm status.",
+        code: "FORBIDDEN",
+      })
+    }
+
+    if (args.session.role !== "ADMIN") {
+      const isOwner = await farmRepository.checkFarmOwnership(
+        args.farmId,
+        args.session.id
+      )
+      if (!isOwner) {
+        throw new TRPCError({
+          message: "You don't have permission to update this farm.",
+          code: "FORBIDDEN",
+        })
+      }
+    }
+
+    return farmRepository.updateFarmStatus({
+      farmId: args.farmId,
+      farmStatus: args.farmStatus,
+    })
   }
 
   public async deleteFarm(args: DeleteFarmArgs) {

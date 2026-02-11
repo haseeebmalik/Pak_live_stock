@@ -9,6 +9,7 @@ import {
   type Prisma,
   ReferralEarningStatus,
   ReferralType,
+  ReportStatus,
 } from "@package/db"
 import {
   BUYER_REFERRAL_EARNING,
@@ -981,6 +982,20 @@ class TransportRepository {
     if (order.status !== OrderStatus.ORDER_ARRIVED) {
       throw new Error(
         `Cannot mark as delivered. Order status must be ORDER_ARRIVED. Current status: ${order.status}`
+      )
+    }
+
+    // If order has an unresolved report (any status other than RESOLVED), do not allow marking as delivered
+    const hasUnresolvedReport = await db.orderReport.findFirst({
+      where: {
+        orderId: order.id,
+        status: { not: ReportStatus.RESOLVED },
+      },
+      select: { id: true },
+    })
+    if (hasUnresolvedReport) {
+      throw new Error(
+        "Cannot mark as delivered. This order has an unresolved report. Please contact support."
       )
     }
 

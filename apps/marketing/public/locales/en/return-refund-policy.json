@@ -95,7 +95,14 @@
     "Our decision is final and binding",
     "Both parties will be notified of the resolution outcome"
   ],
-  
+  "serviceFee.reportedDelivery.title": "4.3 Service Fee: Reported Orders and Delivery",
+  "serviceFee.reportedDelivery.items": [
+    "Only orders that are reported before 24 hours after delivery can be considered for a refund of the service fee.",
+    "Once an order is marked as delivered (by the seller or by our system when it auto-marks after 24 hours from confirmation if not reported within 24 hours of order confirmation), the seller is responsible for paying the full order service fee.",
+    "If an order is reported, we do not charge the service fee for that order.",
+    "If a user is involved in scam or misuse, the platform reserves the right to impose a fine."
+  ],
+
   "reporting.title": "5. Order Reporting Requirements",
   "reporting.mandatory.title": "5.1 Mandatory Reporting",
   "reporting.mandatory.steps": [
@@ -134,11 +141,11 @@
   
   "refundEligibility.title": "7. Refund Eligibility",
   "refundEligibility.serviceFee.title": "7.1 Service Fee Refunds",
-  "refundEligibility.serviceFee.content": "Service fees are eligible for refund in the following circumstances:",
+  "refundEligibility.serviceFee.content": "Only orders that are reported before 24 hours after delivery can be considered for a refund of the service fee. Service fees may also be eligible in these circumstances:",
   "refundEligibility.serviceFee.items": [
-    "Dispute Resolution: When you are determined to be the victim in a dispute",
-    "Platform Errors: In cases of technical errors or platform malfunctions",
-    "Cancelled Orders: When orders are cancelled due to seller unavailability or platform issues (not buyer-initiated cancellations)"
+    "Dispute resolution: When you are determined to be the victim in a dispute and the order was reported within 24 hours of delivery",
+    "Platform errors: In cases of technical errors or platform malfunctions",
+    "Cancelled orders: When orders are cancelled due to seller unavailability or platform issues (not buyer-initiated cancellations)"
   ],
   "refundEligibility.nonRefundable.title": "7.2 Non-Refundable Situations",
   "refundEligibility.nonRefundable.content": "Service fees are not refundable in the following cases:",

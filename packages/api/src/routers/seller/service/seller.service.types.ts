@@ -51,6 +51,9 @@ export type GetMyOfferForOrderResponse = {
   id: string
   orderId: string
   farmId: string
+  flockId?: string | null
+  flockName?: string | null
+  weightPerBirdKg?: number | null
   pricePerUnit: number
   totalAmount: number
   offersTransport: boolean
@@ -72,6 +75,8 @@ export type PlaceOfferArgs = {
   sellerId: string
   orderId: string
   farmId: string
+  flockId?: string
+  weightPerBirdKg?: number
   pricePerUnit: number
   totalAmount: number
   offersTransport: boolean
@@ -81,6 +86,8 @@ export type PlaceOfferResponse = {
   id: string
   orderId: string
   farmId: string
+  flockId?: string | null
+  weightPerBirdKg?: number | null
   pricePerUnit: number
   totalAmount: number
   offersTransport: boolean

@@ -53,6 +53,8 @@ export const sellerRouter = createTRPCRouter({
         sellerId: ctx.session.user.id,
         orderId: input.orderId,
         farmId: input.farmId,
+        flockId: input.flockId,
+        weightPerBirdKg: input.weightPerBirdKg,
         pricePerUnit: input.pricePerUnit,
         totalAmount: input.totalAmount,
         offersTransport: input.offersTransport,

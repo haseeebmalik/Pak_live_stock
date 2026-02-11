@@ -182,6 +182,13 @@ export function ReturnRefundPolicyClient({ locale }: { locale: string }) {
           ))}
         </ul>
 
+        <h3>{t("serviceFee.reportedDelivery.title")}</h3>
+        <ul>
+          {tList("serviceFee.reportedDelivery.items").map((item, index) => (
+            <li key={index}>{item}</li>
+          ))}
+        </ul>
+
         <h2>{t("reporting.title")}</h2>
 
         <h3>{t("reporting.mandatory.title")}</h3>

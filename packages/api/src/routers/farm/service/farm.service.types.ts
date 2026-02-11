@@ -58,3 +58,9 @@ export interface GetFarmCapacityHistoryArgs {
   toDate?: Date
   session: UserSession
 }
+
+export interface UpdateFarmStatusArgs {
+  farmId: string
+  farmStatus: "ACTIVE" | "INACTIVE" | "SUSPENDED"
+  session: UserSession
+}

@@ -1,0 +1,256 @@
+{
+  "header": {
+    "title": "فارم مینجمنٹ",
+    "subtitle": "ہر فلاک کی عمر، اموات، اخراجات اور منافع ٹریک کریں۔",
+    "backToFarm": "فارم پر واپس جائیں"
+  },
+  "actions": {
+    "editFarm": "فارم میں ترمیم کریں",
+    "addFlock": "فلاک شامل کریں",
+    "createFirstFlock": "فلاک بنائیں",
+    "manage": "مینج کریں",
+    "addMortality": "اموات شامل کریں",
+    "addExpense": "اخراجات شامل کریں",
+    "addWeight": "ویٹ شامل کریں",
+    "addSale": "VitoFarms سے باہر فروخت",
+    "closeFlock": "فلاک بند کریں"
+  },
+  "toast": {
+    "flockCreated": "فلاک بن گئی",
+    "flockCreatedReadyDescription": "آپ کی نئی فلاک شامل ہو گئی، فروخت کے لیے تیار مارک ہو گئی، اور فارم کی سیلنگ گنجائش اپڈیٹ ہو گئی ہے۔",
+    "flockCreatedDescription": "آپ کی نئی فلاک شامل ہو گئی ہے۔",
+    "error": "خرابی",
+    "errorDescription": "کچھ غلط ہو گیا۔",
+    "mortalityAdded": "اموات ریکارڈ ہو گئیں",
+    "expenseAdded": "اخراجات شامل ہو گئے",
+    "weightAdded": "ویٹ ریکارڈ ہو گیا",
+    "readyForSale": "فروخت کے لیے تیار مارک ہو گئی",
+    "readyForSaleCapacity": "فارم کی سیلنگ گنجائش اپڈیٹ ہو گئی ہے۔",
+    "saleAdded": "فروخت ریکارڈ ہو گئی",
+    "flockClosed": "فلاک بند ہو گئی",
+    "flockDeleted": "فلاک ڈلیٹ ہو گئی",
+    "expenseCancelled": "اخراجات کا اندراج منسوخ ہو گیا",
+    "mortalityCancelled": "اموات کا اندراج منسوخ ہو گیا"
+  },
+  "flocks": {
+    "title": "فلاکس",
+    "filters": {
+      "name": "نام سے فلٹر کریں",
+      "namePlaceholder": "فلاکس تلاش کریں..."
+    }
+  },
+  "pagination": {
+    "showingOf": "{{total}} فلاکس میں سے {{count}} دکھائے جا رہے ہیں",
+    "pageOf": "صفحہ {{current}} از {{total}}",
+    "showingRangeOf": "{{total}} فلاکس میں سے {{from}}-{{to}} دکھائے جا رہے ہیں",
+    "previous": "پچھلا",
+    "next": "اگلا"
+  },
+  "empty": {
+    "noFlocksTitle": "ابھی تک کوئی فلاک شامل نہیں",
+    "noFlocksDescription": "اپنی پہلی فلاک شامل کر کے ٹریکنگ شروع کریں۔",
+    "noExpenses": "ابھی تک کوئی اخراجات نہیں۔",
+    "noMortality": "ابھی تک اموات کا کوئی اندراج نہیں۔",
+    "noWeights": "ابھی تک ویٹ کا کوئی اندراج نہیں۔"
+  },
+  "table": {
+    "name": "نام",
+    "age": "عمر",
+    "alive": "زندہ",
+    "actions": "ایکشنز",
+    "placed": "رکھے گئے"
+  },
+  "flock": {
+    "days": "دن",
+    "notFound": "فلاک نہیں ملی۔",
+    "placedOn": "رکھے جانے کی تاریخ",
+    "ageAtPlacement": "رکھنے کے وقت عمر",
+    "placed": "رکھے گئے چکس",
+    "mortality": "اموات",
+    "aliveShort": "زندہ",
+    "soldChicks": "فروخت شدہ چکس",
+    "remaining": "موجودہ تعداد",
+    "daysOld": "عمر (دن)",
+    "latestWeight": "اوسط ویٹ",
+    "expenses": "اخراجات",
+    "revenue": "آمدنی",
+    "profit": "منافع"
+  },
+  "status": {
+    "ACTIVE": "ایکٹو",
+    "READY_FOR_SALE": "ریڈی فار سیل",
+    "SOLD_OUT": "سولڈ آؤٹ"
+  },
+  "create": {
+    "title": "فلاک بنائیں (بیچ)",
+    "subtitle": "ٹریکنگ شروع کرنے کے لیے نئی فلاک شامل کریں",
+    "nameLabel": "فلاک کا نام",
+    "namePlaceholder": "مثلاً Jan-2026 بیچ",
+    "countLabel": "رکھے گئے چکس کی تعداد",
+    "perChickPriceLabel": "فی چک قیمت (روپے)",
+    "perChickPricePlaceholder": "مثلاً 120",
+    "totalChickCost": "کل چکس لاگت",
+    "recordedOnCreate": "فلاک بنانے پر CHICKS اخراجات میں ریکارڈ ہو گی",
+    "chickAgeDaysLabel": "چکس کی عمر (دنوں میں)",
+    "markReadyLabel": "فروخت کے لیے تیار مارک کریں",
+    "markReadyHint": "اس فلاک کو ابھی فروخت کے لیے لسٹ کریں۔ نیچے دیا گیا ویٹ استعمال کر کے ہم آپ کی فارم سیلنگ گنجائش اپڈیٹ کریں گے۔",
+    "estimatedWeightLabel": "فی چک اوسط ویٹ (کلوگرام)",
+    "estimatedWeightPlaceholder": "مثلاً 2.5",
+    "estimatedWeightHint": "فروخت کے لیے تیار مارک کرتے وقت فارم سیلنگ گنجائش اپڈیٹ کرنے کے لیے ضروری ہے۔",
+    "placedAtLabel": "رکھنے کی تاریخ",
+    "cancel": "منسوخ کریں",
+    "creating": "بن رہی ہے...",
+    "submit": "فلاک بنائیں"
+  },
+  "common": {
+    "back": "واپس",
+    "date": "تاریخ",
+    "actions": "ایکشنز",
+    "cancel": "منسوخ کریں"
+  },
+  "details": {
+    "expenses": "اخراجات",
+    "mortality": "اموات",
+    "weights": "ویٹس"
+  },
+  "expense": {
+    "title": "اخراجات شامل کریں",
+    "category": "کیٹیگری",
+    "amount": "رقم (روپے)",
+    "date": "تاریخ",
+    "description": "تفصیل",
+    "submit": "اخراجات شامل کریں",
+    "auto": {
+      "chickPurchasePlacement": "چکس خرید (پلیسمنٹ لاگت)"
+    },
+    "categoryLabels": {
+      "CHICKS": "چکس",
+      "FEED": "فیڈ",
+      "MEDICINE": "میڈیسن",
+      "WOOD": "وُڈ",
+      "LABOUR": "لیبر",
+      "ELECTRICITY": "بجلی",
+      "WATER": "پانی",
+      "VACCINE": "ویکسین",
+      "TRANSPORT": "ٹرانسپورٹ",
+      "RENT": "رینٹ",
+      "OTHER": "دیگر"
+    }
+  },
+  "entry": {
+    "cancelled": "منسوخ",
+    "cancelEntry": "اندراج منسوخ کریں",
+    "cancelEntryShort": "منسوخ"
+  },
+  "mortality": {
+    "title": "اموات ریکارڈ کریں",
+    "aliveHint": "اس وقت زندہ",
+    "deadCount": "اموات کی تعداد",
+    "date": "تاریخ",
+    "cause": "وجہ",
+    "submit": "ریکارڈ کریں"
+  },
+  "weight": {
+    "title": "ویٹ انٹری شامل کریں",
+    "avgKg": "فی برڈ اوسط ویٹ (کلو)",
+    "date": "تاریخ",
+    "sampleCount": "سیمپل کاؤنٹ",
+    "submit": "ویٹ محفوظ کریں"
+  },
+  "ready": {
+    "switchLabel": "VitoFarms پر فروخت کے لیے تیار",
+    "switchReadOnly": "یہ فلاک فروخت کے لیے تیار مارک ہو چکی ہے۔ یہ عمل واپس نہیں لیا جا سکتا۔",
+    "switchHint": "اس فلاک کو فروخت کے لیے لسٹ کرنے کے لیے آن کریں۔ یہ عمل واپس نہیں لیا جا سکتا۔",
+    "readOnly": "صرف پڑھنے کے لیے",
+    "confirmTitle": "فلاک کو فروخت کے لیے تیار مارک کریں",
+    "confirmMessage": "فارم کی سیلنگ گنجائش اپڈیٹ کرنے کے لیے فی چک اوسط ویٹ درج کریں۔",
+    "weightLabel": "فی چک اوسط ویٹ (کلوگرام)",
+    "weightPlaceholder": "مثلاً 2.5",
+    "weightHint": "فارم سیلنگ گنجائش اپڈیٹ کرنے کے لیے ضروری ہے۔",
+    "confirming": "کنفرم ہو رہا ہے...",
+    "confirmButton": "فروخت کے لیے تیار مارک کریں"
+  },
+  "sale": {
+    "title": "VitoFarms سے باہر فروخت ریکارڈ کریں",
+    "amount": "موصولہ رقم (روپے)",
+    "date": "تاریخ",
+    "soldBirdCountRequired": "فروخت شدہ چکس/برڈز",
+    "soldBirdCountPlaceholder": "مثلاً 50",
+    "remainingHint": "موجودہ تعداد",
+    "soldKg": "فروخت شدہ کلو (اختیاری)",
+    "markFlockSoldOut": "فلاک کو سولڈ آؤٹ مارک کریں",
+    "submit": "باہر کی فروخت ریکارڈ کریں"
+  },
+  "close": {
+    "title": "فلاک بند کریں",
+    "confirm": "یہ فلاک کو سولڈ آؤٹ مارک کر دے گا۔ آپ پھر بھی ہسٹری دیکھ سکیں گے۔",
+    "submit": "فلاک بند کریں"
+  },
+  "delete": {
+    "dangerZone": "خطرے کا زون",
+    "description": "اس فلاک کو ڈلیٹ کرنے سے یہ اور اس کے تمام اخراجات، اموات، ویٹس، فروخت اور نوٹس ہمیشہ کے لیے ہٹ جائیں گے۔ یہ عمل واپس نہیں لیا جا سکتا۔",
+    "button": "فلاک ڈلیٹ کریں",
+    "confirmTitle": "یہ فلاک ڈلیٹ کریں؟",
+    "confirmMessage": "یہ فلاک اور اس کا تمام ڈیٹا (اخراجات، اموات، ویٹس، فروخت، نوٹس) ہمیشہ کے لیے ڈلیٹ ہو جائے گا۔ یہ عمل واپس نہیں لیا جا سکتا۔",
+    "confirmButton": "ہاں، فلاک ڈلیٹ کریں",
+    "deleting": "ڈلیٹ ہو رہا ہے..."
+  },
+  "confirmCancel": {
+    "expenseTitle": "یہ اخراجات منسوخ کریں؟",
+    "mortalityTitle": "اموات کا یہ اندراج منسوخ کریں؟",
+    "expenseMessage": "یہ اندراج منسوخ مارک ہو گا اور ٹوٹل سے نکال دیا جائے گا۔ آپ اسے فہرست میں پھر بھی دیکھ سکیں گے۔",
+    "mortalityMessage": "یہ اموات کا اندراج منسوخ مارک ہو گا اور زندہ تعداد سے نکال دیا جائے گا۔ آپ اسے فہرست میں پھر بھی دیکھ سکیں گے۔",
+    "confirming": "منسوخ ہو رہا ہے...",
+    "confirmButton": "ہاں، اندراج منسوخ کریں"
+  },
+  "notes": {
+    "title": "نوٹس",
+    "add": "نوٹ شامل کریں",
+    "untitled": "بلا عنوان",
+    "farmLevel": "صرف فارم نوٹ",
+    "toastCreated": "نوٹ شامل ہو گیا",
+    "toastUpdated": "نوٹ اپڈیٹ ہو گیا",
+    "toastDeleted": "نوٹ ڈلیٹ ہو گیا",
+    "empty": "اس فلاک کیلئے ابھی تک کوئی نوٹ نہیں۔",
+    "emptyGlobal": "ابھی تک کوئی نوٹس نہیں۔ اوپر \"نوٹ شامل کریں\" بٹن سے اپنی یادداشتیں لکھنا شروع کریں۔",
+    "globalTitle": "فارم نوٹس",
+    "globalSubtitle": "ہر فارم اور فلاک کیلئے یاد رکھنے والی باتوں کا سادہ نوٹ پیڈ رکھیں۔",
+    "filtersTitle": "فارم اور فلاک منتخب کریں",
+    "filters": {
+      "farmLabel": "فارم",
+      "farmPlaceholder": "فارم منتخب کریں",
+      "flockLabel": "فلاک (اختیاری)",
+      "flockPlaceholder": "تمام فلاکس",
+      "allFlocks": "تمام فلاکس",
+      "meta": "اس فارم اور اس کی فلاکس کے ساتھ لنک شدہ نوٹس دکھائے جا رہے ہیں۔"
+    },
+    "noFarmSelected": "پہلے فارم بنائیں، پھر آپ نوٹس رکھ سکیں گے۔",
+    "tableTitle": "نوٹس",
+    "table": {
+      "metaCount": "{{total}} نوٹس میں سے {{count}} دکھائے جا رہے ہیں",
+      "columns": {
+        "title": "عنوان",
+        "flock": "فلاک",
+        "updatedAt": "آخری اپڈیٹ"
+      }
+    },
+    "edit": "نوٹ میں ترمیم کریں",
+    "delete": "نوٹ ڈلیٹ کریں",
+    "editTitle": "نوٹ میں ترمیم کریں",
+    "createTitle": "اس فلاک کیلئے نوٹ شامل کریں",
+    "createTitleGlobal": "نوٹ شامل کریں",
+    "form": {
+      "titleLabel": "عنوان",
+      "titlePlaceholder": "مثلاً اگلی ویکسین کا شیڈول",
+      "contentLabel": "نوٹ",
+      "contentPlaceholder": "اس فلاک یا فارم کے لیے جو بھی یاد رکھنا ہو یہاں لکھیں...",
+      "flockForNote": "فلاک کے ساتھ لنک کریں (اختیاری)",
+      "flockForNotePlaceholder": "کوئی فلاک منتخب کریں یا صرف فارم نوٹ رکھیں",
+      "submit": "نوٹ محفوظ کریں",
+      "save": "تبدیلیاں محفوظ کریں"
+    },
+    "deleteConfirmTitle": "یہ نوٹ ڈلیٹ کریں؟",
+    "deleteConfirmMessage": "یہ عمل واپس نہیں لیا جا سکتا۔"
+  }
+}
+

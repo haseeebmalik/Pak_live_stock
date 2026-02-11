@@ -1,7 +1,7 @@
 /* eslint-disable import/order, sort-imports, no-nested-ternary, @typescript-eslint/no-unnecessary-condition */
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Badge } from "@package/ui/badge"
@@ -9,12 +9,12 @@ import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Progress } from "@package/ui/progress"
 import { Calendar, MapPin, Package } from "lucide-react"
+import { useRouter } from "next/navigation"
 
 import type { $Enums } from "@prisma/client"
 
+import { useLocale } from "@/hooks/useLocale"
 import { formatDateConsistent } from "@/lib/sellerStatusAndDateUtils/dateUtils"
-
-import { SimpleCapacityDialog } from "./SimpleCapacityDialog"
 
 type LocationJson = {
   fullAddress?: string
@@ -67,7 +67,8 @@ export function SellerFarmListItem({
   onViewDetails,
 }: SellerFarmListItemProps) {
   const { t } = useTranslation("farms")
-  const [showAddCapacityDialog, setShowAddCapacityDialog] = useState(false)
+  const router = useRouter()
+  const { locale } = useLocale()
   const cardRef = useRef<HTMLDivElement>(null)
   const highlightTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 
@@ -342,7 +343,9 @@ export function SellerFarmListItem({
           <Button
             className="w-auto bg-gradient-to-r from-green-500 to-green-600 px-3 text-xs text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-green-600 hover:to-green-700 hover:shadow-xl active:scale-100 sm:px-4 sm:text-sm"
             size="sm"
-            onClick={() => setShowAddCapacityDialog(true)}
+            onClick={() => {
+              router.push(`/${locale}/seller/farms/${id}/management`)
+            }}
           >
             {t("updateCapacity")}
           </Button>
@@ -356,13 +359,6 @@ export function SellerFarmListItem({
           </Button>
         </div>
       </CardContent>
-
-      {/* Edit Capacity Dialog */}
-      <SimpleCapacityDialog
-        farmId={id}
-        open={showAddCapacityDialog}
-        onOpenChange={setShowAddCapacityDialog}
-      />
     </Card>
   )
 }

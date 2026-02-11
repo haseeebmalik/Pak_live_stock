@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unnecessary-condition, import/order*/
 import { z } from "zod"
 import {
+  cancelOrderInput,
   createFakeOrderInput,
   ordersPaginationInput,
 } from "./service/adminOrders.input"
@@ -48,6 +49,16 @@ export const adminOrdersRouter = createTRPCRouter({
       return adminOrdersService.confirmOrder({
         orderId: input.orderId,
         adminUserId: ctx.session.user.id,
+      })
+    }),
+  cancelOrder: adminProcedure
+    .input(cancelOrderInput)
+    .mutation(({ input, ctx }) => {
+      return adminOrdersService.cancelOrder({
+        orderId: input.orderId,
+        adminUserId: ctx.session.user.id,
+        reasonCategory: input.reasonCategory,
+        additionalContext: input.additionalContext ?? null,
       })
     }),
 })

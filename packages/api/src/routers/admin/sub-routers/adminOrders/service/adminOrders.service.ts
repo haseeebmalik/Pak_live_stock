@@ -74,6 +74,20 @@ class AdminOrdersService {
       adminUserId: args.adminUserId,
     })
   }
+
+  public async cancelOrder(args: {
+    orderId: string
+    adminUserId: string
+    reasonCategory: string
+    additionalContext?: string | null
+  }) {
+    return adminOrdersRepository.cancelOrderByAdmin({
+      orderId: args.orderId,
+      adminUserId: args.adminUserId,
+      reasonCategory: args.reasonCategory,
+      additionalContext: args.additionalContext,
+    })
+  }
 }
 
 export const adminOrdersService = new AdminOrdersService()
