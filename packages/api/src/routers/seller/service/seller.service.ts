@@ -64,12 +64,25 @@ class SellerService {
       currencyCode = "PKR",
     } = args
 
+    // Decide which PayFast token URL to use based on environment
+
+    const tokenUrl = process.env.PAYFAST_ACCESS_TOKEN_URL
+
+    if (!tokenUrl) {
+      console.error("[PayFast] PAYFAST_ACCESS_TOKEN_URL_* env vars not set")
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "PayFast access token URL is not configured",
+      })
+    }
+
     // Server log: starting token request (no secrets)
     console.log("[PayFast] Requesting ACCESS_TOKEN", {
       merchantId,
       basketId,
       amount,
       currencyCode,
+      tokenUrl,
     })
 
     const body = new URLSearchParams({
@@ -82,17 +95,14 @@ class SellerService {
 
     let response: Response
     try {
-      response = await fetch(
-        "https://ipguat.apps.net.pk/Ecommerce/api/Transaction/GetAccessToken",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded",
-            "User-Agent": "CURL/Node PayFast Integration",
-          },
-          body,
-        }
-      )
+      response = await fetch(tokenUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "User-Agent": "CURL/Node PayFast Integration",
+        },
+        body,
+      })
     } catch (error) {
       console.error("[PayFast] Network error while fetching ACCESS_TOKEN", {
         basketId,
@@ -289,6 +299,7 @@ class SellerService {
     const merchantId = process.env.PAYFAST_MERCHANT_ID
     const securedKey = process.env.PAYFAST_SECURED_KEY
     const appUrl = process.env.NEXT_PUBLIC_APP_URL
+    const postTransactionUrl = process.env.PAYFAST_POST_TRANSACTION_URL
 
     if (!merchantId || !securedKey || !appUrl) {
       console.error("[PayFast] Missing PAYFAST env configuration", {
@@ -300,6 +311,17 @@ class SellerService {
         code: "INTERNAL_SERVER_ERROR",
         message:
           "Payment configuration is missing. Please contact support (PAYFAST env).",
+      })
+    }
+
+    if (!postTransactionUrl) {
+      console.error("[PayFast] Missing PAYFAST_POST_TRANSACTION_URL env", {
+        hasPostTransactionUrl: !!postTransactionUrl,
+      })
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message:
+          "Payment configuration is missing. Please contact support (PAYFAST PostTransaction URL).",
       })
     }
 
@@ -620,6 +642,7 @@ class SellerService {
     //       PayFast also sends POST to CHECKOUT_URL (IPN webhook) asynchronously
     //       Both process payment, but IPN is the reliable source (retries if fails)
     const checkoutUrl = `${appUrl}/api/payfast/service-fee/callback`
+
     // Point SUCCESS_URL/FAILURE_URL to callback API which processes payment then redirects to frontend
     const successUrl = `${appUrl}/api/payfast/service-fee/callback?redirect=success&locale=${encodeURIComponent(locale)}`
     const failureUrl = `${appUrl}/api/payfast/service-fee/callback?redirect=failure&locale=${encodeURIComponent(locale)}`
@@ -664,16 +687,14 @@ class SellerService {
     console.log("[PayFast] Returning PostTransaction payload to frontend", {
       userId,
       locale,
-      action:
-        "https://ipguat.apps.net.pk/Ecommerce/api/Transaction/PostTransaction",
+      action: postTransactionUrl,
       basketId,
       totalAmount,
       fields,
     })
 
     return {
-      action:
-        "https://ipguat.apps.net.pk/Ecommerce/api/Transaction/PostTransaction",
+      action: postTransactionUrl,
       method: "POST",
       fields,
     }
