@@ -1,7 +1,7 @@
 /* eslint-disable max-lines */
 /* eslint-disable @typescript-eslint/no-unnecessary-condition */
 
-import { db } from "@package/db"
+import { db, Prisma } from "@package/db"
 
 import type {
   CreateFarmData,
@@ -14,7 +14,6 @@ import type {
   UpdateFarmData,
   UpdateFarmStatusData,
 } from "./farm.repository.types"
-import type { Prisma } from "@package/db"
 
 // Type definitions for database query filters
 type OrderWhereInput = Prisma.OrderWhereInput
@@ -324,7 +323,7 @@ class FarmRepository {
             return sum + availableSellingKg
           }, 0)
 
-          availableSellingCapacity = totalAvailableKg
+          availableSellingCapacity = new Prisma.Decimal(totalAvailableKg)
         }
 
         return {
