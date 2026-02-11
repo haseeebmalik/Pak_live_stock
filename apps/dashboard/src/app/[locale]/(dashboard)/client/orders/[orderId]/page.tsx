@@ -141,7 +141,7 @@ export default function OrderDetailsPage({
     normalizeName(user.name) === normalizeName(orderDetails.driverName) &&
     normalizePhone(user.phone) === normalizePhone(orderDetails.driverPhone)
 
-  // Check if review is allowed (within 7 days of delivery) - client-only
+  // Check if review is allowed (within 14 days of delivery) - client-only
   const canReview = useMemo(() => {
     if (!mounted || !orderDetails) return false
     if (orderDetails.status !== "ORDER_DELIVERED" || orderDetails.hasReview)
@@ -151,7 +151,7 @@ export default function OrderDetailsPage({
     const now = new Date()
     const daysDiff =
       (now.getTime() - deliveredDate.getTime()) / (1000 * 60 * 60 * 24)
-    return daysDiff <= 7
+    return daysDiff <= 14
   }, [mounted, orderDetails])
 
   // Use active offers count from API

@@ -45,9 +45,10 @@
   "marketing.orders.provinces.khyber-pakhtunkhwa": "خیبر پختونخوا",
   "marketing.orders.provinces.balochistan": "بلوچستان",
 
-  "marketing.orders.weightRangeLabels.1-2kg": "۱–۲ کلو فی چوزہ",
-  "marketing.orders.weightRangeLabels.2-3kg": "۲–۳ کلو فی چوزہ",
-  "marketing.orders.weightRangeLabels.3-4kg": "۳–۴ کلو فی چوزہ",
+  "marketing.orders.weightRangeLabels.1-2kg": "1-2 کلو فی چوزہ",
+  "marketing.orders.weightRangeLabels.2-3kg": "2-3 کلو فی چوزہ",
+  "marketing.orders.weightRangeLabels.3-4kg": "3-4 کلو فی چوزہ",
+  "marketing.orders.weightRangeSuffix": "کلو فی چوزہ",
 
   "marketing.orders.subtypes.broiler": "برائلر",
   "marketing.orders.subtypes.desi": "دیسی",

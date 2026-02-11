@@ -475,7 +475,7 @@ export default function SellerFarmNotesPage() {
                       )}
                     />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent side="bottom" position="item-aligned">
                     {farms.map((farm) => (
                       <SelectItem key={farm.id} value={farm.id}>
                         {farm.name}
@@ -501,7 +501,7 @@ export default function SellerFarmNotesPage() {
                       )}
                     />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent side="bottom" position="item-aligned">
                     <SelectItem value="all">
                       {t("notes.farmLevel", "Farm level")}
                     </SelectItem>

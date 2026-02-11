@@ -74,11 +74,12 @@ function ProductBadges({ order }: ProductBadgesProps) {
         </div>
       )}
 
-      {/* Weight Range Badge (for CHICKEN) */}
+      {/* Weight Range Badge (for CHICKEN) - numbers in LTR so 1-2 stay English in Urdu */}
       {order.productType === "CHICKEN" && order.weightRangeInKgPerUnit && (
         <div className="inline-flex items-center gap-1.5 rounded-full border border-orange-400 bg-gradient-to-r from-orange-500 to-orange-600 px-4 py-1.5 shadow-md">
           <span className="text-xs font-bold uppercase tracking-wide text-white">
-            ⚖️ {order.weightRangeInKgPerUnit} {t("productDetails.perChick")}
+            ⚖️ <span dir="ltr">{order.weightRangeInKgPerUnit}</span>{" "}
+            {t("productDetails.perChick")}
           </span>
         </div>
       )}

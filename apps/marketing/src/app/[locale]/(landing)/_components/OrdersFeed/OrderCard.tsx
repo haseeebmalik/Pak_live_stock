@@ -9,7 +9,6 @@ import { useTranslation } from "react-i18next"
 
 import type { OrderListItem } from "./types"
 import type { FarmProductType } from "@package/utils"
-import { CHICKEN_WEIGHT_RANGE_LABELS } from "@package/utils"
 
 import { formatLocationName, formatPeriod, formatTimeSlot } from "./utils"
 
@@ -133,13 +132,15 @@ export function OrderCard({
               variant="secondary"
             >
               {(() => {
-                const rangeKey = `${o.weightRangeInKgPerUnit.min}-${o.weightRangeInKgPerUnit.max}kg`
-                return t(`marketing.orders.weightRangeLabels.${rangeKey}`, {
-                  defaultValue:
-                    CHICKEN_WEIGHT_RANGE_LABELS[
-                      rangeKey as keyof typeof CHICKEN_WEIGHT_RANGE_LABELS
-                    ],
-                })
+                const rangeNum = `${o.weightRangeInKgPerUnit.min}-${o.weightRangeInKgPerUnit.max}`
+                return (
+                  <>
+                    <span dir="ltr">{rangeNum}</span>{" "}
+                    {t("marketing.orders.weightRangeSuffix", {
+                      defaultValue: "kg per chick",
+                    })}
+                  </>
+                )
               })()}
             </Badge>
           )}

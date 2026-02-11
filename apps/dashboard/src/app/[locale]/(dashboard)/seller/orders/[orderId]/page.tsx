@@ -170,7 +170,7 @@ export default function SellerOrderDetailsPage({
     )
   }, [orderDetails])
 
-  // Check if review is allowed (within 7 days of delivery) - client-only
+  // Check if review is allowed (within 14 days of delivery) - client-only
   const canReview = useMemo(() => {
     if (!mounted || !orderDetails) return false
     if (orderDetails.status !== "ORDER_DELIVERED" || orderDetails.hasReview)
@@ -180,7 +180,7 @@ export default function SellerOrderDetailsPage({
     const now = new Date()
     const daysDiff =
       (now.getTime() - deliveredDate.getTime()) / (1000 * 60 * 60 * 24)
-    return daysDiff <= 7
+    return daysDiff <= 14
   }, [mounted, orderDetails])
 
   // Use active offers count from API

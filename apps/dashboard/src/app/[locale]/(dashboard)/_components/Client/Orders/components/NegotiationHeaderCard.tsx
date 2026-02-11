@@ -88,7 +88,7 @@ export function NegotiationHeaderCard({
                   className="rounded-full border-2 bg-indigo-100 px-3 py-1 text-xs font-medium text-indigo-800 sm:px-4 sm:py-2 sm:text-sm"
                   variant="outline"
                 >
-                  {orderContext.weightRangeInKgPerUnit}{" "}
+                  <span dir="ltr">{orderContext.weightRangeInKgPerUnit}</span>{" "}
                   {t("headerCard.perChick")}
                 </Badge>
               )}

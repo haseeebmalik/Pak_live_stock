@@ -185,7 +185,7 @@ export function ProductDetailsCard({
               value={
                 <div className="flex items-center gap-2">
                   <Badge className="bg-orange-100 px-3 py-1 font-semibold text-orange-800 hover:bg-orange-200">
-                    {weightRangeInKgPerUnit}
+                    <span dir="ltr">{weightRangeInKgPerUnit}</span>
                   </Badge>
                   <span className="text-xs text-muted-foreground">
                     {t("productDetails.perChick")}
