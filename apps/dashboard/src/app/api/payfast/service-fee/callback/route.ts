@@ -4,6 +4,17 @@ import crypto from "crypto"
 
 import { CommissionPaymentStatus, PaymentStatus, db } from "@package/db"
 
+/** App base URL; in production uses app. subdomain (dashboard). */
+function getAppBaseUrl(): string {
+  let appUrl = process.env.NEXT_PUBLIC_APP_URL ?? ""
+  if (appUrl && process.env.NEXT_PUBLIC_APP_ENV === "production") {
+    const url = new URL(appUrl)
+    url.hostname = `app.${url.hostname}`
+    appUrl = url.toString()
+  }
+  return appUrl.trim().replace(/\/+$/, "")
+}
+
 // Helper function to extract PayFast parameters from request
 async function extractPayFastParams(
   request: Request
@@ -482,10 +493,9 @@ export async function GET(request: Request): Promise<Response> {
     const result = await processPayFastPayment(payfastResponse)
 
     // Redirect to frontend with appropriate status
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL
+    const redirectBase = getAppBaseUrl()
     const locale =
       payfastResponse.locale ?? url.searchParams.get("locale") ?? "en"
-    const redirectBase = appUrl?.trim().replace(/\/+$/, "") ?? ""
     const redirectUrl = `${redirectBase}/${locale}/service-fee/transactions`
 
     // Use redirect type from URL if available, otherwise use result status
@@ -510,9 +520,8 @@ export async function GET(request: Request): Promise<Response> {
       stack: error instanceof Error ? error.stack : undefined,
     })
 
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL
+    const redirectBase = getAppBaseUrl()
     const locale = new URL(request.url).searchParams.get("locale") ?? "en"
-    const redirectBase = appUrl?.trim().replace(/\/+$/, "") ?? ""
     const redirectUrl = `${redirectBase}/${locale}/service-fee/transactions`
 
     return NextResponse.redirect(`${redirectUrl}?status=error`, 302)
