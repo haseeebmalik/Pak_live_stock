@@ -162,7 +162,7 @@ function HowItWorks() {
               <span className="flex size-6 items-center justify-center rounded-full bg-orange-50 text-xs font-bold ring-1 ring-orange-100">
                 {step.id}
               </span>
-              <span>{t("howItWorks.stepLabel", { step: step.id })}</span>
+              <span>{t("howItWorks.stepLabel")}</span>
             </div>
             <h3 className="text-base font-semibold leading-snug">
               {step.title}
