@@ -92,22 +92,6 @@ export function DesktopLinks({ className, onLinkClick }: LinksProps) {
         </Link>
       )}
 
-      {/* Pricing Link */}
-      <Link
-        href={`/${locale}/pricing`}
-        className={cn(
-          "text-muted-foreground hover:text-foreground text-sm font-medium transition-colors",
-          {
-            "text-foreground font-bold": pathname.startsWith(
-              `/${locale}/pricing`
-            ),
-          }
-        )}
-        onClick={onLinkClick}
-      >
-        {t("navbar.pricing")}
-      </Link>
-
       {/* Farm Management Link */}
       <Link
         href={`/${locale}/farm-management`}
@@ -122,6 +106,22 @@ export function DesktopLinks({ className, onLinkClick }: LinksProps) {
         onClick={onLinkClick}
       >
         {t("navbar.farmManagement")}
+      </Link>
+
+      {/* Pricing Link */}
+      <Link
+        href={`/${locale}/pricing`}
+        className={cn(
+          "text-muted-foreground hover:text-foreground text-sm font-medium transition-colors",
+          {
+            "text-foreground font-bold": pathname.startsWith(
+              `/${locale}/pricing`
+            ),
+          }
+        )}
+        onClick={onLinkClick}
+      >
+        {t("navbar.pricing")}
       </Link>
 
       {/* Partnership Link */}

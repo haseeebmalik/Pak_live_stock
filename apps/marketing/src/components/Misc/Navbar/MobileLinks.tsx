@@ -116,18 +116,18 @@ export function MobileLinks({ onLinkClick, docsPageTree }: LinksProps) {
             />
           )}
           <MobileLink
-            icon={<span className="size-5 text-lg">💰</span>}
-            links={[{ href: `/${locale}/pricing`, text: t("navbar.pricing") }]}
-            onClick={onLinkClick}
-          />
-          <MobileLink
-            icon={<span className="size-5 text-lg">📊</span>}
+            icon={<span className="size-5 text-lg">📈</span>}
             links={[
               {
                 href: `/${locale}/farm-management`,
                 text: t("navbar.farmManagement"),
               },
             ]}
+            onClick={onLinkClick}
+          />
+          <MobileLink
+            icon={<span className="size-5 text-lg">💰</span>}
+            links={[{ href: `/${locale}/pricing`, text: t("navbar.pricing") }]}
             onClick={onLinkClick}
           />
           <MobileLink
