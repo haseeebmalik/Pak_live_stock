@@ -298,7 +298,12 @@ class SellerService {
 
     const merchantId = process.env.PAYFAST_MERCHANT_ID
     const securedKey = process.env.PAYFAST_SECURED_KEY
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL
+    let appUrl = process.env.NEXT_PUBLIC_APP_URL
+    if (appUrl && process.env.NEXT_PUBLIC_APP_ENV === "production") {
+      const url = new URL(appUrl)
+      url.hostname = `app.${url.hostname}`
+      appUrl = url.toString()
+    }
     const postTransactionUrl = process.env.PAYFAST_POST_TRANSACTION_URL
 
     if (!merchantId || !securedKey || !appUrl) {

@@ -13,6 +13,11 @@
     "EGG": "Egg Farm",
     "MILK": "Dairy Farm"
   },
+  "poultrySection": {
+    "title": "Farm management",
+    "subtitle": "Add and track flocks, mortality, expenses, and profit in a mobile-friendly dashboard.",
+    "open": "Manage Farm"
+  },
   "toast": {
     "farmDeleted": "Farm deleted",
     "deleteFailedTitle": "Failed to Delete Farm",

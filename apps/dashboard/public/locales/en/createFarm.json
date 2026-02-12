@@ -63,7 +63,10 @@
     "dailyRequired": "Available daily capacity is required",
     "totalDailyCapacity": "Total Daily Capacity",
     "totalDailyRequired": "Total daily capacity is required",
-    "fieldRequired": "This field is required"
+    "fieldRequired": "This field is required",
+    "createFlockCardTitle": "Add flocks to set selling capacity",
+    "createFlockCardDescription": "Selling capacity is now managed through flocks. After creating your farm, go to Farm Management to add your first flock (batch).",
+    "createFlockCardHint": "When you mark a flock as ready for sale, your farm's selling capacity will be updated automatically so you can receive orders."
   },
   "actions": {
     "createFarm": "Create Farm",

@@ -32,12 +32,12 @@ import { useFarmForm } from "@/hooks/useFarmForm"
 import { formatPhoneForDisplay, parsePhoneNumber } from "@/lib/phoneUtils"
 import { isTurnstileEnabled } from "@/lib/turnstile.client"
 
+import { Feather } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { FarmAddressPolicy } from "./FarmAddressPolicy"
 import { FarmGoogleMapsLocation } from "./FarmGoogleMapsLocation"
 import { FarmLocationSelector } from "./FarmLocationSelector"
-import { ProductionCapacityFields } from "./ProductionCapacityFields"
 
 interface CreateFarmFormProps {
   onBack: () => void
@@ -59,7 +59,6 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
   const {
     form,
     loading,
-    farmType,
     watchedProvince,
     watchedDistrict,
     watchedTehsil,
@@ -490,12 +489,25 @@ export function CreateFarmForm({ onBack }: CreateFarmFormProps): JSX.Element {
                   translationNs="createFarm"
                 />
 
-                {/* Capacity Fields - Conditional based on farm type */}
-                <ProductionCapacityFields
-                  farmType={farmType}
-                  form={form}
-                  translationNs="createFarm"
-                />
+                {/* Create flock card - selling capacity is set via flocks after farm creation */}
+                <div className="rounded-lg border border-amber-200/50 bg-gradient-to-br from-amber-50 to-orange-50 p-6 shadow-sm">
+                  <div className="flex items-start gap-4">
+                    <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-600">
+                      <Feather className="size-7" aria-hidden />
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <h3 className="text-lg font-semibold text-slate-900">
+                        {t("capacity.createFlockCardTitle")}
+                      </h3>
+                      <p className="text-sm text-slate-600">
+                        {t("capacity.createFlockCardDescription")}
+                      </p>
+                      <p className="text-sm text-amber-800">
+                        {t("capacity.createFlockCardHint")}
+                      </p>
+                    </div>
+                  </div>
+                </div>
 
                 {/* Contact Information Section */}
                 <div className="rounded-lg border border-gray-200 bg-gray-50 p-6">

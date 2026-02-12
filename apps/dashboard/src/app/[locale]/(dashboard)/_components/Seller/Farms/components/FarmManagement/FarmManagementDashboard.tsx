@@ -37,6 +37,7 @@ import { useRouter } from "next/navigation"
 
 import { useLocale } from "@/hooks/useLocale"
 import { flockAgeDays } from "@/lib/flockAgeUtils"
+import { formatDateConsistent } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 import { api } from "@/lib/trpc/react"
 
 type FarmManagementDashboardProps = {
@@ -525,10 +526,7 @@ export function FarmManagementDashboard({
                 htmlFor="flock-age-days"
                 className="text-sm font-medium text-slate-700"
               >
-                {t(
-                  "create.chickAgeDaysLabel",
-                  "Chick age at placement (in days)"
-                )}
+                {t("create.chickAgeDaysLabel", "Chicks age today (in days)")}
               </Label>
               <Input
                 id="flock-age-days"
@@ -546,6 +544,12 @@ export function FarmManagementDashboard({
                 }}
                 placeholder="0"
               />
+              <p className="text-sm text-slate-500" aria-live="polite">
+                {t("create.todayDateLabel", "Today's date")}:{" "}
+                <span className="font-medium text-slate-700">
+                  {formatDateConsistent(new Date().toISOString())}
+                </span>
+              </p>
 
               {typeof newAgeDays === "number" && newAgeDays >= 40 && (
                 <>
