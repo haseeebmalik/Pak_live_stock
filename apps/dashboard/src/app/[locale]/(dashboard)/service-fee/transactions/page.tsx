@@ -332,7 +332,6 @@ export default function ServiceFeeTransactionsPage(): JSX.Element {
                             {formatDate(transaction.date)}
                           </p>
                           <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-500">
-                            <span>{formatDate(transaction.date)}</span>
                             {transaction.cycleId && (
                               <span className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-[10px] text-gray-700">
                                 <span className="uppercase font-semibold text-[9px] text-gray-400">
