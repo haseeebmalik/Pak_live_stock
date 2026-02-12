@@ -13,6 +13,8 @@ import faqEn from "../../public/locales/en/faq.json"
 import faqUr from "../../public/locales/ur/faq.json"
 import partnershipEn from "../../public/locales/en/partnership.json"
 import partnershipUr from "../../public/locales/ur/partnership.json"
+import farmManagementEn from "../../public/locales/en/farm-management.json"
+import farmManagementUr from "../../public/locales/ur/farm-management.json"
 import privacyPolicyEn from "../../public/locales/en/privacy-policy.json"
 import privacyPolicyUr from "../../public/locales/ur/privacy-policy.json"
 import termsOfServiceEn from "../../public/locales/en/terms-of-service.json"
@@ -30,6 +32,7 @@ const resources = {
     contact: contactEn,
     faq: faqEn,
     partnership: partnershipEn,
+    "farm-management": farmManagementEn,
     "privacy-policy": privacyPolicyEn,
     "terms-of-service": termsOfServiceEn,
     "return-refund-policy": returnRefundPolicyEn,
@@ -41,6 +44,7 @@ const resources = {
     contact: contactUr,
     faq: faqUr,
     partnership: partnershipUr,
+    "farm-management": farmManagementUr,
     "privacy-policy": privacyPolicyUr,
     "terms-of-service": termsOfServiceUr,
     "return-refund-policy": returnRefundPolicyUr,
@@ -63,6 +67,7 @@ void i18nextInstance
       "contact",
       "faq",
       "partnership",
+      "farm-management",
       "privacy-policy",
       "terms-of-service",
       "return-refund-policy",
