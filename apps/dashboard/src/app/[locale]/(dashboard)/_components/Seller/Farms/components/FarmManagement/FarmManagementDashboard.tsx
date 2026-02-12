@@ -525,7 +525,10 @@ export function FarmManagementDashboard({
                 htmlFor="flock-age-days"
                 className="text-sm font-medium text-slate-700"
               >
-                {t("create.chickAgeDaysLabel", "Chick age (in days)")}
+                {t(
+                  "create.chickAgeDaysLabel",
+                  "Chick age at placement (in days)"
+                )}
               </Label>
               <Input
                 id="flock-age-days"
@@ -617,7 +620,7 @@ export function FarmManagementDashboard({
                 htmlFor="flock-placed-at"
                 className="text-sm font-medium text-slate-700"
               >
-                {t("create.placedAtLabel", "Placed date")}
+                {t("create.placedAtLabel", "Chick placement date")}
               </Label>
               <Input
                 id="flock-placed-at"
