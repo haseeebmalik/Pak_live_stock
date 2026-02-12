@@ -1,5 +1,5 @@
 -- AlterTable
 ALTER TABLE "PoultryExpense" ADD COLUMN     "cancelledAt" TIMESTAMP(3);
 
--- AlterTable
+-- AlterTable--
 ALTER TABLE "PoultryMortalityEvent" ADD COLUMN     "cancelledAt" TIMESTAMP(3);
