@@ -9,7 +9,7 @@ This document outlines the complete i18n implementation for the VitoFarms dashbo
 ### ✅ Complete Features:
 - **Dynamic Locale Routing**: `/en/dashboard`, `/ur/signin`, etc.
 - **Language Switcher**: Dropdown in header for instant language switching
-- **Persistent Preferences**: Uses `localStorage` with i18next language detector
+- **Persistent Preferences**: Uses `localStorage` **and a cookie (`LOCALE_STORAGE_KEY`)**, plus a `preferredLocale` column in the **user database** for signed-in users
 - **Fallback System**: Defaults to English if language not supported
 - **Clean Architecture**: Centralized configuration + app-level i18n provider
 
@@ -78,10 +78,16 @@ const { locale, changeLocale } = useLocale()
 ```
 
 ### 5. **Middleware** (`apps/dashboard/src/middleware.ts`)
-- Redirects `/` → `/{defaultLocale}/`
-- Ensures first path segment is a valid locale from `locales`
+- Reads the `LOCALE_STORAGE_KEY` cookie (e.g. `preferred-locale`) and prefers it when choosing a locale for root and non-prefixed routes
+- Redirects `/` → `/{preferred-locale}/` when the cookie is present and valid, otherwise `/{defaultLocale}/`
+- Ensures first path segment is a valid locale from `locales` (falling back to the preferred-locale cookie, then `defaultLocale`)
 - Public/protected route patterns with auth checks via NextAuth
 - Preserves query and hash in redirects
+
+### 6. **Persistence & DB Sync**
+- `I18nLocaleSync` sets `i18n.language` from the URL locale and writes that locale into both `localStorage[LOCALE_STORAGE_KEY]` and a `preferred-locale` cookie so **Dashboard and Marketing** share the same last-used locale.
+- `useLocale().changeLocale` updates the URL, `localStorage`, and the `preferred-locale` cookie.
+- `LanguageSwitcher` in the dashboard also calls `api.user.setPreferredLocale` so the **user’s `preferredLocale` in the database stays in sync** with what is stored in the browser. 
 
 ## 🎨 Updated Routing Structure
 

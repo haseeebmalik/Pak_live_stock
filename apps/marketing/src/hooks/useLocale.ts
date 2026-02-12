@@ -20,6 +20,11 @@ export function useLocale() {
     try {
       // Save preference
       localStorage.setItem(LOCALE_STORAGE_KEY, newLocale)
+      if (typeof window !== "undefined") {
+        document.cookie = `${LOCALE_STORAGE_KEY}=${newLocale}; path=/; max-age=${
+          60 * 60 * 24 * 365
+        }; samesite=lax`
+      }
 
       // Update i18next if available
       if (typeof i18n.changeLanguage === "function") {

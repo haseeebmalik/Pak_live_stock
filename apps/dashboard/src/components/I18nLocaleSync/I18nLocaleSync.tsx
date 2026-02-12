@@ -37,6 +37,11 @@ export function I18nLocaleSync({ locale, children }: I18nLocaleSyncProps) {
     }
     if (typeof window !== "undefined") {
       window.localStorage.setItem(LOCALE_STORAGE_KEY, locale)
+      // Also persist to a cookie so middleware can respect the user's
+      // preferred locale when redirecting from root (e.g. / → /ur/)
+      document.cookie = `${LOCALE_STORAGE_KEY}=${locale}; path=/; max-age=${
+        60 * 60 * 24 * 365
+      }; samesite=lax`
     }
   }, [locale])
 

@@ -1,5 +1,10 @@
-/* eslint-disable max-depth*/
-import { defaultLocale, featureFlags, locales } from "@package/utils"
+/* eslint-disable max-depth, sort-imports*/
+import {
+  defaultLocale,
+  featureFlags,
+  locales,
+  LOCALE_STORAGE_KEY,
+} from "@package/utils"
 import { NextResponse } from "next/server"
 import { getToken } from "next-auth/jwt"
 
@@ -12,13 +17,36 @@ function createRedirectUrl(req: NextRequest, newPathname: string): URL {
   return url
 }
 
-// Helper function to get locale from pathname
-function getLocaleFromPath(pathname: string): string {
+// Helper to read a validated preferred locale from cookies
+function getPreferredLocaleFromCookie(request: NextRequest): string | null {
+  const fromCookie = request.cookies.get(LOCALE_STORAGE_KEY)?.value
+
+  if (!fromCookie) return null
+
+  return (locales as ReadonlyArray<string>).includes(fromCookie)
+    ? fromCookie
+    : null
+}
+
+// Helper function to get locale from pathname, with cookie fallback
+function getLocaleFromPath(
+  pathname: string,
+  preferredLocale?: string | null
+): string {
   const segments = pathname.split("/").filter(Boolean)
   const locale = segments[0]
-  return (locales as ReadonlyArray<string>).includes(locale)
-    ? locale
-    : defaultLocale
+  if ((locales as ReadonlyArray<string>).includes(locale)) {
+    return locale
+  }
+
+  if (
+    preferredLocale &&
+    (locales as ReadonlyArray<string>).includes(preferredLocale)
+  ) {
+    return preferredLocale
+  }
+
+  return defaultLocale
 }
 
 // Security-focused route validation
@@ -26,6 +54,7 @@ function getLocaleFromPath(pathname: string): string {
 // eslint-disable-next-line import/no-default-export
 export default async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
+  const preferredLocale = getPreferredLocaleFromCookie(request)
 
   // Skip middleware for service worker and static assets
   if (
@@ -57,12 +86,20 @@ export default async function middleware(request: NextRequest) {
   // Handle locale redirection for root path
   if (pathname === "/") {
     return NextResponse.redirect(
-      createRedirectUrl(request, `/${defaultLocale}/`)
+      createRedirectUrl(
+        request,
+        `/${
+          preferredLocale &&
+          (locales as ReadonlyArray<string>).includes(preferredLocale)
+            ? preferredLocale
+            : defaultLocale
+        }/`
+      )
     )
   }
 
-  // Get current locale from path
-  const locale = getLocaleFromPath(pathname)
+  // Get current locale from path (falling back to preferred cookie locale)
+  const locale = getLocaleFromPath(pathname, preferredLocale)
 
   // If path doesn't start with a valid locale, redirect with locale
   const segments = pathname.split("/").filter(Boolean)

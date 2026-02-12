@@ -4,10 +4,10 @@
 This document describes the i18n implementation for the Marketing site, aligned 1:1 with the Dashboard setup for consistency, maintainability, and shared behavior.
 
 - Locale-prefixed URLs: `/{locale}/...` (e.g., `/en/`, `/ur/blog`)
-- Locale detection and persistence using `i18next` + browser language detector
+- Locale detection and persistence using `i18next` + browser language detector **backed by `localStorage` and a cookie (`LOCALE_STORAGE_KEY`)**
 - Centralized config via `@package/utils` (shared with Dashboard)
-- Middleware-enforced locale routing with root redirect to `/{defaultLocale}/`
-- Language switcher with URL update and persisted preference
+- Middleware-enforced locale routing with root redirect to the **preferred locale from cookie** (falling back to `/{defaultLocale}/`)
+- Language switcher with URL update and persisted preference (localStorage + cookie, and DB for signed-in users)
 - `<html lang>` kept in sync with current locale on the client
 
 Refer also to: `documentation/i18n-implementation-guide.md` (Dashboard).
@@ -74,13 +74,15 @@ These are imported in Marketing `i18n.ts` and `locale.ts` to ensure exact alignm
 - Keep API routes outside the locale segment.
 
 6) Middleware (`src/middleware.ts`)
-- Redirect `/` → `/{defaultLocale}/`.
-- If first path segment is not a valid locale, redirect to `/{locale}{pathname}`.
+- Read the `LOCALE_STORAGE_KEY` cookie (e.g. `preferred-locale`) and prefer it when choosing the locale.
+- Redirect `/` → `/{preferred-locale}/` when the cookie is present and valid, otherwise `/{defaultLocale}/`.
+- If first path segment is not a valid locale, redirect to `/{resolved-locale}{pathname}` where `resolved-locale` comes from the URL if valid, otherwise from the cookie, otherwise `defaultLocale`.
 - All marketing routes are public; no auth checks here (unlike Dashboard).
 
 7) Locale switcher (`src/components/LanguageSwitcher/...`)
 - Use `useLocale()` hook to get current locale and `changeLocale`.
-- Update URL’s first segment and persist to `localStorage`.
+- Update URL’s first segment and persist locale to **`localStorage[LOCALE_STORAGE_KEY]` and the `preferred-locale` cookie**.
+- Call `api.user.setPreferredLocale` so that when a **logged-in user** changes language on the marketing site, their `preferredLocale` in the **database** is also updated (Dashboard and Marketing stay in sync).
 
 8) Navbar and links
 - Build links using `getLocaleFromPath(usePathname())` to ensure locale-aware links.
@@ -100,9 +102,9 @@ These are imported in Marketing `i18n.ts` and `locale.ts` to ensure exact alignm
 4) The new language will appear automatically in the LanguageSwitcher (if you extend the switcher logic or render a list from `SUPPORTED_LOCALES`).
 
 ## Testing Checklist
-- Visiting `/` redirects to `/{defaultLocale}/`.
-- Visiting `/xx/...` (invalid prefix) redirects to `/{defaultLocale}/xx/...` (normalized).
-- Switching languages updates URL first segment and persists preference.
+- Visiting `/` redirects to `/{preferred-locale}/` when the cookie is set and valid, otherwise to `/{defaultLocale}/`.
+- Visiting `/xx/...` (invalid prefix) redirects to `/{resolved-locale}/xx/...` where `resolved-locale` is derived from URL, then cookie, then `defaultLocale`.
+- Switching languages updates URL first segment and persists preference to **localStorage, cookie, and (for authenticated users) the database via `setPreferredLocale`**.
 - `useTranslation()` renders correct strings for both locales.
 - Navbar/Desktop/Mobile links include the correct locale prefix.
 - `<html lang>` reflects the current locale (inspect DOM after navigation).
