@@ -427,7 +427,7 @@ export function FarmManagementDashboard({
       </Card>
 
       <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-        <DialogContent className="left-4 right-4 w-auto max-w-md translate-x-0 rounded-3xl border-0 shadow-2xl sm:left-[50%] sm:right-auto sm:w-full sm:max-w-md sm:translate-x-[-50%]">
+        <DialogContent className="left-4 right-4 w-auto max-w-md translate-x-0 rounded-xl border-0 shadow-2xl sm:left-[50%] sm:right-auto sm:w-full sm:max-w-md sm:translate-x-[-50%]">
           <DialogHeader className="pb-6">
             <div className="flex items-center gap-3 mb-2">
               <div className="flex size-12 items-center justify-center rounded-2xl bg-orange-600 text-white">
@@ -453,7 +453,7 @@ export function FarmManagementDashboard({
               </Label>
               <Input
                 id="flock-name"
-                className="h-12 text-base rounded-2xl border-slate-200 focus:border-orange-500 focus:ring-orange-500"
+                className="h-12 text-base rounded-lg border-slate-200 focus:border-orange-500 focus:ring-orange-500"
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder={t("create.namePlaceholder", "e.g. Jan-2026 batch")}
@@ -468,7 +468,7 @@ export function FarmManagementDashboard({
               </Label>
               <Input
                 id="flock-count"
-                className="h-12 text-base rounded-2xl border-slate-200 focus:border-orange-500 focus:ring-orange-500"
+                className="h-12 text-base rounded-lg border-slate-200 focus:border-orange-500 focus:ring-orange-500"
                 type="number"
                 min={1}
                 value={newCount === "" ? "" : newCount}
@@ -488,7 +488,7 @@ export function FarmManagementDashboard({
               </Label>
               <Input
                 id="flock-per-chick-price"
-                className="h-12  text-base rounded-2xl border-slate-200 focus:border-orange-500 focus:ring-orange-500"
+                className="h-12  text-base rounded-lg border-slate-200 focus:border-orange-500 focus:ring-orange-500"
                 type="number"
                 min={0}
                 step={0.01}
@@ -529,7 +529,7 @@ export function FarmManagementDashboard({
               </Label>
               <Input
                 id="flock-age-days"
-                className="h-12 text-base rounded-2xl border-slate-200 focus:border-orange-500 focus:ring-orange-500"
+                className="h-12 text-base rounded-lg border-slate-200 focus:border-orange-500 focus:ring-orange-500"
                 type="number"
                 min={0}
                 max={730}
@@ -583,7 +583,7 @@ export function FarmManagementDashboard({
                       </Label>
                       <Input
                         id="flock-estimated-weight"
-                        className="h-12 text-base rounded-2xl border-slate-200 focus:border-orange-500 focus:ring-orange-500"
+                        className="h-12 text-base rounded-lg border-slate-200 focus:border-orange-500 focus:ring-orange-500"
                         type="number"
                         min={0}
                         step={0.01}
@@ -621,7 +621,7 @@ export function FarmManagementDashboard({
               </Label>
               <Input
                 id="flock-placed-at"
-                className="h-12 text-base rounded-2xl border-slate-200 focus:border-orange-500 focus:ring-orange-500"
+                className="h-12 text-base rounded-lg border-slate-200 focus:border-orange-500 focus:ring-orange-500"
                 type="date"
                 value={newPlacedAt}
                 onChange={(e) => setNewPlacedAt(e.target.value)}
@@ -632,7 +632,7 @@ export function FarmManagementDashboard({
             <Button
               variant="outline"
               size="lg"
-              className="flex-1 min-h-12 py-3 rounded-2xl border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:border-slate-400"
+              className="flex-1 min-h-12 py-3 rounded-lg border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:border-slate-400"
               onClick={() => setIsCreateOpen(false)}
             >
               <X className="mr-2 size-5 shrink-0" />
@@ -640,7 +640,7 @@ export function FarmManagementDashboard({
             </Button>
             <Button
               size="lg"
-              className="flex-1 min-h-12 py-3 rounded-2xl bg-orange-600 text-white shadow-md hover:bg-orange-700 focus-visible:ring-orange-600"
+              className="flex-1 min-h-12 py-3 rounded-lg bg-orange-600 text-white shadow-md hover:bg-orange-700 focus-visible:ring-orange-600"
               disabled={
                 !newName ||
                 !newCount ||
