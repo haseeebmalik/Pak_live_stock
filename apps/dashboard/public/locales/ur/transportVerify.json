@@ -63,11 +63,11 @@
     "whatsappSeller": "فروخت کنندہ کے ساتھ واٹس ایپ چیٹ کھولیں",
     "shareLocationTitle": "اپنی لائیو لوکیشن شیئر کرنے کا طریقہ:",
     "shareLocationStep1": "فروخت کنندہ کے ساتھ واٹس ایپ چیٹ کھولنے کے لیے اوپر والا بٹن کلک کریں",
-    "shareLocationStep2": "چیٹ میں اٹیچمنٹ آئیکن (📎) پر ٹیپ کریں",
-    "shareLocationStep3": "مینو سے \"Location\" منتخب کریں",
-    "shareLocationStep4": "\"Share Live Location\" منتخب کریں",
+    "shareLocationStep2": "چیٹ میں ایٹیچمنٹ آئیکن (📎) پر ٹیپ کریں",
+    "shareLocationStep3": "مینو سے \"لوکیشن\" منتخب کریں",
+    "shareLocationStep4": "\"شیئر لائیو لوکیشن\" منتخب کریں",
     "shareLocationStep5": "مدت منتخب کریں (تجویز: فاصلے کے مطابق 8 گھنٹے)۔",
-    "shareLocationStep6": "اپنی لائیو لوکیشن شیئر کرنے کے لیے \"Send\" پر ٹیپ کریں",
+    "shareLocationStep6": "اپنی لائیو لوکیشن شیئر کرنے کے لیے \"سینڈ\" پر ٹیپ کریں",
     "shareLocationNote": "اس سے فروخت کنندہ آپ کی ڈیلیوری کی پیشرفت کو رئیل ٹائم میں ٹریک کر سکتا ہے۔"
   },
   "deliveryLocation": {
@@ -78,11 +78,11 @@
     "whatsappBuyer": "خریدار کے ساتھ واٹس ایپ چیٹ کھولیں",
     "shareLocationTitle": "اپنی لائیو لوکیشن شیئر کرنے کا طریقہ:",
     "shareLocationStep1": "خریدار کے ساتھ واٹس ایپ چیٹ کھولنے کے لیے اوپر والا بٹن کلک کریں",
-    "shareLocationStep2": "چیٹ میں اٹیچمنٹ آئیکن (📎) پر ٹیپ کریں",
-    "shareLocationStep3": "مینو سے \"Location\" منتخب کریں",
-    "shareLocationStep4": "\"Share Live Location\" منتخب کریں",
+    "shareLocationStep2": "چیٹ میں ایٹیچمنٹ آئیکن (📎) پر ٹیپ کریں",
+    "shareLocationStep3": "مینو سے \"لوکیشن\" منتخب کریں",
+    "shareLocationStep4": "\"شیئر لائیو لوکیشن\" منتخب کریں",
     "shareLocationStep5": "مدت منتخب کریں (تجویز: فاصلے کے مطابق 8 گھنٹے)۔",
-    "shareLocationStep6": "اپنی لائیو لوکیشن شیئر کرنے کے لیے \"Send\" پر ٹیپ کریں",
+    "shareLocationStep6": "اپنی لائیو لوکیشن شیئر کرنے کے لیے \"سینڈ\" پر ٹیپ کریں",
     "shareLocationNote": "اس سے خریدار آپ کی ڈیلیوری کی پیشرفت کو رئیل ٹائم میں ٹریک کر سکتا ہے۔"
   },
   "productOrder": {
