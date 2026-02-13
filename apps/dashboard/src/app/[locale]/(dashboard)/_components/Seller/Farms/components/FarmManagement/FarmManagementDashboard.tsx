@@ -19,6 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@package/ui/table"
+import { Spinner } from "@package/ui/spinner"
 import { useToast } from "@package/ui/toast"
 import {
   ChevronLeft,
@@ -37,16 +38,17 @@ import { useRouter } from "next/navigation"
 
 import { useLocale } from "@/hooks/useLocale"
 import { flockAgeDays } from "@/lib/flockAgeUtils"
-import { formatDateConsistent } from "@/lib/sellerStatusAndDateUtils/dateUtils"
 import { api } from "@/lib/trpc/react"
 
 type FarmManagementDashboardProps = {
   farmId: string
+  farmName?: string | null
 }
 
 // Mobile-first farm management dashboard (currently poultry flocks only).
 export function FarmManagementDashboard({
   farmId,
+  farmName,
 }: FarmManagementDashboardProps) {
   const { t } = useTranslation("farmManagement")
   const { toast } = useToast()
@@ -158,6 +160,9 @@ export function FarmManagementDashboard({
             <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">
               {t("header.title", "Farm management")}
             </h1>
+            {farmName && (
+              <p className="text-base font-medium text-slate-700">{farmName}</p>
+            )}
             <p className="text-sm text-slate-600">
               {t(
                 "header.subtitle",
@@ -236,8 +241,8 @@ export function FarmManagementDashboard({
         </CardHeader>
 
         {!flocksData && isLoading && (
-          <div className="flex min-h-[280px] items-center justify-center">
-            <div className="size-9 animate-spin rounded-full border-2 border-slate-200 border-t-orange-500" />
+          <div className="flex min-h-[320px] items-center justify-center">
+            <Spinner className="size-8" />
           </div>
         )}
 
@@ -303,7 +308,7 @@ export function FarmManagementDashboard({
                       0
                     )
                     const ageDays = flockAgeDays(
-                      flock.placedAt,
+                      flock.createdAt,
                       flock.initialAgeDays
                     )
 
@@ -544,12 +549,6 @@ export function FarmManagementDashboard({
                 }}
                 placeholder="0"
               />
-              <p className="text-sm text-slate-500" aria-live="polite">
-                {t("create.todayDateLabel", "Today's date")}:{" "}
-                <span className="font-medium text-slate-700">
-                  {formatDateConsistent(new Date().toISOString())}
-                </span>
-              </p>
 
               {typeof newAgeDays === "number" && newAgeDays >= 40 && (
                 <>

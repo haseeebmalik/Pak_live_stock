@@ -30,6 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@package/ui/select"
+import { Spinner } from "@package/ui/spinner"
 import { Switch } from "@package/ui/switch"
 import { useToast } from "@package/ui/toast"
 import {
@@ -119,7 +120,7 @@ export default function FarmManagementFlockDetailPage({
 
   const daysOld = useMemo(() => {
     if (!flock) return null
-    return flockAgeDays(flock.placedAt, flock.initialAgeDays ?? 0)
+    return flockAgeDays(flock.createdAt, flock.initialAgeDays ?? 0)
   }, [flock])
 
   const latestWeight = flock?.weightEntries?.[0]
@@ -469,7 +470,7 @@ export default function FarmManagementFlockDetailPage({
   if (isLoading && !flock) {
     return (
       <div className="flex min-h-[320px] items-center justify-center">
-        <div className="size-8 animate-spin rounded-full border-2 border-slate-300 border-t-slate-900" />
+        <Spinner className="size-8" />
       </div>
     )
   }
@@ -509,17 +510,22 @@ export default function FarmManagementFlockDetailPage({
     <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-6 sm:px-6 sm:py-8">
       {/* Header */}
       <header className="space-y-4">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="-ml-2 w-fit text-slate-600 hover:text-slate-900"
-          onClick={() =>
-            router.push(`/${locale}/seller/farms/${farmId}/management`)
-          }
-        >
-          <ArrowLeft className="mr-2 size-4 shrink-0" />
-          {t("common.back", "Back")}
-        </Button>
+        <div className="flex min-h-9 items-center justify-between gap-3">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-2 w-fit text-slate-600 hover:text-slate-900"
+            onClick={() =>
+              router.push(`/${locale}/seller/farms/${farmId}/management`)
+            }
+          >
+            <ArrowLeft className="mr-2 size-4 shrink-0" />
+            {t("common.back", "Back")}
+          </Button>
+          <span className="rounded-full bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-700">
+            {t("header.flockManagement", "Flock management")}
+          </span>
+        </div>
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="min-w-0 break-words text-2xl font-semibold text-slate-900 sm:text-3xl">
@@ -648,10 +654,6 @@ export default function FarmManagementFlockDetailPage({
           value={formatDateConsistent(flock.placedAt.toISOString())}
         />
         <Metric
-          label={t("flock.ageAtPlacement", "Age at placement")}
-          value={`${flock.initialAgeDays ?? 0} ${t("flock.days", "days")}`}
-        />
-        <Metric
           label={t("flock.placed", "Placed")}
           value={String(flock.initialChickCount)}
         />
@@ -659,14 +661,13 @@ export default function FarmManagementFlockDetailPage({
           label={t("flock.mortality", "Mortality")}
           value={String(deaths)}
         />
-        <Metric label={t("flock.aliveShort", "Alive")} value={String(alive)} />
-        <Metric
-          label={t("flock.soldChicks", "Sold chicks")}
-          value={String(soldChicks)}
-        />
         <Metric
           label={t("flock.remaining", "Current count")}
           value={String(remaining)}
+        />
+        <Metric
+          label={t("flock.soldChicks", "Sold chicks")}
+          value={String(soldChicks)}
         />
         <Metric
           label={t("flock.daysOld", "Days old")}
@@ -1122,7 +1123,7 @@ export default function FarmManagementFlockDetailPage({
           <CardContent className="px-4 pb-4 sm:px-6 sm:pb-6">
             {notesLoading ? (
               <div className="flex min-h-[120px] items-center justify-center">
-                <div className="size-6 animate-spin rounded-full border-2 border-slate-300 border-t-slate-900" />
+                <Spinner className="size-6" />
               </div>
             ) : notes.length === 0 ? (
               <p className="text-sm text-slate-500">

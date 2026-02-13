@@ -2,7 +2,8 @@
   "header": {
     "title": "Farm management",
     "subtitle": "Track each flock’s age, mortality, expenses, and profit.",
-    "backToFarm": "Back to farm"
+    "backToFarm": "Back to farm",
+    "flockManagement": "Flock management"
   },
   "actions": {
     "editFarm": "Edit Farm",

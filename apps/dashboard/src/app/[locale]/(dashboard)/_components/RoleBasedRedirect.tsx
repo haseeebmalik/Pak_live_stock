@@ -2,7 +2,7 @@
 "use client"
 
 import type { RoleTypes } from "@package/auth/types"
-import { useTranslation } from "react-i18next"
+import { Spinner } from "@package/ui/spinner"
 
 import { useAuthorization } from "@/hooks/useAuthorization"
 
@@ -11,16 +11,12 @@ import { SellerDashboard } from "./Seller/SellerDashboard"
 
 export function RoleBasedRedirect(): JSX.Element {
   const { role } = useAuthorization()
-  const { t } = useTranslation("dashboard")
 
   // Show loading state while role is being determined
   if (!role) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
-        <div className="text-center">
-          <div className="mx-auto mb-4 size-8 animate-spin rounded-full border-b-2 border-gray-900" />
-          <p className="text-sm text-muted-foreground">{t("loading")}</p>
-        </div>
+        <Spinner className="size-8" />
       </div>
     )
   }

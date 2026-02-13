@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@package/ui/select"
+import { Spinner } from "@package/ui/spinner"
 import { Filter, Search } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useTranslation } from "react-i18next"
@@ -64,12 +65,8 @@ export function SellerFarmsList() {
   if (isLoading) {
     return (
       <Card>
-        <CardContent className="flex flex-col items-center justify-center py-12">
-          <div className="space-y-4 text-center">
-            <div className="text-6xl">⏳</div>
-            <h3 className="text-xl font-semibold">{t("loadingTitle")}</h3>
-            <p className="text-muted-foreground">{t("loadingDescription")}</p>
-          </div>
+        <CardContent className="flex min-h-[320px] flex-col items-center justify-center">
+          <Spinner className="size-8" />
         </CardContent>
       </Card>
     )

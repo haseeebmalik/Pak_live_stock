@@ -9,6 +9,7 @@ import { ArrowLeft } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { useLocale } from "@/hooks/useLocale"
+import { api } from "@/lib/trpc/react"
 
 import { FarmManagementDashboard } from "../../../../_components/Seller/Farms/components/FarmManagement/FarmManagementDashboard"
 
@@ -25,6 +26,11 @@ export default function FarmManagementPage({
   const { locale } = useLocale()
   const { t } = useTranslation("farmManagement")
   const { farmId } = params
+
+  const { data: farm } = api.farm.getById.useQuery(
+    { farmId },
+    { enabled: !!farmId }
+  )
 
   const handleBack = () => {
     router.push(`/${locale}/seller/farms/${farmId}`)
@@ -45,7 +51,7 @@ export default function FarmManagementPage({
           </Button>
         </div>
 
-        <FarmManagementDashboard farmId={farmId} />
+        <FarmManagementDashboard farmId={farmId} farmName={farm?.name} />
       </div>
     </div>
   )

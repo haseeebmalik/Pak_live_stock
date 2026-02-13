@@ -2,6 +2,8 @@
 import type { Metadata } from "next"
 import dynamic from "next/dynamic"
 
+import { Spinner } from "@package/ui/spinner"
+
 import { getValidLocale } from "@/lib/locale"
 
 import { PaymentSuccessDialog } from "@/app/[locale]/(dashboard)/_components/PaymentSuccessDialog/PaymentSuccessDialog"
@@ -21,7 +23,7 @@ const RoleBasedRedirect = dynamic(
     ssr: false,
     loading: () => (
       <div className="flex min-h-[400px] items-center justify-center">
-        <div className="size-8 animate-spin rounded-full border-b-2 border-gray-900" />
+        <Spinner className="size-8" />
       </div>
     ),
   }

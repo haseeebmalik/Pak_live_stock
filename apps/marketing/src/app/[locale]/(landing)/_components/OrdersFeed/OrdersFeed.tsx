@@ -12,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@package/ui/select"
+import { Spinner } from "@package/ui/spinner"
 import {
   areOrdersOpen,
   CHICKEN_WEIGHT_RANGE_LABELS,
@@ -814,8 +815,8 @@ export function OrdersFeed({
       </div>
 
       {isLoading && (
-        <div className="flex justify-center py-8">
-          <div className="mx-auto size-8 animate-spin rounded-full border-b-2 border-gray-900" />
+        <div className="flex min-h-[320px] items-center justify-center">
+          <Spinner className="size-8" />
         </div>
       )}
       {error && (
@@ -853,8 +854,8 @@ export function OrdersFeed({
           {/* Load more UI */}
           <div ref={manualLoadMore ? undefined : loadMoreRef} className="py-4">
             {isLoadingMore && (
-              <div className="flex justify-center">
-                <div className="mx-auto size-6 animate-spin rounded-full border-b-2 border-gray-900" />
+              <div className="flex items-center justify-center py-4">
+                <Spinner className="size-6" />
               </div>
             )}
             {!hasNextPage && filtered.length > 0 && (

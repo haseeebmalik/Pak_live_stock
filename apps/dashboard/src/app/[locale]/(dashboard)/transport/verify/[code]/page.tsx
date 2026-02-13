@@ -19,6 +19,7 @@ import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Label } from "@package/ui/label"
+import { Spinner } from "@package/ui/spinner"
 import { useToast } from "@package/ui/toast"
 import { type FarmProductType, getUnitFor } from "@package/utils"
 import {
@@ -306,7 +307,7 @@ export default function TransportVerifyPage({
           </CardHeader>
           <CardContent className="p-6">
             <div className="flex items-center justify-center py-8">
-              <div className="size-8 animate-spin rounded-full border-4 border-blue-200 border-t-blue-600" />
+              <Spinner className="size-8" />
             </div>
             <p className="text-center text-sm text-muted-foreground">
               {t("loading.message")}

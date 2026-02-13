@@ -18,6 +18,7 @@ import {
 } from "@package/ui/dialog"
 import { Progress } from "@package/ui/progress"
 import { Separator } from "@package/ui/separator"
+import { Spinner } from "@package/ui/spinner"
 import { useToast } from "@package/ui/toast"
 import { areOrdersOpen } from "@package/utils"
 import {
@@ -104,9 +105,7 @@ export function FarmDetailView({
   if (loading) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
-        <div className="text-center">
-          <div className="mx-auto mb-4 size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-        </div>
+        <Spinner className="size-8" />
       </div>
     )
   }

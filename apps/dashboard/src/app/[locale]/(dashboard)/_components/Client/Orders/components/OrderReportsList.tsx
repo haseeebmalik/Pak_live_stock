@@ -10,6 +10,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@package/ui/collapsible"
+import { Spinner } from "@package/ui/spinner"
 import { formatDistanceToNow } from "date-fns"
 import {
   AlertCircle,
@@ -154,12 +155,7 @@ export function OrderReportsList({
         </CardHeader>
         <CardContent>
           <div className="flex items-center justify-center py-8">
-            <div className="text-center">
-              <div className="mx-auto mb-2 size-6 animate-spin rounded-full border-b-2 border-gray-900" />
-              <p className="text-sm text-muted-foreground">
-                Loading reports...
-              </p>
-            </div>
+            <Spinner className="size-8" />
           </div>
         </CardContent>
       </Card>

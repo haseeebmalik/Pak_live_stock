@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next"
 import { $Enums } from "@package/db"
 import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
+import { Spinner } from "@package/ui/spinner"
 import { useToast } from "@package/ui/toast"
 import { useParams } from "next/navigation"
 
@@ -241,10 +242,8 @@ export function SellerNegotiationPanel() {
   // Show loading state
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center p-8">
-        <div className="text-center">
-          <div className="mx-auto size-8 animate-spin rounded-full border-b-2 border-blue-600" />
-        </div>
+      <div className="flex min-h-[320px] items-center justify-center">
+        <Spinner className="size-8" />
       </div>
     )
   }

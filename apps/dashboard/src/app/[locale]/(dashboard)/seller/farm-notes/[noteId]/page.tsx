@@ -17,6 +17,7 @@ import { Button } from "@package/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@package/ui/card"
 import { Input } from "@package/ui/input"
 import { Label } from "@package/ui/label"
+import { Spinner } from "@package/ui/spinner"
 import { Textarea } from "@package/ui/textarea"
 import { useToast } from "@package/ui/toast"
 import { ArrowLeft, Trash2 } from "lucide-react"
@@ -104,8 +105,8 @@ export default function SellerNoteDetailPage({
 
   if (isLoading && !note) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-slate-50 to-white">
-        <div className="size-8 animate-spin rounded-full border-2 border-slate-300 border-t-slate-900" />
+      <div className="flex min-h-[400px] items-center justify-center bg-gradient-to-b from-slate-50 to-white">
+        <Spinner className="size-8" />
       </div>
     )
   }

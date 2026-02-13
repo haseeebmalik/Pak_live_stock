@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react"
 import type { ComponentProps } from "react"
 
 import { Button } from "@package/ui/button"
+import { Spinner } from "@package/ui/spinner"
 import { useToast } from "@package/ui/toast"
 import { ArrowLeft } from "lucide-react"
 import { useRouter } from "next/navigation"
@@ -161,9 +162,7 @@ export default function OrderDetailsPage({
   if (isOrderLoading) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
-        <div className="text-center">
-          <div className="mx-auto mb-4 size-8 animate-spin rounded-full border-b-2 border-gray-900" />
-        </div>
+        <Spinner className="size-8" />
       </div>
     )
   }

@@ -28,6 +28,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@package/ui/dialog"
+import { Spinner } from "@package/ui/spinner"
 import { Label } from "@package/ui/label"
 import { Textarea } from "@package/ui/textarea"
 import { useToast } from "@package/ui/toast"
@@ -316,8 +317,8 @@ export default function SellerFarmNotesPage() {
                 )}
               </div>
             ) : notesLoading ? (
-              <div className="flex min-h-[200px] items-center justify-center">
-                <div className="size-8 animate-spin rounded-full border-2 border-slate-300 border-t-slate-900" />
+              <div className="flex min-h-[320px] items-center justify-center">
+                <Spinner className="size-8" />
               </div>
             ) : !notesData || notes.length === 0 ? (
               <div className="px-4 pb-6 pt-4 text-sm text-slate-500">

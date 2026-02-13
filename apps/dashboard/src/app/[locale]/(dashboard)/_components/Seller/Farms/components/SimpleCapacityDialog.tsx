@@ -14,8 +14,8 @@ import {
   DialogTitle,
 } from "@package/ui/dialog"
 import { Input } from "@package/ui/input"
+import { Spinner } from "@package/ui/spinner"
 import { useToast } from "@package/ui/toast"
-import { Loader2 } from "lucide-react"
 
 import { api } from "@/lib/trpc/react"
 
@@ -161,9 +161,7 @@ export function SimpleCapacityDialog({
             </DialogDescription>
           </DialogHeader>
           <div className="flex min-h-[200px] items-center justify-center">
-            <div className="text-center">
-              <Loader2 className="mx-auto mb-4 size-8 animate-spin text-green-600" />
-            </div>
+            <Spinner className="size-8" />
           </div>
         </DialogContent>
       </Dialog>
@@ -288,7 +286,7 @@ export function SimpleCapacityDialog({
           >
             {updateFarmMutation.isPending ? (
               <div className="flex items-center gap-2">
-                <Loader2 className="size-4 animate-spin" />
+                <Spinner className="size-4" />
                 {t("capacityDialog.updating")}
               </div>
             ) : (

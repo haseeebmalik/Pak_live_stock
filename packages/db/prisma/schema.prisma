@@ -634,8 +634,8 @@ model PoultryFlock {
   id                String             @id @default(cuid())
   farmId            String
   name              String
-  placedAt          DateTime           // when chicks were placed in farm
-  initialAgeDays    Int                @default(0) // age of chicks at placement
+  placedAt          DateTime           // when chicks were placed in farm, this is only for record keeping not for age calculation
+  initialAgeDays    Int                @default(0) // age of chicks at time of flock creation on vitofarms
   initialChickCount Int
 
   status         PoultryFlockStatus @default(ACTIVE)

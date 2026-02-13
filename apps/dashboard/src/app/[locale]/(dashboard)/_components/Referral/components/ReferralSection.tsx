@@ -13,6 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@package/ui/card"
+import { Spinner } from "@package/ui/spinner"
 import { useToast } from "@package/ui/toast"
 import { Copy, Info, Link2, type LucideIcon, Share2 } from "lucide-react"
 
@@ -110,8 +111,8 @@ export function ReferralSection({
 
       <CardContent className="space-y-6 p-6">
         {isLoading ? (
-          <div className="flex items-center justify-center py-10">
-            <div className="size-8 animate-spin rounded-full border-4 border-solid border-orange-300 border-t-transparent" />
+          <div className="flex min-h-[200px] items-center justify-center">
+            <Spinner className="size-8" />
           </div>
         ) : !refKey ? (
           <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-8 text-center">

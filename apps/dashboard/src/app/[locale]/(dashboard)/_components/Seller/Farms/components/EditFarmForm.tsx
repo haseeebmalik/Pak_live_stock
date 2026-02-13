@@ -15,6 +15,7 @@ import {
 import { Form } from "@package/ui/form"
 import { Input } from "@package/ui/input"
 import { Label } from "@package/ui/label"
+import { Spinner } from "@package/ui/spinner"
 import { Switch } from "@package/ui/switch"
 import { useToast } from "@package/ui/toast"
 import { AlertCircle, ArrowLeft, Save } from "lucide-react"
@@ -108,9 +109,7 @@ export function EditFarmForm({
   if (initialLoading) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
-        <div className="text-center">
-          <div className="mx-auto mb-4 size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-        </div>
+        <Spinner className="size-8" />
       </div>
     )
   }
