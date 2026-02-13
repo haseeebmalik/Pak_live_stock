@@ -1,4 +1,4 @@
-/* eslint-disable no-nested-ternary, import/order, @typescript-eslint/no-unnecessary-condition */
+/* eslint-disable no-nested-ternary, sort-imports, react/jsx-sort-props, import/order, @typescript-eslint/no-unnecessary-condition */
 
 /* eslint-disable no-nested-ternary, @typescript-eslint/no-unnecessary-condition, react/no-unescaped-entities */
 "use client"
@@ -6,6 +6,7 @@
 import { useTranslation } from "react-i18next"
 import { Badge } from "@package/ui/badge"
 import { Button } from "@package/ui/button"
+import { useToast } from "@package/ui/toast"
 import {
   Card,
   CardContent,
@@ -19,7 +20,9 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
+  Copy,
   Loader2,
+  Package,
   Sparkles,
 } from "lucide-react"
 import Link from "next/link"
@@ -40,6 +43,7 @@ interface CommissionData {
     ordersCount: number
     sellerFee: number // Seller service fee portion
     buyerFee: number // Buyer service fee portion
+    orderIds?: string[]
   } | null
   nextCycleAmount: number // Amount that will trigger next cycle after current one is paid
   totalPaid: number // Total service fee paid to platform
@@ -93,6 +97,51 @@ function formatId(id: string | null | undefined): string {
   return `${first6}${stars}${last6}`
 }
 
+function OrderIdChip({
+  orderId,
+  locale,
+  onCopy,
+  formatId: formatIdFn,
+  tViewOrder,
+  tCopyOrderId,
+}: {
+  orderId: string
+  locale: string
+  onCopy: () => void
+  formatId: (id: string) => string
+  tViewOrder: string
+  tCopyOrderId: string
+}): JSX.Element {
+  const orderHref = `/${locale}/seller/orders/${orderId}`
+  return (
+    <span className="inline-flex items-center gap-0.5 rounded-lg border border-white/20 bg-white/15 px-2 py-1 text-[11px] font-mono text-white/95 backdrop-blur-sm">
+      <span className="max-w-[80px] truncate sm:max-w-[100px]">
+        {formatIdFn(orderId)}
+      </span>
+      <Link
+        href={orderHref}
+        className="rounded p-0.5 text-white/90 transition hover:bg-white/20 hover:text-white"
+        title={tViewOrder}
+        aria-label={tViewOrder}
+      >
+        <ArrowRight className="size-3" />
+      </Link>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.preventDefault()
+          onCopy()
+        }}
+        className="rounded p-0.5 text-white/80 transition hover:bg-white/20 hover:text-white"
+        title={tCopyOrderId}
+        aria-label={tCopyOrderId}
+      >
+        <Copy className="size-3" />
+      </button>
+    </span>
+  )
+}
+
 export function CommissionCard({
   data,
   isLoading = false,
@@ -101,6 +150,7 @@ export function CommissionCard({
 }: CommissionCardProps): JSX.Element {
   const { t } = useTranslation("dashboard")
   const { locale } = useLocale()
+  const { toast } = useToast()
   const resolvedTransactionsHref =
     transactionsHref ?? `/${locale}/service-fee/transactions`
   const totalPending = data?.totalPending ?? 0
@@ -254,6 +304,36 @@ export function CommissionCard({
                 <p className="mt-1 text-center text-xs text-white/70 lg:text-left">
                   {t("commission.cycleId")} {formatId(activeCycle.id)}
                 </p>
+                {activeCycle.orderIds && activeCycle.orderIds.length > 0 && (
+                  <div className="mt-3 rounded-xl bg-white/10 p-3 backdrop-blur-sm">
+                    <p className="mb-2 flex items-center gap-1.5 text-left text-xs font-medium text-white/90">
+                      <Package className="size-3.5 shrink-0" />
+                      {t("commission.ordersInCycle")}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {activeCycle.orderIds.map((orderId) => (
+                        <OrderIdChip
+                          key={orderId}
+                          orderId={orderId}
+                          locale={locale}
+                          onCopy={() => {
+                            void navigator.clipboard
+                              .writeText(orderId)
+                              .then(() => {
+                                toast({
+                                  variant: "default",
+                                  description: "Copied",
+                                })
+                              })
+                          }}
+                          formatId={formatId}
+                          tViewOrder={t("commission.viewOrder")}
+                          tCopyOrderId={t("commission.copyOrderId")}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             ) : totalPending > 0 ? (
               <div className="flex items-center justify-center gap-2 text-white/90 lg:justify-start">

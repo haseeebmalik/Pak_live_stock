@@ -167,6 +167,7 @@ export type SellerDashboardAnalytics = {
       totalAmount: number
       status: "ACTIVE" | "OVERDUE" | "PROCESSING"
       ordersCount: number
+      orderIds: string[]
     } | null
     nextCycleAmount: number
     totalPaid: number
@@ -410,6 +411,7 @@ export type ServiceFeeTransaction = {
   date: string
   status: string
   cycleId?: string | null
+  orderIds?: string[]
 }
 
 export type GetServiceFeeTransactionsResponse = {

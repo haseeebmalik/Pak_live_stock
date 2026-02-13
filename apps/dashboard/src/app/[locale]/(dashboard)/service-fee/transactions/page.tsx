@@ -14,7 +14,7 @@ import {
 } from "@package/ui/card"
 import { DatePickerWithRange } from "@package/ui/date-range-picker"
 import { useToast } from "@package/ui/toast"
-import { ArrowLeft, Copy, CreditCard, Loader2 } from "lucide-react"
+import { ArrowLeft, Copy, CreditCard, Loader2, Package } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 
 import type { DateRange } from "@package/utils"
@@ -84,6 +84,7 @@ export default function ServiceFeeTransactionsPage(): JSX.Element {
       date: string
       status: string
       cycleId?: string | null
+      orderIds?: string[]
     }>
   >([])
 
@@ -310,71 +311,128 @@ export default function ServiceFeeTransactionsPage(): JSX.Element {
             </div>
           ) : (
             <>
-              <div className="space-y-3">
-                {allTransactions.map((transaction) => {
-                  return (
-                    <div
-                      key={transaction.id}
-                      className="flex items-center justify-between rounded-xl border border-gray-100 bg-white/80 p-4 shadow-sm transition hover:border-orange-200 hover:bg-orange-50/40 hover:shadow-md"
-                    >
-                      <div className="flex flex-1 items-center gap-3">
-                        <div className="flex size-10 items-center justify-center rounded-xl bg-blue-50">
-                          <CreditCard className="size-5 text-blue-600" />
+              <div className="space-y-4">
+                {allTransactions.map((transaction) => (
+                  <article
+                    key={transaction.id}
+                    className="overflow-hidden rounded-2xl border border-gray-200/80 bg-white shadow-sm transition hover:border-orange-200 hover:shadow-md"
+                  >
+                    {/* Header: amount + status */}
+                    <div className="flex items-start justify-between gap-4 border-b border-gray-100 bg-gray-50/50 px-5 py-4">
+                      <div className="flex min-w-0 flex-1 items-center gap-4">
+                        <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm ring-1 ring-gray-100">
+                          <CreditCard className="size-6 text-orange-600" />
                         </div>
-                        <div className="flex flex-col">
-                          <p className="text-lg font-bold text-gray-900">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xl font-bold tracking-tight text-gray-900">
                             {formatCurrency(transaction.amount)}
                           </p>
-                          <p className="text-xs text-gray-500">
+                          <p className="text-sm text-gray-500">
                             {t("serviceFeeTransactions.payment")}
                           </p>
-                          <p className="mt-1 text-xs text-gray-600">
+                          <p className="mt-0.5 whitespace-nowrap text-xs text-gray-500">
                             {formatDate(transaction.date)}
                           </p>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-500">
-                            {transaction.cycleId && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-[10px] text-gray-700">
-                                <span className="uppercase font-semibold text-[9px] text-gray-400">
-                                  Cycle
-                                </span>
-                                <span className="font-mono">
-                                  {formatCycleId(transaction.cycleId)}
-                                </span>
-                                <button
-                                  type="button"
-                                  className="ml-0.5 inline-flex items-center justify-center rounded-full border border-gray-300 bg-white p-0.5 text-gray-500 hover:border-orange-300 hover:text-orange-600"
-                                  onClick={(event) => {
-                                    event.stopPropagation()
-                                    if (transaction.cycleId) {
-                                      void navigator.clipboard
-                                        .writeText(transaction.cycleId)
-                                        .then(() => {
-                                          toast({
-                                            variant: "default",
-                                            description: "Copied",
-                                          })
-                                        })
-                                    }
-                                  }}
-                                  aria-label="Copy cycle ID"
-                                >
-                                  <Copy className="size-3" />
-                                </button>
-                              </span>
-                            )}
-                          </div>
                         </div>
                       </div>
                       <span
-                        className={`inline-block w-fit rounded-full px-2 py-0.5 text-xs font-medium ${getStatusBadgeColor(transaction.status)}`}
+                        className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${getStatusBadgeColor(transaction.status)}`}
                       >
                         {t(
                           `serviceFeeTransactions.status.${transaction.status}`
                         )}
                       </span>
                     </div>
-                  )
-                })}
+
+                    {/* Body: cycle + orders */}
+                    <div className="space-y-4 px-5 py-4">
+                      {transaction.cycleId && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-xs font-medium text-gray-500">
+                            Cycle ID
+                          </span>
+                          <span className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 font-mono text-xs text-gray-700">
+                            {formatCycleId(transaction.cycleId)}
+                            <button
+                              type="button"
+                              className="rounded p-0.5 text-gray-400 transition hover:bg-gray-200 hover:text-gray-700"
+                              onClick={() => {
+                                if (transaction.cycleId) {
+                                  void navigator.clipboard
+                                    .writeText(transaction.cycleId)
+                                    .then(() =>
+                                      toast({
+                                        variant: "default",
+                                        description: "Copied",
+                                      })
+                                    )
+                                }
+                              }}
+                              aria-label="Copy cycle ID"
+                            >
+                              <Copy className="size-3" />
+                            </button>
+                          </span>
+                        </div>
+                      )}
+
+                      {transaction.orderIds &&
+                        transaction.orderIds.length > 0 && (
+                          <div className="rounded-xl border border-gray-100 bg-gray-50/50 p-4">
+                            <p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                              <Package className="size-3.5 text-gray-400" />
+                              {t("serviceFeeTransactions.ordersIncluded")}
+                            </p>
+                            <ul className="flex flex-wrap gap-2">
+                              {transaction.orderIds.map((orderId) => (
+                                <li key={orderId}>
+                                  <span className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-mono text-gray-700 shadow-sm">
+                                    <span className="max-w-[88px] truncate sm:max-w-[110px]">
+                                      {formatCycleId(orderId)}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      className="rounded p-0.5 text-gray-400 transition hover:bg-orange-50 hover:text-orange-600"
+                                      title={t(
+                                        "serviceFeeTransactions.copyOrderId"
+                                      )}
+                                      onClick={() => {
+                                        void navigator.clipboard
+                                          .writeText(orderId)
+                                          .then(() =>
+                                            toast({
+                                              variant: "default",
+                                              description: "Copied",
+                                            })
+                                          )
+                                      }}
+                                      aria-label={t(
+                                        "serviceFeeTransactions.copyOrderId"
+                                      )}
+                                    >
+                                      <Copy className="size-3" />
+                                    </button>
+                                    <a
+                                      href={`/${locale}/seller/orders/${orderId}`}
+                                      className="rounded p-0.5 text-gray-400 transition hover:bg-orange-50 hover:text-orange-600"
+                                      title={t(
+                                        "serviceFeeTransactions.viewOrder"
+                                      )}
+                                      aria-label={t(
+                                        "serviceFeeTransactions.viewOrder"
+                                      )}
+                                    >
+                                      <ArrowLeft className="size-3 rotate-180" />
+                                    </a>
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                    </div>
+                  </article>
+                ))}
               </div>
               {hasMore && (
                 <div className="mt-6 flex justify-center">

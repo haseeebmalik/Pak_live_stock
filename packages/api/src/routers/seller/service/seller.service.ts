@@ -1,4 +1,4 @@
-/* eslint-disable max-lines, sort-imports, no-nested-ternary, import/order */
+/* eslint-disable max-lines, sort-imports, @typescript-eslint/no-unnecessary-condition, no-nested-ternary, import/order */
 import { CommissionPaymentStatus, PaymentMethod, db } from "@package/db"
 import { BUYER_SERVICE_FEE, getUnitFor } from "@package/utils"
 import { TRPCError } from "@trpc/server"
@@ -1189,6 +1189,7 @@ class SellerService {
               totalAmount: commissionData.activeCycle.totalAmount,
               status: commissionData.activeCycle.status,
               ordersCount: commissionData.activeCycle.ordersCount,
+              orderIds: commissionData.activeCycle.orderIds,
             }
           : null,
         nextCycleAmount: commissionData.nextCycleAmount,
@@ -1216,6 +1217,7 @@ class SellerService {
       ordersCount: number
       sellerFee: number
       buyerFee: number
+      orderIds: string[]
     } | null
     nextCycleAmount: number
     totalPaid: number
@@ -1237,6 +1239,7 @@ class SellerService {
             ordersCount: commissionData.activeCycle.ordersCount,
             sellerFee: commissionData.activeCycle.sellerFee,
             buyerFee: commissionData.activeCycle.buyerFee,
+            orderIds: commissionData.activeCycle.orderIds,
           }
         : null,
       nextCycleAmount: commissionData.nextCycleAmount,
@@ -2238,6 +2241,7 @@ class SellerService {
         date: transaction.createdAt.toISOString(),
         status: transaction.status,
         cycleId: transaction.cycleId,
+        orderIds: transaction.orderIds ?? [],
       })
     )
 

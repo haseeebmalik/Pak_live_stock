@@ -654,6 +654,7 @@ export class SellerRepository {
       ordersCount: number
       sellerFee: number // Total seller service fee from all orders in this cycle
       buyerFee: number // Total buyer service fee from all orders in this cycle
+      orderIds: string[]
     } | null // Current required payment cycle, if any
     nextCycleAmount: number // Amount that will be included in the next cycle (current NOT_PAYABLE if no active cycle)
     totalPaid: number // Total commission paid
@@ -737,6 +738,7 @@ export class SellerRepository {
       ordersCount: number
       sellerFee: number
       buyerFee: number
+      orderIds: string[]
     } | null = null
 
     if (activeCycle) {
@@ -791,6 +793,7 @@ export class SellerRepository {
         ordersCount: activeCycle.payments.length,
         sellerFee: sellerFeeTotal,
         buyerFee: buyerFeeTotal,
+        orderIds: activeCycle.payments.map((p) => p.orderId),
       }
     }
 
@@ -4450,6 +4453,7 @@ export class SellerRepository {
       createdAt: Date
       status: string
       cycleId: string | null
+      orderIds: string[]
     }>
   }> {
     const { sellerId, limit = 15, startDate, endDate, cursor } = options
@@ -4478,7 +4482,7 @@ export class SellerRepository {
         ? Math.max(limit * 2, 100) // At least 100 when filtered, or 2x limit
         : limit * 2 // Fetch 2x limit to ensure enough after filtering
 
-    // Fetch transactions
+    // Fetch transactions with order IDs from the cycle's payments (cycle has the orders included in this payment)
     const transactions = await db.commissionPaymentTransactions.findMany({
       where: {
         sellerId,
@@ -4490,6 +4494,11 @@ export class SellerRepository {
         createdAt: true,
         status: true,
         cycleId: true,
+        cycle: {
+          select: {
+            payments: { select: { orderId: true } },
+          },
+        },
       },
       orderBy: {
         createdAt: "desc",
@@ -4504,6 +4513,7 @@ export class SellerRepository {
         createdAt: t.createdAt,
         status: t.status,
         cycleId: t.cycleId,
+        orderIds: t.cycle?.payments?.map((p) => p.orderId) ?? [],
       })),
     }
   }

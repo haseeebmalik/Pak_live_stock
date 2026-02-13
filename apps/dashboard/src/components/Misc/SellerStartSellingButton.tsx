@@ -14,12 +14,16 @@ export function SellerStartSellingButton() {
   const { t } = useTranslation("dashboard")
   const marketingUrl = getMarketingUrl()
 
-  // Only show for seller role on dashboard routes (main dashboard or seller routes)
+  // Only show for seller role on dashboard routes (main dashboard, seller routes, service-fee, or shared routes like referrals)
   const isSellerUser = role === "SELLER"
   const isMainDashboard =
     pathname === "/en" || pathname === "/" || pathname?.endsWith("/dashboard")
   const isSellerRoute = pathname?.includes("/seller/")
-  const shouldShow = isSellerUser && (isMainDashboard || isSellerRoute)
+  const isServiceFeeRoute = pathname?.includes("/service-fee/")
+  const isReferralsRoute = pathname?.includes("/referrals/")
+  const shouldShow =
+    isSellerUser &&
+    (isMainDashboard || isSellerRoute || isServiceFeeRoute || isReferralsRoute)
 
   if (!shouldShow) {
     return null
