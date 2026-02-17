@@ -25,6 +25,8 @@ import shippingServicePolicyEn from "../../public/locales/en/shipping-service-po
 import shippingServicePolicyUr from "../../public/locales/ur/shipping-service-policy.json"
 import pricingEn from "../../public/locales/en/pricing.json"
 import pricingUr from "../../public/locales/ur/pricing.json"
+import howToUseVitofarmsEn from "../../public/locales/en/how-to-use-vitofarms.json"
+import howToUseVitofarmsUr from "../../public/locales/ur/how-to-use-vitofarms.json"
 
 const resources = {
   en: {
@@ -38,6 +40,7 @@ const resources = {
     "return-refund-policy": returnRefundPolicyEn,
     "shipping-service-policy": shippingServicePolicyEn,
     pricing: pricingEn,
+    "how-to-use-vitofarms": howToUseVitofarmsEn,
   },
   ur: {
     common: commonUr,
@@ -50,6 +53,7 @@ const resources = {
     "return-refund-policy": returnRefundPolicyUr,
     "shipping-service-policy": shippingServicePolicyUr,
     pricing: pricingUr,
+    "how-to-use-vitofarms": howToUseVitofarmsUr,
   },
 }
 
@@ -73,6 +77,7 @@ void i18nextInstance
       "return-refund-policy",
       "shipping-service-policy",
       "pricing",
+      "how-to-use-vitofarms",
     ],
     defaultNS: "common",
 

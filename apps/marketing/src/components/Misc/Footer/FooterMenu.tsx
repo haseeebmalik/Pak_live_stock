@@ -52,6 +52,10 @@ export function FooterMenu() {
       <FooterNav
         title={t("footer.support.title")}
         links={[
+          {
+            href: `/${locale}/how-to-use-vitofarms`,
+            title: t("footer.support.howToUse"),
+          },
           { href: `/${locale}/faq`, title: t("faq") },
           { href: `/${locale}/pricing`, title: t("footer.support.pricing") },
           {

@@ -1,0 +1,18 @@
+{
+  "hero.title": "How to Use VitoFarms",
+  "hero.subtitle": "Learn how to use VitoFarms platform with our step-by-step video tutorials. Watch guides for buyers, transporters, and farmers.",
+
+  "sections.buyersTransporters.title": "For Poultry Transporters and Buyers",
+  "sections.buyersTransporters.description": "Learn how to confirm orders and buy directly from poultry farms using VitoFarms platform.",
+  "sections.buyersTransporters.videoId": "9G-nfc4rY2o",
+  "sections.buyersTransporters.videoPlaceholder": "Video will be embedded here. Please add the YouTube video ID in the translation file.",
+
+  "sections.farmers.title": "For Farmers",
+  "sections.farmers.description": "Learn how to manage your farms and sell your flocks using VitoFarms platform.",
+  "sections.farmers.part1.title": "Part 1: Managing Your Farm",
+  "sections.farmers.part1.videoId": "-ykOa2e_xT4",
+  "sections.farmers.part1.videoPlaceholder": "Video will be embedded here. Please add the YouTube video ID in the translation file.",
+  "sections.farmers.part2.title": "Part 2: Selling Your Flocks",
+  "sections.farmers.part2.videoId": "vYCSDPT4LY4",
+  "sections.farmers.part2.videoPlaceholder": "Video will be embedded here. Please add the YouTube video ID in the translation file."
+}

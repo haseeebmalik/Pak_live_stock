@@ -137,6 +137,16 @@ export function MobileLinks({ onLinkClick, docsPageTree }: LinksProps) {
             ]}
             onClick={onLinkClick}
           />
+          <MobileLink
+            icon={<span className="size-5 text-lg">📖</span>}
+            links={[
+              {
+                href: `/${locale}/how-to-use-vitofarms`,
+                text: t("navbar.howToUse"),
+              },
+            ]}
+            onClick={onLinkClick}
+          />
         </section>
 
         <section className="flex flex-col gap-2">

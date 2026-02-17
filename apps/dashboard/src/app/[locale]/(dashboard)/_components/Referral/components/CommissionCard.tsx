@@ -153,11 +153,12 @@ export function CommissionCard({
   const { toast } = useToast()
   const resolvedTransactionsHref =
     transactionsHref ?? `/${locale}/service-fee/transactions`
-  const totalPending = data?.totalPending ?? 0
   const activeCycle = data?.activeCycle
 
-  // Calculate total service fee (pending + active cycle if exists)
-  const totalServiceFee = activeCycle ? activeCycle.totalAmount : totalPending
+  // Calculate total service fee:
+  // - If there is an ACTIVE/PROCESSING cycle, show the amount for that cycle
+  // - If there is no cycle, treat as "all clear" and show 0 (even if NOT_PAYABLE exists)
+  const totalServiceFee = activeCycle ? activeCycle.totalAmount : 0
   const isRequiredPayment = activeCycle !== null && activeCycle !== undefined
   const isOverdue = activeCycle?.status === "OVERDUE"
   const isProcessing = activeCycle?.status === "PROCESSING"
@@ -203,9 +204,7 @@ export function CommissionCard({
                 ? "bg-orange-600"
                 : isRequiredPayment
                   ? "bg-gradient-to-br from-orange-500 via-orange-600 to-amber-600"
-                  : totalPending > 0
-                    ? "bg-gradient-to-br from-emerald-500 via-teal-600 to-cyan-600"
-                    : "bg-gradient-to-br from-orange-400 via-orange-500 to-orange-600"
+                  : "bg-gradient-to-br from-orange-400 via-orange-500 to-orange-600"
           }`}
         >
           <div className="absolute inset-0 bg-black/5" />
@@ -334,15 +333,6 @@ export function CommissionCard({
                     </div>
                   </div>
                 )}
-              </div>
-            ) : totalPending > 0 ? (
-              <div className="flex items-center justify-center gap-2 text-white/90 lg:justify-start">
-                <CheckCircle2 className="size-4" />
-                <span className="text-sm">
-                  {t("commission.unpaidServiceFees", {
-                    amount: formatCurrency(totalPending),
-                  })}
-                </span>
               </div>
             ) : (
               <div className="flex items-center justify-center gap-2 text-white/90 lg:justify-start">

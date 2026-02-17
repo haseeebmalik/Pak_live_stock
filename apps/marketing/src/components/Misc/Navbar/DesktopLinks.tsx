@@ -139,6 +139,22 @@ export function DesktopLinks({ className, onLinkClick }: LinksProps) {
       >
         {t("navbar.partnership")}
       </Link>
+
+      {/* How to Use Link */}
+      <Link
+        href={`/${locale}/how-to-use-vitofarms`}
+        className={cn(
+          "text-muted-foreground hover:text-foreground text-sm font-medium transition-colors",
+          {
+            "text-foreground font-bold": pathname.startsWith(
+              `/${locale}/how-to-use-vitofarms`
+            ),
+          }
+        )}
+        onClick={onLinkClick}
+      >
+        {t("navbar.howToUse")}
+      </Link>
     </section>
   )
 }
