@@ -31,11 +31,11 @@ export function DashboardLinks({ onLinkClick }: LinksProps) {
   return (
     <nav className="flex h-full flex-col content-between gap-2 text-base font-medium lg:items-start lg:px-4 lg:font-medium">
       <Link
-        className="mb-4 flex items-center gap-2 text-lg font-semibold lg:hidden"
+        className="mb-4 flex items-center gap-3 text-xl font-semibold lg:hidden"
         href={base}
         onClick={onLinkClick}
       >
-        <Logo size="lg" />
+        <Logo size="xxl" />
       </Link>
       <Accordion
         collapsible

@@ -1,3 +1,4 @@
+/*eslint-disable react/jsx-sort-props*/
 "use client"
 
 import { Button } from "@package/ui/button"
@@ -32,7 +33,7 @@ export function Navbar({ docsPageTree }: NavbarProps) {
 
   return (
     <section
-      className="sticky z-50 h-16 border-b bg-background"
+      className="sticky z-50 h-20 border-b bg-background lg:h-24"
       style={{
         top: "var(--announcement-banner-height, 0px)",
       }}
@@ -40,7 +41,7 @@ export function Navbar({ docsPageTree }: NavbarProps) {
       <header className="container flex h-full items-center justify-between gap-4">
         {/* Logo - always visible */}
         <Link className="flex items-center" href={`/${locale}`}>
-          <Logo size="lg" />
+          <Logo size="xxxl" className="[&>img]:h-20 lg:[&>img]:h-24" />
         </Link>
 
         {/* Desktop Navigation */}

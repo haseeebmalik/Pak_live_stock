@@ -104,9 +104,9 @@ export function DashboardHeader() {
         marginBottom: 0,
       }}
     >
-      <div className="container flex h-20 items-center justify-between py-2">
+      <div className="container flex h-20 items-center justify-between py-2 lg:h-24">
         <Link href={`/${locale}`}>
-          <Logo size="lg" />
+          <Logo size="xxxl" className="[&>img]:h-20 lg:[&>img]:h-24" />
         </Link>
 
         {/* Desktop Navigation */}

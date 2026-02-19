@@ -3,7 +3,7 @@ import { cn } from "@package/utils"
 
 type LogoProps = {
   className?: string
-  size?: "sm" | "md" | "lg"
+  size?: "sm" | "md" | "lg" | "xl" | "xxl" | "xxxl"
 }
 
 export function Logo({ className, size = "md" }: LogoProps) {
@@ -11,6 +11,9 @@ export function Logo({ className, size = "md" }: LogoProps) {
     sm: "h-8",
     md: "h-10",
     lg: "h-12",
+    xl: "h-16",
+    xxl: "h-20",
+    xxxl: "h-24",
   }
 
   return (
