@@ -65,7 +65,7 @@ export const createPoultryFlockSchema = z
     initialChickCount: z.number().int().min(1, V.initialChickCountMin),
     /** Per-chick price in PKR; if set, a CHICKS expense is recorded for placement cost. */
     perChickPrice: z.number().min(0).optional(),
-    /** If true, flock is created with status READY_FOR_SALE (e.g. when chicks age > 40 and seller wants to sell directly). */
+    /** If true, flock is created with status READY_FOR_SALE (e.g. when chicks age > 35 and seller wants to sell directly). */
     markReadyForSale: z.boolean().optional(),
     /** Required when markReadyForSale is true. Used to add a weight entry and sync farm selling capacity. */
     estimatedAvgWeightKg: z.number().min(0, V.avgWeightMin).optional(),

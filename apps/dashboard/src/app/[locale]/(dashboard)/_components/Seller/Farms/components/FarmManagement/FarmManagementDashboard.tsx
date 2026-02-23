@@ -544,13 +544,13 @@ export function FarmManagementDashboard({
                   const v = e.target.value
                   const num = v === "" ? "" : Number(v)
                   setNewAgeDays(num)
-                  if (typeof num === "number" && num < 40)
+                  if (typeof num === "number" && num < 35)
                     setMarkReadyOnCreate(false)
                 }}
                 placeholder="0"
               />
 
-              {typeof newAgeDays === "number" && newAgeDays >= 40 && (
+              {typeof newAgeDays === "number" && newAgeDays >= 35 && (
                 <>
                   <div className="mt-4 flex flex-col gap-2 rounded-xl border border-blue-200 bg-blue-50/80 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                     <div className="flex flex-col gap-0.5">
@@ -672,9 +672,9 @@ export function FarmManagementDashboard({
                       ? undefined
                       : newPerChickPrice,
                   markReadyForSale:
-                    ageDays >= 40 && markReadyOnCreate ? true : undefined,
+                    ageDays >= 35 && markReadyOnCreate ? true : undefined,
                   estimatedAvgWeightKg:
-                    ageDays >= 40 &&
+                    ageDays >= 35 &&
                     markReadyOnCreate &&
                     newEstimatedWeightKg !== "" &&
                     Number(newEstimatedWeightKg) > 0
