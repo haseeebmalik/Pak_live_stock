@@ -120,6 +120,7 @@ export function DashboardLinks({ onLinkClick }: LinksProps) {
                 { href: `${base}/admin`, text: t("overview") },
                 { href: `${base}/admin/users`, text: t("users") },
                 { href: `${base}/admin/orders`, text: t("orders") },
+                { href: `${base}/admin/farms`, text: t("farms") },
                 {
                   href: `${base}/admin/payment-cycles`,
                   text: t("paymentCycles"),
