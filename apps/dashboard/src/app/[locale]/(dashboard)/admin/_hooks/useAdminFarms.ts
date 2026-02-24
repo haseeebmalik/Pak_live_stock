@@ -5,13 +5,14 @@ import { api } from "@/lib/trpc/react"
 
 import type { PaginationState } from "@tanstack/react-table"
 import type { RouterOutputs } from "@package/api"
+import type { FarmStatus } from "@package/db"
 
 type PaginatedFarms = RouterOutputs["admin"]["farms"]["list"]
 
 type UseAdminFarmsProps = {
   pagination: PaginationState
   search?: string
-  status?: string
+  status?: FarmStatus
   initialData?: PaginatedFarms
 }
 
@@ -32,7 +33,7 @@ export function useAdminFarms({
       page: pagination.pageIndex + 1,
       limit: pagination.pageSize,
       search: search || undefined,
-      status: status || undefined,
+      status,
     },
     {
       placeholderData: keepPreviousData,
